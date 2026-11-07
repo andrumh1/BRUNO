@@ -15,7 +15,7 @@ import SocialLinkButton from "@/components/SocialLinkButton";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Search, Eye, MapPin, Grid3X3, List, LayoutGrid, Briefcase, Users, HandHelping, Navigation, Loader2 } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const JOB_TYPES = ["oferta_trabajo", "busqueda_personal", "solicitud_servicio"];
@@ -56,11 +56,11 @@ export default function CardsExplorer({ compact = false }) {
   const toggleNearby = () => {
     if (nearby) { setNearby(false); return; }
     if (me) { setNearby(true); return; }
-    if (!navigator.geolocation) { brunoToast.error(t("Tu dispositivo no permite ubicación")); return; }
+    if (!navigator.geolocation) { brunoToast.error(__t("Tu dispositivo no permite ubicación")); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => { setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setNearby(true); setLocating(false); },
-      () => { setLocating(false); brunoToast.error(t("No pudimos obtener tu ubicación"), { description: t("Activa el permiso de ubicación e inténtalo de nuevo.") }); },
+      () => { setLocating(false); brunoToast.error(__t("No pudimos obtener tu ubicación"), { description: __t("Activa el permiso de ubicación e inténtalo de nuevo.") }); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
     );
   };
@@ -76,8 +76,8 @@ export default function CardsExplorer({ compact = false }) {
   }, [cards, query, filter, nearby, me]);
 
   const typeLabel = (type) => ({
-    personal: t("cards.types.personal"), empresarial: t("cards.types.empresarial"), negocio: t("cards.types.negocio"),
-    lugares: t("cards.types.lugares"), guardian: t("cards.types.guardian"), curriculum: t("cards.types.curriculum"),
+    personal: __t("cards.types.personal"), empresarial: __t("cards.types.empresarial"), negocio: __t("cards.types.negocio"),
+    lugares: __t("cards.types.lugares"), guardian: __t("cards.types.guardian"), curriculum: __t("cards.types.curriculum"),
     oferta_trabajo: "Oferta de Trabajo", busqueda_personal: "Búsqueda de Personal", solicitud_servicio: "Solicitud de Servicio",
   }[type] || type);
 
@@ -86,16 +86,16 @@ export default function CardsExplorer({ compact = false }) {
   const pressProps = (card) => ({ onPointerDown: () => onDown(card), onPointerUp: () => onUp(card), onPointerLeave: () => clearTimeout(press.current.timer) });
 
   const FILTERS = [
-    ["all", t("feed.allTypes")], ["personal", t("cards.types.personal")], ["empresarial", t("cards.types.empresarial")],
-    ["negocio", t("cards.types.negocio")], ["lugares", t("cards.types.lugares")], ["guardian", t("cards.types.guardian")],
-    ["curriculum", t("cards.types.curriculum")], ["oferta_trabajo", "Empleos", Briefcase], ["busqueda_personal", "Personal", Users], ["solicitud_servicio", "Servicios", HandHelping],
+    ["all", __t("feed.allTypes")], ["personal", __t("cards.types.personal")], ["empresarial", __t("cards.types.empresarial")],
+    ["negocio", __t("cards.types.negocio")], ["lugares", __t("cards.types.lugares")], ["guardian", __t("cards.types.guardian")],
+    ["curriculum", __t("cards.types.curriculum")], ["oferta_trabajo", "Empleos", Briefcase], ["busqueda_personal", "Personal", Users], ["solicitud_servicio", "Servicios", HandHelping],
   ];
 
   return (
     <div className="space-y-3" data-testid="cards-explorer">
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input placeholder={t("feed.searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9 h-10 rounded-full" data-testid="cards-search-input" />
+        <Input placeholder={__t("feed.searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9 h-10 rounded-full" data-testid="cards-search-input" />
       </div>
       <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1">
         <Button size="sm" variant={nearby ? "default" : "outline"} onClick={toggleNearby} disabled={locating} className={`rounded-full h-8 text-xs shrink-0 gap-1 ${nearby ? "bg-sky-600 hover:bg-sky-600" : ""}`} data-testid="cards-filter-nearby">
@@ -110,16 +110,16 @@ export default function CardsExplorer({ compact = false }) {
       {!compact && (
         <div className="flex justify-end">
           <div className="view-toggle">
-            <button className={view === "compact" ? "active" : ""} onClick={() => setView("compact")} data-testid="view-compact"><LayoutGrid className="w-4 h-4" />{t("Compacto")}</button>
-            <button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} data-testid="view-grid"><Grid3X3 className="w-4 h-4" />{t("feed.gridView")}</button>
-            <button className={view === "list" ? "active" : ""} onClick={() => setView("list")} data-testid="view-list"><List className="w-4 h-4" />{t("feed.listView")}</button>
+            <button className={view === "compact" ? "active" : ""} onClick={() => setView("compact")} data-testid="view-compact"><LayoutGrid className="w-4 h-4" />{__t("Compacto")}</button>
+            <button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} data-testid="view-grid"><Grid3X3 className="w-4 h-4" />{__t("feed.gridView")}</button>
+            <button className={view === "list" ? "active" : ""} onClick={() => setView("list")} data-testid="view-list"><List className="w-4 h-4" />{__t("feed.listView")}</button>
           </div>
         </div>
       )}
 
       {loading && <div className="py-12 text-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" /></div>}
       {!loading && filtered.length === 0 && (
-        <div className="text-center py-12 text-sm text-muted-foreground" data-testid="cards-empty">{nearby ? "Ninguna tarjeta cercana tiene ubicación todavía" : query ? `No hay resultados para "${query}"` : t("feed.noResults")}</div>
+        <div className="text-center py-12 text-sm text-muted-foreground" data-testid="cards-empty">{nearby ? "Ninguna tarjeta cercana tiene ubicación todavía" : query ? `No hay resultados para "${query}"` : __t("feed.noResults")}</div>
       )}
       {!loading && filtered.length > 0 && (
         view === "compact" ? (
@@ -159,7 +159,7 @@ export default function CardsExplorer({ compact = false }) {
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground pt-2 border-t border-border/60">
                       <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {card.views || 0}</span>
                       <DistanceBadge km={card.distance_km} />
-                      {card.user_id && <Link to={`/profile/${card.user_id}`} className="ml-auto text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{t("Perfil")}</Link>}
+                      {card.user_id && <Link to={`/profile/${card.user_id}`} className="ml-auto text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{__t("Perfil")}</Link>}
                     </div>
                   </div>
                 </CardContent>

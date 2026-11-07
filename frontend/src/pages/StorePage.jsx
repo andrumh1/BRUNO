@@ -29,7 +29,7 @@ import {
   Sparkles,
   ChevronRight
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -69,15 +69,15 @@ const StorePage = () => {
   const [activeSection, setActiveSection] = useState("products"); // products | subscriptions
 
   const categories = [
-    { value: "all", label: t("Todos"), icon: "Grid3X3" },
-    { value: "nfc_card", label: t("Tarjetas NFC"), icon: "CreditCard" },
-    { value: "hogar", label: t("Hogar"), icon: "Home" },
-    { value: "comercios", label: t("Comercios"), icon: "Store" },
-    { value: "oficinas", label: t("Oficinas"), icon: "Building2" },
-    { value: "mascotas", label: t("Mascotas"), icon: "Dog" },
+    { value: "all", label: __t("Todos"), icon: "Grid3X3" },
+    { value: "nfc_card", label: __t("Tarjetas NFC"), icon: "CreditCard" },
+    { value: "hogar", label: __t("Hogar"), icon: "Home" },
+    { value: "comercios", label: __t("Comercios"), icon: "Store" },
+    { value: "oficinas", label: __t("Oficinas"), icon: "Building2" },
+    { value: "mascotas", label: __t("Mascotas"), icon: "Dog" },
     { value: "guardian", label: "Guardian", icon: "Shield" },
     { value: "habladores", label: "Habladores", icon: "MessageSquare" },
-    { value: "servicios", label: t("Servicios"), icon: "Wrench" },
+    { value: "servicios", label: __t("Servicios"), icon: "Wrench" },
     { value: "meow_services", label: "MEOW APP", icon: "Sparkles" },
   ];
 
@@ -263,7 +263,7 @@ const StorePage = () => {
             <div>
               <h1 className="text-xl font-bold flex items-center gap-2">
                 <Package className="w-6 h-6 text-primary" />
-                {t("Tienda PIUP")}
+                {__t("Tienda PIUP")}
               </h1>
               <p className="text-sm text-muted-foreground">Personal Intelligent Unlock Point</p>
             </div>
@@ -366,7 +366,7 @@ const StorePage = () => {
                   onClick={() => addToCart(product)}
                 >
                   <Plus className="w-4 h-4 mr-2" />
-                  {t("Agregar al Carrito")}
+                  {__t("Agregar al Carrito")}
                 </Button>
               </CardFooter>
             </Card>
@@ -376,7 +376,7 @@ const StorePage = () => {
         {filteredProducts.length === 0 && (
           <div className="text-center py-20">
             <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h3 className="text-lg font-medium">{t("No hay productos en esta categoría")}</h3>
+            <h3 className="text-lg font-medium">{__t("No hay productos en esta categoría")}</h3>
           </div>
         )}
       </main>
@@ -403,7 +403,7 @@ const StorePage = () => {
               {cart.length === 0 ? (
                 <div className="text-center py-12">
                   <ShoppingCart className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">{t("Tu carrito está vacío")}</p>
+                  <p className="text-muted-foreground">{__t("Tu carrito está vacío")}</p>
                 </div>
               ) : (
                 <>
@@ -467,11 +467,11 @@ const StorePage = () => {
                   <Card className="bg-primary/5 border-primary/20">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex justify-between">
-                        <span>{t("Subtotal")}</span>
+                        <span>{__t("Subtotal")}</span>
                         <span>${cartTotal.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between text-sm text-muted-foreground">
-                        <span>{t("Envío")}</span>
+                        <span>{__t("Envío")}</span>
                         <span>{cartTotal >= 50 ? "Gratis" : "$5.99"}</span>
                       </div>
                       <div className="flex justify-between text-lg font-bold border-t pt-3">
@@ -490,7 +490,7 @@ const StorePage = () => {
                       setShowCheckout(true);
                     }}
                   >
-                    {t("Continuar al Pago")}
+                    {__t("Continuar al Pago")}
                     <ChevronRight className="w-5 h-5 ml-2" />
                   </Button>
                 </>
@@ -511,14 +511,14 @@ const StorePage = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Truck className="w-5 h-5" />
-                {t("Dirección de Envío")}
+                {__t("Dirección de Envío")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Saved Addresses */}
               {addresses.length > 0 && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">{t("Direcciones Guardadas")}</label>
+                  <label className="text-sm font-medium">{__t("Direcciones Guardadas")}</label>
                   {addresses.map((addr) => (
                     <div
                       key={addr.id}
@@ -536,7 +536,7 @@ const StorePage = () => {
                             {addr.label}
                             {addr.is_default && (
                               <span className="text-xs bg-primary/20 text-primary px-2 py-0.5 rounded-full">
-                                {t("Principal")}
+                                {__t("Principal")}
                               </span>
                             )}
                           </div>
@@ -564,7 +564,7 @@ const StorePage = () => {
                   onClick={() => setShowAddAddress(true)}
                 >
                   <Plus className="w-4 h-4 mr-2" />
-                  {t("Agregar Nueva Dirección")}
+                  {__t("Agregar Nueva Dirección")}
                 </Button>
               )}
 
@@ -572,50 +572,50 @@ const StorePage = () => {
               {showAddAddress && (
                 <Card className="border-primary/30">
                   <CardContent className="p-4 space-y-4">
-                    <h4 className="font-medium">{t("Nueva Dirección")}</h4>
+                    <h4 className="font-medium">{__t("Nueva Dirección")}</h4>
                     
                     <div className="grid grid-cols-2 gap-4">
                       <Input
-                        placeholder={t("Nombre completo")}
+                        placeholder={__t("Nombre completo")}
                         value={newAddress.full_name}
                         onChange={(e) => setNewAddress({...newAddress, full_name: e.target.value})}
                         className="col-span-2"
                       />
                       <Input
-                        placeholder={t("Teléfono")}
+                        placeholder={__t("Teléfono")}
                         value={newAddress.phone}
                         onChange={(e) => setNewAddress({...newAddress, phone: e.target.value})}
                         className="col-span-2"
                       />
                       <Input
-                        placeholder={t("Dirección línea 1")}
+                        placeholder={__t("Dirección línea 1")}
                         value={newAddress.address_line1}
                         onChange={(e) => setNewAddress({...newAddress, address_line1: e.target.value})}
                         className="col-span-2"
                       />
                       <Input
-                        placeholder={t("Dirección línea 2 (opcional)")}
+                        placeholder={__t("Dirección línea 2 (opcional)")}
                         value={newAddress.address_line2}
                         onChange={(e) => setNewAddress({...newAddress, address_line2: e.target.value})}
                         className="col-span-2"
                       />
                       <Input
-                        placeholder={t("Ciudad")}
+                        placeholder={__t("Ciudad")}
                         value={newAddress.city}
                         onChange={(e) => setNewAddress({...newAddress, city: e.target.value})}
                       />
                       <Input
-                        placeholder={t("Estado/Provincia")}
+                        placeholder={__t("Estado/Provincia")}
                         value={newAddress.state}
                         onChange={(e) => setNewAddress({...newAddress, state: e.target.value})}
                       />
                       <Input
-                        placeholder={t("Código Postal")}
+                        placeholder={__t("Código Postal")}
                         value={newAddress.postal_code}
                         onChange={(e) => setNewAddress({...newAddress, postal_code: e.target.value})}
                       />
                       <Input
-                        placeholder={t("País")}
+                        placeholder={__t("País")}
                         value={newAddress.country}
                         onChange={(e) => setNewAddress({...newAddress, country: e.target.value})}
                       />
@@ -623,10 +623,10 @@ const StorePage = () => {
 
                     <div className="flex gap-2">
                       <Button onClick={handleAddAddress} className="flex-1">
-                        {t("Guardar Dirección")}
+                        {__t("Guardar Dirección")}
                       </Button>
                       <Button variant="outline" onClick={() => setShowAddAddress(false)}>
-                        {t("Cancelar")}
+                        {__t("Cancelar")}
                       </Button>
                     </div>
                   </CardContent>
@@ -643,7 +643,7 @@ const StorePage = () => {
                 Pagar ${(cartTotal + (cartTotal >= 50 ? 0 : 5.99)).toFixed(2)}
               </Button>
               <p className="text-xs text-center text-muted-foreground">
-                {t("Serás redirigido a Stripe para completar el pago de forma segura")}
+                {__t("Serás redirigido a Stripe para completar el pago de forma segura")}
               </p>
             </CardFooter>
           </Card>

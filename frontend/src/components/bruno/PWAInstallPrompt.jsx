@@ -14,7 +14,7 @@
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Download, Plus, Smartphone } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const DISMISS_KEY = "bruno_pwa_dismiss";
 const SNOOZE_DAYS = 7;
@@ -126,7 +126,7 @@ export default function PWAInstallPrompt() {
               className="w-10 h-10 rounded-xl object-cover ring-2 ring-orange-300 shadow shrink-0"
             />
             <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-bold text-stone-900 leading-tight">{t("Instala BRUNO")}</p>
+              <p className="text-[13px] font-bold text-stone-900 leading-tight">{__t("Instala BRUNO")}</p>
               <p className="text-[11px] text-stone-600 leading-tight truncate">
                 {deferredPrompt
                   ? "Acceso directo al inicio · sin barra del navegador"
@@ -144,7 +144,7 @@ export default function PWAInstallPrompt() {
                 data-testid="pwa-install-btn"
               >
                 <Download className="w-3.5 h-3.5" />
-                {t("Instalar")}
+                {__t("Instalar")}
               </button>
             ) : (
               <button
@@ -152,14 +152,14 @@ export default function PWAInstallPrompt() {
                 className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold shadow-md shadow-orange-500/30"
                 data-testid="pwa-install-show-instructions"
               >
-                {expanded ? t("Ocultar") : "Cómo"}
+                {expanded ? __t("Ocultar") : "Cómo"}
               </button>
             )}
 
             <button
               onClick={dismiss}
               className="shrink-0 grid place-items-center w-7 h-7 rounded-full bg-white/70 hover:bg-white text-stone-500"
-              aria-label={t("Descartar")}
+              aria-label={__t("Descartar")}
               data-testid="pwa-install-dismiss"
             >
               <X className="w-3.5 h-3.5" />
@@ -180,7 +180,7 @@ export default function PWAInstallPrompt() {
                   <ol className="space-y-2 text-[12px] text-stone-800 leading-snug">
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">1</span>
-                      <span>Toca el ícono <IOSShareIcon className="inline w-4 h-4 mx-0.5 text-blue-600" /> <b>{t("Compartir")}</b> de Safari (abajo, en el centro)</span>
+                      <span>Toca el ícono <IOSShareIcon className="inline w-4 h-4 mx-0.5 text-blue-600" /> <b>{__t("Compartir")}</b> de Safari (abajo, en el centro)</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">2</span>
@@ -188,7 +188,7 @@ export default function PWAInstallPrompt() {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">3</span>
-                      <span>Toca <b>{t("Añadir")}</b> arriba a la derecha. ¡Listo!</span>
+                      <span>Toca <b>{__t("Añadir")}</b> arriba a la derecha. ¡Listo!</span>
                     </li>
                     {!isSafari() && (
                       <li className="mt-1 px-2 py-1.5 rounded-md bg-amber-100/80 text-[11px] text-amber-900">

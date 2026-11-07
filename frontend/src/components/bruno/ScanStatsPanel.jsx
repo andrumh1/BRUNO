@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { QrCode } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -37,7 +37,7 @@ export default function ScanStatsPanel({ token }) {
   return (
     <div ref={ref} id="scans" className="p-4 bg-card rounded-xl border" data-testid="scan-stats-panel">
       <div className="flex items-center justify-between mb-1">
-        <h3 className="font-semibold flex items-center gap-2"><QrCode className="w-4 h-4 text-primary" /> {t("Escaneos de tus imágenes")}</h3>
+        <h3 className="font-semibold flex items-center gap-2"><QrCode className="w-4 h-4 text-primary" /> {__t("Escaneos de tus imágenes")}</h3>
         <div className="flex gap-1">
           {[7, 14, 30].map((d) => <button key={d} onClick={() => setDays(d)} className={`text-[11px] px-2 py-0.5 rounded-full ${days === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`} data-testid={`scan-range-${d}`}>{d} d</button>)}
         </div>

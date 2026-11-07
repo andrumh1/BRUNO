@@ -9,7 +9,7 @@ import { LinksBlock, FeaturedBlock, ProBlock, PurposeContactsBlock } from "./mod
 import { SectionTitle } from "./modules/Surface";
 import { bodyFont, spacingPx, depthShadow, rgba } from "@/lib/cardDesign";
 import { CardLangContext, detectCardLang, translateCardLabel } from "@/lib/cardLabels";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 // ONE CARD ENGINE: every card (public, preview, builder, thumbnails) renders through this component.
 const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, className = "", style, lang }) => {
@@ -30,7 +30,7 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
     ),
     contact: () => on("contact") && <ContactBlock key="contact" data={data} design={design} />,
     social: () => on("social") && !socialInHero && (data.social_links || []).length > 0 && (
-      <div key="social">{(design.layout.header || "classic") === "classic" && <SectionTitle design={design}>{t("Conecta conmigo")}</SectionTitle>}<SocialBlock data={data} design={design} /></div>
+      <div key="social">{(design.layout.header || "classic") === "classic" && <SectionTitle design={design}>{__t("Conecta conmigo")}</SectionTitle>}<SocialBlock data={data} design={design} /></div>
     ),
     links: () => on("links") && <LinksBlock key="links" data={data} design={design} />,
     featured: () => on("featured") && <FeaturedBlock key="featured" data={data} design={design} />,
@@ -78,7 +78,7 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
         {seal && (
           <div className="flex items-center justify-between pb-4 pt-1" style={{ paddingLeft: pad, paddingRight: pad }} data-testid="card-brand-seal">
             <span className="h-px flex-1 mr-3" style={{ background: `linear-gradient(90deg, transparent, ${rgba(t, 0.35)})` }} />
-            <Link to="/" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold tracking-wide hover:scale-105 transition-transform" style={{ backgroundColor: rgba(t, 0.1), color: t }} title={t("Hecho con BRUNO")}><span className="bruno-mark h-3.5" style={{ color: t }} aria-hidden />{t("Hecho con BRUNO")}</Link>
+            <Link to="/" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold tracking-wide hover:scale-105 transition-transform" style={{ backgroundColor: rgba(t, 0.1), color: t }} title={__t("Hecho con BRUNO")}><span className="bruno-mark h-3.5" style={{ color: t }} aria-hidden />{__t("Hecho con BRUNO")}</Link>
             <span className="h-px flex-1 ml-3" style={{ background: `linear-gradient(90deg, ${rgba(t, 0.35)}, transparent)` }} />
           </div>
         )}

@@ -26,7 +26,7 @@ import ContinueWatchingRow from "@/components/reels/ContinueWatchingRow";
 import ReelsQuickRail from "@/components/reels/ReelsQuickRail";
 import { ChaptersSheet, getChapters } from "@/components/reels/LongVideoExtras";
 import { AnimatePresence, useMotionValue, animate } from "framer-motion";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -154,7 +154,7 @@ export default function ReelsPage() {
   }, [activeIndex, reels.length]);
 
   /* Actions */
-  const requireAuth = () => { if (!token) { brunoToast.error(t("Inicia sesión para continuar")); navigate("/login"); return false; } return true; };
+  const requireAuth = () => { if (!token) { brunoToast.error(__t("Inicia sesión para continuar")); navigate("/login"); return false; } return true; };
   const handleLike = useCallback(async (reel, next) => {
     if (!requireAuth()) return;
     patchReel(reel.id, (r) => ({ is_liked: next, likes_count: Math.max(0, (r.likes_count || 0) + (next ? 1 : -1)) }));
@@ -181,7 +181,7 @@ export default function ReelsPage() {
   const handleSave = useCallback(async (reel) => {
     if (!requireAuth()) return;
     patchReel(reel.id, { is_bookmarked: !reel.is_bookmarked });
-    try { const r = await axios.post(`${API}/posts/${reel.id}/bookmark`, {}, { headers }); patchReel(reel.id, { is_bookmarked: !!r.data?.bookmarked }); brunoToast.success(r.data?.bookmarked ? t("Guardado en favoritos") : t("Quitado de favoritos")); }
+    try { const r = await axios.post(`${API}/posts/${reel.id}/bookmark`, {}, { headers }); patchReel(reel.id, { is_bookmarked: !!r.data?.bookmarked }); brunoToast.success(r.data?.bookmarked ? __t("Guardado en favoritos") : __t("Quitado de favoritos")); }
     catch (_) { patchReel(reel.id, { is_bookmarked: reel.is_bookmarked }); }
   }, [token]);
   const handleMinimize = (reel, mode = "float") => {
@@ -201,15 +201,15 @@ export default function ReelsPage() {
         {(profileMode || longMode) ? (
           <button onClick={() => navigate(-1)} className="w-9 h-9 grid place-items-center rounded-full bg-black/35 text-white" data-testid="reels-back-btn"><ArrowLeft className="w-5 h-5" /></button>
         ) : (
-          <button onClick={() => setHistoryOpen(true)} className="w-9 h-9 grid place-items-center rounded-full bg-black/35 text-white" data-testid="reels-history-btn" aria-label={t("Historial")}><Clock className="w-5 h-5" /></button>
+          <button onClick={() => setHistoryOpen(true)} className="w-9 h-9 grid place-items-center rounded-full bg-black/35 text-white" data-testid="reels-history-btn" aria-label={__t("Historial")}><Clock className="w-5 h-5" /></button>
         )}
         {longMode ? (
           <button onClick={() => seriesId && navigate(`/series/${seriesId}`)} className="text-white font-bold text-sm max-w-[60vw] truncate" data-testid="long-player-title">{seriesId && reels[activeIndex]?.series ? `${reels[activeIndex].series.title} · ${reels[activeIndex].series.index + 1}/${reels[activeIndex].series.count}` : "Videos largos"}</button>
         ) : profileMode ? (
-          <span className="text-white font-bold text-sm">{t("Reels del perfil")}</span>
+          <span className="text-white font-bold text-sm">{__t("Reels del perfil")}</span>
         ) : (
           <div className="flex items-center gap-3 sm:gap-5 max-w-[calc(100vw-110px)] overflow-x-auto scrollbar-none" data-testid="reels-tabs">
-            {[["following", t("Siguiendo")], ["for_you", t("Para ti")], ["lives", t("En vivo")], ["series", t("Series")]].map(([id, label]) => (
+            {[["following", __t("Siguiendo")], ["for_you", __t("Para ti")], ["lives", __t("En vivo")], ["series", __t("Series")]].map(([id, label]) => (
               <button key={id} onClick={() => setTab(id)} data-testid={`reels-tab-${id}`}
                 className={`relative text-[14px] sm:text-[15px] font-bold transition-colors flex items-center gap-1 shrink-0 ${tab === id ? "text-white" : "text-white/55"}`}>
                 {id === "lives" && <Radio className="w-3.5 h-3.5" />}{id === "series" && <ListVideo className="w-3.5 h-3.5" />}{label}
@@ -218,7 +218,7 @@ export default function ReelsPage() {
             ))}
           </div>
         )}
-        <button onClick={() => navigate(tab === "lives" ? "/lives/start" : tab === "series" ? "/series/new" : "/camera")} className="w-9 h-9 grid place-items-center rounded-full bg-black/35 text-white" data-testid="reels-create-btn" aria-label={t("Crear")}>
+        <button onClick={() => navigate(tab === "lives" ? "/lives/start" : tab === "series" ? "/series/new" : "/camera")} className="w-9 h-9 grid place-items-center rounded-full bg-black/35 text-white" data-testid="reels-create-btn" aria-label={__t("Crear")}>
           {tab === "lives" ? <Radio className="w-5 h-5" /> : tab === "series" ? <ListVideo className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
         </button>
       </div>
@@ -268,8 +268,8 @@ export default function ReelsPage() {
         <div className="absolute inset-x-4 z-40 rounded-2xl bg-black/80 backdrop-blur-md text-white p-3 flex items-center gap-3 reel-chrome" style={{ bottom: "calc(var(--nav-reserve, 64px) + 70px)" }} data-testid="series-autonext">
           <div className="w-16 h-10 rounded-lg overflow-hidden bg-white/10 shrink-0">{reels[autoNext.toIndex].thumbnail_url && <img src={reels[autoNext.toIndex].thumbnail_url} alt="" className="w-full h-full object-cover" />}</div>
           <div className="min-w-0 flex-1"><p className="text-[11px] text-white/70">Siguiente en {autoNext.secondsLeft} s</p><p className="text-sm font-semibold truncate">{(reels[autoNext.toIndex].content || "Siguiente video").split("\n")[0]}</p></div>
-          <button onClick={() => setAutoNext((a) => ({ ...a, secondsLeft: 0 }))} className="h-8 px-3 rounded-full bg-white text-black text-xs font-bold" data-testid="series-autonext-now">{t("Ver ya")}</button>
-          <button onClick={() => setAutoNext(null)} className="h-8 px-3 rounded-full bg-white/15 text-xs font-semibold" data-testid="series-autonext-cancel">{t("Cancelar")}</button>
+          <button onClick={() => setAutoNext((a) => ({ ...a, secondsLeft: 0 }))} className="h-8 px-3 rounded-full bg-white text-black text-xs font-bold" data-testid="series-autonext-now">{__t("Ver ya")}</button>
+          <button onClick={() => setAutoNext(null)} className="h-8 px-3 rounded-full bg-white/15 text-xs font-semibold" data-testid="series-autonext-cancel">{__t("Cancelar")}</button>
         </div>
       )}
       {chaptersFor && <ChaptersSheet reel={chaptersFor.reel} chapters={getChapters(chaptersFor.reel)} currentTime={0} onSeek={chaptersFor.seek} isOwner={user?.id && user.id === (chaptersFor.reel.user_id || chaptersFor.reel.author?.id)} token={token} onSaved={(p) => patchReel(chaptersFor.reel.id, { chapters: p.chapters })} onClose={() => setChaptersFor(null)} />}
@@ -296,11 +296,11 @@ function EmptyReels({ profileMode, following, onCreate, onForYou }) {
         <span className="absolute inset-0 rounded-[28px] bg-primary/10 blur-xl" />
         <BrunoLogo variant="icon" tone="orange" className="relative w-14 bubble-float" />
       </div>
-      <h2 className="text-xl font-bold mb-2">{profileMode ? "Sin reels todavía" : following ? t("Sigue a creadores") : t("No hay reels")}</h2>
-      <p className="text-muted-foreground text-sm text-center mb-6">{profileMode ? "Este perfil aún no publicó videos" : following ? t("Los reels de quienes sigues aparecerán aquí") : t("Sé el primero en compartir un video corto")}</p>
+      <h2 className="text-xl font-bold mb-2">{profileMode ? "Sin reels todavía" : following ? __t("Sigue a creadores") : __t("No hay reels")}</h2>
+      <p className="text-muted-foreground text-sm text-center mb-6">{profileMode ? "Este perfil aún no publicó videos" : following ? __t("Los reels de quienes sigues aparecerán aquí") : __t("Sé el primero en compartir un video corto")}</p>
       {!profileMode && (following
-        ? <button onClick={onForYou} className="px-5 h-10 rounded-full bg-foreground text-background text-sm font-semibold" data-testid="reels-goto-foryou">{t("Explorar Para ti")}</button>
-        : <button onClick={onCreate} className="px-5 h-10 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center gap-2 shadow-lg shadow-primary/25" data-testid="reels-create-first"><Plus className="w-4 h-4" /> {t("Crear Reel")}</button>)}
+        ? <button onClick={onForYou} className="px-5 h-10 rounded-full bg-foreground text-background text-sm font-semibold" data-testid="reels-goto-foryou">{__t("Explorar Para ti")}</button>
+        : <button onClick={onCreate} className="px-5 h-10 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center gap-2 shadow-lg shadow-primary/25" data-testid="reels-create-first"><Plus className="w-4 h-4" /> {__t("Crear Reel")}</button>)}
     </div>
   );
 }
@@ -319,7 +319,7 @@ function LivesGrid({ token, navigate }) {
 
   const joinPrivate = () => {
     const c = code.trim().toUpperCase();
-    if (c.length < 6) return brunoToast.error(t("Ingresa el código de 6 caracteres"));
+    if (c.length < 6) return brunoToast.error(__t("Ingresa el código de 6 caracteres"));
     navigate(`/lives/join?code=${c}`);
   };
 
@@ -329,18 +329,18 @@ function LivesGrid({ token, navigate }) {
       {/* Private access */}
       <div className="bruno-glass rounded-[22px] border p-3 mb-4 flex items-center gap-2" data-testid="lives-private-join">
         <Lock className="w-4 h-4 text-primary shrink-0" />
-        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 6))} placeholder={t("Código de live privado")} maxLength={6}
+        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 6))} placeholder={__t("Código de live privado")} maxLength={6}
           className="flex-1 bg-transparent outline-none text-sm tracking-[0.2em] font-mono placeholder:tracking-normal placeholder:font-sans" data-testid="lives-private-code-input" />
-        <button onClick={joinPrivate} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold inline-flex items-center gap-1" data-testid="lives-private-join-btn"><KeyRound className="w-3.5 h-3.5" /> {t("Entrar")}</button>
+        <button onClick={joinPrivate} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold inline-flex items-center gap-1" data-testid="lives-private-join-btn"><KeyRound className="w-3.5 h-3.5" /> {__t("Entrar")}</button>
       </div>
 
       {loading ? <div className="grid place-items-center py-16"><Loader2 className="w-8 h-8 text-white animate-spin" /></div>
         : lives.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-white py-16" data-testid="lives-empty">
             <div className="w-20 h-20 bg-white/10 rounded-full grid place-items-center mb-4"><Radio className="w-10 h-10" /></div>
-            <h2 className="text-xl font-bold mb-2">{t("No hay transmisiones")}</h2>
-            <p className="text-white/50 text-sm text-center mb-6">{t("Nadie está en vivo ahora. ¡Sé el primero!")}</p>
-            <button onClick={() => navigate(token ? "/lives/start" : "/login")} className="px-5 h-11 rounded-full bg-red-500 text-white text-sm font-semibold inline-flex items-center gap-2" data-testid="lives-start-btn"><Radio className="w-4 h-4" /> {t("Iniciar Live")}</button>
+            <h2 className="text-xl font-bold mb-2">{__t("No hay transmisiones")}</h2>
+            <p className="text-white/50 text-sm text-center mb-6">{__t("Nadie está en vivo ahora. ¡Sé el primero!")}</p>
+            <button onClick={() => navigate(token ? "/lives/start" : "/login")} className="px-5 h-11 rounded-full bg-red-500 text-white text-sm font-semibold inline-flex items-center gap-2" data-testid="lives-start-btn"><Radio className="w-4 h-4" /> {__t("Iniciar Live")}</button>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -348,7 +348,7 @@ function LivesGrid({ token, navigate }) {
               <Link key={live.id} to={`/lives/${live.id}`} className="relative rounded-2xl overflow-hidden aspect-[3/4] bg-zinc-900 no-glass" data-testid={`live-item-${live.id}`}>
                 {live.host_avatar && <img src={live.host_avatar} alt="" className="w-full h-full object-cover opacity-80" />}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold"><span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {t("EN VIVO")}</div>
+                <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold"><span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {__t("EN VIVO")}</div>
                 <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/50 text-white text-[10px]"><Eye className="w-2.5 h-2.5" /> {live.viewer_count || 0}</div>
                 <div className="absolute bottom-2 left-2 right-2">
                   <p className="text-white text-xs font-bold truncate">{live.title || "En vivo"}</p>

@@ -11,7 +11,7 @@ import {
   Crown,
   BarChart3
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 export const TrendingSidebar = ({ trending }) => {
   if (!trending || trending.length === 0) return null;
@@ -21,7 +21,7 @@ export const TrendingSidebar = ({ trending }) => {
       <CardContent className="p-4">
         <div className="flex items-center gap-2 mb-3">
           <TrendingUp className="w-4 h-4 text-primary" />
-          <h3 className="font-bold text-sm">{t("Tendencias")}</h3>
+          <h3 className="font-bold text-sm">{__t("Tendencias")}</h3>
         </div>
         <div className="space-y-2">
           {trending.slice(0, 6).map((t, i) => (
@@ -47,7 +47,7 @@ export const SuggestedUsersSidebar = ({ suggested }) => {
       <CardContent className="p-4">
         <div className="flex items-center gap-2 mb-3">
           <UserPlus className="w-4 h-4 text-primary" />
-          <h3 className="font-bold text-sm">{t("Personas sugeridas")}</h3>
+          <h3 className="font-bold text-sm">{__t("Personas sugeridas")}</h3>
         </div>
         <div className="space-y-2.5">
           {suggested.slice(0, 5).map((u) => (
@@ -81,10 +81,10 @@ export const QuickLinksSidebar = ({ user }) => {
       <CardContent className="p-4">
         <div className="space-y-1">
           <Link to="/saved" className="flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-muted transition-colors text-sm">
-            <Bookmark className="w-4 h-4 text-primary" /> {t("Guardados")}
+            <Bookmark className="w-4 h-4 text-primary" /> {__t("Guardados")}
           </Link>
           <Link to="/my-profile" className="flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-muted transition-colors text-sm">
-            <User className="w-4 h-4 text-primary" /> {t("Mi Perfil")}
+            <User className="w-4 h-4 text-primary" /> {__t("Mi Perfil")}
           </Link>
           <Link to="/analytics" className="flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-muted transition-colors text-sm">
             <BarChart3 className="w-4 h-4 text-primary" /> Analytics

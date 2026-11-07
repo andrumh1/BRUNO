@@ -20,7 +20,7 @@ import {
   Flashlight,
 } from "lucide-react";
 import MusicPicker from "./MusicPicker";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * BrunoQuickCamera — Pro modal camera (TikTok-class).
@@ -439,7 +439,7 @@ export default function BrunoQuickCamera({
             <button
               onClick={onClose}
               className="grid place-items-center h-10 w-10 rounded-full bg-white/10 backdrop-blur text-white hover:bg-white/20"
-              aria-label={t("Cerrar")}
+              aria-label={__t("Cerrar")}
               data-testid="quick-camera-close"
             >
               <X className="h-5 w-5" />
@@ -454,7 +454,7 @@ export default function BrunoQuickCamera({
             <button
               onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))}
               className="grid place-items-center h-10 w-10 rounded-full bg-white/10 backdrop-blur text-white hover:bg-white/20"
-              aria-label={t("Cambiar cámara")}
+              aria-label={__t("Cambiar cámara")}
               data-testid="quick-camera-flip"
             >
               <FlipHorizontal className="h-5 w-5" />
@@ -465,7 +465,7 @@ export default function BrunoQuickCamera({
           <div className="absolute inset-0 grid place-items-center overflow-hidden">
             {streamError && (
               <div className="text-white text-sm text-center px-6 max-w-sm">
-                <p className="font-semibold mb-1">{t("Cámara no disponible")}</p>
+                <p className="font-semibold mb-1">{__t("Cámara no disponible")}</p>
                 <p className="text-white/60 text-xs">{streamError}</p>
               </div>
             )}
@@ -588,7 +588,7 @@ export default function BrunoQuickCamera({
             >
               <Music2 className="h-3.5 w-3.5" />
               <span className="max-w-[140px] truncate">
-                {music ? music.track.title : t("Añadir música")}
+                {music ? music.track.title : __t("Añadir música")}
               </span>
             </button>
           )}
@@ -694,7 +694,7 @@ export default function BrunoQuickCamera({
                   <motion.button
                     whileTap={{ scale: 0.9 }}
                     onClick={handleShutter}
-                    aria-label={t("Capturar")}
+                    aria-label={__t("Capturar")}
                     data-testid="quick-camera-shutter"
                     className={`relative grid place-items-center h-20 w-20 rounded-full transition-colors ${
                       recording ? "bg-red-500" : "bg-white"
@@ -710,7 +710,7 @@ export default function BrunoQuickCamera({
                   <button
                     onClick={() => setCaptureMode(captureMode === "photo" ? "video" : "photo")}
                     className="grid place-items-center h-12 w-12 rounded-full bg-white/10 backdrop-blur text-white hover:bg-white/20"
-                    aria-label={t("Cambiar modo")}
+                    aria-label={__t("Cambiar modo")}
                   >
                     {captureMode === "photo" ? (
                       <Video className="h-5 w-5" />
@@ -726,12 +726,12 @@ export default function BrunoQuickCamera({
                   onClick={retake}
                   data-testid="quick-camera-retake"
                   className="grid place-items-center h-14 w-14 rounded-full bg-white/15 backdrop-blur text-white"
-                  aria-label={t("Repetir")}
+                  aria-label={__t("Repetir")}
                 >
                   <RotateCcw className="h-6 w-6" />
                 </button>
                 <p className="text-white/70 text-xs text-center">
-                  {preview.type === "image" ? t("Foto") : "Video"} ·{" "}
+                  {preview.type === "image" ? __t("Foto") : "Video"} ·{" "}
                   <span className="font-semibold text-orange-300">{filter.name}</span>
                   {music && (
                     <>
@@ -745,7 +745,7 @@ export default function BrunoQuickCamera({
                   disabled={sending}
                   data-testid="quick-camera-send"
                   className="grid place-items-center h-14 w-14 rounded-full bg-orange-500 text-white shadow-lg shadow-orange-500/40 disabled:opacity-50"
-                  aria-label={t("Enviar")}
+                  aria-label={__t("Enviar")}
                 >
                   {sending ? (
                     <Loader2 className="h-6 w-6 animate-spin" />

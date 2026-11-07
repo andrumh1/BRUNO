@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Reply } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * MessageReactionsBubble — wraps a chat message bubble with:
@@ -172,7 +172,7 @@ export default function MessageReactionsBubble({
               className="inline-flex items-center gap-1 h-9 px-3 rounded-full hover:bg-orange-50 dark:hover:bg-orange-500/10 text-orange-600 dark:text-orange-300 text-xs font-semibold"
             >
               <Reply className="h-3.5 w-3.5" />
-              {t("Responder")}
+              {__t("Responder")}
             </motion.button>
             {actions.map((a) => (
               <motion.button key={a.id} whileTap={{ scale: 0.9 }} onClick={() => { a.onClick?.(); setOpen(false); }} data-testid={`${testId}-${a.id}-btn`}

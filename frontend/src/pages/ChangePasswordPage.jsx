@@ -4,7 +4,7 @@ import axios from "axios";
 import { ArrowLeft, Lock, Eye, EyeOff, Loader2, Check } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -27,7 +27,7 @@ const Field = ({ label, value, onChange, show, onToggleShow, testId, error }) =>
         type="button"
         onClick={onToggleShow}
         className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center h-8 w-8 text-muted-foreground hover:text-foreground"
-        aria-label={show ? t("Ocultar") : t("Mostrar")}
+        aria-label={show ? __t("Ocultar") : __t("Mostrar")}
       >
         {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>
@@ -70,12 +70,12 @@ export default function ChangePasswordPage() {
       );
       // Las demás sesiones quedan revocadas; este dispositivo recibe un par nuevo y sigue conectado
       if (data?.access_token) await login(user, data.access_token, sessionPersistent, data.refresh_token || null);
-      brunoToast.success(t("Contraseña actualizada"), {
-        description: t("Tu nueva contraseña ya está activa."),
+      brunoToast.success(__t("Contraseña actualizada"), {
+        description: __t("Tu nueva contraseña ya está activa."),
       });
       navigate(-1);
     } catch (e) {
-      brunoToast.error(t("No se pudo cambiar"), {
+      brunoToast.error(__t("No se pudo cambiar"), {
         description: e?.response?.data?.detail || "Inténtalo de nuevo.",
       });
     } finally {
@@ -102,12 +102,12 @@ export default function ChangePasswordPage() {
           <button
             onClick={() => navigate(-1)}
             className="grid place-items-center h-9 w-9 rounded-full hover:bg-muted"
-            aria-label={t("Volver")}
+            aria-label={__t("Volver")}
             data-testid="change-password-back"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="font-bold text-base">{t("Cambiar contraseña")}</h1>
+          <h1 className="font-bold text-base">{__t("Cambiar contraseña")}</h1>
           <div className="w-9" />
         </div>
       </header>
@@ -118,12 +118,12 @@ export default function ChangePasswordPage() {
             <Lock className="h-7 w-7 text-orange-500" />
           </div>
           <p className="text-sm text-muted-foreground max-w-xs">
-            {t("Usa una contraseña fuerte que no estés usando en otros sitios.")}
+            {__t("Usa una contraseña fuerte que no estés usando en otros sitios.")}
           </p>
         </div>
 
         <Field
-          label={t("Contraseña actual")}
+          label={__t("Contraseña actual")}
           value={current}
           onChange={setCurrent}
           show={showCurrent}
@@ -132,7 +132,7 @@ export default function ChangePasswordPage() {
           error={errors.current}
         />
         <Field
-          label={t("Nueva contraseña")}
+          label={__t("Nueva contraseña")}
           value={next}
           onChange={setNext}
           show={showNext}
@@ -166,7 +166,7 @@ export default function ChangePasswordPage() {
         )}
 
         <Field
-          label={t("Confirmar nueva contraseña")}
+          label={__t("Confirmar nueva contraseña")}
           value={confirm}
           onChange={setConfirm}
           show={showConfirm}
@@ -183,11 +183,11 @@ export default function ChangePasswordPage() {
         >
           {saving ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" /> {t("Guardando...")}
+              <Loader2 className="h-4 w-4 animate-spin" /> {__t("Guardando...")}
             </>
           ) : (
             <>
-              <Check className="h-4 w-4" /> {t("Actualizar contraseña")}
+              <Check className="h-4 w-4" /> {__t("Actualizar contraseña")}
             </>
           )}
         </button>

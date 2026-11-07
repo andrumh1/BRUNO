@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Check, RefreshCw, UploadCloud, X } from "lucide-react";
 import { useUploads, dismissUpload, retryUpload } from "@/lib/uploadQueue";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const LABEL = { uploading: "Subiendo video", processing: "Procesando", publishing: "Publicando", done: "Reel publicado", error: "No se pudo publicar" };
 
@@ -34,7 +34,7 @@ export default function UploadChip() {
       <AnimatePresence>
         {expanded && visible.length > 1 && (
           <motion.ul initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} className="pointer-events-auto mb-2 rounded-2xl bg-zinc-900/90 backdrop-blur-xl border border-white/10 text-white text-xs divide-y divide-white/10 overflow-hidden" data-testid="upload-chip-list">
-            {visible.map((j) => <li key={j.id} className="flex items-center gap-2 px-3 py-2"><Ring pct={j.pct} status={j.status} /><span className="flex-1 truncate">{LABEL[j.status]}{j.status === "uploading" ? ` · ${j.pct}%` : ""} · {j.title}</span>{j.status === "error" && <button type="button" onClick={() => retryUpload(j.id)} className="p-1 rounded-full hover:bg-white/10" aria-label={t("Reintentar")}><RefreshCw className="w-3.5 h-3.5" /></button>}<button type="button" onClick={() => dismissUpload(j.id)} className="p-1 rounded-full hover:bg-white/10" aria-label={t("Quitar")}><X className="w-3.5 h-3.5" /></button></li>)}
+            {visible.map((j) => <li key={j.id} className="flex items-center gap-2 px-3 py-2"><Ring pct={j.pct} status={j.status} /><span className="flex-1 truncate">{LABEL[j.status]}{j.status === "uploading" ? ` · ${j.pct}%` : ""} · {j.title}</span>{j.status === "error" && <button type="button" onClick={() => retryUpload(j.id)} className="p-1 rounded-full hover:bg-white/10" aria-label={__t("Reintentar")}><RefreshCw className="w-3.5 h-3.5" /></button>}<button type="button" onClick={() => dismissUpload(j.id)} className="p-1 rounded-full hover:bg-white/10" aria-label={__t("Quitar")}><X className="w-3.5 h-3.5" /></button></li>)}
           </motion.ul>
         )}
       </AnimatePresence>
@@ -46,8 +46,8 @@ export default function UploadChip() {
             <span className="block text-[11px] text-white/70 truncate">{main.status === "done" ? "Toca para verlo" : main.status === "error" ? main.error : "Puedes seguir usando BRUNO"}</span>
           </span>
         </button>
-        {main.status === "error" && <button type="button" onClick={() => retryUpload(main.id)} className="h-8 px-3 rounded-full bg-[#fa632e] text-xs font-semibold" data-testid="upload-chip-retry">{t("Reintentar")}</button>}
-        {["done", "error"].includes(main.status) && <button type="button" onClick={() => dismissUpload(main.id)} className="w-8 h-8 grid place-items-center rounded-full hover:bg-white/10" aria-label={t("Cerrar")} data-testid="upload-chip-dismiss"><X className="w-4 h-4" /></button>}
+        {main.status === "error" && <button type="button" onClick={() => retryUpload(main.id)} className="h-8 px-3 rounded-full bg-[#fa632e] text-xs font-semibold" data-testid="upload-chip-retry">{__t("Reintentar")}</button>}
+        {["done", "error"].includes(main.status) && <button type="button" onClick={() => dismissUpload(main.id)} className="w-8 h-8 grid place-items-center rounded-full hover:bg-white/10" aria-label={__t("Cerrar")} data-testid="upload-chip-dismiss"><X className="w-4 h-4" /></button>}
       </motion.div>
     </div>
   );

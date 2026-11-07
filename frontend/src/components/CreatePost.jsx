@@ -20,7 +20,7 @@ import {
   Palette,
   CalendarClock
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -67,7 +67,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
       }
       if (videoTooLarge(file)) {
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.error(t("Video demasiado grande"), { description: videoTooLargeMsg() });
+        brunoToast.error(__t("Video demasiado grande"), { description: videoTooLargeMsg() });
         continue;
       }
       try {
@@ -100,7 +100,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
       } catch (error) {
         setVideoProgress(null);
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.error(t("No se pudo subir el archivo"), { description: error?.userMessage || error?.response?.data?.detail || file.name });
+        brunoToast.error(__t("No se pudo subir el archivo"), { description: error?.userMessage || error?.response?.data?.detail || file.name });
       }
     }
     setUploading(false);
@@ -194,10 +194,10 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
         return;
       }
       if (onPostCreated) onPostCreated(response.data);
-      brunoToast.publish("Publicación creada", { description: t("Ya aparece en tu perfil y en el feed.") });
+      brunoToast.publish("Publicación creada", { description: __t("Ya aparece en tu perfil y en el feed.") });
     } catch (error) {
       const { brunoToast } = await import("@/components/bruno/BrunoToast");
-      brunoToast.error(t("No se pudo publicar"), { description: error?.response?.data?.detail || "Inténtalo de nuevo." });
+      brunoToast.error(__t("No se pudo publicar"), { description: error?.response?.data?.detail || "Inténtalo de nuevo." });
     } finally {
       setPosting(false);
     }
@@ -264,11 +264,11 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
               {/* Schedule */}
               {showSchedule && (
                 <div className="rounded-2xl bg-muted/40 p-3 space-y-2" data-testid="create-post-schedule">
-                  <div className="flex items-center gap-2 text-sm font-medium"><CalendarClock className="w-4 h-4 text-primary" /> {t("Programar publicación")}</div>
+                  <div className="flex items-center gap-2 text-sm font-medium"><CalendarClock className="w-4 h-4 text-primary" /> {__t("Programar publicación")}</div>
                   <input type="datetime-local" value={scheduledAt} min={minSchedule} onChange={(e) => setScheduledAt(e.target.value)} className="w-full h-10 rounded-xl bg-background border border-border/60 px-3 text-sm" data-testid="create-post-schedule-input" />
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>{scheduledAt ? `Se publicará el ${new Date(scheduledAt).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}` : "Elige fecha y hora (mínimo 15 min)"}</span>
-                    {scheduledAt && <button type="button" onClick={() => setScheduledAt("")} className="text-primary font-medium" data-testid="create-post-schedule-clear">{t("Quitar")}</button>}
+                    {scheduledAt && <button type="button" onClick={() => setScheduledAt("")} className="text-primary font-medium" data-testid="create-post-schedule-clear">{__t("Quitar")}</button>}
                   </div>
                 </div>
               )}
@@ -278,7 +278,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
 
               {/* Media Preview */}
               <div className="flex items-center gap-1.5 mb-2" data-testid="image-aspect-picker">
-                <span className="text-[11px] text-muted-foreground mr-1">{t("Formato de fotos")}</span>
+                <span className="text-[11px] text-muted-foreground mr-1">{__t("Formato de fotos")}</span>
                 {[["1:1", "1:1"], ["4:5", "4:5"], ["9:16", "9:16"], ["free", "Libre"]].map(([id, label]) => (
                   <button key={id} type="button" onClick={() => setAspect(id)} aria-pressed={aspect === id} data-testid={`aspect-${id.replace(":", "-")}`}
                     className={`h-7 px-2.5 rounded-full text-[11px] font-semibold transition ${aspect === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{label}</button>
@@ -318,7 +318,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
               
               {videoProgress && (
                 <div className="rounded-xl bg-muted/60 p-2 text-xs" data-testid="create-post-video-progress" data-phase={videoProgress.phase}>
-                  <div className="flex justify-between mb-1"><span>{videoProgress.phase === "process" ? "Procesando video…" : videoProgress.phase === "retry" ? t("Reintentando sin perder lo subido…") : t("Subiendo video por partes…")}</span><span>{videoProgress.pct}%</span></div>
+                  <div className="flex justify-between mb-1"><span>{videoProgress.phase === "process" ? "Procesando video…" : videoProgress.phase === "retry" ? __t("Reintentando sin perder lo subido…") : __t("Subiendo video por partes…")}</span><span>{videoProgress.pct}%</span></div>
                   <div className="h-1.5 rounded-full bg-foreground/10 overflow-hidden"><div className="h-full bg-primary transition-[width]" style={{ width: `${videoProgress.pct}%` }} /></div>
                 </div>
               )}
@@ -336,12 +336,12 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                   </Button>
 
                   {media.length === 0 && (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setShowStyle((v) => !v)} className={showStyle ? "text-primary bg-primary/10" : "text-primary"} data-testid="create-post-style-btn" aria-label={t("Estilo de texto")}>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setShowStyle((v) => !v)} className={showStyle ? "text-primary bg-primary/10" : "text-primary"} data-testid="create-post-style-btn" aria-label={__t("Estilo de texto")}>
                       <Palette className="w-5 h-5" />
                     </Button>
                   )}
 
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setShowSchedule((v) => !v)} className={scheduledAt || showSchedule ? "text-primary bg-primary/10" : "text-primary"} data-testid="create-post-schedule-btn" aria-label={t("Programar")}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setShowSchedule((v) => !v)} className={scheduledAt || showSchedule ? "text-primary bg-primary/10" : "text-primary"} data-testid="create-post-schedule-btn" aria-label={__t("Programar")}>
                     <CalendarClock className="w-5 h-5" />
                   </Button>
                   
@@ -353,14 +353,14 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                 </div>
                 
                 <Button type="submit" disabled={posting || (!content.trim() && media.length === 0 && !selectedCard)} className="rounded-full px-5" data-testid="create-post-submit">
-                  {posting ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4 mr-2" />{t("Publicar")}</>}
+                  {posting ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4 mr-2" />{__t("Publicar")}</>}
                 </Button>
               </div>
               
               {/* Card Picker */}
               {showCardPicker && userCards.length > 0 && (
                 <div className="border rounded-lg p-2 space-y-1">
-                  <p className="text-xs text-muted-foreground mb-2">{t("Compartir una tarjeta:")}</p>
+                  <p className="text-xs text-muted-foreground mb-2">{__t("Compartir una tarjeta:")}</p>
                   {userCards.map((card) => (
                     <button
                       key={card.id}

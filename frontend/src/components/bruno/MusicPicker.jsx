@@ -12,7 +12,7 @@ import {
   Check,
 } from "lucide-react";
 import { MUSIC_LIBRARY, CATEGORIES } from "./musicLibrary";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * MusicPicker — modal-like overlay inside BrunoQuickCamera to:
@@ -134,7 +134,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
               </button>
               <div className="flex items-center gap-2">
                 <Music2 className="h-5 w-5 text-orange-400" />
-                <span className="text-sm font-bold">{t("Música")}</span>
+                <span className="text-sm font-bold">{__t("Música")}</span>
               </div>
               <div className="w-9" />
             </div>
@@ -146,7 +146,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t("Busca canciones, artistas...")}
+                  placeholder={__t("Busca canciones, artistas...")}
                   data-testid="music-search"
                   className="flex-1 bg-transparent text-sm outline-none placeholder:text-white/40"
                 />
@@ -225,7 +225,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
                 })}
                 {filtered.length === 0 && (
                   <p className="text-center text-white/40 text-sm py-8">
-                    {t("Sin resultados")}
+                    {__t("Sin resultados")}
                   </p>
                 )}
               </div>
@@ -279,7 +279,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
                 <div className="mb-3">
                   <label className="flex items-center justify-between text-[11px] font-semibold mb-1 text-white/70">
                     <span className="inline-flex items-center gap-1">
-                      <Scissors className="h-3 w-3" /> {t("Recorte")}
+                      <Scissors className="h-3 w-3" /> {__t("Recorte")}
                     </span>
                     <span>
                       {Math.round(start)}s – {Math.round(end ?? selected.duration)}s
@@ -287,7 +287,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <p className="text-[10px] text-white/50 mb-0.5">{t("Inicio")}</p>
+                      <p className="text-[10px] text-white/50 mb-0.5">{__t("Inicio")}</p>
                       <input
                         type="range"
                         min={0}
@@ -299,7 +299,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
                       />
                     </div>
                     <div>
-                      <p className="text-[10px] text-white/50 mb-0.5">{t("Fin")}</p>
+                      <p className="text-[10px] text-white/50 mb-0.5">{__t("Fin")}</p>
                       <input
                         type="range"
                         min={start + 1}
@@ -320,7 +320,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
                       className="text-xs font-semibold rounded-full px-3 py-2 bg-white/10 text-white"
                       data-testid="music-remove"
                     >
-                      {t("Quitar")}
+                      {__t("Quitar")}
                     </button>
                   )}
                   <button
@@ -329,7 +329,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
                     className="flex-1 inline-flex items-center justify-center gap-2 rounded-full py-2.5 bg-orange-500 text-white font-bold text-sm shadow-lg shadow-orange-500/30"
                   >
                     <Check className="h-4 w-4" />
-                    {t("Aplicar música")}
+                    {__t("Aplicar música")}
                   </button>
                 </div>
               </motion.div>

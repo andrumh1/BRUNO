@@ -16,15 +16,15 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 export const BRUNO_REACTIONS = [
-  { key: "like",  emoji: "👍", label: t("Me gusta") },
-  { key: "love",  emoji: "❤️", label: t("Encanta") },
-  { key: "laugh", emoji: "😂", label: t("Jaja") },
+  { key: "like",  emoji: "👍", label: __t("Me gusta") },
+  { key: "love",  emoji: "❤️", label: __t("Encanta") },
+  { key: "laugh", emoji: "😂", label: __t("Jaja") },
   { key: "wow",   emoji: "😮", label: "Wow" },
-  { key: "sad",   emoji: "😢", label: t("Triste") },
-  { key: "angry", emoji: "😡", label: t("Enfada") },
+  { key: "sad",   emoji: "😢", label: __t("Triste") },
+  { key: "angry", emoji: "😡", label: __t("Enfada") },
 ];
 
 const PRESS_DELAY = 1000; // 1s as per spec

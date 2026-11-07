@@ -143,3 +143,51 @@ async def list_admin_jobs(current_user: User = Depends(get_current_user)):
     async for j in db.admin_jobs.find({}, {"_id": 0}).sort("id", -1).limit(20):
         jobs.append(j)
     return {"jobs": jobs}
+
+
+# ─── Diseño seguro de tarjetas: crema BRUNO (#FAF8F3 / #2B2B2B / #474747), nunca "transparent" ───────────────
+from pydantic import BaseModel as _BM
+from datetime import datetime as _dt, timezone as _tz
+
+CREAM_BG, CREAM_TEXT, CREAM_ACCENT = "#FAF8F3", "#2B2B2B", "#474747"
+
+
+
+def _cream_design(existing: Optional[dict]) -> dict:
+    d = dict(existing or {})
+    d["background"] = {**(d.get("background") or {}), "type": "color", "color": CREAM_BG, "color2": CREAM_BG}
+    d["colors"] = {**(d.get("colors") or {}), "text": CREAM_TEXT, "accent": CREAM_ACCENT}
+    d.setdefault("version", 2)
+    return d
+
+
+class CreamFixBody(_BM):
+    card_ids: list[str] = []
+    fix_transparent: bool = True
+
+
+@router.post("/cards/fix-cream-design")
+async def fix_cream_design(body: CreamFixBody, current_user: User = Depends(get_current_user)):
+    """Migración puntual: pone el diseño crema seguro en las tarjetas indicadas y sanea cualquier tarjeta con color
+    "transparent"/inválido. Solo toca background_color, text_color, template_id y card_design (nunca título, fotos ni visibilidad)."""
+    if not _is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Admin only")
+    now = _dt.now(_tz.utc).isoformat()
+    fixed = []
+    targets = list(body.card_ids)
+    if body.fix_transparent:
+        bad_vals = ["transparent", "", None]
+        bad = {"$or": [{"background_color": {"$in": bad_vals}}, {"card_design.background.color": {"$in": bad_vals}}]}
+        async for c in db.cards.find(bad, {"id": 1}):
+            if c["id"] not in targets:
+                targets.append(c["id"])
+    for cid in targets:
+        card = await db.cards.find_one({"id": cid}, {"_id": 0, "id": 1, "card_design": 1})
+        if not card:
+            continue
+        await db.cards.update_one({"id": cid}, {"$set": {
+            "template_id": "glass", "background_color": CREAM_BG, "text_color": CREAM_TEXT,
+            "card_design": _cream_design(card.get("card_design")), "card_design_version": 2, "updated_at": now,
+        }})
+        fixed.append(cid)
+    return {"fixed": fixed, "count": len(fixed)}

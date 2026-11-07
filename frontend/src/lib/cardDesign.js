@@ -103,11 +103,24 @@ export const designFromLegacy = (card = {}) => {
   return d;
 };
 
-export const resolveDesign = (card) => deepMerge(DEFAULT_DESIGN, card?.card_design?.version ? card.card_design : designFromLegacy(card));
+export const SAFE_BG = "#FAF8F3";
+export const isHex = (v) => /^#?[0-9a-f]{6}$/i.test(v || "");
+// "transparent", vacío o cualquier valor no hex → crema opaco BRUNO. Nunca tratar un color inválido como oscuro.
+export const safeHex = (v, fallback = SAFE_BG) => (isHex(v) ? (v.startsWith("#") ? v : `#${v}`) : fallback);
+export const sanitizeDesign = (d) => {
+  const bg = d?.background || {};
+  const colors = d?.colors || {};
+  return {
+    ...d,
+    background: { ...bg, color: safeHex(bg.color), color2: safeHex(bg.color2, safeHex(bg.color)) },
+    colors: { ...colors, text: safeHex(colors.text, "#2B2B2B"), accent: safeHex(colors.accent, "#474747") },
+  };
+};
+export const resolveDesign = (card) => sanitizeDesign(deepMerge(DEFAULT_DESIGN, card?.card_design?.version ? card.card_design : designFromLegacy(card)));
 
 // ─── colour helpers ───────────────────────────────────────────────────
-export const rgba = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return `rgba(0,0,0,${a})`; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
-export const luminance = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return 0; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+export const rgba = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return rgba(SAFE_BG, a); const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+export const luminance = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return 1; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
 export const contrastText = (hex) => (luminance(hex) > 0.6 ? "#474747" : "#FFFFFF");
 
 const SHADOWS = { flat: "none", soft: "0 8px 24px -12px rgba(0,0,0,0.25)", deep: "0 18px 40px -14px rgba(0,0,0,0.45)", floating: "0 24px 60px -18px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.08)" };

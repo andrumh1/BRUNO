@@ -18,7 +18,7 @@ import {
   User,
   Loader2
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -230,7 +230,7 @@ const ReelItem = ({ reel, isActive, onLike, onComment, onShare, onSave }) => {
                   </div>
                 ))
               ) : (
-                <p className="text-center text-muted-foreground py-8">{t("No hay comentarios aún")}</p>
+                <p className="text-center text-muted-foreground py-8">{__t("No hay comentarios aún")}</p>
               )}
             </div>
           </div>
@@ -334,12 +334,12 @@ const ReelsFeed = () => {
         <div className="w-24 h-24 bg-white/10 rounded-full flex items-center justify-center mb-6">
           <Play className="w-12 h-12" />
         </div>
-        <h2 className="text-2xl font-bold mb-2">{t("No hay reels todavía")}</h2>
+        <h2 className="text-2xl font-bold mb-2">{__t("No hay reels todavía")}</h2>
         <p className="text-white/60 text-center mb-6">
-          {t("Sé el primero en compartir un video corto")}
+          {__t("Sé el primero en compartir un video corto")}
         </p>
         <Button className="bg-primary hover:bg-primary/90">
-          {t("Crear Reel")}
+          {__t("Crear Reel")}
         </Button>
       </div>
     );

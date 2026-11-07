@@ -1,7 +1,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CloudOff, RefreshCw, Wifi } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /** Soft banner: offline / reconnecting / N messages waiting to be sent */
 const OfflineBanner = ({ online, wsConnected, pendingCount, onRetry }) => {
@@ -18,7 +18,7 @@ const OfflineBanner = ({ online, wsConnected, pendingCount, onRetry }) => {
           <div className="flex items-center gap-2 px-3 py-1.5">
             {!online ? <CloudOff className="w-3.5 h-3.5 shrink-0" /> : pendingCount ? <RefreshCw className="w-3.5 h-3.5 shrink-0 animate-spin" /> : <Wifi className="w-3.5 h-3.5 shrink-0 animate-pulse" />}
             <span className="flex-1 truncate" data-testid="offline-banner-text">{text}</span>
-            {online && pendingCount > 0 && <button onClick={onRetry} className="underline underline-offset-2" data-testid="offline-retry-btn">{t("Reintentar")}</button>}
+            {online && pendingCount > 0 && <button onClick={onRetry} className="underline underline-offset-2" data-testid="offline-retry-btn">{__t("Reintentar")}</button>}
           </div>
         </motion.div>
       )}

@@ -4,7 +4,7 @@ import { Loader2, Minus, Plus, Wallet, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useBrunoCheckout, fmtMoney } from "@/hooks/useBrunoCheckout";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -20,7 +20,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
   const [busy, setBusy] = useState(false);
   const [topup, setTopup] = useState(false);
 
-  const load = () => Promise.all([axios.get(`${API}/credits/gifts`), axios.get(`${API}/credits/wallet`, { headers })]).then(([g, w]) => { setCatalog(g.data); setWallet(w.data); }).catch(() => brunoToast.error(t("No se pudo cargar el catálogo")));
+  const load = () => Promise.all([axios.get(`${API}/credits/gifts`), axios.get(`${API}/credits/wallet`, { headers })]).then(([g, w]) => { setCatalog(g.data); setWallet(w.data); }).catch(() => brunoToast.error(__t("No se pudo cargar el catálogo")));
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
   const total = sel ? sel.price_minor * qty : 0;
@@ -37,7 +37,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
       onSent?.(r.data); setSel(null); setQty(1);
     } catch (e) {
       const d = e?.response?.data?.detail;
-      if (d?.code === "credits_required") { setTopup(true); brunoToast.error(t("Saldo insuficiente"), { description: `Tienes ${fmtMoney(d.balance_minor / 100)} y necesitas ${fmtMoney(d.needed_minor / 100)}.` }); }
+      if (d?.code === "credits_required") { setTopup(true); brunoToast.error(__t("Saldo insuficiente"), { description: `Tienes ${fmtMoney(d.balance_minor / 100)} y necesitas ${fmtMoney(d.needed_minor / 100)}.` }); }
       else brunoToast.error(typeof d === "string" ? d : d?.message || "No se pudo enviar el regalo");
     } finally { setBusy(false); }
   };
@@ -48,10 +48,10 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
       <div className="absolute inset-0 bg-black/40" />
       <div className="relative w-full bruno-glass rounded-t-[28px] border-t p-4 space-y-3 max-h-[72vh] flex flex-col" style={{ paddingBottom: "calc(var(--safe-bottom) + 12px)" }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2">
-          <p className="font-bold text-sm">{t("Regalos")}</p>
+          <p className="font-bold text-sm">{__t("Regalos")}</p>
           <span className="ml-auto inline-flex items-center gap-1 text-xs font-semibold rounded-full bg-primary/10 text-primary px-2.5 h-7" data-testid="gift-balance"><Wallet className="w-3.5 h-3.5" /> {wallet ? fmtMoney(balance / 100) : "…"}</span>
-          <button onClick={() => setTopup((t) => !t)} className="h-7 px-2.5 rounded-full bg-foreground/[0.06] text-xs font-semibold" data-testid="gift-topup-toggle">{t("Recargar")}</button>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-foreground/[0.06] grid place-items-center" aria-label={t("Cerrar")} data-testid="gift-close"><X className="w-4 h-4" /></button>
+          <button onClick={() => setTopup((t) => !t)} className="h-7 px-2.5 rounded-full bg-foreground/[0.06] text-xs font-semibold" data-testid="gift-topup-toggle">{__t("Recargar")}</button>
+          <button onClick={onClose} className="w-8 h-8 rounded-full bg-foreground/[0.06] grid place-items-center" aria-label={__t("Cerrar")} data-testid="gift-close"><X className="w-4 h-4" /></button>
         </div>
         {topup && wallet && (
           <div className="grid grid-cols-4 gap-1.5" data-testid="gift-packs">
@@ -74,12 +74,12 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
           <div className="rounded-2xl bg-foreground/[0.05] p-3 flex items-center gap-3" data-testid="gift-confirm-row">
             <span className="text-2xl">{sel.emoji}</span>
             <div className="flex items-center gap-1">
-              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-8 h-8 rounded-full bg-foreground/[0.08] grid place-items-center" aria-label={t("Menos")} data-testid="gift-qty-minus"><Minus className="w-4 h-4" /></button>
+              <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-8 h-8 rounded-full bg-foreground/[0.08] grid place-items-center" aria-label={__t("Menos")} data-testid="gift-qty-minus"><Minus className="w-4 h-4" /></button>
               <span className="w-7 text-center text-sm font-bold" data-testid="gift-qty">{qty}</span>
-              <button onClick={() => setQty((q) => Math.min(50, q + 1))} className="w-8 h-8 rounded-full bg-foreground/[0.08] grid place-items-center" aria-label={t("Más")} data-testid="gift-qty-plus"><Plus className="w-4 h-4" /></button>
+              <button onClick={() => setQty((q) => Math.min(50, q + 1))} className="w-8 h-8 rounded-full bg-foreground/[0.08] grid place-items-center" aria-label={__t("Más")} data-testid="gift-qty-plus"><Plus className="w-4 h-4" /></button>
             </div>
             <div className="ml-auto text-right leading-tight"><p className="text-[10px] text-muted-foreground">Total</p><p className="text-sm font-bold" data-testid="gift-total">{fmtMoney(total / 100)}</p></div>
-            <button onClick={send} disabled={busy || !enough} className="h-10 px-4 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50" data-testid="gift-send-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : enough ? "Confirmar y enviar" : t("Saldo insuficiente")}</button>
+            <button onClick={send} disabled={busy || !enough} className="h-10 px-4 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50" data-testid="gift-send-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : enough ? "Confirmar y enviar" : __t("Saldo insuficiente")}</button>
           </div>
         )}
         {catalog && <p className="text-[10px] text-muted-foreground">El creador recibe el {100 - catalog.bruno_fee_pct} % del importe base; BRUNO retiene el {catalog.bruno_fee_pct} %. Cada regalo guarda el precio y la comisión del momento.</p>}

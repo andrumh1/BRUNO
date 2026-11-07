@@ -27,7 +27,7 @@ import {
   RefreshCw,
   Sparkles
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -122,7 +122,7 @@ const LivesListPage = () => {
               onClick={() => navigate("/lives/start")}
             >
               <Plus className="w-4 h-4 mr-2" />
-              {t("Ir en vivo")}
+              {__t("Ir en vivo")}
             </Button>
           </div>
           
@@ -130,7 +130,7 @@ const LivesListPage = () => {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder={t("Buscar lives...")}
+              placeholder={__t("Buscar lives...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 rounded-full"
@@ -146,7 +146,7 @@ const LivesListPage = () => {
             className="rounded-full shrink-0"
             onClick={() => setSelectedCategory(null)}
           >
-            {t("Todos")}
+            {__t("Todos")}
           </Button>
           {categories.map((cat) => {
             const Icon = CATEGORY_ICONS[cat.id] || Radio;
@@ -180,7 +180,7 @@ const LivesListPage = () => {
               <section className="mb-6">
                 <div className="flex items-center gap-2 mb-3">
                   <Sparkles className="w-5 h-5 text-primary" />
-                  <h2 className="font-bold">{t("Siguiendo")}</h2>
+                  <h2 className="font-bold">{__t("Siguiendo")}</h2>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                   {followingLives.map((live) => (
@@ -196,7 +196,7 @@ const LivesListPage = () => {
                 <div className="flex items-center gap-2">
                   <Radio className="w-5 h-5 text-red-500" />
                   <h2 className="font-bold">
-                    {selectedCategory ? categories.find(c => c.id === selectedCategory)?.name : t("En vivo ahora")}
+                    {selectedCategory ? categories.find(c => c.id === selectedCategory)?.name : __t("En vivo ahora")}
                   </h2>
                   <span className="text-sm text-muted-foreground">({filteredLives.length})</span>
                 </div>
@@ -210,16 +210,16 @@ const LivesListPage = () => {
                   <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
                     <Radio className="w-10 h-10 text-muted-foreground" />
                   </div>
-                  <h3 className="font-bold text-lg mb-2">{t("No hay Lives activos")}</h3>
+                  <h3 className="font-bold text-lg mb-2">{__t("No hay Lives activos")}</h3>
                   <p className="text-muted-foreground mb-4">
-                    {t("Sé el primero en ir en vivo")}
+                    {__t("Sé el primero en ir en vivo")}
                   </p>
                   <Button 
                     className="bg-gradient-to-r from-pink-500 to-red-500"
                     onClick={() => navigate("/lives/start")}
                   >
                     <Plus className="w-4 h-4 mr-2" />
-                    {t("Iniciar Live")}
+                    {__t("Iniciar Live")}
                   </Button>
                 </div>
               ) : (

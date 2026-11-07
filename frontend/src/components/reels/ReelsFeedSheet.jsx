@@ -9,7 +9,7 @@ import axios from "axios";
 import { Loader2, AlertCircle, UserPlus, Camera, RefreshCw, Users, Image as ImageIcon, Film, Type, Plus } from "lucide-react";
 import PostCard from "@/components/PostCard";
 import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const KINDS = [["all", "Todo", null], ["photo", "Fotos", ImageIcon], ["video", "Videos", Film], ["text", "Texto", Type]];
 
@@ -30,7 +30,7 @@ function FeedStoriesStrip({ token, user, onClose }) {
             {user?.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover opacity-80" /> : null}
             <span className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-primary border-2 border-background grid place-items-center"><Plus className="w-3 h-3 text-white" strokeWidth={3} /></span>
           </div>
-          <span className="text-[10px] font-medium">{t("Tu historia")}</span>
+          <span className="text-[10px] font-medium">{__t("Tu historia")}</span>
         </button>
         {groups.map((g) => (
           <button key={g.user_id} onClick={() => setViewing(g)} className="flex flex-col items-center gap-1 shrink-0" data-testid={`feed-story-${g.user_id}`}>
@@ -91,7 +91,7 @@ export default function ReelsFeedSheet({ token, user, onClose }) {
     return () => io.disconnect();
   }, [status, cursor, load]);
 
-  if (!token) return <p className="text-sm text-muted-foreground text-center py-10" data-testid="reels-feed-login">{t("Inicia sesión para ver el Feed de las cuentas que sigues.")}</p>;
+  if (!token) return <p className="text-sm text-muted-foreground text-center py-10" data-testid="reels-feed-login">{__t("Inicia sesión para ver el Feed de las cuentas que sigues.")}</p>;
 
   return (
     <div className="max-w-xl mx-auto" data-testid="reels-feed">
@@ -100,11 +100,11 @@ export default function ReelsFeedSheet({ token, user, onClose }) {
         {KINDS.map(([id, label, Icon]) => (
           <button key={id} onClick={() => setKind(id)} aria-pressed={kind === id} className={`shrink-0 h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${kind === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`} data-testid={`feed-filter-${id}`}>{Icon && <Icon className="w-3.5 h-3.5" />}{label}</button>
         ))}
-        <button onClick={() => setOnlyFollowing((v) => !v)} aria-pressed={onlyFollowing} className={`shrink-0 h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${onlyFollowing ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`} data-testid="feed-filter-following"><Users className="w-3.5 h-3.5" />{t("Solo cuentas que sigo")}</button>
+        <button onClick={() => setOnlyFollowing((v) => !v)} aria-pressed={onlyFollowing} className={`shrink-0 h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${onlyFollowing ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`} data-testid="feed-filter-following"><Users className="w-3.5 h-3.5" />{__t("Solo cuentas que sigo")}</button>
       </div>
       <div className="flex items-center justify-between text-[11px] text-muted-foreground pb-2">
         <span data-testid="reels-feed-source">{onlyFollowing && meta.following_count === 0 ? "Solo cuentas que sigues: aún no sigues a nadie" : meta.source === "public" ? "Aún no sigues a nadie: publicaciones públicas recientes" : `Tus publicaciones y las de ${meta.following_count} cuenta${meta.following_count === 1 ? "" : "s"} que sigues`}</span>
-        <button onClick={refresh} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label={t("Actualizar")} data-testid="reels-feed-refresh"><RefreshCw className={`w-3.5 h-3.5 ${status === "loading" ? "animate-spin" : ""}`} /></button>
+        <button onClick={refresh} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label={__t("Actualizar")} data-testid="reels-feed-refresh"><RefreshCw className={`w-3.5 h-3.5 ${status === "loading" ? "animate-spin" : ""}`} /></button>
       </div>
 
       {status === "loading" && items.length === 0 && <div className="grid place-items-center py-16" data-testid="reels-feed-loading"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>}
@@ -113,17 +113,17 @@ export default function ReelsFeedSheet({ token, user, onClose }) {
         <div className="text-center py-12 space-y-3" data-testid="reels-feed-error">
           <AlertCircle className="w-7 h-7 mx-auto text-red-500" />
           <p className="text-sm text-muted-foreground">{error}</p>
-          <button onClick={refresh} className="h-9 px-4 rounded-full bg-primary text-white text-sm font-semibold">{t("Reintentar")}</button>
+          <button onClick={refresh} className="h-9 px-4 rounded-full bg-primary text-white text-sm font-semibold">{__t("Reintentar")}</button>
         </div>
       )}
 
       {status !== "loading" && status !== "error" && items.length === 0 && (
         <div className="text-center py-12 space-y-4" data-testid="reels-feed-empty">
           <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 grid place-items-center"><Users className="w-7 h-7 text-primary" /></div>
-          <div><p className="font-bold">{t("Tu Feed está vacío")}</p><p className="text-sm text-muted-foreground mt-1">{t("Sigue a personas o publica algo para empezar a ver contenido aquí.")}</p></div>
+          <div><p className="font-bold">{__t("Tu Feed está vacío")}</p><p className="text-sm text-muted-foreground mt-1">{__t("Sigue a personas o publica algo para empezar a ver contenido aquí.")}</p></div>
           <div className="flex justify-center gap-2">
-            <button onClick={() => { onClose?.(); navigate("/search"); }} className="h-9 px-4 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center gap-1.5" data-testid="reels-feed-follow-cta"><UserPlus className="w-4 h-4" /> {t("Buscar cuentas")}</button>
-            <button onClick={() => { onClose?.(); navigate("/camera"); }} className="h-9 px-4 rounded-full bg-muted text-sm font-semibold inline-flex items-center gap-1.5" data-testid="reels-feed-create-cta"><Camera className="w-4 h-4" /> {t("Publicar")}</button>
+            <button onClick={() => { onClose?.(); navigate("/search"); }} className="h-9 px-4 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center gap-1.5" data-testid="reels-feed-follow-cta"><UserPlus className="w-4 h-4" /> {__t("Buscar cuentas")}</button>
+            <button onClick={() => { onClose?.(); navigate("/camera"); }} className="h-9 px-4 rounded-full bg-muted text-sm font-semibold inline-flex items-center gap-1.5" data-testid="reels-feed-create-cta"><Camera className="w-4 h-4" /> {__t("Publicar")}</button>
           </div>
         </div>
       )}
@@ -138,8 +138,8 @@ export default function ReelsFeedSheet({ token, user, onClose }) {
 
       <div ref={sentinel} className="h-8" />
       {status === "more" && <div className="grid place-items-center py-4" data-testid="reels-feed-loading-more"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>}
-      {status === "idle" && cursor && <button onClick={() => load(cursor)} className="mx-auto block h-9 px-4 rounded-full bg-muted text-xs font-semibold mb-4" data-testid="reels-feed-load-more">{t("Cargar más")}</button>}
-      {status === "end" && items.length > 0 && <p className="text-center text-[11px] text-muted-foreground py-4" data-testid="reels-feed-end">{t("Estás al día.")}</p>}
+      {status === "idle" && cursor && <button onClick={() => load(cursor)} className="mx-auto block h-9 px-4 rounded-full bg-muted text-xs font-semibold mb-4" data-testid="reels-feed-load-more">{__t("Cargar más")}</button>}
+      {status === "end" && items.length > 0 && <p className="text-center text-[11px] text-muted-foreground py-4" data-testid="reels-feed-end">{__t("Estás al día.")}</p>}
     </div>
   );
 }

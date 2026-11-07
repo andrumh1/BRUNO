@@ -3,7 +3,7 @@ import axios from "axios";
 import { CalendarClock, Trash2, Send, Music2, Pencil, Check, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const toLocalInput = (iso) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -26,7 +26,7 @@ export default function ScheduledStories() {
     <section className="mx-4 mb-4 rounded-2xl border border-border/60 bg-card/60 p-3" data-testid="scheduled-stories">
       <div className="flex items-center gap-2 mb-2">
         <span className="w-8 h-8 rounded-full bg-primary/10 text-primary grid place-items-center"><CalendarClock className="w-4 h-4" /></span>
-        <h3 className="text-sm font-bold">{t("Historias programadas")} <span className="text-muted-foreground font-normal">· {items.length}</span></h3>
+        <h3 className="text-sm font-bold">{__t("Historias programadas")} <span className="text-muted-foreground font-normal">· {items.length}</span></h3>
       </div>
       <ul className="space-y-2">
         {items.map((s) => (
@@ -48,9 +48,9 @@ export default function ScheduledStories() {
             </div>
             {editing !== s.id && (
               <div className="flex items-center gap-1 shrink-0">
-                <button title={t("Cambiar hora")} onClick={() => { setEditing(s.id); setWhen(toLocalInput(s.scheduled_at)); }} className="w-8 h-8 rounded-full bg-muted grid place-items-center active:scale-90" data-testid="scheduled-story-edit"><Pencil className="w-3.5 h-3.5" /></button>
-                <button title={t("Publicar ahora")} disabled={busy === s.id} onClick={() => act(s.id, () => axios.post(`${API}/stories/scheduled/${s.id}/publish-now`, {}, h), "Historia publicada")} className="w-8 h-8 rounded-full bg-primary/10 text-primary grid place-items-center active:scale-90" data-testid="scheduled-story-publish"><Send className="w-3.5 h-3.5" /></button>
-                <button title={t("Cancelar")} disabled={busy === s.id} onClick={() => act(s.id, () => axios.delete(`${API}/stories/scheduled/${s.id}`, h), "Historia cancelada")} className="w-8 h-8 rounded-full bg-destructive/10 text-destructive grid place-items-center active:scale-90" data-testid="scheduled-story-cancel"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button title={__t("Cambiar hora")} onClick={() => { setEditing(s.id); setWhen(toLocalInput(s.scheduled_at)); }} className="w-8 h-8 rounded-full bg-muted grid place-items-center active:scale-90" data-testid="scheduled-story-edit"><Pencil className="w-3.5 h-3.5" /></button>
+                <button title={__t("Publicar ahora")} disabled={busy === s.id} onClick={() => act(s.id, () => axios.post(`${API}/stories/scheduled/${s.id}/publish-now`, {}, h), "Historia publicada")} className="w-8 h-8 rounded-full bg-primary/10 text-primary grid place-items-center active:scale-90" data-testid="scheduled-story-publish"><Send className="w-3.5 h-3.5" /></button>
+                <button title={__t("Cancelar")} disabled={busy === s.id} onClick={() => act(s.id, () => axios.delete(`${API}/stories/scheduled/${s.id}`, h), "Historia cancelada")} className="w-8 h-8 rounded-full bg-destructive/10 text-destructive grid place-items-center active:scale-90" data-testid="scheduled-story-cancel"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             )}
           </li>

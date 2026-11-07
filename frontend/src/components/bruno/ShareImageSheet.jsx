@@ -12,7 +12,7 @@ import { listHistory, saveToHistory, removeFromHistory } from "@/lib/shareHistor
 import { newShareRef, withRef, NETWORK_LABELS } from "@/lib/shareStats";
 import MusicPicker from "@/components/bruno/MusicPicker";
 import { Music2, CalendarClock, BarChart3 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const PRESETS = [["#FF6A00", "Naranja"], ["#F9F1EA", "Crema"], ["#474747", "Gris"], ["#FFFFFF", "Blanco"], ["#1F1F1F", "Noche"], ["#0EA5E9", "Cielo"], ["#16A34A", "Bosque"], ["#DB2777", "Fresa"]];
@@ -62,27 +62,27 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
   };
   const doShare = async (out) => {
     const res = await shareBlob(out.blob, out.name, out.text);
-    if (res === "downloaded") brunoToast.success(t("Imagen lista"), { description: "Guardada para Instagram, WhatsApp o LinkedIn." });
+    if (res === "downloaded") brunoToast.success(__t("Imagen lista"), { description: "Guardada para Instagram, WhatsApp o LinkedIn." });
     else if (res === "shared") brunoToast.publish("Imagen compartida");
   };
   const doStory = async (out) => {
-    if (!token) { brunoToast.error(t("Inicia sesión para publicar historias")); return; }
+    if (!token) { brunoToast.error(__t("Inicia sesión para publicar historias")); return; }
     const scheduledAt = schedule ? when : null;
-    if (scheduledAt && new Date(scheduledAt).getTime() < Date.now() + 60000) { brunoToast.error(t("Elige una hora futura para programar")); throw new Error("hora"); }
+    if (scheduledAt && new Date(scheduledAt).getTime() < Date.now() + 60000) { brunoToast.error(__t("Elige una hora futura para programar")); throw new Error("hora"); }
     const res = await publishStory(out.blob, { token, caption: out.text, link: out.link, music, scheduledAt });
-    if (res?.scheduled) brunoToast.success(t("Historia programada"), { description: `Se publicará el ${new Date(res.scheduled_at).toLocaleString()}` });
+    if (res?.scheduled) brunoToast.success(__t("Historia programada"), { description: `Se publicará el ${new Date(res.scheduled_at).toLocaleString()}` });
     else brunoToast.publish("¡Historia publicada en BRUNO!", { description: music ? `Con “${music.track.title}” de fondo.` : "Ya la pueden ver tus seguidores." });
   };
   const run = async (mode) => {
     if (busy) return; setBusy(mode);
     try { const out = await produce(); if (mode === "story") await doStory(out); else await doShare(out); onClose(); }
-    catch (e) { brunoToast.error(t("No se pudo generar la imagen"), { description: e?.response?.data?.detail || e?.message }); }
+    catch (e) { brunoToast.error(__t("No se pudo generar la imagen"), { description: e?.response?.data?.detail || e?.message }); }
     finally { setBusy(null); }
   };
   const reuse = async (item, mode) => {
     if (busy) return; setBusy(`${mode}-${item.id}`);
     try { if (mode === "story") await doStory(item); else await doShare(item); onClose(); }
-    catch (e) { brunoToast.error(t("No se pudo compartir"), { description: e?.message }); }
+    catch (e) { brunoToast.error(__t("No se pudo compartir"), { description: e?.message }); }
     finally { setBusy(null); }
   };
 
@@ -102,20 +102,20 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
             </div>
           )}
           <div>
-            <p className="text-sm font-medium mb-2">{t("Color de fondo")}</p>
+            <p className="text-sm font-medium mb-2">{__t("Color de fondo")}</p>
             <div className="flex flex-wrap gap-2 items-center" data-testid="share-colors">
               {PRESETS.map(([hex, label]) => (
                 <button key={hex} title={label} onClick={() => setBgColor(hex)} aria-pressed={bgColor.toUpperCase() === hex} data-testid={`share-color-${hex.slice(1).toLowerCase()}`}
                   className={`w-9 h-9 rounded-full border-2 transition-transform hover:scale-110 ${bgColor.toUpperCase() === hex ? "border-primary ring-2 ring-primary/30 scale-110" : "border-black/10"}`} style={{ backgroundColor: hex }} />
               ))}
-              <label className="w-9 h-9 rounded-full border-2 border-dashed border-border grid place-items-center cursor-pointer text-[10px] font-bold text-muted-foreground" title={t("Color personalizado")}>
+              <label className="w-9 h-9 rounded-full border-2 border-dashed border-border grid place-items-center cursor-pointer text-[10px] font-bold text-muted-foreground" title={__t("Color personalizado")}>
                 +<input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="sr-only" data-testid="share-color-custom" />
               </label>
             </div>
           </div>
           <div>
-            <p className="text-sm font-medium mb-2">{t("Frase")}</p>
-            <Input value={phrase} onChange={(e) => setPhrase(e.target.value.slice(0, 120))} placeholder={t("Escribe una frase para la imagen…")} data-testid="share-phrase" />
+            <p className="text-sm font-medium mb-2">{__t("Frase")}</p>
+            <Input value={phrase} onChange={(e) => setPhrase(e.target.value.slice(0, 120))} placeholder={__t("Escribe una frase para la imagen…")} data-testid="share-phrase" />
             <p className="text-[11px] text-muted-foreground mt-1">{phrase.length}/120 · vacío usa el texto original</p>
           </div>
           <div className="flex items-center gap-3">
@@ -138,14 +138,14 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
               <div className="flex items-center justify-between gap-2">
                 <button onClick={() => setMusicOpen(true)} className="flex items-center gap-2 text-sm font-medium" data-testid="story-music-btn">
                   <span className="w-8 h-8 rounded-full bg-primary/10 text-primary grid place-items-center"><Music2 className="w-4 h-4" /></span>
-                  <span className="text-left"><span className="block">{t("Música de fondo")}</span><span className="block text-[11px] text-muted-foreground truncate max-w-[180px]" data-testid="story-music-label">{music ? `${music.track.title}${music.track.artist ? ` · ${music.track.artist}` : ""}` : "Elige una canción del catálogo"}</span></span>
+                  <span className="text-left"><span className="block">{__t("Música de fondo")}</span><span className="block text-[11px] text-muted-foreground truncate max-w-[180px]" data-testid="story-music-label">{music ? `${music.track.title}${music.track.artist ? ` · ${music.track.artist}` : ""}` : "Elige una canción del catálogo"}</span></span>
                 </button>
-                {music && <button onClick={() => setMusic(null)} className="text-[11px] text-muted-foreground underline" data-testid="story-music-remove">{t("Quitar")}</button>}
+                {music && <button onClick={() => setMusic(null)} className="text-[11px] text-muted-foreground underline" data-testid="story-music-remove">{__t("Quitar")}</button>}
               </div>
               <div className="flex items-center justify-between gap-2">
                 <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
                   <span className="w-8 h-8 rounded-full bg-primary/10 text-primary grid place-items-center"><CalendarClock className="w-4 h-4" /></span>
-                  <span>{t("Programar publicación")}</span>
+                  <span>{__t("Programar publicación")}</span>
                 </label>
                 <input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="w-5 h-5 accent-[#ff6a00]" data-testid="story-schedule-toggle" />
               </div>
@@ -165,7 +165,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
           <MusicPicker open={musicOpen} onClose={() => setMusicOpen(false)} onApply={setMusic} current={music} />
           {history.length > 0 && (
             <div data-testid="share-history">
-              <p className="text-sm font-medium mb-2">{t("Recientes")} <span className="text-muted-foreground font-normal text-xs">· vuelve a compartir sin regenerar</span></p>
+              <p className="text-sm font-medium mb-2">{__t("Recientes")} <span className="text-muted-foreground font-normal text-xs">· vuelve a compartir sin regenerar</span></p>
               <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
                 {history.map((h) => (
                   <HistoryThumb key={h.id} item={h} busy={busy} stat={scansFor(h.id)} onShare={() => reuse(h, "share")} onStory={() => reuse(h, "story")} onRemove={async () => { await removeFromHistory(h.id); setHistory((l) => l.filter((x) => x.id !== h.id)); }} />
@@ -188,12 +188,12 @@ function HistoryThumb({ item, busy, stat, onShare, onStory, onRemove }) {
     <div className="shrink-0 w-24 flex flex-col gap-1.5" data-testid="share-history-item">
       <div className={`relative rounded-xl overflow-hidden border border-border/60 bg-muted ${story ? "h-40" : "h-24"}`}>
         {src && <img src={src} alt="" className="w-full h-full object-cover" />}
-        <button onClick={onRemove} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/50 text-white grid place-items-center" aria-label={t("Quitar")} data-testid="share-history-remove"><Trash2 className="w-3 h-3" /></button>
+        <button onClick={onRemove} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/50 text-white grid place-items-center" aria-label={__t("Quitar")} data-testid="share-history-remove"><Trash2 className="w-3 h-3" /></button>
         <span className="absolute bottom-1 left-1 right-1 rounded-full bg-black/55 text-white text-[9px] font-semibold px-1.5 py-0.5 truncate" data-testid="share-history-scans">{stat?.scans || 0} escaneo{(stat?.scans || 0) === 1 ? "" : "s"}{top ? ` · ${NETWORK_LABELS[top[0]] || top[0]}` : ""}</span>
       </div>
       <div className="flex gap-1">
-        <button onClick={onShare} disabled={!!busy} className="flex-1 h-7 rounded-full bg-primary text-primary-foreground grid place-items-center" title={t("Compartir")} data-testid="share-history-share">{busy === `share-${item.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Share2 className="w-3 h-3" />}</button>
-        {story && <button onClick={onStory} disabled={!!busy} className="flex-1 h-7 rounded-full bg-muted text-primary grid place-items-center" title={t("Publicar como historia")} data-testid="share-history-story">{busy === `story-${item.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}</button>}
+        <button onClick={onShare} disabled={!!busy} className="flex-1 h-7 rounded-full bg-primary text-primary-foreground grid place-items-center" title={__t("Compartir")} data-testid="share-history-share">{busy === `share-${item.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Share2 className="w-3 h-3" />}</button>
+        {story && <button onClick={onStory} disabled={!!busy} className="flex-1 h-7 rounded-full bg-muted text-primary grid place-items-center" title={__t("Publicar como historia")} data-testid="share-history-story">{busy === `story-${item.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}</button>}
       </div>
     </div>
   );

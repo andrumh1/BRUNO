@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import { Play, Pause } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * BrunoAudioWaveform — WhatsApp-style voice message with animated bars.
@@ -147,7 +147,7 @@ export default function BrunoAudioWaveform({ url, mp3Url, isOwn = false, testId 
             ? "bg-white/20 hover:bg-white/30 text-white"
             : "bg-orange-500 text-white hover:bg-orange-600"
         }`}
-        aria-label={playing ? t("Pausar") : t("Reproducir")}
+        aria-label={playing ? __t("Pausar") : __t("Reproducir")}
       >
         {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 ml-0.5" />}
       </motion.button>
@@ -195,7 +195,7 @@ export default function BrunoAudioWaveform({ url, mp3Url, isOwn = false, testId 
         >
           {fmt(playing || current > 0 ? remaining : duration)}
         </span>
-        <button type="button" onClick={cycleSpeed} data-no-dbltap aria-label={t("Velocidad de reproducción")} data-testid={`${testId}-speed`}
+        <button type="button" onClick={cycleSpeed} data-no-dbltap aria-label={__t("Velocidad de reproducción")} data-testid={`${testId}-speed`}
           className={`ml-auto shrink-0 h-5 min-w-[30px] px-1.5 rounded-full text-[10px] font-bold tabular-nums transition-colors ${isOwn ? "bg-white/20 text-white hover:bg-white/30" : "bg-primary/10 text-primary hover:bg-primary/20"}`}>
           {speed}x
         </button>

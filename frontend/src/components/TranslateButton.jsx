@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Languages, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 export const userLang = () => {
@@ -34,7 +34,7 @@ const TranslateButton = ({ text, tone = "muted", className = "", compact = false
     <div className={className} data-no-dbltap>
       {state === "shown" && result && (
         <p className={`mt-1 text-xs leading-snug rounded-lg px-2 py-1.5 ${tone === "own" ? "bg-white/10" : "bg-primary/5"}`} data-testid={`${testId}-result`}>
-          {result.same_language ? <span className="italic opacity-80">{t("Ya está en tu idioma")}</span> : result.translated}
+          {result.same_language ? <span className="italic opacity-80">{__t("Ya está en tu idioma")}</span> : result.translated}
         </p>
       )}
       <button type="button" onClick={(e) => { e.stopPropagation(); run(); }} disabled={state === "loading"}

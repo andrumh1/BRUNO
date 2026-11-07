@@ -14,7 +14,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, BarChart3, Eye, Heart, MessageCircle, Loader2 } from "lucide-react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -93,16 +93,16 @@ export default function StoryInsightsModal({ open, onClose, storyId, isOwner }) 
                 </div>
               ) : !data ? (
                 <p className="text-white/60 text-sm text-center py-10">
-                  {t("No hay datos para mostrar todavía.")}
+                  {__t("No hay datos para mostrar todavía.")}
                 </p>
               ) : (
                 <>
                   {/* Owner-only counters */}
                   {isOwner && (
                     <div className="grid grid-cols-3 gap-2" data-testid="story-insights-counters">
-                      <Counter icon={Eye} label={t("Vistas")} value={data.views_count} />
-                      <Counter icon={Heart} label={t("Reacciones")} value={data.reactions_count} />
-                      <Counter icon={MessageCircle} label={t("Respuestas")} value={data.answers_count} />
+                      <Counter icon={Eye} label={__t("Vistas")} value={data.views_count} />
+                      <Counter icon={Heart} label={__t("Reacciones")} value={data.reactions_count} />
+                      <Counter icon={MessageCircle} label={__t("Respuestas")} value={data.answers_count} />
                     </div>
                   )}
 
@@ -110,7 +110,7 @@ export default function StoryInsightsModal({ open, onClose, storyId, isOwner }) 
                   {data.poll && (
                     <section data-testid="story-insights-poll">
                       <p className="text-white/60 text-[10px] uppercase tracking-wider font-bold mb-2">
-                        {t("Encuesta")}
+                        {__t("Encuesta")}
                       </p>
                       <p className="text-white text-sm font-semibold mb-3">
                         {data.poll.question}
@@ -145,7 +145,7 @@ export default function StoryInsightsModal({ open, onClose, storyId, isOwner }) 
                   {isOwner && data.reactions_by_emoji && Object.keys(data.reactions_by_emoji).length > 0 && (
                     <section data-testid="story-insights-reactions">
                       <p className="text-white/60 text-[10px] uppercase tracking-wider font-bold mb-2">
-                        {t("Por reacción")}
+                        {__t("Por reacción")}
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {Object.entries(data.reactions_by_emoji).map(([emoji, count]) => (

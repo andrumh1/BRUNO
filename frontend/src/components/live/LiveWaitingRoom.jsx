@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Radio, Eye, Lock, ShieldCheck } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /** Waiting room shown to viewers until the host's video arrives: cover, countdown ring, tips. */
 export default function LiveWaitingRoom({ live, viewerCount, hostOnline }) {
@@ -26,7 +26,7 @@ export default function LiveWaitingRoom({ live, viewerCount, hostOnline }) {
           </div>
           {count > 0 && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-primary text-[11px] font-bold tabular-nums" data-testid="live-waiting-countdown">{count}</span>}
         </div>
-        <p className="text-[11px] uppercase tracking-[0.25em] text-white/60 mb-1">{live?.is_private ? t("Live privado") : t("En vivo")}</p>
+        <p className="text-[11px] uppercase tracking-[0.25em] text-white/60 mb-1">{live?.is_private ? __t("Live privado") : __t("En vivo")}</p>
         <h2 className="text-lg font-bold leading-tight">{live?.title || "El live empieza pronto"}</h2>
         <p className="text-sm text-white/70 mt-1">con @{live?.host_name || "anfitrión"}</p>
         <p className="mt-5 text-sm text-white/85" data-testid="live-waiting-status">
@@ -34,8 +34,8 @@ export default function LiveWaitingRoom({ live, viewerCount, hostOnline }) {
         </p>
         <div className="mt-6 flex items-center gap-3 text-[11px] text-white/70">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><Eye className="w-3 h-3" /> {viewerCount} esperando</span>
-          {live?.is_private && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><Lock className="w-3 h-3" /> {t("Solo invitados")}</span>}
-          {live?.anti_capture && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><ShieldCheck className="w-3 h-3 text-emerald-400" /> {t("Protegido")}</span>}
+          {live?.is_private && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><Lock className="w-3 h-3" /> {__t("Solo invitados")}</span>}
+          {live?.anti_capture && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><ShieldCheck className="w-3 h-3 text-emerald-400" /> {__t("Protegido")}</span>}
         </div>
         <p className="mt-8 text-[11px] text-white/50 max-w-[260px]">Puedes saludar en el chat mientras esperas. El video aparecerá automáticamente.</p>
       </div>

@@ -17,11 +17,11 @@ import DesignPanel from "@/components/cards/builder/DesignPanel";
 import ComponentsPanel, { EffectsPanel } from "@/components/cards/builder/ComponentsPanel";
 import TypeFieldsPanel from "@/components/cards/builder/TypeFieldsPanel";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const TABS = [
-  { id: "content", label: t("Contenido"), Icon: Type }, { id: "media", label: t("Multimedia"), Icon: ImageIcon }, { id: "social", label: t("Redes"), Icon: Share2 },
-  { id: "design", label: t("Diseño"), Icon: Palette }, { id: "components", label: t("Componentes"), Icon: LayoutGrid }, { id: "effects", label: t("Efectos"), Icon: Sparkles }, { id: "type", label: t("Campos del tipo"), Icon: ListChecks },
+  { id: "content", label: __t("Contenido"), Icon: Type }, { id: "media", label: __t("Multimedia"), Icon: ImageIcon }, { id: "social", label: __t("Redes"), Icon: Share2 },
+  { id: "design", label: __t("Diseño"), Icon: Palette }, { id: "components", label: __t("Componentes"), Icon: LayoutGrid }, { id: "effects", label: __t("Efectos"), Icon: Sparkles }, { id: "type", label: __t("Campos del tipo"), Icon: ListChecks },
 ];
 const DEVICES = [{ id: "mobile", w: 390, Icon: Smartphone }, { id: "tablet", w: 720, Icon: Tablet }, { id: "desktop", w: 1080, Icon: Monitor }];
 
@@ -50,9 +50,9 @@ export default function CardBuilderPage() {
   const orderId = new URLSearchParams(window.location.search).get("order");
   const packageId = new URLSearchParams(window.location.search).get("package");
   const saveToPackage = async () => {
-    if (!canPublish) { brunoToast.error(t("Escribe un nombre o título")); setTab("content"); return; }
+    if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título")); setTab("content"); return; }
     const id = await b.save(); if (!id) return;
-    brunoToast.success(t("Tarjeta del paquete guardada")); navigate(`/asesores/paquete/${packageId}`);
+    brunoToast.success(__t("Tarjeta del paquete guardada")); navigate(`/asesores/paquete/${packageId}`);
   };
   const b = useCardBuilder({ cardId, token, onCreated: (id) => navigate(`/cards/${id}/edit`, { replace: true }) });
   const [tab, setTab] = useState("content");
@@ -60,12 +60,12 @@ export default function CardBuilderPage() {
   const [mobilePreview, setMobilePreview] = useState(false);
   const [styleStep, setStyleStep] = useState(!cardId);
 
-  if (b.status === "loading" || !b.card) return b.error ? <div className="min-h-screen flex items-center justify-center text-center p-6"><div><AlertCircle className="w-10 h-10 mx-auto text-destructive mb-3" /><p className="font-semibold">{b.error}</p><Button className="mt-4" onClick={() => navigate("/my-profile")}>{t("Volver")}</Button></div></div> : <BrunoLoader />;
+  if (b.status === "loading" || !b.card) return b.error ? <div className="min-h-screen flex items-center justify-center text-center p-6"><div><AlertCircle className="w-10 h-10 mx-auto text-destructive mb-3" /><p className="font-semibold">{b.error}</p><Button className="mt-4" onClick={() => navigate("/my-profile")}>{__t("Volver")}</Button></div></div> : <BrunoLoader />;
   const { card } = b;
   const canPublish = !!card.title?.trim();
 
   const sendForApproval = async () => {
-    if (!canPublish) { brunoToast.error(t("Escribe un nombre o título antes de enviar")); setTab("content"); return; }
+    if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de enviar")); setTab("content"); return; }
     const id = await b.save();
     if (!id) return;
     try {
@@ -76,9 +76,9 @@ export default function CardBuilderPage() {
   };
 
   const publish = async () => {
-    if (!canPublish) { brunoToast.error(t("Escribe un nombre o título antes de publicar")); setTab("content"); return; }
+    if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de publicar")); setTab("content"); return; }
     const id = await b.publish();
-    if (id) { brunoToast.success(card.is_draft ? t("¡Tarjeta publicada!") : t("Cambios guardados")); navigate(`/c/${id}`); }
+    if (id) { brunoToast.success(card.is_draft ? __t("¡Tarjeta publicada!") : __t("Cambios guardados")); navigate(`/c/${id}`); }
   };
 
   const panel = {
@@ -98,15 +98,15 @@ export default function CardBuilderPage() {
             <SaveStatus status={b.status} />
           </div>
           <div className="hidden sm:flex items-center gap-1 mr-1">
-            <Button variant="ghost" size="icon" onClick={b.undo} disabled={!b.canUndo} title={t("Deshacer")} data-testid="undo-btn"><Undo2 className="w-4 h-4" /></Button>
-            <Button variant="ghost" size="icon" onClick={b.redo} disabled={!b.canRedo} title={t("Rehacer")} data-testid="redo-btn"><Redo2 className="w-4 h-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={b.undo} disabled={!b.canUndo} title={__t("Deshacer")} data-testid="undo-btn"><Undo2 className="w-4 h-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={b.redo} disabled={!b.canRedo} title={__t("Rehacer")} data-testid="redo-btn"><Redo2 className="w-4 h-4" /></Button>
           </div>
           {packageId ? (
-            <Button onClick={saveToPackage} className="rounded-full" disabled={b.status === "saving"} data-testid="save-package-btn"><Rocket className="w-4 h-4 mr-1.5" />{t("Guardar y volver")}</Button>
+            <Button onClick={saveToPackage} className="rounded-full" disabled={b.status === "saving"} data-testid="save-package-btn"><Rocket className="w-4 h-4 mr-1.5" />{__t("Guardar y volver")}</Button>
           ) : orderId ? (
-            <Button onClick={sendForApproval} className="rounded-full" disabled={b.status === "saving"} data-testid="send-approval-btn"><Rocket className="w-4 h-4 mr-1.5" />{t("Enviar para aprobación")}</Button>
+            <Button onClick={sendForApproval} className="rounded-full" disabled={b.status === "saving"} data-testid="send-approval-btn"><Rocket className="w-4 h-4 mr-1.5" />{__t("Enviar para aprobación")}</Button>
           ) : (
-            <Button onClick={publish} className="rounded-full" disabled={b.status === "saving"} data-testid="publish-btn"><Rocket className="w-4 h-4 mr-1.5" />{card.is_draft ? t("Publicar") : t("Guardar y ver")}</Button>
+            <Button onClick={publish} className="rounded-full" disabled={b.status === "saving"} data-testid="publish-btn"><Rocket className="w-4 h-4 mr-1.5" />{card.is_draft ? __t("Publicar") : __t("Guardar y ver")}</Button>
           )}
         </div>
       </header>
@@ -116,8 +116,8 @@ export default function CardBuilderPage() {
           <div>
             <PresetPicker value={card.card_design.preset} onPick={b.setPreset} data={card} />
             <div className="mt-6 flex items-center gap-3">
-              <Button size="lg" className="rounded-full" onClick={() => setStyleStep(false)} data-testid="use-style-btn"><Check className="w-4 h-4 mr-1.5" />{t("Usar este estilo")}</Button>
-              <span className="text-xs text-muted-foreground">{t("Podrás cambiarlo todo después.")}</span>
+              <Button size="lg" className="rounded-full" onClick={() => setStyleStep(false)} data-testid="use-style-btn"><Check className="w-4 h-4 mr-1.5" />{__t("Usar este estilo")}</Button>
+              <span className="text-xs text-muted-foreground">{__t("Podrás cambiarlo todo después.")}</span>
             </div>
           </div>
           <div className="hidden lg:block lg:sticky lg:top-20"><CardRenderer data={card} design={card.card_design} /></div>
@@ -149,7 +149,7 @@ export default function CardBuilderPage() {
             <button type="button" onClick={b.undo} disabled={!b.canUndo} className="w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-30" data-testid="undo-btn-mobile"><Undo2 className="w-4 h-4" /></button>
             <button type="button" onClick={b.redo} disabled={!b.canRedo} className="w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-30" data-testid="redo-btn-mobile"><Redo2 className="w-4 h-4" /></button>
           </div>
-          <Button onClick={() => setMobilePreview(true)} className="rounded-full shadow-xl h-12 px-5" data-testid="mobile-preview-btn"><Eye className="w-4 h-4 mr-2" />{t("Vista previa")}</Button>
+          <Button onClick={() => setMobilePreview(true)} className="rounded-full shadow-xl h-12 px-5" data-testid="mobile-preview-btn"><Eye className="w-4 h-4 mr-2" />{__t("Vista previa")}</Button>
         </div>
       )}
       <Sheet open={mobilePreview} onOpenChange={setMobilePreview}>

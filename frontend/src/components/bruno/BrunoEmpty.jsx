@@ -1,11 +1,11 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import BrunoLogo from "@/components/bruno/BrunoLogo";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * BrunoEmpty — estado vacío corporativo con el oso.
- *  <BrunoEmpty title={t("Sin notificaciones")} description="…" action={<Button/>} />
+ *  <BrunoEmpty title={__t("Sin notificaciones")} description="…" action={<Button/>} />
  *  onDark: true cuando se muestra sobre superficies oscuras (Reels, Lives)
  */
 export default function BrunoEmpty({ title, description, action, actionText, onAction, compact = false, className = "", testId = "bruno-empty" }) {

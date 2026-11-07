@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import DownloadAppButton from "@/components/DownloadAppButton";
 import { ArrowRight, Share2, Sparkles, QrCode, Smartphone } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const LandingPage = () => {
   return (
@@ -25,19 +25,19 @@ const LandingPage = () => {
           <div className="flex items-center gap-4">
             <DownloadAppButton variant="ghost" />
             <Link to="/">
-              <Button variant="ghost">{t("Explorar")}</Button>
+              <Button variant="ghost">{__t("Explorar")}</Button>
             </Link>
             <Link to="/map">
-              <Button variant="ghost">{t("Mapa")}</Button>
+              <Button variant="ghost">{__t("Mapa")}</Button>
             </Link>
             <Link to="/contact">
-              <Button variant="ghost">{t("Contacto")}</Button>
+              <Button variant="ghost">{__t("Contacto")}</Button>
             </Link>
             <Link to="/login">
-              <Button variant="ghost">{t("Iniciar Sesión")}</Button>
+              <Button variant="ghost">{__t("Iniciar Sesión")}</Button>
             </Link>
             <Link to="/register">
-              <Button>{t("Comenzar")}</Button>
+              <Button>{__t("Comenzar")}</Button>
             </Link>
           </div>
         </nav>
@@ -47,11 +47,11 @@ const LandingPage = () => {
       <section className="relative z-10 max-w-7xl mx-auto px-6 py-20 text-center">
         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-8">
           <Sparkles className="w-4 h-4 text-primary" />
-          <span className="text-sm font-medium">{t("Tarjetas digitales del futuro")}</span>
+          <span className="text-sm font-medium">{__t("Tarjetas digitales del futuro")}</span>
         </div>
         
         <h1 className="text-6xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
-          {t("Tu identidad")}
+          {__t("Tu identidad")}
           <br />
           digital única
         </h1>
@@ -65,12 +65,12 @@ const LandingPage = () => {
           <Link to="/">
             <Button size="lg" variant="outline" className="text-lg px-8">
               <span className="mr-2">🌐</span>
-              {t("Explorar Feed")}
+              {__t("Explorar Feed")}
             </Button>
           </Link>
           <Link to="/register">
             <Button size="lg" className="text-lg px-8">
-              {t("Crear mi tarjeta")}
+              {__t("Crear mi tarjeta")}
               <ArrowRight className="ml-2 w-5 h-5" />
             </Button>
           </Link>
@@ -104,7 +104,7 @@ const LandingPage = () => {
       {/* Features Section */}
       <section className="relative z-10 max-w-7xl mx-auto px-6 py-20">
         <div className="text-center mb-16">
-          <h2 className="text-4xl font-bold mb-4">{t("Todo lo que necesitas")}</h2>
+          <h2 className="text-4xl font-bold mb-4">{__t("Todo lo que necesitas")}</h2>
           <p className="text-xl text-muted-foreground">
             Herramientas poderosas para crear y compartir tu identidad profesional digital
           </p>
@@ -115,7 +115,7 @@ const LandingPage = () => {
             <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
               <Sparkles className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="text-xl font-bold mb-2">{t("Diseño Personalizado")}</h3>
+            <h3 className="text-xl font-bold mb-2">{__t("Diseño Personalizado")}</h3>
             <p className="text-muted-foreground">
               Tarjetas elegantes con animaciones fluidas y estética futurista que impresionan.
             </p>
@@ -125,7 +125,7 @@ const LandingPage = () => {
             <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
               <QrCode className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="text-xl font-bold mb-2">{t("Código QR")}</h3>
+            <h3 className="text-xl font-bold mb-2">{__t("Código QR")}</h3>
             <p className="text-muted-foreground">
               Genera códigos QR únicos para compartir tu tarjeta instantáneamente.
             </p>
@@ -135,7 +135,7 @@ const LandingPage = () => {
             <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4">
               <Smartphone className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="text-xl font-bold mb-2">{t("Panel de Control")}</h3>
+            <h3 className="text-xl font-bold mb-2">{__t("Panel de Control")}</h3>
             <p className="text-muted-foreground">
               Gestiona todas tus tarjetas y visualiza estadísticas de visualizaciones.
             </p>
@@ -145,13 +145,13 @@ const LandingPage = () => {
 
       {/* CTA Section */}
       <section className="relative z-10 max-w-7xl mx-auto px-6 py-20 text-center">
-        <h2 className="text-4xl font-bold mb-4">{t("Comienza a crear tu tarjeta")}</h2>
+        <h2 className="text-4xl font-bold mb-4">{__t("Comienza a crear tu tarjeta")}</h2>
         <p className="text-xl text-muted-foreground mb-8">
           Únete a miles de profesionales que ya usan BRUNO para compartir su identidad digital.
         </p>
         <Link to="/register">
           <Button size="lg" className="text-lg px-8">
-            {t("Crear cuenta gratis")}
+            {__t("Crear cuenta gratis")}
           </Button>
         </Link>
       </section>
@@ -164,26 +164,26 @@ const LandingPage = () => {
             <div>
               <img src="/bruno-logo.png" alt="BRUNO" className="h-8 mb-4" />
               <p className="text-sm text-muted-foreground">
-                {t("Tarjetas digitales del futuro")}
+                {__t("Tarjetas digitales del futuro")}
               </p>
             </div>
 
             {/* Columna 2: Enlaces */}
             <div>
-              <h4 className="font-semibold mb-3">{t("Producto")}</h4>
+              <h4 className="font-semibold mb-3">{__t("Producto")}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link to="/pricing" className="hover:text-primary transition-colors">{t("Planes")}</Link></li>
-                <li><Link to="/register" className="hover:text-primary transition-colors">{t("Crear Cuenta")}</Link></li>
+                <li><Link to="/pricing" className="hover:text-primary transition-colors">{__t("Planes")}</Link></li>
+                <li><Link to="/register" className="hover:text-primary transition-colors">{__t("Crear Cuenta")}</Link></li>
                 <li><DownloadAppButton variant="link" size="sm" className="p-0 h-auto text-muted-foreground hover:text-primary" /></li>
               </ul>
             </div>
 
             {/* Columna 3: Ayuda */}
             <div>
-              <h4 className="font-semibold mb-3">{t("Soporte")}</h4>
+              <h4 className="font-semibold mb-3">{__t("Soporte")}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link to="/contact" className="hover:text-primary transition-colors">{t("Contacto")}</Link></li>
-                <li><Link to="/help" className="hover:text-primary transition-colors">{t("Ayuda")}</Link></li>
+                <li><Link to="/contact" className="hover:text-primary transition-colors">{__t("Contacto")}</Link></li>
+                <li><Link to="/help" className="hover:text-primary transition-colors">{__t("Ayuda")}</Link></li>
                 <li><a href="mailto:soporte@bruno.com" className="hover:text-primary transition-colors">soporte@bruno.com</a></li>
               </ul>
             </div>
@@ -192,8 +192,8 @@ const LandingPage = () => {
             <div>
               <h4 className="font-semibold mb-3">Legal</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link to="/terms" className="hover:text-primary transition-colors">{t("Términos")}</Link></li>
-                <li><Link to="/privacy" className="hover:text-primary transition-colors">{t("Privacidad")}</Link></li>
+                <li><Link to="/terms" className="hover:text-primary transition-colors">{__t("Términos")}</Link></li>
+                <li><Link to="/privacy" className="hover:text-primary transition-colors">{__t("Privacidad")}</Link></li>
               </ul>
             </div>
           </div>

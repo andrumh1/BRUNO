@@ -14,7 +14,7 @@ import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import BrunoAvatar from "@/components/bruno/BrunoAvatar";
 import { useAuth } from "@/contexts/AuthContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -42,7 +42,7 @@ function PostMiniature({ post }) {
         )}
         <div className="flex-1 min-w-0">
           <p className="text-sm text-stone-800 line-clamp-2">
-            {post.content || <span className="italic text-stone-400">{t("Sin texto")}</span>}
+            {post.content || <span className="italic text-stone-400">{__t("Sin texto")}</span>}
           </p>
           <div className="flex items-center gap-3 mt-1 text-[11px] text-stone-500">
             <span className="inline-flex items-center gap-1">
@@ -141,7 +141,7 @@ export default function LikesModal({ open, onClose }) {
               <Heart className="w-4 h-4 text-white fill-white" />
             </div>
             <div>
-              <h3 className="font-bold text-stone-900">{t("Te dieron Like")}</h3>
+              <h3 className="font-bold text-stone-900">{__t("Te dieron Like")}</h3>
               <p className="text-[11px] text-stone-500">
                 {loading ? "Cargando..." : `${data.total_likes} like${data.total_likes === 1 ? "" : "s"} · ${data.groups.length} perfil${data.groups.length === 1 ? "" : "es"}`}
               </p>
@@ -165,8 +165,8 @@ export default function LikesModal({ open, onClose }) {
           ) : data.groups.length === 0 ? (
             <div className="text-center py-10">
               <Heart className="w-10 h-10 mx-auto text-orange-300 mb-3" />
-              <p className="text-sm font-semibold text-stone-700">{t("Aún nadie te ha dado like")}</p>
-              <p className="text-xs text-stone-500 mt-1">{t("Cuando alguien reaccione a tus publicaciones, aparecerán aquí.")}</p>
+              <p className="text-sm font-semibold text-stone-700">{__t("Aún nadie te ha dado like")}</p>
+              <p className="text-xs text-stone-500 mt-1">{__t("Cuando alguien reaccione a tus publicaciones, aparecerán aquí.")}</p>
             </div>
           ) : (
             data.groups.map((g, i) => (

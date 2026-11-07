@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState, forwardRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Plus, Camera, Mic, Smile, Loader2, X, Reply } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * BrunoPillInput — chat input rediseñado con el estilo "pill" de la nav Bruno.
@@ -104,7 +104,7 @@ export const BrunoPillInput = forwardRef(function BrunoPillInput(
                 type="button"
                 onClick={onCancelReply}
                 className="shrink-0 rounded-full p-1 text-orange-500 hover:bg-orange-100 dark:hover:bg-orange-500/20"
-                aria-label={t("Cancelar respuesta")}
+                aria-label={__t("Cancelar respuesta")}
                 data-testid="pill-cancel-reply"
               >
                 <X className="h-3.5 w-3.5" />
@@ -125,7 +125,7 @@ export const BrunoPillInput = forwardRef(function BrunoPillInput(
           whileTap={{ scale: 0.88, rotate: 90 }}
           onClick={onAttach}
           disabled={uploading || isRecording}
-          aria-label={t("Adjuntar")}
+          aria-label={__t("Adjuntar")}
           data-testid="pill-attach-btn"
           className="shrink-0 grid place-items-center h-11 w-11 rounded-full bg-orange-500 text-white shadow-md shadow-orange-500/30 hover:bg-orange-600 disabled:opacity-50 transition-colors"
         >
@@ -237,7 +237,7 @@ export const BrunoPillInput = forwardRef(function BrunoPillInput(
                 exit={{ scale: 0, rotate: 90 }}
                 whileTap={{ scale: 0.9 }}
                 disabled={sending}
-                aria-label={t("Enviar")}
+                aria-label={__t("Enviar")}
                 data-testid="pill-send-btn"
                 className="absolute inset-0 grid place-items-center rounded-full bg-orange-500 text-white shadow-lg shadow-orange-500/30 hover:bg-orange-600 disabled:opacity-50 transition-colors"
               >
@@ -256,7 +256,7 @@ export const BrunoPillInput = forwardRef(function BrunoPillInput(
                 exit={{ scale: 0, rotate: 90 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={isRecording ? onMicStop : onMicStart}
-                aria-label={isRecording ? t("Detener") : "Audio"}
+                aria-label={isRecording ? __t("Detener") : "Audio"}
                 data-testid="pill-mic-btn"
                 className={`absolute inset-0 grid place-items-center rounded-full transition-colors ${
                   isRecording

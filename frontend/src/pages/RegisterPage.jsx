@@ -11,7 +11,7 @@ import { OvcAttribution } from "@/components/brand/OvcAttribution";
 import { startGoogleLogin } from "@/lib/googleLogin";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
 import { Mail, Lock, User, AlertCircle, Eye, EyeOff } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -36,7 +36,7 @@ const RegisterPage = () => {
     setLoading(true);
 
     if (formData.password.length < 6) {
-      setError(t("La contraseña debe tener al menos 6 caracteres"));
+      setError(__t("La contraseña debe tener al menos 6 caracteres"));
       setLoading(false);
       return;
     }
@@ -69,9 +69,9 @@ const RegisterPage = () => {
           <div className="flex items-center justify-center mb-4">
             <img src="/bruno-mascot.png" alt="BRUNO" className="h-20" />
           </div>
-          <CardTitle className="text-3xl font-bold text-center">{t("Crear Cuenta")}</CardTitle>
+          <CardTitle className="text-3xl font-bold text-center">{__t("Crear Cuenta")}</CardTitle>
           <CardDescription className="text-center">
-            {t("Comienza a crear tu identidad digital")}
+            {__t("Comienza a crear tu identidad digital")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -84,7 +84,7 @@ const RegisterPage = () => {
             )}
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">{t("Nombre completo")}</label>
+              <label className="text-sm font-medium">{__t("Nombre completo")}</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
@@ -116,7 +116,7 @@ const RegisterPage = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">{t("Contraseña")}</label>
+              <label className="text-sm font-medium">{__t("Contraseña")}</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
@@ -133,17 +133,17 @@ const RegisterPage = () => {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label={showPassword ? t("Ocultar contraseña") : t("Mostrar contraseña")}
+                  aria-label={showPassword ? __t("Ocultar contraseña") : __t("Mostrar contraseña")}
                   data-testid="register-password-toggle"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground">{t("Mínimo 6 caracteres")}</p>
+              <p className="text-xs text-muted-foreground">{__t("Mínimo 6 caracteres")}</p>
             </div>
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? t("Creando cuenta...") : t("Crear Cuenta")}
+              {loading ? __t("Creando cuenta...") : __t("Crear Cuenta")}
             </Button>
           </form>
 
@@ -152,7 +152,7 @@ const RegisterPage = () => {
               <span className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">{t("O continúa con")}</span>
+              <span className="bg-card px-2 text-muted-foreground">{__t("O continúa con")}</span>
             </div>
           </div>
 
@@ -180,14 +180,14 @@ const RegisterPage = () => {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
               />
             </svg>
-            {t("Continuar con Google")}
+            {__t("Continuar con Google")}
           </Button>
           <div className="mt-3"><GoogleNativeStatus /></div>
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             ¿Ya tienes una cuenta?{" "}
             <Link to="/login" className="text-primary font-medium hover:underline">
-              {t("Inicia sesión")}
+              {__t("Inicia sesión")}
             </Link>
           </p>
 

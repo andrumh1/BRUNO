@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const detail = (e, fb) => { const d = e?.response?.data?.detail; return typeof d === "string" ? d : Array.isArray(d) ? d.map((x) => x.msg).join(" ") : fb; };
@@ -43,19 +43,19 @@ export function ForgotPasswordPage() {
     catch (err) { setState({ loading: false, sent: false, error: detail(err, "No se pudo enviar el correo. Inténtalo de nuevo.") }); }
   };
   return (
-    <Shell title={t("Recuperar cuenta")} description={t("Te enviamos un enlace para crear una contraseña nueva")} testid="forgot-password-page">
+    <Shell title={__t("Recuperar cuenta")} description={__t("Te enviamos un enlace para crear una contraseña nueva")} testid="forgot-password-page">
       {state.sent ? (
         <div className="text-center space-y-3" data-testid="forgot-sent">
           <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
           <p className="text-sm">Si <strong>{email}</strong> está registrado en BRUNO, recibirás un correo en unos minutos. Revisa también la carpeta de spam.</p>
-          <p className="text-xs text-muted-foreground">{t("El enlace caduca en 60 minutos y solo puede usarse una vez.")}</p>
-          <Link to="/login"><Button variant="outline" className="rounded-full mt-2" data-testid="forgot-back-login"><ArrowLeft className="w-4 h-4 mr-1.5" /> {t("Volver a iniciar sesión")}</Button></Link>
+          <p className="text-xs text-muted-foreground">{__t("El enlace caduca en 60 minutos y solo puede usarse una vez.")}</p>
+          <Link to="/login"><Button variant="outline" className="rounded-full mt-2" data-testid="forgot-back-login"><ArrowLeft className="w-4 h-4 mr-1.5" /> {__t("Volver a iniciar sesión")}</Button></Link>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
           {state.error && <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" data-testid="forgot-error"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />{state.error}</div>}
           <div className="space-y-2">
-            <label className="text-sm font-medium">{t("Correo de tu cuenta")}</label>
+            <label className="text-sm font-medium">{__t("Correo de tu cuenta")}</label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@email.com" className="pl-10" data-testid="forgot-email-input" />
@@ -94,19 +94,19 @@ export function ResetPasswordPage() {
   };
 
   return (
-    <Shell title={t("Nueva contraseña")} description={hint ? `Para la cuenta ${hint}` : "Crea una contraseña segura para tu cuenta"} testid="reset-password-page">
+    <Shell title={__t("Nueva contraseña")} description={hint ? `Para la cuenta ${hint}` : "Crea una contraseña segura para tu cuenta"} testid="reset-password-page">
       {valid === null ? <div className="grid place-items-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
         : valid === false ? (
           <div className="text-center space-y-3" data-testid="reset-invalid">
             <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
             <p className="text-sm">{state.error || "El enlace no es válido o ya caducó."}</p>
-            <Link to="/forgot-password"><Button className="rounded-full mt-2" data-testid="reset-request-new">{t("Solicitar un enlace nuevo")}</Button></Link>
+            <Link to="/forgot-password"><Button className="rounded-full mt-2" data-testid="reset-request-new">{__t("Solicitar un enlace nuevo")}</Button></Link>
           </div>
         ) : state.done ? (
           <div className="text-center space-y-3" data-testid="reset-done">
             <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-            <p className="text-sm font-medium">{t("Contraseña actualizada. Te llevamos a iniciar sesión…")}</p>
-            <Link to="/login"><Button variant="outline" className="rounded-full">{t("Iniciar sesión")}</Button></Link>
+            <p className="text-sm font-medium">{__t("Contraseña actualizada. Te llevamos a iniciar sesión…")}</p>
+            <Link to="/login"><Button variant="outline" className="rounded-full">{__t("Iniciar sesión")}</Button></Link>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
@@ -117,7 +117,7 @@ export function ResetPasswordPage() {
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input type={show ? "text" : "password"} required minLength={8} value={pw[k]} onChange={(e) => setPw({ ...pw, [k]: e.target.value })} className="pl-10 pr-10" data-testid={tid} />
-                  {k === "a" && <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-muted-foreground" aria-label={t("Mostrar contraseña")}>{show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>}
+                  {k === "a" && <button type="button" onClick={() => setShow((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-muted-foreground" aria-label={__t("Mostrar contraseña")}>{show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>}
                 </div>
               </div>
             ))}
@@ -143,21 +143,21 @@ export const VerifyEmailPage = () => {
       .catch((e) => setState({ status: "error", error: detail(e, "No pudimos confirmar el correo.") }));
   }, [token]);
   return (
-    <Shell title={t("Confirmación de correo")} description={t("BRUNO · seguridad de tu cuenta")} testid="verify-email-page">
+    <Shell title={__t("Confirmación de correo")} description={__t("BRUNO · seguridad de tu cuenta")} testid="verify-email-page">
       {state.status === "loading" && <div className="flex justify-center py-6"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>}
       {state.status === "ok" && (
         <div className="space-y-4 text-center" data-testid="verify-email-success">
           <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-          <p className="font-semibold">{state.already ? t("Este correo ya estaba confirmado.") : t("¡Correo confirmado!")}</p>
+          <p className="font-semibold">{state.already ? __t("Este correo ya estaba confirmado.") : __t("¡Correo confirmado!")}</p>
           <p className="text-sm text-muted-foreground break-all">{state.email}</p>
-          <Button asChild className="w-full rounded-full" data-testid="verify-email-continue"><Link to="/my-profile">{t("Ir a mi perfil")}</Link></Button>
+          <Button asChild className="w-full rounded-full" data-testid="verify-email-continue"><Link to="/my-profile">{__t("Ir a mi perfil")}</Link></Button>
         </div>
       )}
       {state.status === "error" && (
         <div className="space-y-4 text-center" data-testid="verify-email-error">
           <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
           <p className="text-sm">{state.error}</p>
-          <Button asChild variant="outline" className="w-full rounded-full" data-testid="verify-email-back"><Link to="/my-profile">{t("Volver a BRUNO")}</Link></Button>
+          <Button asChild variant="outline" className="w-full rounded-full" data-testid="verify-email-back"><Link to="/my-profile">{__t("Volver a BRUNO")}</Link></Button>
         </div>
       )}
     </Shell>

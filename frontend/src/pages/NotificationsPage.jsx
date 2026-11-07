@@ -29,7 +29,7 @@ import { useRealtimeNotifications } from "@/contexts/RealtimeNotificationContext
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import MissedCallsToday from "@/components/MissedCallsToday";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -98,9 +98,9 @@ function timeAgo(iso) {
 }
 
 const FILTERS = [
-  { id: "all", label: t("Todas") },
-  { id: "unread", label: t("No leídas") },
-  { id: "mentions", label: t("Menciones"), types: ["mention"] },
+  { id: "all", label: __t("Todas") },
+  { id: "unread", label: __t("No leídas") },
+  { id: "mentions", label: __t("Menciones"), types: ["mention"] },
   { id: "social", label: "Social", types: ["like", "comment", "reply", "follow", "repost", "remix", "live_started", "live_replay", "post_like", "post_comment", "new_follower", "new_story", "series_episode"] },
   { id: "deal", label: "DEAL", types: ["deal_commission", "order_update", "product_favorited", "product_cart_added"] },
 ];
@@ -222,9 +222,9 @@ export default function NotificationsPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       setNotifs((arr) => arr.map((n) => ({ ...n, is_read: true, read: true })));
-      brunoToast.success(t("Todas marcadas como leídas"));
+      brunoToast.success(__t("Todas marcadas como leídas"));
     } catch (_) {
-      brunoToast.error(t("No se pudo marcar todas"));
+      brunoToast.error(__t("No se pudo marcar todas"));
     } finally {
       setMarking(false);
     }
@@ -240,7 +240,7 @@ export default function NotificationsPage() {
       if (isSubscribed) await unsubscribe();
       else await subscribe();
     } catch (_) {
-      brunoToast.error(t("Error en notificaciones push"));
+      brunoToast.error(__t("Error en notificaciones push"));
     }
   };
 
@@ -264,7 +264,7 @@ export default function NotificationsPage() {
           <button
             onClick={() => navigate(-1)}
             className="grid place-items-center h-9 w-9 rounded-full hover:bg-muted"
-            aria-label={t("Volver")}
+            aria-label={__t("Volver")}
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -275,10 +275,10 @@ export default function NotificationsPage() {
             ) : (
               <Bell className="w-4 h-4 text-orange-500" />
             )}
-            <h1 className="font-bold text-base">{t("Notificaciones")}</h1>
+            <h1 className="font-bold text-base">{__t("Notificaciones")}</h1>
             {realtimeConnected && (
               <span
-                title={t("Conectado en tiempo real")}
+                title={__t("Conectado en tiempo real")}
                 data-testid="realtime-status"
                 className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-500/15 rounded-full px-1.5 py-0.5"
               >
@@ -300,7 +300,7 @@ export default function NotificationsPage() {
               className="text-xs font-semibold text-orange-600 hover:text-orange-700 inline-flex items-center gap-1 disabled:opacity-50"
             >
               {marking ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCheck className="h-3 w-3" />}
-              {t("Marcar todas")}
+              {__t("Marcar todas")}
             </button>
           )}
         </div>
@@ -318,7 +318,7 @@ export default function NotificationsPage() {
           >
             <Settings className="h-4 w-4 text-orange-500 shrink-0" />
             <span className="flex-1 text-left text-sm font-semibold">
-              {t("Configuración de notificaciones")}
+              {__t("Configuración de notificaciones")}
             </span>
             {isSupported && (
               <span
@@ -362,10 +362,10 @@ export default function NotificationsPage() {
                       </span>
                       <div className="flex-1">
                         <p className="text-sm font-semibold">
-                          {isSubscribed ? t("Push activadas") : t("Activar push")}
+                          {isSubscribed ? __t("Push activadas") : __t("Activar push")}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          {t("Recibe alertas instantáneas en este navegador")}
+                          {__t("Recibe alertas instantáneas en este navegador")}
                         </p>
                       </div>
                       <span className={`text-[10px] font-bold rounded-full px-2 py-0.5 ${isSubscribed ? "bg-emerald-500/15 text-emerald-600" : "bg-zinc-500/15 text-zinc-500"}`}>
@@ -381,9 +381,9 @@ export default function NotificationsPage() {
                       <Settings className="h-4 w-4" />
                     </span>
                     <div className="flex-1">
-                      <p className="text-sm font-semibold">{t("Preferencias detalladas")}</p>
+                      <p className="text-sm font-semibold">{__t("Preferencias detalladas")}</p>
                       <p className="text-[11px] text-muted-foreground">
-                        {t("Activa/desactiva cada tipo de notificación")}
+                        {__t("Activa/desactiva cada tipo de notificación")}
                       </p>
                     </div>
                     <ArrowLeft className="h-4 w-4 text-muted-foreground rotate-180" />
@@ -437,12 +437,12 @@ export default function NotificationsPage() {
               <BrunoLogo variant="icon" tone="orange" className="w-9 bubble-float" />
             </div>
             <p className="font-semibold text-sm">
-              {filter === "all" ? t("Sin notificaciones") : t("Nada por aquí")}
+              {filter === "all" ? __t("Sin notificaciones") : __t("Nada por aquí")}
             </p>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
               {filter === "all"
                 ? "Cuando ocurra algo importante te avisaremos aquí."
-                : t("No hay notificaciones que coincidan con este filtro.")}
+                : __t("No hay notificaciones que coincidan con este filtro.")}
             </p>
           </motion.div>
         ) : (

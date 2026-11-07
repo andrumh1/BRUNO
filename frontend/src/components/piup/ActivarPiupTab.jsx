@@ -16,7 +16,7 @@ import jsQR from "jsqr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -158,7 +158,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-7 h-7 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">1</div>
-          <h2 className="font-semibold">{t("Escanea el QR del PIUP")}</h2>
+          <h2 className="font-semibold">{__t("Escanea el QR del PIUP")}</h2>
         </div>
 
         <div className="relative aspect-square sm:aspect-video w-full rounded-xl overflow-hidden bg-black/90">
@@ -174,10 +174,10 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
           {!scanning && !scannedId && (
             <div className="absolute inset-0 flex flex-col items-center justify-center text-white/90 gap-3">
               <QrCode className="w-12 h-12 opacity-70" />
-              <p className="text-sm opacity-80">{t("Camara apagada")}</p>
+              <p className="text-sm opacity-80">{__t("Camara apagada")}</p>
               <Button onClick={startCamera} size="sm" data-testid="piup-start-scanner">
                 <Camera className="w-4 h-4 mr-2" />
-                {t("Activar camara")}
+                {__t("Activar camara")}
               </Button>
             </div>
           )}
@@ -201,7 +201,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
                 className="absolute top-2 right-2"
                 data-testid="piup-stop-scanner"
               >
-                <CameraOff className="w-4 h-4 mr-1" /> {t("Detener")}
+                <CameraOff className="w-4 h-4 mr-1" /> {__t("Detener")}
               </Button>
               <p className="absolute bottom-3 left-0 right-0 text-center text-xs text-white/80 flex items-center justify-center gap-1.5">
                 <ScanLine className="w-3.5 h-3.5" />
@@ -213,10 +213,10 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
           {scannedId && (
             <div className="absolute inset-0 bg-emerald-600/95 text-white flex flex-col items-center justify-center gap-2">
               <CheckCircle2 className="w-12 h-12" />
-              <p className="font-semibold">{t("Codigo detectado")}</p>
+              <p className="font-semibold">{__t("Codigo detectado")}</p>
               <code className="text-xs bg-white/20 px-2 py-1 rounded font-mono">{scannedId}</code>
               <Button variant="secondary" size="sm" className="mt-2" onClick={() => { setScannedId(""); startCamera(); }}>
-                {t("Escanear otro")}
+                {__t("Escanear otro")}
               </Button>
             </div>
           )}
@@ -224,7 +224,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
 
         {/* Manual input fallback */}
         <div className="mt-3">
-          <label className="text-xs text-muted-foreground">{t("O pega el codigo manualmente:")}</label>
+          <label className="text-xs text-muted-foreground">{__t("O pega el codigo manualmente:")}</label>
           <Input
             value={manualId}
             onChange={(e) => setManualId(e.target.value)}
@@ -240,7 +240,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-7 h-7 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">2</div>
-          <h2 className="font-semibold">{t("Elige la tarjeta Bruno")}</h2>
+          <h2 className="font-semibold">{__t("Elige la tarjeta Bruno")}</h2>
         </div>
 
         {tags.length === 0 ? (
@@ -289,7 +289,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center gap-2 mb-3">
           <div className="w-7 h-7 rounded-full bg-primary text-white text-xs font-bold flex items-center justify-center">3</div>
-          <h2 className="font-semibold">{t("Confirmar activacion")}</h2>
+          <h2 className="font-semibold">{__t("Confirmar activacion")}</h2>
         </div>
 
         {error && (
@@ -308,12 +308,12 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
           {submitting ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              {t("Activando...")}
+              {__t("Activando...")}
             </>
           ) : (
             <>
               <CheckCircle2 className="w-4 h-4 mr-2" />
-              {t("Activar PIUP")}
+              {__t("Activar PIUP")}
             </>
           )}
         </Button>

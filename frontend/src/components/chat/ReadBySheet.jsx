@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, CheckCheck, Loader2, X } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -36,7 +36,7 @@ const ReadBySheet = ({ chatId, messageId, token, isOpen, onClose }) => {
             {!data ? <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin" /></div> : (
               <div className="overflow-y-auto px-3 pb-4" style={{ maxHeight: "50vh" }}>
                 <p className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wide text-sky-600 dark:text-sky-400 flex items-center gap-1"><CheckCheck className="w-3 h-3" /> Leído · {data.seen.length}</p>
-                {data.seen.length === 0 && <p className="px-2 pb-2 text-xs text-muted-foreground">{t("Nadie lo ha leído todavía")}</p>}
+                {data.seen.length === 0 && <p className="px-2 pb-2 text-xs text-muted-foreground">{__t("Nadie lo ha leído todavía")}</p>}
                 {data.seen.map((u) => <Row key={u.id} u={u} seen />)}
                 {data.pending.length > 0 && <>
                   <p className="px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1"><Check className="w-3 h-3" /> Entregado · {data.pending.length}</p>

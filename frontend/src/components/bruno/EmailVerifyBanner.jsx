@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const detail = (e, fb) => { const d = e?.response?.data?.detail; return typeof d === "string" ? d : fb; };
@@ -19,7 +19,7 @@ export const EmailVerifyBanner = () => {
   const auth = { headers: { Authorization: `Bearer ${token}` } };
   const confirm = async () => {
     setBusy(true);
-    try { await axios.post(`${API}/auth/verify-email/code`, { code }, auth); brunoToast.success(t("Correo confirmado")); await refreshUser(); }
+    try { await axios.post(`${API}/auth/verify-email/code`, { code }, auth); brunoToast.success(__t("Correo confirmado")); await refreshUser(); }
     catch (e) { brunoToast.error(detail(e, "Código incorrecto")); } finally { setBusy(false); }
   };
   const resend = async () => {
@@ -31,12 +31,12 @@ export const EmailVerifyBanner = () => {
     <div className="glass-card rounded-2xl p-3 border border-primary/30 flex flex-col sm:flex-row sm:items-center gap-2" data-testid="email-verify-banner">
       <div className="flex items-start gap-2 flex-1 min-w-0">
         <MailCheck className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-        <p className="text-xs leading-snug"><span className="font-semibold">{t("Confirma tu correo.")}</span> {t("Te enviamos un enlace y un código a")} <span className="break-all">{user.email}</span>.</p>
+        <p className="text-xs leading-snug"><span className="font-semibold">{__t("Confirma tu correo.")}</span> {__t("Te enviamos un enlace y un código a")} <span className="break-all">{user.email}</span>.</p>
       </div>
       <div className="flex items-center gap-1.5">
-        <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder={t("Código")} className="h-8 w-24 text-center text-xs tracking-widest" data-testid="email-verify-code-input" />
+        <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" placeholder={__t("Código")} className="h-8 w-24 text-center text-xs tracking-widest" data-testid="email-verify-code-input" />
         <Button size="sm" className="h-8 rounded-full" onClick={confirm} disabled={busy || code.length !== 6} data-testid="email-verify-confirm-btn">{busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Confirmar"}</Button>
-        <Button size="sm" variant="ghost" className="h-8 rounded-full text-xs" onClick={resend} disabled={busy} data-testid="email-verify-resend-btn">{t("Reenviar")}</Button>
+        <Button size="sm" variant="ghost" className="h-8 rounded-full text-xs" onClick={resend} disabled={busy} data-testid="email-verify-resend-btn">{__t("Reenviar")}</Button>
       </div>
     </div>
   );

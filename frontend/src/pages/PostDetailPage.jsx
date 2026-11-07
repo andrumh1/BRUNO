@@ -4,7 +4,7 @@ import axios from "axios";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import PostCard from "@/components/PostCard";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -33,12 +33,12 @@ export default function PostDetailPage() {
       <header className="sticky top-0 z-30 border-b bg-card/80 backdrop-blur-xl">
         <div className="max-w-2xl mx-auto px-4 h-14 flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full grid place-items-center hover:bg-foreground/[0.06]" data-testid="post-detail-back"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="font-semibold text-base">{t("Publicación")}</h1>
+          <h1 className="font-semibold text-base">{__t("Publicación")}</h1>
         </div>
       </header>
       <div className="max-w-2xl mx-auto px-4 py-4">
         {error ? (
-          <p className="text-center text-muted-foreground py-16" data-testid="post-detail-missing">{t("Esta publicación ya no está disponible")}</p>
+          <p className="text-center text-muted-foreground py-16" data-testid="post-detail-missing">{__t("Esta publicación ya no está disponible")}</p>
         ) : !post ? (
           <div className="grid place-items-center py-16"><Loader2 className="w-7 h-7 animate-spin text-muted-foreground" /></div>
         ) : (

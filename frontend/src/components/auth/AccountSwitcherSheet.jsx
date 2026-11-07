@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { listAccounts, storedAccountToken, initials, maskEmail } from "@/lib/rememberedAccounts";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 export default function AccountSwitcherSheet({ open, onOpenChange }) {
   const navigate = useNavigate();
@@ -41,7 +41,7 @@ export default function AccountSwitcherSheet({ open, onOpenChange }) {
         brunoToast.error(`La sesión de ${a.name || a.email} caducó. Inicia sesión de nuevo en esa cuenta.`);
         navigate(`/login?add=1&email=${encodeURIComponent(a.email || "")}`);
       } else {
-        setError(t("No se pudo cambiar de cuenta. Revisa tu internet e inténtalo de nuevo."));
+        setError(__t("No se pudo cambiar de cuenta. Revisa tu internet e inténtalo de nuevo."));
       }
     } finally { setBusy(null); }
   };
@@ -64,8 +64,8 @@ export default function AccountSwitcherSheet({ open, onOpenChange }) {
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent side="bottom" className="rounded-t-3xl max-h-[85vh] overflow-y-auto" data-testid="account-switcher">
           <SheetHeader className="text-left">
-            <SheetTitle>{t("Cuentas")}</SheetTitle>
-            <SheetDescription>{t("Cambia de cuenta con un toque. La sesión anterior queda guardada en este dispositivo.")}</SheetDescription>
+            <SheetTitle>{__t("Cuentas")}</SheetTitle>
+            <SheetDescription>{__t("Cambia de cuenta con un toque. La sesión anterior queda guardada en este dispositivo.")}</SheetDescription>
           </SheetHeader>
           <ul className="mt-4 divide-y divide-border/60 rounded-2xl border border-border/60" data-testid="account-switcher-list">
             {accounts.map((a) => {
@@ -78,7 +78,7 @@ export default function AccountSwitcherSheet({ open, onOpenChange }) {
                       <span className="block text-sm font-semibold truncate">{a.name || "Cuenta BRUNO"}</span>
                       <span className="block text-[11px] text-muted-foreground truncate">{a.username ? `@${a.username}` : maskEmail(a.email)}{!current && !a.hasToken ? " · requiere contraseña" : ""}</span>
                     </span>
-                    {busy === a.id ? <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" /> : current ? <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary shrink-0" data-testid="switcher-current-badge"><Check className="w-3.5 h-3.5" /> {t("Actual")}</span> : null}
+                    {busy === a.id ? <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" /> : current ? <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary shrink-0" data-testid="switcher-current-badge"><Check className="w-3.5 h-3.5" /> {__t("Actual")}</span> : null}
                   </button>
                   <button type="button" onClick={() => setToRemove(a)} disabled={!!busy} className="w-9 h-9 rounded-full grid place-items-center text-muted-foreground hover:bg-destructive/10 hover:text-destructive shrink-0" aria-label={`Quitar ${a.name}`} data-testid={`switcher-remove-${a.id}`}><Trash2 className="w-4 h-4" /></button>
                 </li>
@@ -87,7 +87,7 @@ export default function AccountSwitcherSheet({ open, onOpenChange }) {
           </ul>
           {error ? <p className="mt-3 text-xs text-destructive" role="alert" data-testid="switcher-error">{error}</p> : null}
           <Button variant="outline" className="w-full rounded-full mt-4" onClick={() => { onOpenChange(false); navigate("/login?add=1"); }} data-testid="switcher-add-account">
-            <UserPlus className="w-4 h-4 mr-2" /> {t("Añadir cuenta")}
+            <UserPlus className="w-4 h-4 mr-2" /> {__t("Añadir cuenta")}
           </Button>
         </SheetContent>
       </Sheet>
@@ -95,15 +95,15 @@ export default function AccountSwitcherSheet({ open, onOpenChange }) {
       <Dialog open={!!toRemove} onOpenChange={(o) => { if (!o) setToRemove(null); }}>
         <DialogContent className="max-w-sm rounded-2xl" data-testid="switcher-remove-dialog">
           <DialogHeader>
-            <DialogTitle>{t("¿Quitar esta cuenta?")}</DialogTitle>
+            <DialogTitle>{__t("¿Quitar esta cuenta?")}</DialogTitle>
             <DialogDescription>
-              {t("Se quitará")} <strong>{toRemove?.name || toRemove?.email}</strong> de este dispositivo y se cerrará su sesión aquí. Las demás cuentas no cambian.
+              {__t("Se quitará")} <strong>{toRemove?.name || toRemove?.email}</strong> de este dispositivo y se cerrará su sesión aquí. Las demás cuentas no cambian.
               {toRemove?.id === user?.id ? " Es la cuenta actual: volverás a la pantalla de acceso." : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-row gap-2 sm:justify-end">
-            <Button variant="outline" className="rounded-full flex-1" onClick={() => setToRemove(null)} data-testid="switcher-remove-cancel">{t("Cancelar")}</Button>
-            <Button variant="destructive" className="rounded-full flex-1" onClick={confirmRemove} data-testid="switcher-remove-confirm">{t("Quitar")}</Button>
+            <Button variant="outline" className="rounded-full flex-1" onClick={() => setToRemove(null)} data-testid="switcher-remove-cancel">{__t("Cancelar")}</Button>
+            <Button variant="destructive" className="rounded-full flex-1" onClick={confirmRemove} data-testid="switcher-remove-confirm">{__t("Quitar")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

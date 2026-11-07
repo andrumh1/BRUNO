@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import axios from "axios";
 import { ArrowLeft, Download, Share2 } from "lucide-react";
 import { saveToDevice } from "@/native/files";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -37,14 +37,14 @@ const QRCodePage = () => {
     }
   };
 
-  const handleDownload = () => saveToDevice(qrData.qr_code, `bruno-qr-${cardId}.png`, { title: t("Mi QR de BRUNO") }).catch(() => {});
+  const handleDownload = () => saveToDevice(qrData.qr_code, `bruno-qr-${cardId}.png`, { title: __t("Mi QR de BRUNO") }).catch(() => {});
 
   const handleShare = async () => {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: t("Mi tarjeta BRUNO"),
-          text: t("Escanea este código QR para ver mi tarjeta"),
+          title: __t("Mi tarjeta BRUNO"),
+          text: __t("Escanea este código QR para ver mi tarjeta"),
           url: qrData.card_url,
         });
       } catch (err) {
@@ -70,8 +70,8 @@ const QRCodePage = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold">{t("Código QR")}</h1>
-            <p className="text-sm text-muted-foreground">{t("Comparte tu tarjeta digital")}</p>
+            <h1 className="text-xl font-bold">{__t("Código QR")}</h1>
+            <p className="text-sm text-muted-foreground">{__t("Comparte tu tarjeta digital")}</p>
           </div>
         </div>
       </header>
@@ -79,9 +79,9 @@ const QRCodePage = () => {
       <main className="max-w-2xl mx-auto px-6 py-8">
         <Card>
           <CardHeader className="text-center">
-            <CardTitle>{t("Código QR de tu tarjeta")}</CardTitle>
+            <CardTitle>{__t("Código QR de tu tarjeta")}</CardTitle>
             <CardDescription>
-              {t("Escanea este código para acceder a tu tarjeta digital")}
+              {__t("Escanea este código para acceder a tu tarjeta digital")}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col items-center space-y-6">
@@ -101,21 +101,21 @@ const QRCodePage = () => {
             <div className="flex gap-3 w-full">
               <Button onClick={handleDownload} className="flex-1">
                 <Download className="w-4 h-4 mr-2" />
-                {t("Descargar QR")}
+                {__t("Descargar QR")}
               </Button>
               <Button onClick={handleShare} variant="outline" className="flex-1">
                 <Share2 className="w-4 h-4 mr-2" />
-                {t("Compartir")}
+                {__t("Compartir")}
               </Button>
             </div>
 
             {/* Info */}
             <div className="text-center space-y-2">
               <p className="text-sm text-muted-foreground">
-                {t("Este código QR dirige a tu tarjeta digital.")}
+                {__t("Este código QR dirige a tu tarjeta digital.")}
               </p>
               <p className="text-sm text-muted-foreground">
-                {t("Puédalo imprimir en tarjetas físicas, folletos o cualquier material.")}
+                {__t("Puédalo imprimir en tarjetas físicas, folletos o cualquier material.")}
               </p>
             </div>
           </CardContent>

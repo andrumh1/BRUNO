@@ -3,12 +3,12 @@ import React from "react";
 import { X, UserPlus, ChevronRight, Fingerprint } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { initials, maskEmail } from "@/lib/rememberedAccounts";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 export default function AccountPicker({ accounts, onPick, onRemove, onOther, biometricReady }) {
   return (
     <div className="space-y-3" data-testid="account-picker">
-      <p className="text-sm font-semibold">{t("Elige tu cuenta")}</p>
+      <p className="text-sm font-semibold">{__t("Elige tu cuenta")}</p>
       <p className="text-xs text-muted-foreground -mt-2">Cuentas usadas en este dispositivo. Te pediremos la contraseña{biometricReady ? " o tu biometría" : ""} para entrar.</p>
       <ul className="max-h-[48vh] overflow-y-auto overscroll-contain divide-y divide-border/60 rounded-2xl border border-border/60" data-testid="account-picker-list">
         {accounts.map((a) => (
@@ -25,7 +25,7 @@ export default function AccountPicker({ accounts, onPick, onRemove, onOther, bio
           </li>
         ))}
       </ul>
-      <Button variant="outline" className="w-full rounded-full" onClick={onOther} data-testid="account-picker-other"><UserPlus className="w-4 h-4 mr-2" /> {t("Usar otra cuenta")}</Button>
+      <Button variant="outline" className="w-full rounded-full" onClick={onOther} data-testid="account-picker-other"><UserPlus className="w-4 h-4 mr-2" /> {__t("Usar otra cuenta")}</Button>
     </div>
   );
 }

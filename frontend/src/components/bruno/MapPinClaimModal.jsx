@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { X, MapPin, Loader2, CheckCircle2 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -56,7 +56,7 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
           setSubtitle(c.data[0].subtitle || "");
         }
       } catch (_) {
-        brunoToast.error(t("No pudimos cargar tus tarjetas"));
+        brunoToast.error(__t("No pudimos cargar tus tarjetas"));
       } finally {
         if (alive) setLoading(false);
       }
@@ -66,7 +66,7 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
 
   const submit = async () => {
     if (!cardId) {
-      brunoToast.error(t("Elige una tarjeta para vincular"));
+      brunoToast.error(__t("Elige una tarjeta para vincular"));
       return;
     }
     setSubmitting(true);
@@ -85,7 +85,7 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
         },
         auth
       );
-      brunoToast.success(t("Pin publicado en el mapa"));
+      brunoToast.success(__t("Pin publicado en el mapa"));
       onClaimed?.(res.data?.pin);
     } catch (e) {
       brunoToast.error(e?.response?.data?.detail || "No se pudo publicar el pin");
@@ -113,10 +113,10 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
         <div className="p-5">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{t("Nueva PIUP en el mapa")}</p>
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{__t("Nueva PIUP en el mapa")}</p>
               <h2 className="text-xl font-bold flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-primary" />
-                {t("Reclamar punto")}
+                {__t("Reclamar punto")}
               </h2>
             </div>
             <button
@@ -138,11 +138,11 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
               {/* Card selector */}
               <div className="mb-4">
                 <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
-                  {t("Tarjeta a vincular")}
+                  {__t("Tarjeta a vincular")}
                 </label>
                 {cards.length === 0 ? (
                   <p className="text-sm text-muted-foreground rounded-lg border border-dashed border-border p-3 text-center">
-                    {t("Crea primero una tarjeta Bruno")}
+                    {__t("Crea primero una tarjeta Bruno")}
                   </p>
                 ) : (
                   <select
@@ -170,7 +170,7 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
               {/* Category */}
               <div className="mb-4">
                 <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
-                  {t("Categoria")}
+                  {__t("Categoria")}
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5" data-testid="map-claim-cat-picker">
                   {categories.map((c) => {
@@ -201,7 +201,7 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
               {/* Coords (auto-filled, but editable) */}
               <div className="mb-4 grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs text-muted-foreground">{t("Latitud")}</label>
+                  <label className="text-xs text-muted-foreground">{__t("Latitud")}</label>
                   <Input
                     value={lat}
                     onChange={(e) => setLat(e.target.value)}
@@ -210,7 +210,7 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-muted-foreground">{t("Longitud")}</label>
+                  <label className="text-xs text-muted-foreground">{__t("Longitud")}</label>
                   <Input
                     value={lng}
                     onChange={(e) => setLng(e.target.value)}
@@ -222,17 +222,17 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
 
               {/* Title / subtitle / address */}
               <div className="mb-3">
-                <label className="text-xs text-muted-foreground">{t("Titulo")}</label>
+                <label className="text-xs text-muted-foreground">{__t("Titulo")}</label>
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder={t("Nombre del negocio o lugar")}
+                  placeholder={__t("Nombre del negocio o lugar")}
                   className="h-9 text-sm"
                   data-testid="map-claim-title"
                 />
               </div>
               <div className="mb-3">
-                <label className="text-xs text-muted-foreground">{t("Subtitulo (opcional)")}</label>
+                <label className="text-xs text-muted-foreground">{__t("Subtitulo (opcional)")}</label>
                 <Input
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
@@ -241,7 +241,7 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
                 />
               </div>
               <div className="mb-4">
-                <label className="text-xs text-muted-foreground">{t("Direccion (opcional)")}</label>
+                <label className="text-xs text-muted-foreground">{__t("Direccion (opcional)")}</label>
                 <Textarea
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
@@ -260,12 +260,12 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    {t("Publicando...")}
+                    {__t("Publicando...")}
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4 mr-2" />
-                    {t("Publicar pin en el mapa")}
+                    {__t("Publicar pin en el mapa")}
                   </>
                 )}
               </Button>

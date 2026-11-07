@@ -5,11 +5,11 @@ import { Heart, Send, Gift, Eye, X, Loader2 } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 
 import LiveGiftSheet from "@/components/live/LiveGiftSheet";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const GIFTS = [
   { id: "rose", emoji: "🌹", label: "Rosa", value: 1 },
-  { id: "heart", emoji: "💖", label: t("Corazón"), value: 5 },
+  { id: "heart", emoji: "💖", label: __t("Corazón"), value: 5 },
   { id: "star", emoji: "⭐", label: "Estrella", value: 10 },
   { id: "diamond", emoji: "💎", label: "Diamante", value: 50 },
   { id: "rocket", emoji: "🚀", label: "Cohete", value: 100 },
@@ -64,9 +64,9 @@ export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, 
           <button onClick={send} disabled={sending || !text.trim()} className="text-primary disabled:opacity-40" data-testid="live-comment-send">{sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}</button>
         </div>
         {!isHost && allowGifts && (
-          <button onClick={() => setGiftsOpen((v) => !v)} className="w-11 h-11 rounded-full bruno-glass border grid place-items-center" data-testid="live-gift-btn" aria-label={t("Regalos")}>{giftsOpen ? <X className="w-5 h-5" /> : <Gift className="w-5 h-5 text-amber-500" />}</button>
+          <button onClick={() => setGiftsOpen((v) => !v)} className="w-11 h-11 rounded-full bruno-glass border grid place-items-center" data-testid="live-gift-btn" aria-label={__t("Regalos")}>{giftsOpen ? <X className="w-5 h-5" /> : <Gift className="w-5 h-5 text-amber-500" />}</button>
         )}
-        {allowLikes && <button onClick={onHeart} className="w-11 h-11 rounded-full bg-red-500 text-white grid place-items-center active:scale-90 transition-transform" data-testid="live-heart-btn" aria-label={t("Corazón")}><Heart className="w-5 h-5 fill-white" /></button>}
+        {allowLikes && <button onClick={onHeart} className="w-11 h-11 rounded-full bg-red-500 text-white grid place-items-center active:scale-90 transition-transform" data-testid="live-heart-btn" aria-label={__t("Corazón")}><Heart className="w-5 h-5 fill-white" /></button>}
       </div>
     </div>
   );
@@ -83,11 +83,11 @@ export function LiveTopBar({ live, viewerCount, hostOnline, onClose, right }) {
         </div>
       </div>
       <span className={`inline-flex items-center gap-1 h-7 px-2 rounded-full text-white text-[10px] font-bold ${hostOnline ? "bg-red-500" : "bg-zinc-600"}`} data-testid="live-status-badge">
-        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {hostOnline ? t("EN VIVO") : "PAUSA"}
+        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {hostOnline ? __t("EN VIVO") : "PAUSA"}
       </span>
       <span className="inline-flex items-center gap-1 h-7 px-2 rounded-full bg-black/45 text-white text-[10px]" data-testid="live-viewer-count"><Eye className="w-3 h-3" /> {viewerCount}</span>
       <div className="ml-auto flex items-center gap-2">{right}
-        <button onClick={onClose} className="w-11 h-11 rounded-full bg-black/65 border border-white/40 text-white grid place-items-center shadow-lg active:scale-95 transition-transform" data-testid="live-close-btn" aria-label={t("Salir del live")}><X className="w-5 h-5" strokeWidth={2.5} /></button>
+        <button onClick={onClose} className="w-11 h-11 rounded-full bg-black/65 border border-white/40 text-white grid place-items-center shadow-lg active:scale-95 transition-transform" data-testid="live-close-btn" aria-label={__t("Salir del live")}><X className="w-5 h-5" strokeWidth={2.5} /></button>
       </div>
     </div>
   );

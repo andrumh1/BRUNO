@@ -14,7 +14,7 @@ import { isVideoFile } from "@/lib/media";
 import BrunoQuickCamera from "@/components/bruno/BrunoQuickCamera";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useAuth } from "@/contexts/AuthContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * QuickStoryButton — single-tap capture & publish story.
@@ -33,9 +33,9 @@ import { t } from "@/contexts/LanguageContext";
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 const VISIBILITY_OPTIONS = [
-  { id: "public", label: t("Público"), Icon: Globe2 },
-  { id: "followers", label: t("Seguidores"), Icon: Users },
-  { id: "private", label: t("Solo yo"), Icon: Lock },
+  { id: "public", label: __t("Público"), Icon: Globe2 },
+  { id: "followers", label: __t("Seguidores"), Icon: Users },
+  { id: "private", label: __t("Solo yo"), Icon: Lock },
 ];
 
 function CaptionOverlay({ file, filterId, onPublished, onCancel }) {
@@ -78,11 +78,11 @@ function CaptionOverlay({ file, filterId, onPublished, onCancel }) {
       );
 
       brunoToast.publish("Story publicada", {
-        description: t("Disponible durante 24h en tu perfil."),
+        description: __t("Disponible durante 24h en tu perfil."),
       });
       onPublished?.(storyRes.data);
     } catch (e) {
-      brunoToast.error(t("No se pudo publicar"), {
+      brunoToast.error(__t("No se pudo publicar"), {
         description: e?.response?.data?.detail || "Intenta de nuevo.",
       });
     } finally {
@@ -125,11 +125,11 @@ function CaptionOverlay({ file, filterId, onPublished, onCancel }) {
           disabled={publishing}
           className="text-white/90 text-sm font-semibold rounded-full px-3 py-1.5 hover:bg-white/10"
         >
-          {t("Cancelar")}
+          {__t("Cancelar")}
         </button>
         <div className="flex items-center gap-2">
           <img src="/bruno-icon.png" alt="Bruno" className="h-7 w-7 rounded-lg object-contain" />
-          <span className="text-white text-sm font-bold">{t("Story rápida")}</span>
+          <span className="text-white text-sm font-bold">{__t("Story rápida")}</span>
         </div>
         <span className="text-[10px] font-bold text-orange-300 bg-orange-500/20 rounded-full px-2 py-1 uppercase tracking-wider">
           {filterId !== "none" ? filterId : "Original"}
@@ -145,7 +145,7 @@ function CaptionOverlay({ file, filterId, onPublished, onCancel }) {
             <textarea
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder={t("Agrega un caption...")}
+              placeholder={__t("Agrega un caption...")}
               rows={1}
               maxLength={200}
               data-testid="quick-story-caption-input"
@@ -186,11 +186,11 @@ function CaptionOverlay({ file, filterId, onPublished, onCancel }) {
           >
             {publishing ? (
               <span className="inline-flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" /> {t("Publicando...")}
+                <Loader2 className="h-4 w-4 animate-spin" /> {__t("Publicando...")}
               </span>
             ) : (
               <span className="inline-flex items-center gap-2">
-                <Check className="h-4 w-4" /> {t("Publicar Story · 24h")}
+                <Check className="h-4 w-4" /> {__t("Publicar Story · 24h")}
               </span>
             )}
           </motion.button>
@@ -238,10 +238,10 @@ export default function QuickStoryButton({
         onClick={() => setOpen(true)}
         data-testid={testId}
         className={buttonClass}
-        aria-label={t("Crear story rápida")}
+        aria-label={__t("Crear story rápida")}
       >
         <Sparkles className={variant === "inline" ? "h-4 w-4" : "h-6 w-6"} />
-        {variant === "inline" && <span>{t("Story rápida")}</span>}
+        {variant === "inline" && <span>{__t("Story rápida")}</span>}
       </motion.button>
 
       <BrunoQuickCamera

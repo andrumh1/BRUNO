@@ -1,4 +1,5 @@
 import ServiceRedirect from "@/components/bruno/ServicePromoBubble";
+import AppErrorBoundary from "@/components/AppErrorBoundary";
 import React, { Suspense } from "react";
 import axios from "axios";
 import { lazyPage } from "@/lib/lazyPage";
@@ -293,6 +294,7 @@ function App() {
   return (
     <ThemeProvider>
       <LanguageProvider>
+        <AppErrorBoundary>
         <AuthProvider>
           <I18nProvider>
           <NotificationProvider>
@@ -336,6 +338,7 @@ function App() {
           </NotificationProvider>
           </I18nProvider>
         </AuthProvider>
+        </AppErrorBoundary>
       </LanguageProvider>
     </ThemeProvider>
   );

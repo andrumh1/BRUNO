@@ -18,7 +18,7 @@ import { CARD_LANGS, CARD_LANG_KEY, detectCardLang, translateCardLabel } from "@
 import { resolveDesign, deepMerge, luminance } from "@/lib/cardDesign";
 import { accentStyleFromHex } from "@/lib/accentScope";
 import { useNavScroll } from "@/contexts/NavScrollContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -42,6 +42,12 @@ const ViewCardPage = () => {
 
   const isOwner = user && card && user.id === card.user_id && !card.is_example;
   const [demo, setDemo] = useState(null);
+  // Tope de carga: el loader nunca tapa la pantalla indefinidamente; a los 8 s se muestra error con Reintentar.
+  useEffect(() => {
+    if (!loading) return undefined;
+    const tm = setTimeout(() => { setError("La tarjeta tardó demasiado en cargar. Revisa tu conexión e inténtalo de nuevo."); setLoading(false); }, 8000);
+    return () => clearTimeout(tm);
+  }, [loading]);
   useEffect(() => { const on = (e) => setDemo(e.detail); window.addEventListener("bruno:example-action", on); return () => window.removeEventListener("bruno:example-action", on); }, []);
 
   const fetchCard = useCallback(async () => {
@@ -126,19 +132,25 @@ const ViewCardPage = () => {
         <Card className="max-w-md w-full">
           <CardContent className="text-center py-16">
             <Globe className="w-16 h-16 text-destructive mx-auto mb-4 opacity-50" />
-            <h2 className="text-2xl font-bold mb-2">{t("Tarjeta no encontrada")}</h2>
-            <p className="text-muted-foreground mb-6">{error}</p>
-            <Link to="/"><Button>{t("Volver al inicio")}</Button></Link>
+            <h2 className="text-2xl font-bold mb-2">{__t("Tarjeta no encontrada")}</h2>
+            <p className="text-muted-foreground mb-6" data-testid="card-error-text">{error}</p>
+            <div className="flex gap-2 justify-center">
+              <Button variant="outline" onClick={() => window.location.reload()} data-testid="card-error-retry">{__t("Reintentar")}</Button>
+              <Link to="/"><Button>{__t("Volver al inicio")}</Button></Link>
+            </div>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  // Modo oscuro: fondos claros (crema/blanco) pasan a gris corporativo con texto crema.
+  // Modo oscuro: fondos claros (crema/blanco) o inválidos/transparentes pasan a gris corporativo con texto crema. Nunca negro sobre negro.
   const baseDesign = resolveDesign(card);
-  const lightCard = ["color", "gradient"].includes(baseDesign.background.type) && luminance(baseDesign.background.color) > 0.72;
-  const design = isDark && lightCard ? deepMerge(baseDesign, { background: { color: "#474747", color2: "#2f2f2f" }, colors: { text: "#F9F1EA" } }) : baseDesign;
+  const lightCard = ["color", "gradient"].includes(baseDesign.background.type) && luminance(baseDesign.background.color) > 0.6;
+  const darkOnDark = !lightCard && ["color", "gradient"].includes(baseDesign.background.type) && luminance(baseDesign.colors?.text) < 0.4;
+  const design = isDark && lightCard
+    ? deepMerge(baseDesign, { background: { color: "#474747", color2: "#2f2f2f" }, colors: { text: "#F9F1EA" } })
+    : darkOnDark ? deepMerge(baseDesign, { colors: { text: "#F9F1EA" } }) : baseDesign;
   const bg = design.background.color;
   // Acento propio de la tarjeta (solo en esta página; el acento global de la app no cambia)
   const cardAccent = design.colors?.accent;
@@ -156,7 +168,7 @@ const ViewCardPage = () => {
       <div className="sticky top-0 z-40 w-full isolate" data-testid="card-top-bar" style={{ paddingTop: "var(--safe-top, 0px)" }}>
         <div className="absolute inset-0 bg-background/90 backdrop-blur-xl border-b border-border/40 pointer-events-none" aria-hidden />
         <div className="relative px-3 sm:px-6 lg:px-10 py-2 flex items-center justify-between gap-2">
-          <Button variant="outline" size="icon" onClick={() => navigate(-1)} data-testid="card-back-btn" aria-label={t("Volver")} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
+          <Button variant="outline" size="icon" onClick={() => navigate(-1)} data-testid="card-back-btn" aria-label={__t("Volver")} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
@@ -168,26 +180,26 @@ const ViewCardPage = () => {
                 thumbnail: card?.avatar_url || card?.banner_url || null,
               });
               navigate(-1);
-            }} data-testid="card-minimize-btn" title={t("Minimizar")} aria-label={t("Minimizar")}>
+            }} data-testid="card-minimize-btn" title={__t("Minimizar")} aria-label={__t("Minimizar")}>
               <Minimize2 className="w-4 h-4" />
             </Button>
             {isOwner && (
               <Button size="sm" onClick={() => navigate(`/cards/${cardId}/edit`)} data-testid="card-edit-btn" className="h-11 rounded-full px-4 shadow-sm shrink-0">
-                <Pencil className="w-4 h-4 mr-1.5" /> {t("Editar")}
+                <Pencil className="w-4 h-4 mr-1.5" /> {__t("Editar")}
               </Button>
             )}
             {isOwner && (
-              <Button variant="outline" size="icon" onClick={() => navigate(`/cards/${cardId}/transfer`)} data-testid="card-nfc-transfer-btn" title={t("Transferir por NFC")} aria-label={t("Transferir por NFC")} className="h-11 w-11 rounded-full bg-card shadow-sm text-primary shrink-0">
+              <Button variant="outline" size="icon" onClick={() => navigate(`/cards/${cardId}/transfer`)} data-testid="card-nfc-transfer-btn" title={__t("Transferir por NFC")} aria-label={__t("Transferir por NFC")} className="h-11 w-11 rounded-full bg-card shadow-sm text-primary shrink-0">
                 <Nfc className="w-4 h-4" />
               </Button>
             )}
-            <Button variant="outline" size="icon" onClick={() => setTheme(isDark ? "light" : "dark")} data-testid="card-theme-toggle" title={isDark ? t("Modo claro") : t("Modo oscuro")} aria-pressed={isDark} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
+            <Button variant="outline" size="icon" onClick={() => setTheme(isDark ? "light" : "dark")} data-testid="card-theme-toggle" title={isDark ? __t("Modo claro") : __t("Modo oscuro")} aria-pressed={isDark} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </Button>
-            <Button variant="outline" size="icon" onClick={handleShare} data-testid="card-share-btn" aria-label={t("Compartir")} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
+            <Button variant="outline" size="icon" onClick={handleShare} data-testid="card-share-btn" aria-label={__t("Compartir")} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
               <Share2 className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={fetchQRCode} data-testid="card-qr-btn" aria-label={t("Código QR")} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
+            <Button variant="outline" size="icon" onClick={fetchQRCode} data-testid="card-qr-btn" aria-label={__t("Código QR")} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
               <QrCode className="w-4 h-4" />
             </Button>
             {!card.is_example && (
@@ -215,7 +227,7 @@ const ViewCardPage = () => {
             <div className="w-full max-w-sm rounded-2xl bg-background p-5 space-y-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
               <p className="font-bold">{card.example_lang === "en" ? "This is a sample card" : "Esta es una tarjeta de ejemplo"}</p>
               <p className="text-sm text-muted-foreground">{card.example_lang === "en" ? `On a real card, "${demo.label}" would contact the owner or open their real link.` : `En una tarjeta real, «${demo.label}» contactaría al titular o abriría su enlace real.`}</p>
-              <div className="flex gap-2"><button onClick={() => setDemo(null)} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm font-semibold" data-testid="example-demo-close">{card.example_lang === "en" ? "Close" : t("Cerrar")}</button><button onClick={() => navigate(`/cards/examples/${card.card_type}?template=${card.example_preset}`)} className="flex-1 h-10 rounded-full bg-primary text-white text-sm font-semibold">{card.example_lang === "en" ? "Create my card" : t("Crear mi tarjeta")}</button></div>
+              <div className="flex gap-2"><button onClick={() => setDemo(null)} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm font-semibold" data-testid="example-demo-close">{card.example_lang === "en" ? "Close" : __t("Cerrar")}</button><button onClick={() => navigate(`/cards/examples/${card.card_type}?template=${card.example_preset}`)} className="flex-1 h-10 rounded-full bg-primary text-white text-sm font-semibold">{card.example_lang === "en" ? "Create my card" : __t("Crear mi tarjeta")}</button></div>
             </div>
           </div>
         )}
@@ -228,18 +240,18 @@ const ViewCardPage = () => {
         {/* Share bar */}
         <div className="mt-5 flex items-center justify-center gap-3 flex-wrap">
           <Button variant="outline" size="sm" onClick={copyLink} data-testid="card-copy-link">
-            {copied ? "Copiado!" : <><Copy className="w-3.5 h-3.5 mr-1.5" /> {t("Copiar enlace")}</>}
+            {copied ? "Copiado!" : <><Copy className="w-3.5 h-3.5 mr-1.5" /> {__t("Copiar enlace")}</>}
           </Button>
           <Button variant="outline" size="sm" onClick={handleShare}>
-            <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> {t("Compartir")}
+            <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> {__t("Compartir")}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setShareSheet(true)} data-testid="card-share-image-btn" className="border-primary/40 text-primary hover:bg-primary/10" title={t("Historia 9:16 o cuadrada 1:1 · Instagram, WhatsApp, Facebook, TikTok, LinkedIn")}>
-            <ImageDown className="w-3.5 h-3.5 mr-1.5" /> {t("Imagen para redes")}
+          <Button variant="outline" size="sm" onClick={() => setShareSheet(true)} data-testid="card-share-image-btn" className="border-primary/40 text-primary hover:bg-primary/10" title={__t("Historia 9:16 o cuadrada 1:1 · Instagram, WhatsApp, Facebook, TikTok, LinkedIn")}>
+            <ImageDown className="w-3.5 h-3.5 mr-1.5" /> {__t("Imagen para redes")}
           </Button>
-          <ShareImageSheet open={shareSheet} onClose={() => setShareSheet(false)} title={t("Imagen de tu tarjeta")} defaultColor={card.background_color || "#FF6A00"} defaultPhrase={card.description || ""} render={renderShareImage} kind="card" />
+          <ShareImageSheet open={shareSheet} onClose={() => setShareSheet(false)} title={__t("Imagen de tu tarjeta")} defaultColor={card.background_color || "#FF6A00"} defaultPhrase={card.description || ""} render={renderShareImage} kind="card" />
           {isOwner && (
             <Button size="sm" onClick={() => navigate(`/cards/${cardId}/transfer`)} className="rounded-full" data-testid="card-transfer-nfc-cta">
-              <Nfc className="w-3.5 h-3.5 mr-1.5" /> {t("Transferir por contacto")}
+              <Nfc className="w-3.5 h-3.5 mr-1.5" /> {__t("Transferir por contacto")}
             </Button>
           )}
         </div>
@@ -250,7 +262,7 @@ const ViewCardPage = () => {
         {/* CTA */}
         <div className="text-center mt-8">
           <Link to="/register">
-            <Button size="lg" className="shadow-xl">{t("Crear mi tarjeta BRUNO")}</Button>
+            <Button size="lg" className="shadow-xl">{__t("Crear mi tarjeta BRUNO")}</Button>
           </Link>
           <Link to="/" className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground" data-testid="card-footer-brand">
             <BrunoLogo variant="wordmark" tone="orange" className="h-4" /> · Tarjetas digitales del futuro
@@ -264,7 +276,7 @@ const ViewCardPage = () => {
           <Card className="w-full max-w-md" onClick={e => e.stopPropagation()}>
             <CardContent className="pt-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">{t("Codigo QR")}</h3>
+                <h3 className="text-lg font-semibold">{__t("Codigo QR")}</h3>
                 <button onClick={() => setShowQR(false)} className="text-muted-foreground hover:text-foreground text-lg">&times;</button>
               </div>
               <div className="p-6 bg-white rounded-xl mb-4 flex items-center justify-center">
@@ -274,10 +286,10 @@ const ViewCardPage = () => {
                 <p className="text-xs text-muted-foreground break-all text-center">{qrData.card_url}</p>
               </div>
               <Button
-                onClick={() => saveToDevice(qrData.qr_code, `bruno-qr-${cardId}.png`, { title: t("Mi QR de BRUNO") }).catch(() => {})}
+                onClick={() => saveToDevice(qrData.qr_code, `bruno-qr-${cardId}.png`, { title: __t("Mi QR de BRUNO") }).catch(() => {})}
                 className="w-full"
               >
-                {t("Descargar QR")}
+                {__t("Descargar QR")}
               </Button>
             </CardContent>
           </Card>

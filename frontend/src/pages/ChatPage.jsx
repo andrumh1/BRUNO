@@ -71,7 +71,7 @@ import GroupSummaryCard from "@/components/chat/GroupSummaryCard";
 import { PollMessage, CreatePollSheet } from "@/components/chat/Poll";
 import { useChatOutbox } from "@/hooks/useChatOutbox";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -93,7 +93,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const toggleAutoTranslate = (v) => {
     setAutoTranslate(v);
     try { if (v) localStorage.setItem(`bruno_autotranslate_${chat.id}`, "1"); else localStorage.removeItem(`bruno_autotranslate_${chat.id}`); } catch { /* ignore */ }
-    import("@/components/bruno/BrunoToast").then(({ brunoToast }) => brunoToast.success(v ? t("Traducción automática activada") : t("Traducción automática desactivada"), { description: v ? "Los mensajes en otro idioma se traducen solos al llegar." : undefined }));
+    import("@/components/bruno/BrunoToast").then(({ brunoToast }) => brunoToast.success(v ? __t("Traducción automática activada") : __t("Traducción automática desactivada"), { description: v ? "Los mensajes en otro idioma se traducen solos al llegar." : undefined }));
   };
   const initialUnreadRef = useRef(chat?.unread_count || 0);
   const [pinned, setPinned] = useState(chat?.pinned_message || null);
@@ -104,7 +104,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
     try {
       const r = await axios.post(`${API}/chats/${chat.id}/pin/${message.id}`, {}, { headers: { Authorization: `Bearer ${token}` } });
       setPinned(r.data.pinned_message); onChatUpdated?.(chat.id, { pinned_message: r.data.pinned_message });
-      brunoToast.success(t("Mensaje fijado"));
+      brunoToast.success(__t("Mensaje fijado"));
     } catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo fijar"); }
   };
   const unpinMessage = async () => {
@@ -172,7 +172,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const outbox = useChatOutbox({
     chatId: chat.id, token,
     onSent: (tempId, real) => setMessages((prev) => (prev.some((m) => m.id === real.id) ? prev : [...prev, real])),
-    onFailed: () => { import("@/components/bruno/BrunoToast").then(({ brunoToast }) => brunoToast.error(t("Un mensaje pendiente no se pudo enviar"))); },
+    onFailed: () => { import("@/components/bruno/BrunoToast").then(({ brunoToast }) => brunoToast.error(__t("Un mensaje pendiente no se pudo enviar"))); },
   });
   const wsConnected = !!ws && ws.readyState === WebSocket.OPEN;
   const wsEverRef = useRef(false);
@@ -212,7 +212,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
     try {
       const r = await axios.post(`${API}/cards/${cardId}/save?via=chat`, {}, { headers: { Authorization: `Bearer ${token}` } });
       setSavedCards((p) => ({ ...p, [cardId]: true }));
-      brunoToast.success(r.data.already ? t("Ya estaba en tus tarjetas recibidas") : t("Tarjeta guardada en tu BRUNO"), { description: t("La encuentras en Perfil → Recibidas") });
+      brunoToast.success(r.data.already ? __t("Ya estaba en tus tarjetas recibidas") : __t("Tarjeta guardada en tu BRUNO"), { description: __t("La encuentras en Perfil → Recibidas") });
     } catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo guardar"); }
   };
   useEffect(() => { setMuteState({ muted: !!chat?.is_muted, until: chat?.muted_until || null }); }, [chat?.id, chat?.is_muted, chat?.muted_until]);
@@ -601,7 +601,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           ? "Video"
           : message.message_type === "audio"
           ? "Audio"
-          : t("Mensaje")),
+          : __t("Mensaje")),
       body: message.content,
     });
   };
@@ -640,7 +640,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
     <div className="h-full w-full min-w-0 flex flex-col bg-background">
       {/* Modern Header */}
       <div className="px-3 py-2.5 border-b bg-background/80 backdrop-blur-xl flex items-center gap-2 sticky top-0 z-10 w-full max-w-full overflow-hidden">
-        <Button variant="ghost" size="icon" onClick={onBack} className="md:hidden rounded-full h-9 w-9" aria-label={t("Volver")} data-testid="chat-back-btn">
+        <Button variant="ghost" size="icon" onClick={onBack} className="md:hidden rounded-full h-9 w-9" aria-label={__t("Volver")} data-testid="chat-back-btn">
           <ArrowLeft className="w-4 h-4" />
         </Button>
         
@@ -684,7 +684,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
         )}
         
         <div className="flex gap-0.5 shrink-0">
-          <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${showSearch ? "text-primary bg-primary/10" : "hover:bg-muted"}`} onClick={() => setShowSearch((v) => !v)} aria-label={t("Buscar en el chat")} data-testid="chat-search-toggle">
+          <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${showSearch ? "text-primary bg-primary/10" : "hover:bg-muted"}`} onClick={() => setShowSearch((v) => !v)} aria-label={__t("Buscar en el chat")} data-testid="chat-search-toggle">
             <Search className="w-4 h-4" />
           </Button>
           <MuteMenu chatId={chat.id} token={token} muted={muted} mutedUntil={muteState.until} onChange={handleMuteChange} autoTranslate={autoTranslate} onAutoTranslate={toggleAutoTranslate} />
@@ -693,7 +693,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
             className="rounded-full h-9 w-9 hover:bg-green-500/10 hover:text-green-500"
             onClick={() => startVideoCall("audio")}
             disabled={callLoading}
-            aria-label={isGroup ? t("Llamada grupal") : t("Llamar")}
+            aria-label={isGroup ? __t("Llamada grupal") : __t("Llamar")}
             data-testid="start-audio-call-btn"
           >
             <Phone className="w-4 h-4" />
@@ -703,7 +703,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
             className="rounded-full h-9 w-9 hover:bg-blue-500/10 hover:text-blue-500"
             onClick={() => startVideoCall("video")}
             disabled={callLoading}
-            aria-label={isGroup ? t("Videollamada grupal") : t("Videollamada")}
+            aria-label={isGroup ? __t("Videollamada grupal") : __t("Videollamada")}
             data-testid="start-video-call-btn"
           >
             {callLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Video className="w-4 h-4" />}
@@ -817,8 +817,8 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                       onReact={(emoji) => handleReactMessage(message, emoji)}
                       onReply={() => handleSetReply(message)}
                       actions={[
-                        { id: "forward", label: t("Reenviar"), icon: Forward, onClick: () => setForwardMsg(message) },
-                        ...(canPin ? [{ id: "pin", label: pinned?.id === message.id ? t("Desfijar") : t("Fijar"), icon: Pin, onClick: () => (pinned?.id === message.id ? unpinMessage() : pinMessage(message)) }] : []),
+                        { id: "forward", label: __t("Reenviar"), icon: Forward, onClick: () => setForwardMsg(message) },
+                        ...(canPin ? [{ id: "pin", label: pinned?.id === message.id ? __t("Desfijar") : __t("Fijar"), icon: Pin, onClick: () => (pinned?.id === message.id ? unpinMessage() : pinMessage(message)) }] : []),
                       ]}
                       testId={`msg-${message.id}`}
                     >
@@ -881,9 +881,9 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                         message.transcript ? (
                           <p className={`mt-1 text-xs leading-snug rounded-lg px-2 py-1.5 ${isOwn ? "bg-white/10" : "bg-background/60"}`} data-testid="audio-transcript"><FileText className="inline w-3 h-3 mr-1 opacity-70" />{message.transcript || "(sin voz detectada)"}</p>
                         ) : message.transcript_status === "processing" ? (
-                          <p className="mt-1 text-[10px] opacity-70 flex items-center gap-1" data-testid="audio-transcript-processing"><Loader2 className="w-3 h-3 animate-spin" /> {t("Transcribiendo…")}</p>
+                          <p className="mt-1 text-[10px] opacity-70 flex items-center gap-1" data-testid="audio-transcript-processing"><Loader2 className="w-3 h-3 animate-spin" /> {__t("Transcribiendo…")}</p>
                         ) : (
-                          <button type="button" onClick={() => requestTranscript(message)} className={`mt-1 text-[10px] underline underline-offset-2 ${isOwn ? "text-primary-foreground/80" : "text-primary"}`} data-testid="audio-transcript-btn"><FileText className="inline w-3 h-3 mr-1" />{message.transcript_status === "failed" ? t("Reintentar transcripción") : t("Ver texto")}</button>
+                          <button type="button" onClick={() => requestTranscript(message)} className={`mt-1 text-[10px] underline underline-offset-2 ${isOwn ? "text-primary-foreground/80" : "text-primary"}`} data-testid="audio-transcript-btn"><FileText className="inline w-3 h-3 mr-1" />{message.transcript_status === "failed" ? __t("Reintentar transcripción") : __t("Ver texto")}</button>
                         )
                       )}
 
@@ -899,7 +899,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                             <button type="button" onClick={() => saveSharedCard(message.attachments[0].card_id)} disabled={!!savedCards[message.attachments[0].card_id]}
                               className={`mt-1.5 w-full h-9 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${savedCards[message.attachments[0].card_id] ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-primary text-white active:scale-[0.98]"}`}
                               data-testid={`save-card-btn-${message.id}`}>
-                              {savedCards[message.attachments[0].card_id] ? <><Check className="w-3.5 h-3.5" /> {t("Guardada en tu BRUNO")}</> : <><Wallet className="w-3.5 h-3.5" /> {t("Guardar en mi BRUNO")}</>}
+                              {savedCards[message.attachments[0].card_id] ? <><Check className="w-3.5 h-3.5" /> {__t("Guardada en tu BRUNO")}</> : <><Wallet className="w-3.5 h-3.5" /> {__t("Guardar en mi BRUNO")}</>}
                             </button>
                           )}
                         </div>
@@ -955,7 +955,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                           message.status === "pending" ? (
                             <Clock className="w-3 h-3 text-primary-foreground/70" data-testid="msg-pending-icon" />
                           ) : (
-                            <button type="button" data-no-dbltap onClick={(e) => { if (!isGroup) return; e.stopPropagation(); setReadByFor(message.id); }} className={isGroup ? "p-0.5 -m-0.5 rounded" : "cursor-default"} aria-label={t("Ver quién lo leyó")} data-testid={`read-status-${message.id}`}>
+                            <button type="button" data-no-dbltap onClick={(e) => { if (!isGroup) return; e.stopPropagation(); setReadByFor(message.id); }} className={isGroup ? "p-0.5 -m-0.5 rounded" : "cursor-default"} aria-label={__t("Ver quién lo leyó")} data-testid={`read-status-${message.id}`}>
                               {(message.read_by || []).some((u) => u !== currentUserId) || message.is_read ? (
                                 <CheckCheck className="w-3.5 h-3.5 text-primary-foreground/70" />
                               ) : (
@@ -990,7 +990,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           )}
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium truncate">{pendingMedia.filename}</p>
-            <p className="text-xs text-muted-foreground">{t("Listo para enviar")}</p>
+            <p className="text-xs text-muted-foreground">{__t("Listo para enviar")}</p>
           </div>
           <Button variant="ghost" size="icon" onClick={() => setPendingMedia(null)} className="rounded-full">
             <X className="w-5 h-5" />
@@ -1007,10 +1007,10 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           </span>
           <div className="flex-1" />
           <Button variant="ghost" size="sm" onClick={cancelRecording} className="text-red-600">
-            {t("Cancelar")}
+            {__t("Cancelar")}
           </Button>
           <Button size="sm" onClick={stopRecording} className="bg-red-600 hover:bg-red-700">
-            <Send className="w-4 h-4 mr-1" /> {t("Enviar")}
+            <Send className="w-4 h-4 mr-1" /> {__t("Enviar")}
           </Button>
         </div>
       )}
@@ -1068,9 +1068,9 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                 );
                 setMessages((prev) => [...prev, res.data]);
               }
-              brunoToast.success(t("Video enviado"));
+              brunoToast.success(__t("Video enviado"));
             } catch (_) {
-              brunoToast.error(t("No se pudo enviar el video"));
+              brunoToast.error(__t("No se pudo enviar el video"));
             } finally {
               setUploading(false);
             }
@@ -1078,7 +1078,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           }
           // Photo → keep current flow: stage as pendingMedia
           await handleFileSelect(file, "image");
-          brunoToast.success(t("Foto lista para enviar"));
+          brunoToast.success(__t("Foto lista para enviar"));
         }}
       />
 
@@ -1108,7 +1108,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           uploading={uploading}
           replyTo={replyTo}
           onCancelReply={() => setReplyTo(null)}
-          placeholder={t("Mensaje...")}
+          placeholder={__t("Mensaje...")}
         />
       </div>
 
@@ -1137,7 +1137,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
             fetchMessages();
           } catch (_e) {
             const { brunoToast } = await import("@/components/bruno/BrunoToast");
-            brunoToast.error(t("No se pudo enviar el video note"));
+            brunoToast.error(__t("No se pudo enviar el video note"));
           } finally {
             setUploading(false);
           }
@@ -1367,9 +1367,9 @@ const ChatPage = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Card className="p-8 text-center">
-          <p className="mb-4">{t("Inicia sesión para chatear")}</p>
+          <p className="mb-4">{__t("Inicia sesión para chatear")}</p>
           <Link to="/login">
-            <Button>{t("Iniciar Sesión")}</Button>
+            <Button>{__t("Iniciar Sesión")}</Button>
           </Link>
         </Card>
       </div>
@@ -1418,10 +1418,10 @@ const ChatPage = () => {
               <div className="w-24 h-24 bg-card border border-border/60 rounded-[28px] flex items-center justify-center mx-auto mb-5 shadow-sm">
                 <BrunoLogo variant="icon" tone="orange" className="w-14 bubble-float" />
               </div>
-              <h3 className="font-bold text-xl mb-2 tracking-tight">{t("Tus Mensajes")}</h3>
-              <p className="text-muted-foreground text-sm mb-5">{t("Selecciona una conversacion o inicia una nueva")}</p>
+              <h3 className="font-bold text-xl mb-2 tracking-tight">{__t("Tus Mensajes")}</h3>
+              <p className="text-muted-foreground text-sm mb-5">{__t("Selecciona una conversacion o inicia una nueva")}</p>
               <Button onClick={() => setShowNewChat(true)} className="rounded-full shadow-lg shadow-primary/20">
-                <Plus className="w-4 h-4 mr-2" /> {t("Nueva Conversacion")}
+                <Plus className="w-4 h-4 mr-2" /> {__t("Nueva Conversacion")}
               </Button>
             </div>
           </div>

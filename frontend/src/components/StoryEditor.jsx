@@ -12,7 +12,7 @@ import {
   AlignCenter, AlignLeft, AlignRight, Bold, Italic,
   Sparkles, BarChart3, Music2, Layers, Move, RotateCcw
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -374,10 +374,10 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
         </Button>
         <div className="flex items-center gap-1">
           {[
-            { id: "text", icon: Type, label: t("Texto") },
+            { id: "text", icon: Type, label: __t("Texto") },
             { id: "sticker", icon: Sticker, label: "Sticker" },
-            { id: "bg", icon: Palette, label: t("Fondo") },
-            { id: "poll", icon: BarChart3, label: t("Encuesta") },
+            { id: "bg", icon: Palette, label: __t("Fondo") },
+            { id: "poll", icon: BarChart3, label: __t("Encuesta") },
           ].map((tool) => (
             <button
               key={tool.id}
@@ -397,7 +397,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
           data-testid="story-next-btn"
         >
           <Send className="w-3.5 h-3.5 mr-1" />
-          {t("Publicar")}
+          {__t("Publicar")}
         </Button>
       </div>
 
@@ -449,7 +449,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
               <div className="w-16 h-16 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center">
                 <Camera className="w-8 h-8" />
               </div>
-              <span className="text-sm">{t("Toca para agregar foto o video")}</span>
+              <span className="text-sm">{__t("Toca para agregar foto o video")}</span>
               <span className="text-xs text-white/40">O usa las herramientas de arriba para crear</span>
             </button>
           </div>
@@ -490,7 +490,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
                 onClick={() => fileInputRef.current?.click()}
                 className="w-9 h-12 rounded-md border-2 border-dashed border-white/30 grid place-items-center text-white/60 hover:text-white shrink-0"
                 data-testid="story-add-more-slides"
-                aria-label={t("Agregar más imágenes")}
+                aria-label={__t("Agregar más imágenes")}
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -512,7 +512,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
               <Input
                 value={editingText}
                 onChange={(e) => setEditingText(e.target.value)}
-                placeholder={t("Escribe tu texto...")}
+                placeholder={__t("Escribe tu texto...")}
                 className="flex-1 bg-white/10 border-white/20 text-white placeholder:text-white/40"
                 autoFocus
                 data-testid="story-text-input"
@@ -610,7 +610,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
             className="bg-black/90 backdrop-blur-xl border-t border-white/10 p-4"
             data-testid="story-bg-panel"
           >
-            <p className="text-white/60 text-xs font-medium mb-2 uppercase tracking-wider">{t("Fondo")}</p>
+            <p className="text-white/60 text-xs font-medium mb-2 uppercase tracking-wider">{__t("Fondo")}</p>
             <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
               {BG_GRADIENTS.map((g, i) => (
                 <button
@@ -638,11 +638,11 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
             className="bg-black/90 backdrop-blur-xl border-t border-white/10 p-4 space-y-3 max-h-[40vh] overflow-y-auto"
             data-testid="story-poll-panel"
           >
-            <p className="text-white/60 text-xs font-medium uppercase tracking-wider">{t("Encuesta")}</p>
+            <p className="text-white/60 text-xs font-medium uppercase tracking-wider">{__t("Encuesta")}</p>
             <Input
               value={pollQuestion}
               onChange={(e) => setPollQuestion(e.target.value)}
-              placeholder={t("Tu pregunta...")}
+              placeholder={__t("Tu pregunta...")}
               className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
               data-testid="story-poll-question"
             />
@@ -686,20 +686,20 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
               data-testid="story-publish-panel"
             >
               <div className="w-8 h-1 bg-muted-foreground/30 rounded-full mx-auto" />
-              <h3 className="font-bold text-lg">{t("Publicar historia")}</h3>
+              <h3 className="font-bold text-lg">{__t("Publicar historia")}</h3>
               <Input
                 value={caption}
                 onChange={(e) => setCaption(e.target.value)}
-                placeholder={t("Agrega un texto...")}
+                placeholder={__t("Agrega un texto...")}
                 data-testid="story-publish-caption"
               />
               <div>
-                <label className="text-sm font-medium mb-2 block">{t("Visibilidad")}</label>
+                <label className="text-sm font-medium mb-2 block">{__t("Visibilidad")}</label>
                 <div className="flex gap-2">
                   {[
-                    { id: "public", label: t("Todos") },
-                    { id: "followers", label: t("Seguidores") },
-                    { id: "private", label: t("Solo yo") },
+                    { id: "public", label: __t("Todos") },
+                    { id: "followers", label: __t("Seguidores") },
+                    { id: "private", label: __t("Solo yo") },
                   ].map((opt) => (
                     <button
                       key={opt.id}
@@ -749,7 +749,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
                       <Send className="w-7 h-7 text-orange-500" />
                     </div>
                   </div>
-                  <p className="text-white font-semibold text-sm">{t("Publicando…")}</p>
+                  <p className="text-white font-semibold text-sm">{__t("Publicando…")}</p>
                   {extraSlides.length > 0 && (
                     <p className="text-white/60 text-xs">{extraSlides.length + 1} slides en cola</p>
                   )}
@@ -770,7 +770,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
                     transition={{ delay: 0.2 }}
                     className="text-white font-bold text-lg"
                   >
-                    {t("¡Historia publicada!")}
+                    {__t("¡Historia publicada!")}
                   </motion.p>
                 </>
               )}

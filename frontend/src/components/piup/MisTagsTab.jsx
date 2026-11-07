@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const PHYSICAL_BADGE = "bg-primary/15 text-primary border-primary/30";
 const DIGITAL_BADGE = "bg-muted text-muted-foreground border-border";
@@ -21,7 +21,7 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
     return (
       <div className="py-20 flex flex-col items-center gap-3 text-muted-foreground" data-testid="piup-tags-loading">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="text-sm">{t("Cargando tus tarjetas...")}</p>
+        <p className="text-sm">{__t("Cargando tus tarjetas...")}</p>
       </div>
     );
   }
@@ -32,10 +32,10 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
         <div className="w-20 h-20 rounded-2xl bg-muted mx-auto flex items-center justify-center mb-4">
           <Nfc className="w-9 h-9 text-muted-foreground/60" />
         </div>
-        <h3 className="text-lg font-semibold mb-1">{t("Aun no tienes tarjetas")}</h3>
+        <h3 className="text-lg font-semibold mb-1">{__t("Aun no tienes tarjetas")}</h3>
         <p className="text-sm text-muted-foreground mb-5">Crea tu primera tarjeta Bruno para poder vincularle un PIUP.</p>
         <Button onClick={() => navigate("/cards/new")} data-testid="piup-create-card-btn">
-          {t("Crear tarjeta")}
+          {__t("Crear tarjeta")}
         </Button>
       </div>
     );
@@ -61,7 +61,7 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
           data-testid="piup-refresh-tags"
         >
           <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-          {t("Refrescar")}
+          {__t("Refrescar")}
         </Button>
       </div>
 
@@ -93,12 +93,12 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
                   {tag.is_physical ? (
                     <>
                       <Nfc className="w-3 h-3" />
-                      {t("PIUP fisico")}
+                      {__t("PIUP fisico")}
                     </>
                   ) : (
                     <>
                       <Circle className="w-3 h-3" />
-                      {t("Solo digital")}
+                      {__t("Solo digital")}
                     </>
                   )}
                 </span>
@@ -147,7 +147,7 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
                     data-testid={`piup-renew-${tag.card_id}`}
                   >
                     <RefreshCw className="w-3.5 h-3.5 mr-1" />
-                    {t("Renovar")}
+                    {__t("Renovar")}
                   </Button>
                 ) : (
                   <Button
@@ -157,7 +157,7 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
                     data-testid={`piup-request-${tag.card_id}`}
                   >
                     <ShoppingBag className="w-3.5 h-3.5 mr-1" />
-                    {t("Solicitar PIUP")}
+                    {__t("Solicitar PIUP")}
                   </Button>
                 )}
                 <Button
@@ -168,7 +168,7 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
                   data-testid={`piup-view-${tag.card_id}`}
                 >
                   <ExternalLink className="w-3.5 h-3.5 mr-1" />
-                  {t("Ver")}
+                  {__t("Ver")}
                 </Button>
               </div>
             </div>

@@ -15,7 +15,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MapPin, Clock, Activity, X, Loader2, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -75,7 +75,7 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
     setLoading(true);
     setError("");
     if (!navigator.geolocation) {
-      setError(t("Tu navegador no soporta geolocalización."));
+      setError(__t("Tu navegador no soporta geolocalización."));
       setLoading(false);
       return;
     }
@@ -93,7 +93,7 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
             accuracy: pos.coords.accuracy,
             speed: pos.coords.speed,
             heading: pos.coords.heading,
-            label: mode === "live" ? t("Ubicación en vivo") : t("Mi ubicación"),
+            label: mode === "live" ? __t("Ubicación en vivo") : __t("Mi ubicación"),
           }, { headers: { Authorization: `Bearer ${token}` } });
           if (mode === "live" && r.data?.id) startLiveTracker(r.data.id, interval, token);
           onClose?.(r.data);
@@ -102,7 +102,7 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
         } finally { setLoading(false); }
       },
       (err) => {
-        setError(err.code === 1 ? t("Necesitamos permiso de ubicación") : t("No pudimos obtener tu ubicación"));
+        setError(err.code === 1 ? __t("Necesitamos permiso de ubicación") : __t("No pudimos obtener tu ubicación"));
         setLoading(false);
       },
       { enableHighAccuracy: true, timeout: 10000 }
@@ -143,8 +143,8 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
                   data-testid="location-mode-fixed"
                 >
                   <MapPin className="w-5 h-5 mb-1.5 text-orange-400" />
-                  <p className="text-sm font-semibold">{t("Punto fijo")}</p>
-                  <p className="text-[11px] text-white/55 mt-0.5">{t("Una sola foto de tu ubicación actual")}</p>
+                  <p className="text-sm font-semibold">{__t("Punto fijo")}</p>
+                  <p className="text-[11px] text-white/55 mt-0.5">{__t("Una sola foto de tu ubicación actual")}</p>
                 </button>
                 <button
                   onClick={() => setMode("live")}
@@ -152,8 +152,8 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
                   data-testid="location-mode-live"
                 >
                   <Radio className="w-5 h-5 mb-1.5 text-emerald-400" />
-                  <p className="text-sm font-semibold">{t("En vivo")}</p>
-                  <p className="text-[11px] text-white/55 mt-0.5">{t("Actualización continua mientras te mueves")}</p>
+                  <p className="text-sm font-semibold">{__t("En vivo")}</p>
+                  <p className="text-[11px] text-white/55 mt-0.5">{__t("Actualización continua mientras te mueves")}</p>
                 </button>
               </div>
 
@@ -162,7 +162,7 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
                   {/* Duration */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <div className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-white/60" /><span className="text-xs font-semibold text-white/75">{t("Duración")}</span></div>
+                      <div className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-white/60" /><span className="text-xs font-semibold text-white/75">{__t("Duración")}</span></div>
                       <span className="text-xs text-white/55">{duration >= 60 ? `${Math.round(duration / 60 * 10) / 10}h` : `${duration} min`}</span>
                     </div>
                     <div className="grid grid-cols-5 gap-1">
@@ -179,7 +179,7 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
                   {/* Interval */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <div className="flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-white/60" /><span className="text-xs font-semibold text-white/75">{t("Frecuencia")}</span></div>
+                      <div className="flex items-center gap-1.5"><Activity className="w-3.5 h-3.5 text-white/60" /><span className="text-xs font-semibold text-white/75">{__t("Frecuencia")}</span></div>
                       <span className="text-xs text-white/55">cada {interval}s</span>
                     </div>
                     <div className="grid grid-cols-4 gap-1">
@@ -192,7 +192,7 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
                         >{s}s</button>
                       ))}
                     </div>
-                    <p className="text-[10px] text-white/40 mt-1.5">{t("Frecuencias más cortas gastan más batería.")}</p>
+                    <p className="text-[10px] text-white/40 mt-1.5">{__t("Frecuencias más cortas gastan más batería.")}</p>
                   </div>
                 </>
               )}
@@ -206,7 +206,7 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
                 data-testid="location-share-start"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <MapPin className="w-4 h-4 mr-2" />}
-                {mode === "live" ? t("Comenzar en vivo") : t("Enviar mi ubicación")}
+                {mode === "live" ? __t("Comenzar en vivo") : __t("Enviar mi ubicación")}
               </Button>
             </div>
           </motion.div>

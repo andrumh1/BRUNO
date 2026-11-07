@@ -33,7 +33,7 @@ import {
   Zap,
   BadgeCheck
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -85,7 +85,7 @@ const ProductCard = ({ product, onFavorite, isFavorited }) => {
         {/* Condition badge */}
         {product.condition !== "new" && (
           <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 backdrop-blur-sm rounded-full text-white text-xs">
-            {product.condition === "used" ? t("Usado") : t("Reacondicionado")}
+            {product.condition === "used" ? __t("Usado") : __t("Reacondicionado")}
           </div>
         )}
       </div>
@@ -135,7 +135,7 @@ const FilterPanel = ({ isOpen, onClose, filters, setFilters, categories }) => {
         onClick={e => e.stopPropagation()}
       >
         <div className="p-4 border-b flex items-center justify-between">
-          <h2 className="font-bold">{t("Filtros")}</h2>
+          <h2 className="font-bold">{__t("Filtros")}</h2>
           <Button variant="ghost" size="icon" onClick={onClose}>
             <X className="w-5 h-5" />
           </Button>
@@ -144,7 +144,7 @@ const FilterPanel = ({ isOpen, onClose, filters, setFilters, categories }) => {
         <div className="p-4 space-y-6 overflow-y-auto max-h-[calc(100vh-120px)]">
           {/* Category */}
           <div>
-            <label className="text-sm font-medium mb-2 block">{t("Categoría")}</label>
+            <label className="text-sm font-medium mb-2 block">{__t("Categoría")}</label>
             <div className="grid grid-cols-2 gap-2">
               {categories.map(cat => (
                 <button
@@ -165,17 +165,17 @@ const FilterPanel = ({ isOpen, onClose, filters, setFilters, categories }) => {
           
           {/* Price Range */}
           <div>
-            <label className="text-sm font-medium mb-2 block">{t("Precio")}</label>
+            <label className="text-sm font-medium mb-2 block">{__t("Precio")}</label>
             <div className="flex gap-2">
               <Input
                 type="number"
-                placeholder={t("Mín")}
+                placeholder={__t("Mín")}
                 value={filters.minPrice || ''}
                 onChange={(e) => setFilters({ ...filters, minPrice: e.target.value })}
               />
               <Input
                 type="number"
-                placeholder={t("Máx")}
+                placeholder={__t("Máx")}
                 value={filters.maxPrice || ''}
                 onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
               />
@@ -184,12 +184,12 @@ const FilterPanel = ({ isOpen, onClose, filters, setFilters, categories }) => {
           
           {/* Condition */}
           <div>
-            <label className="text-sm font-medium mb-2 block">{t("Condición")}</label>
+            <label className="text-sm font-medium mb-2 block">{__t("Condición")}</label>
             <div className="flex gap-2">
               {[
-                { id: "new", label: t("Nuevo") },
-                { id: "used", label: t("Usado") },
-                { id: "refurbished", label: t("Reacondicionado") }
+                { id: "new", label: __t("Nuevo") },
+                { id: "used", label: __t("Usado") },
+                { id: "refurbished", label: __t("Reacondicionado") }
               ].map(cond => (
                 <button
                   key={cond.id}
@@ -208,16 +208,16 @@ const FilterPanel = ({ isOpen, onClose, filters, setFilters, categories }) => {
           
           {/* Sort */}
           <div>
-            <label className="text-sm font-medium mb-2 block">{t("Ordenar por")}</label>
+            <label className="text-sm font-medium mb-2 block">{__t("Ordenar por")}</label>
             <select
               value={filters.sort || 'newest'}
               onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
               className="w-full p-2 rounded-lg bg-muted border-0"
             >
-              <option value="newest">{t("Más recientes")}</option>
-              <option value="price_asc">{t("Precio: menor a mayor")}</option>
-              <option value="price_desc">{t("Precio: mayor a menor")}</option>
-              <option value="popular">{t("Más populares")}</option>
+              <option value="newest">{__t("Más recientes")}</option>
+              <option value="price_asc">{__t("Precio: menor a mayor")}</option>
+              <option value="price_desc">{__t("Precio: mayor a menor")}</option>
+              <option value="popular">{__t("Más populares")}</option>
             </select>
           </div>
         </div>
@@ -229,10 +229,10 @@ const FilterPanel = ({ isOpen, onClose, filters, setFilters, categories }) => {
               className="flex-1"
               onClick={() => setFilters({})}
             >
-              {t("Limpiar")}
+              {__t("Limpiar")}
             </Button>
             <Button className="flex-1" onClick={onClose}>
-              {t("Aplicar")}
+              {__t("Aplicar")}
             </Button>
           </div>
         </div>
@@ -252,13 +252,13 @@ const PiupTab = ({ catalog, navigate }) => {
       <div className="rounded-2xl border border-orange-300/50 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/20 dark:to-amber-950/10 p-4 flex items-start gap-3">
         <OvcMark size={40} />
         <div className="flex-1 text-sm">
-          <p className="font-bold flex items-center gap-2">PIUP <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase"><BadgeCheck className="w-3 h-3" /> {t("Oficial OVC")}</span></p>
-          <p className="text-xs text-muted-foreground mt-0.5">{t("Productos NFC fabricados y enviados por Octopus Vision Company. Catálogo, inventario y pedidos gestionados por OVC, separados de los productos de usuarios.")}</p>
+          <p className="font-bold flex items-center gap-2">PIUP <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase"><BadgeCheck className="w-3 h-3" /> {__t("Oficial OVC")}</span></p>
+          <p className="text-xs text-muted-foreground mt-0.5">{__t("Productos NFC fabricados y enviados por Octopus Vision Company. Catálogo, inventario y pedidos gestionados por OVC, separados de los productos de usuarios.")}</p>
         </div>
-        <Button size="sm" variant="outline" className="rounded-full shrink-0" onClick={() => navigate("/marketplace/piup")} data-testid="piup-open-section">{t("Ver sección")}</Button>
+        <Button size="sm" variant="outline" className="rounded-full shrink-0" onClick={() => navigate("/marketplace/piup")} data-testid="piup-open-section">{__t("Ver sección")}</Button>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {[{ id: "all", label: t("Todos") }, ...(catalog.categories || [])].map((c) => (
+        {[{ id: "all", label: __t("Todos") }, ...(catalog.categories || [])].map((c) => (
           <button key={c.id} onClick={() => setCat(c.id)} className={`px-4 h-8 rounded-full text-xs font-semibold whitespace-nowrap ${cat === c.id ? "bg-orange-500 text-white" : "bg-muted"}`} data-testid={`mkt-piup-cat-${c.id}`}>{c.label}</button>
         ))}
       </div>
@@ -419,7 +419,7 @@ const MarketplacePage = () => {
             {user && (
               <>
                 <Link to="/marketplace/my-products" className="shrink-0">
-                  <Button variant="ghost" size="sm" className="whitespace-nowrap px-2">{t("Mis productos")}</Button>
+                  <Button variant="ghost" size="sm" className="whitespace-nowrap px-2">{__t("Mis productos")}</Button>
                 </Link>
                 <Link to="/marketplace/cart">
                   <Button variant="ghost" size="icon" className="relative">
@@ -440,7 +440,7 @@ const MarketplacePage = () => {
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder={t("Buscar productos...")}
+                placeholder={__t("Buscar productos...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
@@ -457,8 +457,8 @@ const MarketplacePage = () => {
         
         {/* Comunidad / PIUP */}
         <div className="px-4 pt-2 flex gap-1 p-1 mx-4 mt-1 rounded-full bg-muted w-fit" data-testid="marketplace-tabs">
-          <button onClick={() => setTab('community')} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors ${tab === 'community' ? 'bg-background shadow text-foreground' : 'text-muted-foreground'}`} data-testid="marketplace-tab-community">{t("Comunidad")}</button>
-          <button onClick={() => setTab('piup')} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${tab === 'piup' ? 'bg-orange-500 text-white shadow' : 'text-muted-foreground'}`} data-testid="marketplace-tab-piup"><BadgeCheck className="w-3.5 h-3.5" /> {t("PIUP · Oficial OVC")}</button>
+          <button onClick={() => setTab('community')} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors ${tab === 'community' ? 'bg-background shadow text-foreground' : 'text-muted-foreground'}`} data-testid="marketplace-tab-community">{__t("Comunidad")}</button>
+          <button onClick={() => setTab('piup')} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${tab === 'piup' ? 'bg-orange-500 text-white shadow' : 'text-muted-foreground'}`} data-testid="marketplace-tab-piup"><BadgeCheck className="w-3.5 h-3.5" /> {__t("PIUP · Oficial OVC")}</button>
         </div>
 
         {/* Categories horizontal scroll */}
@@ -470,7 +470,7 @@ const MarketplacePage = () => {
                 !filters.category ? 'bg-primary text-white' : 'bg-muted hover:bg-muted/80'
               }`}
             >
-              {t("Todos")}
+              {__t("Todos")}
             </button>
             {categories.map(cat => (
               <button
@@ -505,11 +505,11 @@ const MarketplacePage = () => {
         {/* Resultados oficiales PIUP marcados dentro de la búsqueda general */}
         {tab === 'community' && searchQuery && piupOfficial.length > 0 && (
           <div className="space-y-2" data-testid="piup-official-results">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("Productos oficiales PIUP · OVC")}</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{__t("Productos oficiales PIUP · OVC")}</p>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {piupOfficial.map((p) => (
                 <button key={p.id} onClick={() => navigate(p.url)} className="shrink-0 w-44 text-left rounded-xl border border-orange-300/60 bg-orange-50/60 dark:bg-orange-950/20 p-3 hover:shadow transition-shadow" data-testid={`piup-official-${p.id}`}>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-1.5 py-0.5 text-[9px] font-bold uppercase"><BadgeCheck className="w-2.5 h-2.5" /> {t("Oficial PIUP")}</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-1.5 py-0.5 text-[9px] font-bold uppercase"><BadgeCheck className="w-2.5 h-2.5" /> {__t("Oficial PIUP")}</span>
                   <p className="text-sm font-semibold mt-1.5 line-clamp-2">{p.title}</p>
                   <p className="text-xs text-primary font-bold">desde ${p.price}</p>
                 </button>
@@ -526,7 +526,7 @@ const MarketplacePage = () => {
               <button onClick={() => setPlansOpen((v) => !v)} aria-expanded={plansOpen} className="w-full rounded-2xl border border-yellow-400/40 bg-gradient-to-r from-yellow-50 to-amber-50/60 dark:from-yellow-950/20 dark:to-amber-950/10 p-4 flex items-center gap-3 text-left hover:shadow-md transition-shadow" data-testid="plans-section-toggle">
                 <span className="w-9 h-9 rounded-full bg-yellow-500/15 grid place-items-center shrink-0"><Crown className="w-5 h-5 text-yellow-500" /></span>
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold">{t("Suscripciones BRUNO")}</p>
+                  <p className="font-bold">{__t("Suscripciones BRUNO")}</p>
                   <p className="text-xs text-muted-foreground truncate" data-testid="plans-section-summary">
                     {subscriptions.length ? subscriptions.map((b) => `${b.icon} ${b.brand} desde $${Math.min(...b.plans.map((p) => p.monthly)).toLocaleString("en-US")}/mes`).join(" · ") : "Planes mensuales y anuales para tu BRUNO"}
                   </p>
@@ -537,12 +537,12 @@ const MarketplacePage = () => {
               <div className="mt-4" data-testid="plans-section-body">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-1 p-1 rounded-full bg-muted w-fit" data-testid="billing-toggle">
-                  {[{ id: "monthly", label: t("Mensual") }, { id: "yearly", label: t("Anual · 2 meses gratis") }].map((b) => (
+                  {[{ id: "monthly", label: __t("Mensual") }, { id: "yearly", label: __t("Anual · 2 meses gratis") }].map((b) => (
                     <button key={b.id} onClick={() => setBilling(b.id)} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors ${billing === b.id ? "bg-primary text-white" : "text-muted-foreground"}`} data-testid={`billing-${b.id}`}>{b.label}</button>
                   ))}
                 </div>
                 <Link to="/store" className="text-sm text-primary hover:underline flex items-center gap-1" data-testid="plans-store-link">
-                  {t("Ver tienda")} <ChevronRight className="w-4 h-4" />
+                  {__t("Ver tienda")} <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>
               <div className="space-y-6">
@@ -577,8 +577,8 @@ const MarketplacePage = () => {
             <button onClick={() => setTab('piup')} className="w-full rounded-2xl border border-orange-300/60 bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950/30 dark:to-amber-950/10 p-4 flex items-center gap-3 text-left hover:shadow-md transition-shadow" data-testid="piup-section-cta">
               <OvcMark size={36} />
               <div className="flex-1 min-w-0">
-                <p className="font-bold flex items-center gap-2">PIUP <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase"><BadgeCheck className="w-3 h-3" /> {t("Oficial OVC")}</span></p>
-                <p className="text-xs text-muted-foreground">{t("Tags y tarjetas NFC de Octopus Vision Company · sección exclusiva, separada de las tiendas de la comunidad")}</p>
+                <p className="font-bold flex items-center gap-2">PIUP <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase"><BadgeCheck className="w-3 h-3" /> {__t("Oficial OVC")}</span></p>
+                <p className="text-xs text-muted-foreground">{__t("Tags y tarjetas NFC de Octopus Vision Company · sección exclusiva, separada de las tiendas de la comunidad")}</p>
               </div>
               <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
             </button>
@@ -589,13 +589,13 @@ const MarketplacePage = () => {
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold flex items-center gap-2">
                     <Sparkles className="w-5 h-5 text-orange-500" />
-                    {t("Productos PIUP Oficiales")}
+                    {__t("Productos PIUP Oficiales")}
                   </h2>
                   <Link to="/store" className="text-sm text-primary hover:underline flex items-center gap-1">
-                    {t("Ver todos")} <ChevronRight className="w-4 h-4" />
+                    {__t("Ver todos")} <ChevronRight className="w-4 h-4" />
                   </Link>
                 </div>
-                <p className="text-xs text-muted-foreground mb-3">{t("Medidas:")} <b>C</b> círculo · <b>U</b> cuadrado · <b>R</b> rectángulo — 1 = 1x1 · 2 = 3x3 · 3 = 5x5 · 4 = 7x7 · 5 = 3x5 · 6 = 4x7 · 7 = tarjeta ID</p>
+                <p className="text-xs text-muted-foreground mb-3">{__t("Medidas:")} <b>C</b> círculo · <b>U</b> cuadrado · <b>R</b> rectángulo — 1 = 1x1 · 2 = 3x3 · 3 = 5x5 · 4 = 7x7 · 5 = 3x5 · 6 = 4x7 · 7 = tarjeta ID</p>
                 <div className="space-y-5">
                   {piupGroups.map((g) => {
                     const items = piupProducts.filter((p) => p.group === g.id);
@@ -632,7 +632,7 @@ const MarketplacePage = () => {
               </div>
               <div className="relative flex justify-center">
                 <span className="bg-background px-4 text-sm text-muted-foreground">
-                  {t("Productos de la comunidad")}
+                  {__t("Productos de la comunidad")}
                 </span>
               </div>
             </div>
@@ -645,7 +645,7 @@ const MarketplacePage = () => {
         ) : products.length === 0 ? (
           <div className="text-center py-20">
             <Package className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-xl font-bold mb-2">{t("No hay productos")}</h3>
+            <h3 className="text-xl font-bold mb-2">{__t("No hay productos")}</h3>
             <p className="text-muted-foreground mb-6">
               {searchQuery ? `No se encontraron resultados para "${searchQuery}"` : "Sé el primero en publicar"}
             </p>
@@ -653,7 +653,7 @@ const MarketplacePage = () => {
               <Link to="/marketplace/new">
                 <Button>
                   <Plus className="w-4 h-4 mr-2" />
-                  {t("Publicar producto")}
+                  {__t("Publicar producto")}
                 </Button>
               </Link>
             )}

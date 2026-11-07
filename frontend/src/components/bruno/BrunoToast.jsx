@@ -12,7 +12,7 @@ import {
   Heart,
   X,
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * BRUNO Toast System — fully branded, animated, dynamic-expand.
@@ -34,7 +34,7 @@ const VARIANTS = {
     icon: CheckCircle2,
     color: "#10B981",
     ring: "ring-emerald-400/30",
-    label: t("Hecho"),
+    label: __t("Hecho"),
   },
   error: {
     icon: AlertTriangle,
@@ -52,31 +52,31 @@ const VARIANTS = {
     icon: Loader2,
     color: "#FF6A00",
     ring: "ring-orange-400/30",
-    label: t("Cargando"),
+    label: __t("Cargando"),
   },
   follow: {
     icon: UserPlus,
     color: "#FF6A00",
     ring: "ring-orange-400/30",
-    label: t("Siguiendo"),
+    label: __t("Siguiendo"),
   },
   publish: {
     icon: Send,
     color: "#FF6A00",
     ring: "ring-orange-400/30",
-    label: t("Publicado"),
+    label: __t("Publicado"),
   },
   discard: {
     icon: Trash2,
     color: "#474747",
     ring: "ring-gray-400/30",
-    label: t("Descartado"),
+    label: __t("Descartado"),
   },
   like: {
     icon: Heart,
     color: "#FF8A3D",
     ring: "ring-pink-400/30",
-    label: t("Me gusta"),
+    label: __t("Me gusta"),
   },
 };
 
@@ -167,7 +167,7 @@ const BrunoToastCard = ({ variant, title, description, action, onClose, t }) => 
               sonnerToast.dismiss(t);
             }}
             className="shrink-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 rounded-full p-1 transition-colors"
-            aria-label={t("Cerrar")}
+            aria-label={__t("Cerrar")}
             data-testid={`bruno-toast-close-${variant}`}
           >
             <X className="h-4 w-4" />

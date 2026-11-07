@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, X } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -44,7 +44,7 @@ const ReactorsSheet = ({ chatId, messageId, token, isOpen, onClose, onToggle }) 
                       {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-primary/15 text-primary font-bold text-sm flex items-center justify-center">{(u.name || "?")[0].toUpperCase()}</span>}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{u.is_me ? "Tú" : u.name}</p>
-                        {u.is_me && <button onClick={() => { onToggle?.(u.emoji); onClose(); }} className="text-[11px] text-primary" data-testid="reactor-remove-mine">{t("Quitar reacción")}</button>}
+                        {u.is_me && <button onClick={() => { onToggle?.(u.emoji); onClose(); }} className="text-[11px] text-primary" data-testid="reactor-remove-mine">{__t("Quitar reacción")}</button>}
                       </div>
                       <span className="text-xl">{u.emoji}</span>
                     </div>

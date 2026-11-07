@@ -18,7 +18,7 @@ import ExpandableCard from "@/components/bruno/ExpandableCard";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import BrunoModal from "@/components/bruno/BrunoModal";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /* ─── Step bodies ──────────────────────────────────────────────────────── */
 
@@ -43,7 +43,7 @@ const StepIntro = () => (
       />
     </motion.div>
     <h2 className="text-3xl sm:text-4xl font-extrabold text-zinc-900 dark:text-zinc-50 tracking-tight">
-      {t("Hola, soy Bruno")}
+      {__t("Hola, soy Bruno")}
     </h2>
     <p className="mt-3 text-base text-zinc-600 dark:text-zinc-300 max-w-md mx-auto leading-relaxed">
       Tu red social con tarjetas digitales, NFC, marketplace y comisiones DEAL —
@@ -85,15 +85,15 @@ const StepFeatures = () => (
   >
     <div className="text-center mb-6">
       <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-50 tracking-tight">
-        {t("Lo que puedes hacer")}
+        {__t("Lo que puedes hacer")}
       </h2>
       <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
-        {t("Toca cualquier característica para ver detalles.")}
+        {__t("Toca cualquier característica para ver detalles.")}
       </p>
     </div>
 
     <div className="grid grid-cols-2 gap-2.5 mb-5">
-      <FeatureChip icon={CreditCard} label={t("Tarjetas NFC")} delay={0.05} />
+      <FeatureChip icon={CreditCard} label={__t("Tarjetas NFC")} delay={0.05} />
       <FeatureChip icon={Bell} label="Push" delay={0.1} />
       <FeatureChip icon={Fingerprint} label="FaceID" delay={0.15} />
       <FeatureChip icon={WifiOff} label="Offline" delay={0.2} />
@@ -106,7 +106,7 @@ const StepFeatures = () => (
         summary={
           <div>
             <p className="font-semibold text-zinc-900 dark:text-zinc-50 text-sm">
-              {t("Tarjetas dinámicas")}
+              {__t("Tarjetas dinámicas")}
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               Personal · Empresa · Lugares · Servicios
@@ -169,7 +169,7 @@ const StepInteract = () => (
           })
         }
       >
-        <Heart className="h-4 w-4" /> {t("Seguir")}
+        <Heart className="h-4 w-4" /> {__t("Seguir")}
       </DemoBtn>
       <DemoBtn
         testId="welcome-try-publish"
@@ -180,7 +180,7 @@ const StepInteract = () => (
           })
         }
       >
-        <Send className="h-4 w-4" /> {t("Publicar")}
+        <Send className="h-4 w-4" /> {__t("Publicar")}
       </DemoBtn>
       <DemoBtn
         testId="welcome-try-like"
@@ -194,7 +194,7 @@ const StepInteract = () => (
           const id = brunoToast.loading("Sincronizando catálogo...");
           setTimeout(() => {
             brunoToast.dismiss(id);
-            brunoToast.success(t("Listo"));
+            brunoToast.success(__t("Listo"));
           }, 1400);
         }}
       >
@@ -221,10 +221,10 @@ const StepReady = ({ onStart, onSkip }) => (
       <CheckCircle2 className="h-10 w-10" strokeWidth={2.4} />
     </motion.div>
     <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-50 tracking-tight">
-      {t("Todo listo")}
+      {__t("Todo listo")}
     </h2>
     <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300 max-w-sm mx-auto leading-relaxed">
-      {t("Crea tu primera tarjeta digital, activa NFC y empieza a recibir tu red.")}
+      {__t("Crea tu primera tarjeta digital, activa NFC y empieza a recibir tu red.")}
     </p>
     <div className="mt-7 flex flex-col sm:flex-row gap-2 justify-center">
       <motion.button
@@ -234,7 +234,7 @@ const StepReady = ({ onStart, onSkip }) => (
         data-testid="welcome-cta-start"
         className="rounded-full px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold shadow-lg shadow-orange-500/30 inline-flex items-center justify-center gap-2 transition-colors"
       >
-        {t("Crear mi primera tarjeta")}
+        {__t("Crear mi primera tarjeta")}
         <ArrowRight className="h-4 w-4" />
       </motion.button>
       <motion.button
@@ -243,7 +243,7 @@ const StepReady = ({ onStart, onSkip }) => (
         data-testid="welcome-cta-skip"
         className="rounded-full px-6 py-3 text-sm font-semibold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
       >
-        {t("Explorar la app")}
+        {__t("Explorar la app")}
       </motion.button>
     </div>
   </motion.div>
@@ -352,7 +352,7 @@ export default function WelcomePage() {
             data-testid="welcome-skip-btn"
             className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           >
-            {t("Saltar")}
+            {__t("Saltar")}
           </button>
         )}
       </div>
@@ -401,7 +401,7 @@ export default function WelcomePage() {
                 data-testid="welcome-next"
                 className="rounded-full px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 shadow-md shadow-orange-500/30 transition-colors"
               >
-                {t("Siguiente")}
+                {__t("Siguiente")}
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             </div>
@@ -414,14 +414,14 @@ export default function WelcomePage() {
         open={skipModalOpen}
         onClose={() => setSkipModalOpen(false)}
         variant="info"
-        title={t("¿Saltar el tour?")}
-        description={t("Te lleva sólo 30 segundos descubrir qué puede hacer BRUNO por ti.")}
+        title={__t("¿Saltar el tour?")}
+        description={__t("Te lleva sólo 30 segundos descubrir qué puede hacer BRUNO por ti.")}
         primaryAction={{
-          label: t("Continuar tour"),
+          label: __t("Continuar tour"),
           onClick: () => setSkipModalOpen(false),
         }}
         secondaryAction={{
-          label: t("Saltar"),
+          label: __t("Saltar"),
           onClick: () => {
             setSkipModalOpen(false);
             onSkip();

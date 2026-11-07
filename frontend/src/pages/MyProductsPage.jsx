@@ -18,7 +18,7 @@ import {
   Play,
   DollarSign
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -36,9 +36,9 @@ const CATEGORY_ICONS = {
 };
 
 const STATUS_LABELS = {
-  active: { label: t("Activo"), color: "bg-green-100 text-green-700" },
-  paused: { label: t("Pausado"), color: "bg-yellow-100 text-yellow-700" },
-  sold: { label: t("Vendido"), color: "bg-blue-100 text-blue-700" }
+  active: { label: __t("Activo"), color: "bg-green-100 text-green-700" },
+  paused: { label: __t("Pausado"), color: "bg-yellow-100 text-yellow-700" },
+  sold: { label: __t("Vendido"), color: "bg-blue-100 text-blue-700" }
 };
 
 const MyProductsPage = () => {
@@ -142,13 +142,13 @@ const MyProductsPage = () => {
                 <ArrowLeft className="w-5 h-5" />
               </Button>
             </Link>
-            <h1 className="text-xl font-bold">{t("Mis Productos")}</h1>
+            <h1 className="text-xl font-bold">{__t("Mis Productos")}</h1>
           </div>
           
           <Link to="/marketplace/new">
             <Button size="sm">
               <Plus className="w-4 h-4 mr-1" />
-              {t("Publicar")}
+              {__t("Publicar")}
             </Button>
           </Link>
         </div>
@@ -156,15 +156,15 @@ const MyProductsPage = () => {
 
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
         <div className="flex gap-1 p-1 rounded-full bg-muted w-fit" data-testid="my-products-tabs">
-          <button onClick={() => setSearchParams({})} className={`px-4 h-8 rounded-full text-xs font-semibold ${view === "products" ? "bg-background shadow" : "text-muted-foreground"}`} data-testid="my-products-tab-products">{t("Productos")}</button>
+          <button onClick={() => setSearchParams({})} className={`px-4 h-8 rounded-full text-xs font-semibold ${view === "products" ? "bg-background shadow" : "text-muted-foreground"}`} data-testid="my-products-tab-products">{__t("Productos")}</button>
           <button onClick={() => setSearchParams({ tab: "orders" })} className={`px-4 h-8 rounded-full text-xs font-semibold ${view === "orders" ? "bg-background shadow" : "text-muted-foreground"}`} data-testid="my-products-tab-orders">Pedidos recibidos{sales?.orders?.length ? ` (${sales.orders.length})` : ""}</button>
         </div>
 
         {view === "orders" && (
           <div className="space-y-3" data-testid="seller-orders">
-            <p className="text-xs text-muted-foreground">Pedidos pagados en BRUNO. Actualiza el estado para avisar al comprador; si cancelas, el reembolso se hace por Stripe automáticamente. Lo que ganas se acumula en <Link to="/earnings" className="text-primary underline">{t("Mis ingresos")}</Link>.</p>
+            <p className="text-xs text-muted-foreground">Pedidos pagados en BRUNO. Actualiza el estado para avisar al comprador; si cancelas, el reembolso se hace por Stripe automáticamente. Lo que ganas se acumula en <Link to="/earnings" className="text-primary underline">{__t("Mis ingresos")}</Link>.</p>
             {sales === null ? <BrunoLoader fullScreen={false} className="rounded-3xl min-h-[200px]" />
-              : sales.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-12" data-testid="seller-orders-empty">{t("Aún no has recibido pedidos.")}</p>
+              : sales.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-12" data-testid="seller-orders-empty">{__t("Aún no has recibido pedidos.")}</p>
               : sales.orders.map((o) => <MarketplaceOrderCard key={o.id} order={o} role="seller" statuses={sales.statuses} headers={{ Authorization: `Bearer ${token}` }} onChange={(u) => setSales((s) => ({ ...s, orders: s.orders.map((x) => (x.id === u.id ? u : x)) }))} />)}
           </div>
         )}
@@ -174,29 +174,29 @@ const MyProductsPage = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="p-4 bg-card rounded-xl border text-center">
             <p className="text-2xl font-bold">{stats.total}</p>
-            <p className="text-sm text-muted-foreground">{t("Productos")}</p>
+            <p className="text-sm text-muted-foreground">{__t("Productos")}</p>
           </div>
           <div className="p-4 bg-card rounded-xl border text-center">
             <p className="text-2xl font-bold text-green-600">{stats.active}</p>
-            <p className="text-sm text-muted-foreground">{t("Activos")}</p>
+            <p className="text-sm text-muted-foreground">{__t("Activos")}</p>
           </div>
           <div className="p-4 bg-card rounded-xl border text-center">
             <p className="text-2xl font-bold">{stats.totalViews}</p>
-            <p className="text-sm text-muted-foreground">{t("Vistas totales")}</p>
+            <p className="text-sm text-muted-foreground">{__t("Vistas totales")}</p>
           </div>
           <div className="p-4 bg-card rounded-xl border text-center">
             <p className="text-2xl font-bold">{stats.totalFavorites}</p>
-            <p className="text-sm text-muted-foreground">{t("Favoritos")}</p>
+            <p className="text-sm text-muted-foreground">{__t("Favoritos")}</p>
           </div>
         </div>
 
         {/* Filters */}
         <div className="flex gap-2 overflow-x-auto pb-2">
           {[
-            { id: "all", label: t("Todos") },
-            { id: "active", label: t("Activos") },
-            { id: "paused", label: t("Pausados") },
-            { id: "sold", label: t("Vendidos") }
+            { id: "all", label: __t("Todos") },
+            { id: "active", label: __t("Activos") },
+            { id: "paused", label: __t("Pausados") },
+            { id: "sold", label: __t("Vendidos") }
           ].map(f => (
             <button
               key={f.id}
@@ -214,14 +214,14 @@ const MyProductsPage = () => {
         {filteredProducts.length === 0 ? (
           <div className="text-center py-16">
             <Package className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">{t("No tienes productos")}</h2>
+            <h2 className="text-xl font-bold mb-2">{__t("No tienes productos")}</h2>
             <p className="text-muted-foreground mb-6">
-              {t("Comienza a vender publicando tu primer producto")}
+              {__t("Comienza a vender publicando tu primer producto")}
             </p>
             <Link to="/marketplace/new">
               <Button>
                 <Plus className="w-4 h-4 mr-2" />
-                {t("Publicar producto")}
+                {__t("Publicar producto")}
               </Button>
             </Link>
           </div>
@@ -295,12 +295,12 @@ const MyProductsPage = () => {
                       {product.status === "active" ? (
                         <>
                           <Pause className="w-3 h-3 mr-1" />
-                          {t("Pausar")}
+                          {__t("Pausar")}
                         </>
                       ) : (
                         <>
                           <Play className="w-3 h-3 mr-1" />
-                          {t("Activar")}
+                          {__t("Activar")}
                         </>
                       )}
                     </Button>
@@ -311,7 +311,7 @@ const MyProductsPage = () => {
                       onClick={() => navigate(`/marketplace/${product.id}/edit`)}
                     >
                       <Edit2 className="w-3 h-3 mr-1" />
-                      {t("Editar")}
+                      {__t("Editar")}
                     </Button>
                     
                     <Button

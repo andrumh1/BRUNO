@@ -14,13 +14,13 @@ import {
   Nfc
 } from "lucide-react";
 import { SCENES } from "@/components/tour/TourScenes";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 // Guided tour (shown ONCE to new users): from completing the profile to the first Digital Business Card
 const TOUR_STEPS = [
   {
     id: "welcome",
-    title: t("¡Bienvenido a BRUNO!"),
+    title: __t("¡Bienvenido a BRUNO!"),
     message: "En 4 pasos crearás tu Digital Business Card: tu perfil, tu tarjeta, tu estilo y cómo compartirla con un toque. ¿Empezamos?",
     icon: Sparkles,
     color: "from-orange-500 to-yellow-500",
@@ -66,16 +66,16 @@ const TOUR_STEPS = [
   },
   {
     id: "complete",
-    title: t("¡Todo listo!"),
+    title: __t("¡Todo listo!"),
     message: "Ya sabes cómo funciona. Crea tu primera tarjeta ahora, te toma menos de 2 minutos.",
     icon: Check,
     color: "from-green-500 to-emerald-500",
     position: "center",
     scene: "done",
     actions: [
-      { label: t("Crear mi primera tarjeta"), path: "/cards/new", primary: true },
-      { label: t("Completar mi perfil primero"), path: "/edit-profile" },
-      { label: t("Explorar la app"), path: "/reels" }
+      { label: __t("Crear mi primera tarjeta"), path: "/cards/new", primary: true },
+      { label: __t("Completar mi perfil primero"), path: "/edit-profile" },
+      { label: __t("Explorar la app"), path: "/reels" }
     ]
   }
 ];
@@ -297,14 +297,14 @@ export const TourOverlay = () => {
                 disabled={currentStep === 0}
               >
                 <ChevronLeft className="w-4 h-4 mr-1" />
-                {t("Anterior")}
+                {__t("Anterior")}
               </Button>
               <Button
                 className="flex-1 bg-gradient-to-r from-primary to-orange-500 hover:opacity-90"
                 onClick={nextStep}
                 data-testid="tour-next-btn"
               >
-                {currentStep === totalSteps - 1 ? t("Finalizar") : t("Siguiente")}
+                {currentStep === totalSteps - 1 ? __t("Finalizar") : __t("Siguiente")}
                 <ChevronRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
@@ -319,7 +319,7 @@ export const TourOverlay = () => {
               data-testid="tour-skip-btn"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              {t("Omitir tour")}
+              {__t("Omitir tour")}
             </button>
           </div>
         )}
@@ -339,7 +339,7 @@ export const StartTourButton = ({ className = "" }) => {
       className={className}
     >
       <Sparkles className="w-4 h-4 mr-2" />
-      {t("Ver tour de bienvenida")}
+      {__t("Ver tour de bienvenida")}
     </Button>
   );
 };

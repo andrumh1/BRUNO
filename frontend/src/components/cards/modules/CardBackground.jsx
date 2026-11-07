@@ -1,9 +1,9 @@
 import React from "react";
-import { rgba } from "@/lib/cardDesign";
+import { rgba, safeHex } from "@/lib/cardDesign";
 
 // Full card background: color | gradient | image | fullimage | animated. Honours prefers-reduced-motion.
 export const CardBackground = ({ design, data }) => {
-  const bg = design.background;
+  const bg = { ...design.background, color: safeHex(design.background.color), color2: safeHex(design.background.color2, safeHex(design.background.color)) }; // nunca "transparent": superficie siempre opaca
   const image = bg.imageUrl || data.banner_url || data.avatar_url;
   const gradient = `linear-gradient(${bg.angle}deg, ${bg.color}, ${bg.color2})`;
   const isImage = (bg.type === "image" || bg.type === "fullimage") && image;

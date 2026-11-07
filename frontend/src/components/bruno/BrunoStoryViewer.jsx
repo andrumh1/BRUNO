@@ -10,7 +10,7 @@ import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import StoryInsightsModal from "@/components/bruno/StoryInsightsModal";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * BrunoStoryViewer — Instagram/TikTok-style story viewer with:
@@ -222,11 +222,11 @@ export default function BrunoStoryViewer({
         },
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      brunoToast.success(t("Respuesta enviada"));
+      brunoToast.success(__t("Respuesta enviada"));
       setReplyText("");
       setShowReply(false);
     } catch (_) {
-      brunoToast.error(t("No se pudo enviar la respuesta"));
+      brunoToast.error(__t("No se pudo enviar la respuesta"));
     }
   };
 
@@ -415,7 +415,7 @@ export default function BrunoStoryViewer({
               <button
                 onClick={onClose}
                 className="grid place-items-center h-9 w-9 rounded-full bg-white/10 backdrop-blur text-white"
-                aria-label={t("Cerrar")}
+                aria-label={__t("Cerrar")}
                 data-testid="bruno-story-close"
               >
                 <X className="h-5 w-5" />
@@ -430,7 +430,7 @@ export default function BrunoStoryViewer({
               goPrev();
             }}
             className="hidden sm:grid absolute left-2 top-1/2 -translate-y-1/2 z-10 place-items-center h-10 w-10 rounded-full bg-white/10 backdrop-blur text-white hover:bg-white/20"
-            aria-label={t("Anterior")}
+            aria-label={__t("Anterior")}
             data-testid="bruno-story-prev"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -441,7 +441,7 @@ export default function BrunoStoryViewer({
               goNext();
             }}
             className="hidden sm:grid absolute right-2 top-1/2 -translate-y-1/2 z-10 place-items-center h-10 w-10 rounded-full bg-white/10 backdrop-blur text-white hover:bg-white/20"
-            aria-label={t("Siguiente")}
+            aria-label={__t("Siguiente")}
             data-testid="bruno-story-next"
           >
             <ChevronRight className="h-5 w-5" />
@@ -468,7 +468,7 @@ export default function BrunoStoryViewer({
                       onKeyDown={(e) =>
                         e.key === "Enter" ? handleSendReply() : null
                       }
-                      placeholder={t("Responder al story...")}
+                      placeholder={__t("Responder al story...")}
                       data-testid="bruno-story-reply-input"
                       className="flex-1 bg-transparent text-white text-sm placeholder:text-white/50 outline-none"
                     />
@@ -524,7 +524,7 @@ export default function BrunoStoryViewer({
                   data-testid="bruno-story-reply-toggle"
                   className="ml-1 text-xs font-semibold rounded-full px-3 h-11 bg-orange-500 text-white"
                 >
-                  {t("Responder")}
+                  {__t("Responder")}
                 </motion.button>
               )}
             </div>

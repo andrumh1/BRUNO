@@ -26,6 +26,8 @@
 
 body {
   margin: 0;
+  /* Fondo opaco garantizado (crema en claro, gris en oscuro): un fallo de pintado del WebView nunca deja negro puro */
+  background-color: #FAF8F3;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
     "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
     sans-serif;
@@ -254,6 +256,8 @@ code {
   body {
     @apply bg-background text-foreground;
   }
+  html, #root { background-color: #FAF8F3; min-height: 100%; }
+  html.dark, html.dark body, html.dark #root { background-color: #333333; }
 }
 
 /* ============================================

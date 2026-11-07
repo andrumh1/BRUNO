@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Check, Loader2, Search, Send, Users, X } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -45,7 +45,7 @@ const ShareCardToChatSheet = ({ card, message, isOpen, onClose, token, excludeCh
       await Promise.all(picked.map((id) => axios.post(`${API}/chats/${id}/messages`, body, { headers })));
       brunoToast.success(`${message ? "Mensaje reenviado" : "Tarjeta enviada"} a ${picked.length} chat${picked.length > 1 ? "s" : ""}`);
       onClose();
-    } catch { brunoToast.error(t("No se pudo enviar")); } finally { setSending(false); }
+    } catch { brunoToast.error(__t("No se pudo enviar")); } finally { setSending(false); }
   };
 
   return createPortal(
@@ -60,11 +60,11 @@ const ShareCardToChatSheet = ({ card, message, isOpen, onClose, token, excludeCh
             </div>
             <div className="relative mx-5 mb-2">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Buscar chat o grupo...")} className="pl-10 rounded-full" data-testid="share-card-search" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={__t("Buscar chat o grupo...")} className="pl-10 rounded-full" data-testid="share-card-search" />
             </div>
             <div className="flex-1 overflow-y-auto px-3 space-y-1">
               {chats === null ? <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 animate-spin" /></div> :
-                list.length === 0 ? <p className="text-center text-sm text-muted-foreground py-8">{t("Sin chats")}</p> :
+                list.length === 0 ? <p className="text-center text-sm text-muted-foreground py-8">{__t("Sin chats")}</p> :
                 list.map((c) => {
                   const on = picked.includes(c.id);
                   const p = c.other_participants?.[0];

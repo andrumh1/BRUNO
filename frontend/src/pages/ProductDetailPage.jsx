@@ -28,7 +28,7 @@ import {
   Zap,
   CheckCircle2
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -245,7 +245,7 @@ const ProductDetailPage = () => {
         {/* Condition badge */}
         {product.condition !== "new" && (
           <div className="absolute top-4 left-4 px-3 py-1 bg-black/60 backdrop-blur-sm rounded-full text-white text-sm">
-            {product.condition === "used" ? t("Usado") : t("Reacondicionado")}
+            {product.condition === "used" ? __t("Usado") : __t("Reacondicionado")}
           </div>
         )}
       </div>
@@ -302,10 +302,10 @@ const ProductDetailPage = () => {
               </div>
               <div className="flex-1">
                 <p className="font-semibold">{product.seller.name}</p>
-                <p className="text-sm text-muted-foreground">{t("Vendedor")}</p>
+                <p className="text-sm text-muted-foreground">{__t("Vendedor")}</p>
               </div>
               <Button variant="outline" onClick={() => navigate(`/profile/${product.seller.id}`)}>
-                {t("Ver perfil")}
+                {__t("Ver perfil")}
               </Button>
             </div>
           </div>
@@ -313,7 +313,7 @@ const ProductDetailPage = () => {
 
         {/* Description */}
         <div>
-          <h2 className="font-semibold mb-2">{t("Descripción")}</h2>
+          <h2 className="font-semibold mb-2">{__t("Descripción")}</h2>
           <p className="text-muted-foreground whitespace-pre-wrap">{product.description}</p>
         </div>
 
@@ -345,7 +345,7 @@ const ProductDetailPage = () => {
           </div>
           <div className="flex items-center gap-3">
             <Shield className="w-5 h-5 text-green-500" />
-            <p className="text-sm">{t("Compra protegida por BRUNO")}</p>
+            <p className="text-sm">{__t("Compra protegida por BRUNO")}</p>
           </div>
         </div>
       </div>
@@ -358,12 +358,12 @@ const ProductDetailPage = () => {
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
                 <CheckCircle2 className="w-8 h-8 text-green-600" />
               </div>
-              <h3 className="text-lg font-bold">{t("Orden Enviada")}</h3>
-              <p className="text-sm text-muted-foreground mt-1">{t("Tu orden fue enviada a DEAL para procesamiento de pago")}</p>
+              <h3 className="text-lg font-bold">{__t("Orden Enviada")}</h3>
+              <p className="text-sm text-muted-foreground mt-1">{__t("Tu orden fue enviada a DEAL para procesamiento de pago")}</p>
             </div>
             <div className="bg-muted/50 rounded-xl p-3 space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("Producto")}</span>
+                <span className="text-muted-foreground">{__t("Producto")}</span>
                 <span className="font-medium">{dealOrderResult.product_name}</span>
               </div>
               <div className="flex justify-between">
@@ -371,16 +371,16 @@ const ProductDetailPage = () => {
                 <span className="font-bold text-primary">${dealOrderResult.price?.toLocaleString()} {dealOrderResult.currency}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("Estado")}</span>
-                <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">{t("Pendiente de pago")}</span>
+                <span className="text-muted-foreground">{__t("Estado")}</span>
+                <span className="px-2 py-0.5 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">{__t("Pendiente de pago")}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("Orden")}</span>
+                <span className="text-muted-foreground">{__t("Orden")}</span>
                 <span className="font-mono text-xs">{dealOrderResult.id?.slice(0, 8)}...</span>
               </div>
             </div>
             <Button className="w-full" onClick={() => setDealOrderResult(null)} data-testid="deal-order-close-btn">
-              {t("Entendido")}
+              {__t("Entendido")}
             </Button>
           </div>
         </div>
@@ -410,7 +410,7 @@ const ProductDetailPage = () => {
           {/* Contact button */}
           <Button variant="outline" className="flex-1" onClick={handleContactSeller}>
             <MessageCircle className="w-4 h-4 mr-2" />
-            {t("Contactar")}
+            {__t("Contactar")}
           </Button>
           
           {product.seller_id !== user?.id && (
@@ -427,7 +427,7 @@ const ProductDetailPage = () => {
                 ) : (
                   <Zap className="w-4 h-4 mr-2" />
                 )}
-                {product.category === "services" ? t("Solicitar Servicio") : t("Comprar")}
+                {product.category === "services" ? __t("Solicitar Servicio") : __t("Comprar")}
               </Button>
             ) : (<>
               {/* Standard Add to Cart */}
@@ -437,12 +437,12 @@ const ProductDetailPage = () => {
                 ) : (
                   <ShoppingCart className="w-4 h-4 mr-2" />
                 )}
-                {t("Agregar")}
+                {__t("Agregar")}
               </Button>
             </>)
           )}
           {Number(product.price) > 0 && product.seller_id !== user?.id && product.user_id !== user?.id && (
-            <Button variant="secondary" className="flex-1" onClick={() => checkout.getQuote({ kind: "marketplace", ref_id: product.id })} disabled={checkout.busy} data-testid="product-pay-in-bruno-btn">{t("Pagar en BRUNO")}</Button>
+            <Button variant="secondary" className="flex-1" onClick={() => checkout.getQuote({ kind: "marketplace", ref_id: product.id })} disabled={checkout.busy} data-testid="product-pay-in-bruno-btn">{__t("Pagar en BRUNO")}</Button>
           )}
           {checkout.quote && <div className="basis-full"><QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} onPay={() => checkout.pay({ kind: "marketplace", ref_id: product.id })} onCancel={() => window.location.reload()} /></div>}
         </div>

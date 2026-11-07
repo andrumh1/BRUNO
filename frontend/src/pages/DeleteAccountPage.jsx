@@ -15,7 +15,7 @@ import {
   Loader2,
   Shield
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -57,7 +57,7 @@ const DeleteAccountPage = () => {
       
       setDownloadData(true);
     } catch (err) {
-      setError(t("Error al exportar datos"));
+      setError(__t("Error al exportar datos"));
     } finally {
       setLoading(false);
     }
@@ -101,13 +101,13 @@ const DeleteAccountPage = () => {
           <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle className="w-10 h-10 text-green-500" />
           </div>
-          <h1 className="text-2xl font-bold mb-4">{t("Cuenta Eliminada")}</h1>
+          <h1 className="text-2xl font-bold mb-4">{__t("Cuenta Eliminada")}</h1>
           <p className="text-muted-foreground mb-6">
             Tu solicitud de eliminación ha sido procesada. Todos tus datos serán eliminados 
             permanentemente en un plazo de 30 días.
           </p>
           <p className="text-sm text-muted-foreground">
-            {t("Serás redirigido a la página de inicio...")}
+            {__t("Serás redirigido a la página de inicio...")}
           </p>
         </div>
       </div>
@@ -123,7 +123,7 @@ const DeleteAccountPage = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <Trash2 className="w-5 h-5 text-destructive" />
-          <h1 className="text-xl font-bold">{t("Eliminar Cuenta")}</h1>
+          <h1 className="text-xl font-bold">{__t("Eliminar Cuenta")}</h1>
         </div>
       </div>
 
@@ -133,9 +133,9 @@ const DeleteAccountPage = () => {
           <div className="flex gap-3">
             <AlertTriangle className="w-6 h-6 text-destructive flex-shrink-0" />
             <div>
-              <h3 className="font-bold text-destructive mb-1">{t("Acción Irreversible")}</h3>
+              <h3 className="font-bold text-destructive mb-1">{__t("Acción Irreversible")}</h3>
               <p className="text-sm text-muted-foreground">
-                {t("Eliminar tu cuenta es permanente. Todos tus datos, contenido, tarjetas, conexiones y suscripciones serán eliminados y no podrán ser recuperados.")}
+                {__t("Eliminar tu cuenta es permanente. Todos tus datos, contenido, tarjetas, conexiones y suscripciones serán eliminados y no podrán ser recuperados.")}
               </p>
             </div>
           </div>
@@ -145,7 +145,7 @@ const DeleteAccountPage = () => {
           <>
             {/* What will be deleted */}
             <section className="mb-8">
-              <h2 className="text-lg font-bold mb-4">{t("¿Qué se eliminará?")}</h2>
+              <h2 className="text-lg font-bold mb-4">{__t("¿Qué se eliminará?")}</h2>
               <div className="space-y-3">
                 {[
                   "Tu perfil y toda la información personal",
@@ -170,9 +170,9 @@ const DeleteAccountPage = () => {
               <div className="flex items-start gap-3">
                 <Download className="w-5 h-5 text-primary mt-0.5" />
                 <div className="flex-1">
-                  <h3 className="font-semibold mb-1">{t("Descargar tus datos")}</h3>
+                  <h3 className="font-semibold mb-1">{__t("Descargar tus datos")}</h3>
                   <p className="text-sm text-muted-foreground mb-3">
-                    {t("Antes de eliminar tu cuenta, puedes descargar una copia de todos tus datos.")}
+                    {__t("Antes de eliminar tu cuenta, puedes descargar una copia de todos tus datos.")}
                   </p>
                   <Button 
                     variant="outline" 
@@ -186,7 +186,7 @@ const DeleteAccountPage = () => {
                     ) : (
                       <Download className="w-4 h-4 mr-2" />
                     )}
-                    {downloadData ? t("Datos Descargados") : t("Descargar Mis Datos")}
+                    {downloadData ? __t("Datos Descargados") : __t("Descargar Mis Datos")}
                   </Button>
                 </div>
               </div>
@@ -196,15 +196,15 @@ const DeleteAccountPage = () => {
             <section className="mb-8 p-4 bg-primary/5 rounded-2xl border border-primary/20">
               <h3 className="font-semibold mb-3 flex items-center gap-2">
                 <Shield className="w-5 h-5 text-primary" />
-                {t("Antes de irte...")}
+                {__t("Antes de irte...")}
               </h3>
               <p className="text-sm text-muted-foreground mb-3">
-                {t("¿Has considerado estas alternativas?")}
+                {__t("¿Has considerado estas alternativas?")}
               </p>
               <ul className="text-sm text-muted-foreground space-y-2">
-                <li>• <strong>{t("Desactivar temporalmente:")}</strong> {t("Tu cuenta permanecerá oculta pero podrás reactivarla")}</li>
-                <li>• <strong>{t("Ajustar privacidad:")}</strong> {t("Limita quién puede ver tu perfil y contenido")}</li>
-                <li>• <strong>{t("Silenciar notificaciones:")}</strong> {t("Reduce las interrupciones sin eliminar la cuenta")}</li>
+                <li>• <strong>{__t("Desactivar temporalmente:")}</strong> {__t("Tu cuenta permanecerá oculta pero podrás reactivarla")}</li>
+                <li>• <strong>{__t("Ajustar privacidad:")}</strong> {__t("Limita quién puede ver tu perfil y contenido")}</li>
+                <li>• <strong>{__t("Silenciar notificaciones:")}</strong> {__t("Reduce las interrupciones sin eliminar la cuenta")}</li>
               </ul>
             </section>
 
@@ -213,7 +213,7 @@ const DeleteAccountPage = () => {
               className="w-full"
               onClick={() => setStep(2)}
             >
-              {t("Continuar con la Eliminación")}
+              {__t("Continuar con la Eliminación")}
             </Button>
           </>
         )}
@@ -222,7 +222,7 @@ const DeleteAccountPage = () => {
           <>
             {/* Confirmation Checkboxes */}
             <section className="mb-8 space-y-4">
-              <h2 className="text-lg font-bold mb-4">{t("Confirma que entiendes:")}</h2>
+              <h2 className="text-lg font-bold mb-4">{__t("Confirma que entiendes:")}</h2>
               
               <label className="flex items-start gap-3 p-3 bg-card rounded-xl border cursor-pointer hover:bg-muted/50">
                 <Checkbox 
@@ -257,30 +257,30 @@ const DeleteAccountPage = () => {
 
             {/* Final Confirmation */}
             <section className="mb-8">
-              <h2 className="text-lg font-bold mb-4">{t("Confirmación Final")}</h2>
+              <h2 className="text-lg font-bold mb-4">{__t("Confirmación Final")}</h2>
               
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">
-                    {t("Escribe \"ELIMINAR MI CUENTA\" para confirmar:")}
+                    {__t("Escribe \"ELIMINAR MI CUENTA\" para confirmar:")}
                   </label>
                   <Input
                     value={confirmText}
                     onChange={(e) => setConfirmText(e.target.value)}
-                    placeholder={t("ELIMINAR MI CUENTA")}
+                    placeholder={__t("ELIMINAR MI CUENTA")}
                     className="font-mono"
                   />
                 </div>
                 
                 <div>
                   <label className="block text-sm font-medium mb-2">
-                    {t("Ingresa tu contraseña:")}
+                    {__t("Ingresa tu contraseña:")}
                   </label>
                   <Input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t("Tu contraseña actual")}
+                    placeholder={__t("Tu contraseña actual")}
                   />
                 </div>
               </div>
@@ -296,7 +296,7 @@ const DeleteAccountPage = () => {
                 className="flex-1"
                 onClick={() => setStep(1)}
               >
-                {t("Volver")}
+                {__t("Volver")}
               </Button>
               <Button 
                 variant="destructive"

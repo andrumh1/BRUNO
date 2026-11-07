@@ -28,7 +28,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, Check, Loader2, ImageIcon, Video as VideoIcon } from "lucide-react";
 import { isVideoFile } from "@/lib/media";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 export default function InternalGalleryPicker({
   open,
@@ -131,13 +131,13 @@ export default function InternalGalleryPicker({
           {items.length === 0 ? (
             <div className="text-center py-10">
               <Loader2 className="w-6 h-6 mx-auto text-orange-400 animate-spin mb-2" />
-              <p className="text-xs text-white/55">{t("Esperando tu selección…")}</p>
+              <p className="text-xs text-white/55">{__t("Esperando tu selección…")}</p>
               <button
                 onClick={() => fileInputRef.current?.click()}
                 className="mt-4 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-orange-500 hover:bg-orange-600 text-xs font-semibold"
                 data-testid="gallery-picker-open-native"
               >
-                <Plus className="w-3.5 h-3.5" /> {t("Elegir archivos")}
+                <Plus className="w-3.5 h-3.5" /> {__t("Elegir archivos")}
               </button>
             </div>
           ) : (
@@ -171,7 +171,7 @@ export default function InternalGalleryPicker({
                     <button
                       onClick={() => removeItem(it.id)}
                       className="absolute top-1 right-1 grid place-items-center w-5 h-5 rounded-full bg-black/60 hover:bg-red-500 transition-colors"
-                      aria-label={t("Eliminar")}
+                      aria-label={__t("Eliminar")}
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -203,7 +203,7 @@ export default function InternalGalleryPicker({
             }`}
             data-testid="gallery-picker-confirm"
           >
-            <Check className="w-3.5 h-3.5" /> {t("Usar selección")}
+            <Check className="w-3.5 h-3.5" /> {__t("Usar selección")}
           </button>
         </div>
 

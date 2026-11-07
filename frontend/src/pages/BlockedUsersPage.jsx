@@ -4,7 +4,7 @@ import axios from "axios";
 import { ArrowLeft, Shield, ShieldOff, Loader2, UserX } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -43,9 +43,9 @@ export default function BlockedUsersPage() {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setUsers((arr) => arr.filter((u) => u.id !== userId));
-      brunoToast.success(t("Usuario desbloqueado"));
+      brunoToast.success(__t("Usuario desbloqueado"));
     } catch (_) {
-      brunoToast.error(t("No se pudo desbloquear"));
+      brunoToast.error(__t("No se pudo desbloquear"));
     } finally {
       setUnblockingId(null);
     }
@@ -58,13 +58,13 @@ export default function BlockedUsersPage() {
           <button
             onClick={() => navigate(-1)}
             className="grid place-items-center h-9 w-9 rounded-full hover:bg-muted"
-            aria-label={t("Volver")}
+            aria-label={__t("Volver")}
             data-testid="blocked-back"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <Shield className="w-5 h-5 text-orange-500" />
-          <h1 className="font-bold text-base">{t("Usuarios bloqueados")}</h1>
+          <h1 className="font-bold text-base">{__t("Usuarios bloqueados")}</h1>
         </div>
       </header>
 
@@ -78,9 +78,9 @@ export default function BlockedUsersPage() {
             <div className="mx-auto h-16 w-16 rounded-2xl bg-emerald-500/15 grid place-items-center mb-3">
               <ShieldOff className="h-8 w-8 text-emerald-500" />
             </div>
-            <p className="font-semibold text-sm">{t("No tienes usuarios bloqueados")}</p>
+            <p className="font-semibold text-sm">{__t("No tienes usuarios bloqueados")}</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-              {t("Cuando bloquees a alguien, aparecerá aquí. Podrás desbloquearlo en cualquier momento.")}
+              {__t("Cuando bloquees a alguien, aparecerá aquí. Podrás desbloquearlo en cualquier momento.")}
             </p>
           </div>
         ) : (
@@ -121,7 +121,7 @@ export default function BlockedUsersPage() {
                   ) : (
                     <ShieldOff className="h-3 w-3" />
                   )}
-                  {t("Desbloquear")}
+                  {__t("Desbloquear")}
                 </button>
               </li>
             ))}

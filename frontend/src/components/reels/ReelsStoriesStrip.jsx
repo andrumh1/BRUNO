@@ -5,7 +5,7 @@ import axios from "axios";
 import { motion, useMotionValue, useTransform } from "framer-motion";
 import { Plus } from "lucide-react";
 import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -40,7 +40,7 @@ export default function ReelsStoriesStrip({ token, user, visible, reveal }) {
                   {user?.avatar_url ? <img src={user.avatar_url} alt="" className="w-full h-full object-cover opacity-80" /> : null}
                   <span className="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-primary border-2 border-black grid place-items-center"><Plus className="w-3 h-3 text-white" strokeWidth={3} /></span>
                 </div>
-                <span className="text-[10px] text-white/90 drop-shadow">{t("Tu historia")}</span>
+                <span className="text-[10px] text-white/90 drop-shadow">{__t("Tu historia")}</span>
               </button>
               {groups.map((g) => (
                 <button key={g.user_id} onClick={() => setViewing(g)} className="flex flex-col items-center gap-1 shrink-0" data-testid={`reels-story-${g.user_id}`}>
