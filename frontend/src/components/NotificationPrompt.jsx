@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { Button } from "@/components/ui/button";
 import { Bell, BellOff, BellRing, X } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 export const NotificationPrompt = ({ onDismiss }) => {
   const { isSupported, permission, requestPermission, isSubscribed } = useNotifications();
@@ -32,9 +33,9 @@ export const NotificationPrompt = ({ onDismiss }) => {
           <BellRing className="w-6 h-6 text-primary" />
         </div>
         <div className="flex-1">
-          <h3 className="font-semibold text-sm">Activa las notificaciones</h3>
+          <h3 className="font-semibold text-sm">{t("Activa las notificaciones")}</h3>
           <p className="text-xs text-muted-foreground mt-1">
-            Recibe alertas cuando tengas llamadas entrantes, mensajes nuevos o interacciones en tus publicaciones.
+            {t("Recibe alertas cuando tengas llamadas entrantes, mensajes nuevos o interacciones en tus publicaciones.")}
           </p>
           <div className="flex gap-2 mt-3">
             <Button
@@ -43,14 +44,14 @@ export const NotificationPrompt = ({ onDismiss }) => {
               disabled={loading}
               className="flex-1"
             >
-              {loading ? "Activando..." : "Activar"}
+              {loading ? t("Activando...") : t("Activar")}
             </Button>
             <Button
               size="sm"
               variant="ghost"
               onClick={onDismiss}
             >
-              Ahora no
+              {t("Ahora no")}
             </Button>
           </div>
         </div>
@@ -70,7 +71,7 @@ export const NotificationToggle = () => {
         <div className="flex items-center gap-3">
           <BellOff className="w-5 h-5 text-muted-foreground" />
           <span className="text-sm text-muted-foreground">
-            Tu navegador no soporta notificaciones push
+            {t("Tu navegador no soporta notificaciones push")}
           </span>
         </div>
       </div>
@@ -96,7 +97,7 @@ export const NotificationToggle = () => {
           <BellOff className="w-5 h-5 text-muted-foreground" />
         )}
         <div>
-          <p className="text-sm font-medium">Notificaciones push</p>
+          <p className="text-sm font-medium">{t("Notificaciones push")}</p>
           <p className="text-xs text-muted-foreground">
             {isSubscribed 
               ? "Recibirás alertas de llamadas y mensajes" 
@@ -113,7 +114,7 @@ export const NotificationToggle = () => {
         onClick={handleToggle}
         disabled={loading || permission === 'denied'}
       >
-        {loading ? "..." : isSubscribed ? "Desactivar" : "Activar"}
+        {loading ? "..." : isSubscribed ? t("Desactivar") : t("Activar")}
       </Button>
     </div>
   );

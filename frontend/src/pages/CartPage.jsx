@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { openCheckout } from "@/lib/openCheckout";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const EMPTY_ADDR = { name: "", phone: "", line1: "", line2: "", city: "", state: "", postal_code: "", country: "CO", notes: "" };
@@ -25,12 +26,12 @@ const QtyControl = ({ item, onChange, onRemove }) => (
 const DeliveryPicker = ({ group, value, onChange }) => (
   <div className="grid grid-cols-2 gap-2" data-testid={`delivery-${group.seller_id}`}>
     <button type="button" disabled={!group.can_ship} onClick={() => onChange("ship")} className={`rounded-xl border p-2.5 text-left text-xs transition-colors disabled:opacity-40 ${value === "ship" ? "border-primary bg-primary/5" : "border-border"}`} data-testid={`delivery-ship-${group.seller_id}`}>
-      <span className="flex items-center gap-1.5 font-semibold"><Truck className="w-3.5 h-3.5" /> Envío a domicilio</span>
+      <span className="flex items-center gap-1.5 font-semibold"><Truck className="w-3.5 h-3.5" /> {t("Envío a domicilio")}</span>
       <span className="text-muted-foreground">{group.can_ship ? (group.shipping > 0 ? `+ ${fmtMoney(group.shipping, group.currency)}` : "Envío incluido") : "No disponible para estos productos"}</span>
     </button>
     <button type="button" disabled={!group.can_chat} onClick={() => onChange("chat")} className={`rounded-xl border p-2.5 text-left text-xs transition-colors disabled:opacity-40 ${value === "chat" ? "border-primary bg-primary/5" : "border-border"}`} data-testid={`delivery-chat-${group.seller_id}`}>
-      <span className="flex items-center gap-1.5 font-semibold"><MessageCircle className="w-3.5 h-3.5" /> Coordinar por chat</span>
-      <span className="text-muted-foreground">{group.can_chat ? "Pagas aquí, acuerdan la entrega" : "El vendedor solo envía"}</span>
+      <span className="flex items-center gap-1.5 font-semibold"><MessageCircle className="w-3.5 h-3.5" /> {t("Coordinar por chat")}</span>
+      <span className="text-muted-foreground">{group.can_chat ? t("Pagas aquí, acuerdan la entrega") : t("El vendedor solo envía")}</span>
     </button>
   </div>
 );
@@ -39,15 +40,15 @@ const AddressForm = ({ value, onChange }) => {
   const f = (k) => ({ value: value[k] || "", onChange: (e) => onChange({ ...value, [k]: e.target.value }), "data-testid": `addr-${k}` });
   return (
     <div className="grid grid-cols-2 gap-2" data-testid="address-form">
-      <Input placeholder="Nombre de quien recibe *" className="col-span-2 h-10" {...f("name")} />
-      <Input placeholder="Teléfono" className="h-10" {...f("phone")} />
-      <Input placeholder="País *" className="h-10" {...f("country")} />
-      <Input placeholder="Dirección *" className="col-span-2 h-10" {...f("line1")} />
-      <Input placeholder="Apto, torre, referencia" className="col-span-2 h-10" {...f("line2")} />
-      <Input placeholder="Ciudad *" className="h-10" {...f("city")} />
-      <Input placeholder="Departamento / Estado" className="h-10" {...f("state")} />
-      <Input placeholder="Código postal" className="h-10" {...f("postal_code")} />
-      <Input placeholder="Notas para la entrega" className="h-10" {...f("notes")} />
+      <Input placeholder={t("Nombre de quien recibe *")} className="col-span-2 h-10" {...f("name")} />
+      <Input placeholder={t("Teléfono")} className="h-10" {...f("phone")} />
+      <Input placeholder={t("País *")} className="h-10" {...f("country")} />
+      <Input placeholder={t("Dirección *")} className="col-span-2 h-10" {...f("line1")} />
+      <Input placeholder={t("Apto, torre, referencia")} className="col-span-2 h-10" {...f("line2")} />
+      <Input placeholder={t("Ciudad *")} className="h-10" {...f("city")} />
+      <Input placeholder={t("Departamento / Estado")} className="h-10" {...f("state")} />
+      <Input placeholder={t("Código postal")} className="h-10" {...f("postal_code")} />
+      <Input placeholder={t("Notas para la entrega")} className="h-10" {...f("notes")} />
     </div>
   );
 };
@@ -100,7 +101,7 @@ const CartPage = () => {
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b" style={{ paddingTop: "var(--safe-top, 0px)" }}>
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link to="/marketplace"><Button variant="ghost" size="icon" className="rounded-full" data-testid="cart-back"><ArrowLeft className="w-5 h-5" /></Button></Link>
-          <h1 className="text-xl font-bold flex-1">Carrito</h1>
+          <h1 className="text-xl font-bold flex-1">{t("Carrito")}</h1>
           <span className="text-xs text-muted-foreground">{summary.items_count || 0} {summary.items_count === 1 ? "producto" : "productos"}</span>
         </div>
       </div>
@@ -109,9 +110,9 @@ const CartPage = () => {
         {summary.groups.length === 0 ? (
           <div className="text-center py-20" data-testid="cart-empty">
             <ShoppingBag className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-xl font-bold mb-2">Tu carrito está vacío</h3>
-            <p className="text-muted-foreground mb-6">Explora el marketplace y encuentra productos de la comunidad.</p>
-            <Link to="/marketplace"><Button>Ir al Marketplace</Button></Link>
+            <h3 className="text-xl font-bold mb-2">{t("Tu carrito está vacío")}</h3>
+            <p className="text-muted-foreground mb-6">{t("Explora el marketplace y encuentra productos de la comunidad.")}</p>
+            <Link to="/marketplace"><Button>{t("Ir al Marketplace")}</Button></Link>
           </div>
         ) : (
           <>
@@ -125,7 +126,7 @@ const CartPage = () => {
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-full bg-primary/10 grid place-items-center"><Store className="w-4 h-4 text-primary" /></div>
                   <div className="flex-1 min-w-0"><p className="text-sm font-semibold truncate">{g.seller.name}</p>{g.seller.username && <p className="text-[11px] text-muted-foreground">@{g.seller.username}</p>}</div>
-                  {!g.seller_ready && <span className="text-[10px] font-semibold rounded-full bg-amber-500/15 text-amber-700 px-2 py-0.5" data-testid={`seller-not-ready-${g.seller_id}`}>Cobros no activados</span>}
+                  {!g.seller_ready && <span className="text-[10px] font-semibold rounded-full bg-amber-500/15 text-amber-700 px-2 py-0.5" data-testid={`seller-not-ready-${g.seller_id}`}>{t("Cobros no activados")}</span>}
                 </div>
                 {g.items.map((it) => (
                   <div key={it.product_id} className="flex items-center gap-3" data-testid={`cart-item-${it.product_id}`}>
@@ -139,23 +140,23 @@ const CartPage = () => {
                   </div>
                 ))}
                 <DeliveryPicker group={g} value={delivery[g.seller_id]} onChange={(v) => setDelivery({ ...delivery, [g.seller_id]: v })} />
-                {!g.seller_ready && <p className="text-[11px] text-amber-700" data-testid={`seller-not-ready-msg-${g.seller_id}`}>Este vendedor aún no completó su cuenta de cobros en BRUNO. No podemos cobrarle en su nombre: quita sus productos o escríbele por chat.</p>}
+                {!g.seller_ready && <p className="text-[11px] text-amber-700" data-testid={`seller-not-ready-msg-${g.seller_id}`}>{t("Este vendedor aún no completó su cuenta de cobros en BRUNO. No podemos cobrarle en su nombre: quita sus productos o escríbele por chat.")}</p>}
               </section>
             ))}
 
             {needsAddress && (
               <section className="rounded-2xl border border-border/60 p-3 space-y-2">
-                <p className="text-sm font-semibold flex items-center gap-1.5"><Truck className="w-4 h-4" /> Dirección de envío</p>
+                <p className="text-sm font-semibold flex items-center gap-1.5"><Truck className="w-4 h-4" /> {t("Dirección de envío")}</p>
                 <AddressForm value={address} onChange={setAddress} />
-                <p className="text-[11px] text-muted-foreground">Transportadoras integradas: próximamente. Por ahora cada vendedor envía con su medio y te comparte la guía.</p>
+                <p className="text-[11px] text-muted-foreground">{t("Transportadoras integradas: próximamente. Por ahora cada vendedor envía con su medio y te comparte la guía.")}</p>
               </section>
             )}
 
             <section className="rounded-2xl bg-muted/40 p-4 space-y-1.5 text-sm" data-testid="cart-summary">
-              <div className="flex justify-between"><span>Subtotal</span><span className="tabular-nums" data-testid="cart-subtotal">{fmtMoney(summary.subtotal, summary.currency)}</span></div>
-              <div className="flex justify-between"><span>Envío</span><span className="tabular-nums" data-testid="cart-shipping">{shippingTotal > 0 ? fmtMoney(shippingTotal, summary.currency) : "—"}</span></div>
-              <div className="flex justify-between text-muted-foreground text-xs"><span>Impuestos</span><span>Incluidos en el precio del vendedor</span></div>
-              <div className="flex justify-between font-bold text-base pt-1.5 border-t"><span>Total a pagar</span><span className="tabular-nums" data-testid="cart-total">{fmtMoney(total, summary.currency)}</span></div>
+              <div className="flex justify-between"><span>{t("Subtotal")}</span><span className="tabular-nums" data-testid="cart-subtotal">{fmtMoney(summary.subtotal, summary.currency)}</span></div>
+              <div className="flex justify-between"><span>{t("Envío")}</span><span className="tabular-nums" data-testid="cart-shipping">{shippingTotal > 0 ? fmtMoney(shippingTotal, summary.currency) : "—"}</span></div>
+              <div className="flex justify-between text-muted-foreground text-xs"><span>{t("Impuestos")}</span><span>{t("Incluidos en el precio del vendedor")}</span></div>
+              <div className="flex justify-between font-bold text-base pt-1.5 border-t"><span>{t("Total a pagar")}</span><span className="tabular-nums" data-testid="cart-total">{fmtMoney(total, summary.currency)}</span></div>
               <p className="text-[11px] text-muted-foreground pt-1">Un solo pago seguro con Stripe. BRUNO reparte a cada vendedor y retiene su comisión del {summary.bruno_fee_pct}% (no se suma a tu total). No guardamos datos de tu tarjeta.</p>
             </section>
 

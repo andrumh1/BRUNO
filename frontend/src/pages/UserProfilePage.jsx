@@ -35,6 +35,7 @@ import {
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import SeriesHighlights from "@/components/series/SeriesHighlights";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -198,9 +199,9 @@ const UserProfilePage = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Card className="p-8 text-center">
-          <h2 className="text-xl font-bold mb-2">Usuario no encontrado</h2>
-          <p className="text-muted-foreground mb-4">Este perfil no existe o ha sido eliminado.</p>
-          <Link to="/feed"><Button>Volver al Feed</Button></Link>
+          <h2 className="text-xl font-bold mb-2">{t("Usuario no encontrado")}</h2>
+          <p className="text-muted-foreground mb-4">{t("Este perfil no existe o ha sido eliminado.")}</p>
+          <Link to="/feed"><Button>{t("Volver al Feed")}</Button></Link>
         </Card>
       </div>
     );
@@ -219,11 +220,11 @@ const UserProfilePage = () => {
         </header>
         <div className="max-w-3xl mx-auto px-4 py-20 text-center">
           <ShieldOff className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <h2 className="text-lg font-bold mb-2">Has bloqueado a este usuario</h2>
-          <p className="text-muted-foreground mb-6">No puedes ver su contenido mientras este bloqueado.</p>
+          <h2 className="text-lg font-bold mb-2">{t("Has bloqueado a este usuario")}</h2>
+          <p className="text-muted-foreground mb-6">{t("No puedes ver su contenido mientras este bloqueado.")}</p>
           <Button variant="outline" onClick={handleBlock} disabled={blockLoading}>
             {blockLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldOff className="w-4 h-4 mr-2" />}
-            Desbloquear
+            {t("Desbloquear")}
           </Button>
         </div>
       </div>
@@ -249,7 +250,7 @@ const UserProfilePage = () => {
                 thumbnail: profile.avatar_url || null,
               });
               navigate(-1);
-            }} data-testid="profile-minimize-btn" title="Minimizar perfil">
+            }} data-testid="profile-minimize-btn" title={t("Minimizar perfil")}>
               <Minimize2 className="w-4 h-4" />
             </Button>
             <div>
@@ -269,11 +270,11 @@ const UserProfilePage = () => {
                   <div className="absolute right-0 top-10 z-50 bg-card border rounded-xl shadow-xl w-52 py-1 animate-in fade-in zoom-in-95" data-testid="profile-menu-dropdown">
                     <button onClick={handleBlock} className="w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 hover:bg-muted transition-colors" data-testid="block-user-btn">
                       <ShieldAlert className="w-4 h-4 text-red-500" />
-                      <span>{isBlocked ? "Desbloquear" : "Bloquear usuario"}</span>
+                      <span>{isBlocked ? t("Desbloquear") : t("Bloquear usuario")}</span>
                     </button>
                     <button onClick={handleReport} className="w-full px-4 py-2.5 text-left text-sm flex items-center gap-3 hover:bg-muted transition-colors" data-testid="report-user-btn">
                       <Flag className="w-4 h-4 text-yellow-500" />
-                      <span>Reportar usuario</span>
+                      <span>{t("Reportar usuario")}</span>
                     </button>
                   </div>
                 </>
@@ -316,16 +317,16 @@ const UserProfilePage = () => {
             {/* Action buttons */}
             {!isOwnProfile && token && (
               <div className="flex gap-2">
-                <Button variant="ghost" size="icon" onClick={handleStartChat} title="Mensaje" data-testid="profile-chat-btn">
+                <Button variant="ghost" size="icon" onClick={handleStartChat} title={t("Mensaje")} data-testid="profile-chat-btn">
                   <Mail className="w-5 h-5" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => setLocShareOpen(true)} title="Compartir ubicación" data-testid="profile-share-location-btn">
+                <Button variant="ghost" size="icon" onClick={() => setLocShareOpen(true)} title={t("Compartir ubicación")} data-testid="profile-share-location-btn">
                   <MapPin className="w-5 h-5" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => window.dispatchEvent(new CustomEvent("bruno:start-call", { detail: { user_id: userId, type: "audio", peer_name: profile.display_name || profile.name, peer_avatar: profile.avatar_url } }))} title="Llamar" data-testid="profile-call-audio-btn">
+                <Button variant="ghost" size="icon" onClick={() => window.dispatchEvent(new CustomEvent("bruno:start-call", { detail: { user_id: userId, type: "audio", peer_name: profile.display_name || profile.name, peer_avatar: profile.avatar_url } }))} title={t("Llamar")} data-testid="profile-call-audio-btn">
                   <Phone className="w-5 h-5" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => window.dispatchEvent(new CustomEvent("bruno:start-call", { detail: { user_id: userId, type: "video", peer_name: profile.display_name || profile.name, peer_avatar: profile.avatar_url } }))} title="Videollamada" data-testid="profile-call-video-btn">
+                <Button variant="ghost" size="icon" onClick={() => window.dispatchEvent(new CustomEvent("bruno:start-call", { detail: { user_id: userId, type: "video", peer_name: profile.display_name || profile.name, peer_avatar: profile.avatar_url } }))} title={t("Videollamada")} data-testid="profile-call-video-btn">
                   <Video className="w-5 h-5" />
                 </Button>
                 <Button
@@ -341,12 +342,12 @@ const UserProfilePage = () => {
                   ) : isFollowing ? (
                     <>
                       <UserCheck className="w-4 h-4 mr-1.5" />
-                      Siguiendo
+                      {t("Siguiendo")}
                     </>
                   ) : (
                     <>
                       <UserPlus className="w-4 h-4 mr-1.5" />
-                      Seguir
+                      {t("Seguir")}
                     </>
                   )}
                 </Button>
@@ -382,11 +383,11 @@ const UserProfilePage = () => {
           <div className="flex gap-5 text-sm">
             <button onClick={() => loadFollowersList("following")} className="hover:underline" data-testid="profile-following-count">
               <strong>{profile.following_count || 0}</strong>{" "}
-              <span className="text-muted-foreground">Siguiendo</span>
+              <span className="text-muted-foreground">{t("Siguiendo")}</span>
             </button>
             <button onClick={() => loadFollowersList("followers")} className="hover:underline" data-testid="profile-followers-count">
               <strong>{profile.followers_count || 0}</strong>{" "}
-              <span className="text-muted-foreground">Seguidores</span>
+              <span className="text-muted-foreground">{t("Seguidores")}</span>
             </button>
           </div>
         </div>
@@ -399,8 +400,8 @@ const UserProfilePage = () => {
             {[
               { id: "posts", icon: Grid3X3, label: "Posts" },
               { id: "media", icon: Grid3X3, label: "Media" },
-              { id: "cards", icon: CreditCard, label: "Tarjetas" },
-              { id: "series", icon: ListVideo, label: "Series" },
+              { id: "cards", icon: CreditCard, label: t("Tarjetas") },
+              { id: "series", icon: ListVideo, label: t("Series") },
             ].map(tab => (
               <button
                 key={tab.id}
@@ -422,7 +423,7 @@ const UserProfilePage = () => {
           {activeTab === "posts" && (
             posts.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
-                Este usuario aun no ha publicado nada.
+                {t("Este usuario aun no ha publicado nada.")}
               </div>
             ) : (
               posts.map((post) => (
@@ -434,7 +435,7 @@ const UserProfilePage = () => {
           {activeTab === "media" && (
             <div className="grid grid-cols-3 gap-1">
               {mediaFromPosts.length === 0 ? (
-                <div className="col-span-3 text-center py-12 text-muted-foreground">No hay contenido multimedia</div>
+                <div className="col-span-3 text-center py-12 text-muted-foreground">{t("No hay contenido multimedia")}</div>
               ) : (
                 mediaFromPosts.map((p) => {
                   const vid = p.video_url || (p.media || []).find((m) => m?.type === "video");
@@ -457,7 +458,7 @@ const UserProfilePage = () => {
             cards.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
                 <CreditCard className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                Este usuario no tiene tarjetas publicas.
+                {t("Este usuario no tiene tarjetas publicas.")}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -496,7 +497,7 @@ const UserProfilePage = () => {
         <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setShowFollowers(null)}>
           <div className="bg-card w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[70vh] flex flex-col animate-in slide-in-from-bottom" onClick={e => e.stopPropagation()} data-testid="followers-modal">
             <div className="flex items-center justify-between p-4 border-b">
-              <h3 className="font-bold">{showFollowers === "followers" ? "Seguidores" : "Siguiendo"}</h3>
+              <h3 className="font-bold">{showFollowers === "followers" ? t("Seguidores") : t("Siguiendo")}</h3>
               <Button variant="ghost" size="icon" onClick={() => setShowFollowers(null)}>
                 <X className="w-5 h-5" />
               </Button>
@@ -507,7 +508,7 @@ const UserProfilePage = () => {
               ) : (
                 (showFollowers === "followers" ? followersList : followingList).length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground text-sm">
-                    {showFollowers === "followers" ? "Aun no tiene seguidores" : "No sigue a nadie"}
+                    {showFollowers === "followers" ? t("Aun no tiene seguidores") : t("No sigue a nadie")}
                   </div>
                 ) : (
                   (showFollowers === "followers" ? followersList : followingList).map(u => (

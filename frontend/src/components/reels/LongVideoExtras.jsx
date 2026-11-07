@@ -3,6 +3,7 @@ import axios from "axios";
 import { BookOpen, Loader2, Save, Sparkles } from "lucide-react";
 import { BottomSheet } from "@/components/reels/ReelSheets";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const LINE_RX = /^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\s*[-–—:·]?\s*(.+?)\s*$/;
@@ -46,7 +47,7 @@ export function ChaptersStrip({ chapters, currentTime, onSeek, onOpen, bottom })
   if (!chapters.length) return null;
   return (
     <div className="absolute inset-x-0 z-20 flex items-center gap-1.5 px-3 reel-chrome" style={{ bottom }} data-testid="long-chapters-strip">
-      <button onClick={(e) => { e.stopPropagation(); onOpen(); }} className="shrink-0 w-7 h-7 rounded-full bg-black/45 text-white grid place-items-center" aria-label="Capítulos" data-testid="long-chapters-open"><BookOpen className="w-3.5 h-3.5" /></button>
+      <button onClick={(e) => { e.stopPropagation(); onOpen(); }} className="shrink-0 w-7 h-7 rounded-full bg-black/45 text-white grid place-items-center" aria-label={t("Capítulos")} data-testid="long-chapters-open"><BookOpen className="w-3.5 h-3.5" /></button>
       <div ref={ref} className="flex gap-1.5 overflow-x-auto scrollbar-hide" onClick={(e) => e.stopPropagation()}>
         {chapters.map((c, i) => (
           <button key={`${c.time}-${i}`} onClick={(e) => { e.stopPropagation(); onSeek(c.time); }} className={`shrink-0 rounded-full px-2.5 h-7 text-[11px] font-semibold backdrop-blur-md border transition-colors ${i === idx ? "bg-white text-black border-white" : "bg-black/35 text-white border-white/30"}`} data-testid={`long-chapter-${i}`}>
@@ -80,7 +81,7 @@ export function ChaptersSheet({ reel, chapters, currentTime, onSeek, isOwner, to
     finally { setSaving(false); }
   };
   return (
-    <BottomSheet open onClose={onClose} title="Capítulos" testid="long-chapters-sheet" height="70vh">
+    <BottomSheet open onClose={onClose} title={t("Capítulos")} testid="long-chapters-sheet" height="70vh">
       <div className="px-4 pb-8 space-y-4 overflow-y-auto">
         <ul className="space-y-1" data-testid="long-chapters-list">
           {chapters.map((c, i) => (
@@ -90,8 +91,8 @@ export function ChaptersSheet({ reel, chapters, currentTime, onSeek, isOwner, to
         {isOwner && (
           <div className="space-y-2 rounded-2xl bg-foreground/[0.04] p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold">Editar capítulos <span className="text-muted-foreground font-normal">· una línea por capítulo: <code>02:30 Tema</code></span></p>
-              <button onClick={generate} disabled={generating} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 h-8 text-[11px] font-semibold" data-testid="long-chapters-ai">{generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}{generating ? "Transcribiendo…" : "Generar con IA"}</button>
+              <p className="text-xs font-semibold">{t("Editar capítulos")} <span className="text-muted-foreground font-normal">· una línea por capítulo: <code>02:30 Tema</code></span></p>
+              <button onClick={generate} disabled={generating} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 h-8 text-[11px] font-semibold" data-testid="long-chapters-ai">{generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}{generating ? t("Transcribiendo…") : "Generar con IA"}</button>
             </div>
             {suggested?.length > 0 && <button onClick={() => setText(chaptersToText(suggested))} className="text-[11px] text-primary font-semibold inline-flex items-center gap-1" data-testid="long-chapters-apply-suggested"><Sparkles className="w-3 h-3" />Usar la propuesta de BRUNO IA ({suggested.length} capítulos) · revisa antes de guardar</button>}
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder={"00:00 Intro\n02:30 Primer tema"} className="w-full rounded-xl bg-background/70 border border-border/50 px-3 py-2 text-sm outline-none" data-testid="long-chapters-editor" />

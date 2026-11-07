@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Pin, X } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 /** PinnedBanner — pinned message strip under the chat header; tap → jump, ✕ → unpin (admin) */
 const PinnedBanner = ({ pinned, canUnpin, onJump, onUnpin }) => (
@@ -14,7 +15,7 @@ const PinnedBanner = ({ pinned, canUnpin, onJump, onUnpin }) => (
             <p className="text-xs truncate" data-testid="pinned-banner-text">{pinned.content}</p>
           </button>
           {canUnpin && (
-            <button type="button" onClick={onUnpin} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground shrink-0" aria-label="Quitar fijado" data-testid="pinned-banner-unpin"><X className="w-4 h-4" /></button>
+            <button type="button" onClick={onUnpin} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground shrink-0" aria-label={t("Quitar fijado")} data-testid="pinned-banner-unpin"><X className="w-4 h-4" /></button>
           )}
         </div>
       </motion.div>

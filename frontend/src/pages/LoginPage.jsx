@@ -13,6 +13,7 @@ import { isNative } from "@/native/capacitor";
 import { startGoogleLogin } from "@/lib/googleLogin";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
 import { Mail, Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -60,7 +61,7 @@ const LoginPage = () => {
       navigate(safeRedirect());
     } catch (e) {
       const st = e?.response?.status;
-      setError(st === 401 || e.message === "no-token" ? "La sesión guardada de esta cuenta caducó o fue revocada. Entra con tu contraseña." : e.message === "bio-cancel" ? "Biometría cancelada." : "No se pudo restaurar la sesión.");
+      setError(st === 401 || e.message === "no-token" ? "La sesión guardada de esta cuenta caducó o fue revocada. Entra con tu contraseña." : e.message === "bio-cancel" ? t("Biometría cancelada.") : t("No se pudo restaurar la sesión."));
       if (st === 401) { const { dropAccountToken } = await import("@/lib/rememberedAccounts"); dropAccountToken(picked.id); }
     } finally { setLoading(false); }
   };
@@ -135,19 +136,19 @@ const LoginPage = () => {
           <div className="flex items-center justify-center mb-4">
             <img src="/bruno-mascot.png" alt="BRUNO" className="h-20" />
           </div>
-          <CardTitle className="text-3xl font-bold text-center">Iniciar Sesión</CardTitle>
+          <CardTitle className="text-3xl font-bold text-center">{t("Iniciar Sesión")}</CardTitle>
           <CardDescription className="text-center">
-            Accede a tu cuenta de BRUNO
+            {t("Accede a tu cuenta de BRUNO")}
           </CardDescription>
           <div className="flex justify-center pt-1"><OvcAttribution variant="inline" /></div>
         </CardHeader>
         <CardContent>
           {!authLoading && isAuthenticated && sessionUser && !switching && (
             <div className="mb-4 p-3 rounded-xl border border-primary/30 bg-primary/5 text-sm space-y-2" data-testid="existing-session-banner">
-              <p>Ya tienes sesión iniciada como <strong data-testid="existing-session-name">{sessionUser.name || sessionUser.email}</strong>.</p>
+              <p>{t("Ya tienes sesión iniciada como")} <strong data-testid="existing-session-name">{sessionUser.name || sessionUser.email}</strong>.</p>
               <div className="flex gap-2">
-                <Button type="button" size="sm" className="rounded-full flex-1" onClick={() => navigate("/my-profile")} data-testid="existing-session-continue">Continuar</Button>
-                <Button type="button" size="sm" variant="outline" className="rounded-full flex-1" onClick={async () => { if (!isNative()) await logout(); setSwitching(true); setFormData({ email: "", password: "" }); }} data-testid="existing-session-switch">{isNative() ? "Añadir otra cuenta" : "Cambiar de cuenta"}</Button>
+                <Button type="button" size="sm" className="rounded-full flex-1" onClick={() => navigate("/my-profile")} data-testid="existing-session-continue">{t("Continuar")}</Button>
+                <Button type="button" size="sm" variant="outline" className="rounded-full flex-1" onClick={async () => { if (!isNative()) await logout(); setSwitching(true); setFormData({ email: "", password: "" }); }} data-testid="existing-session-switch">{isNative() ? t("Añadir otra cuenta") : t("Cambiar de cuenta")}</Button>
               </div>
             </div>
           )}
@@ -158,11 +159,11 @@ const LoginPage = () => {
             <div className="mb-4 flex items-center gap-3 rounded-2xl border border-border/60 p-3" data-testid="picked-account">
               {picked.avatar_url ? <img src={picked.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" /> : <span className="w-10 h-10 rounded-full bg-primary/15 text-primary font-bold grid place-items-center">{initials(picked.name)}</span>}
               <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{picked.name}</p><p className="text-[11px] text-muted-foreground truncate">{maskEmail(picked.email)}</p></div>
-              <button type="button" onClick={() => { setPicked(null); setShowPicker(true); }} className="text-xs text-primary font-medium" data-testid="picked-account-change">Cambiar</button>
+              <button type="button" onClick={() => { setPicked(null); setShowPicker(true); }} className="text-xs text-primary font-medium" data-testid="picked-account-change">{t("Cambiar")}</button>
             </div>
           )}
           {picked && !showPicker && bioReady && picked.hasToken && (
-            <Button type="button" variant="outline" className="w-full rounded-full mb-3" onClick={biometricLogin} disabled={loading} data-testid="biometric-login-btn">Entrar con Face ID / huella</Button>
+            <Button type="button" variant="outline" className="w-full rounded-full mb-3" onClick={biometricLogin} disabled={loading} data-testid="biometric-login-btn">{t("Entrar con Face ID / huella")}</Button>
           )}
           <form onSubmit={handleSubmit} className={`space-y-4 ${showPicker && !isAuthenticated ? "hidden" : ""}`}>
             {error && (
@@ -191,8 +192,8 @@ const LoginPage = () => {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium">Contraseña</label>
-                <Link to="/forgot-password" className="text-xs text-primary hover:underline" data-testid="login-forgot-link">¿Olvidaste tu contraseña?</Link>
+                <label className="text-sm font-medium">{t("Contraseña")}</label>
+                <Link to="/forgot-password" className="text-xs text-primary hover:underline" data-testid="login-forgot-link">{t("¿Olvidaste tu contraseña?")}</Link>
               </div>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
@@ -210,7 +211,7 @@ const LoginPage = () => {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 grid place-items-center w-8 h-8 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-label={showPassword ? t("Ocultar contraseña") : t("Mostrar contraseña")}
                   data-testid="login-password-toggle"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -228,7 +229,7 @@ const LoginPage = () => {
                   className="h-4 w-4 rounded border-orange-300 text-primary accent-orange-500 focus:ring-2 focus:ring-orange-400"
                   data-testid="login-remember-me"
                 />
-                <span className="text-sm">Recordar mi correo</span>
+                <span className="text-sm">{t("Recordar mi correo")}</span>
               </label>
               <label className="flex items-center gap-2.5 cursor-pointer select-none">
                 <input
@@ -238,12 +239,12 @@ const LoginPage = () => {
                   className="h-4 w-4 rounded border-orange-300 text-primary accent-orange-500 focus:ring-2 focus:ring-orange-400"
                   data-testid="login-keep-active"
                 />
-                <span className="text-sm">Mantener sesión activa</span>
+                <span className="text-sm">{t("Mantener sesión activa")}</span>
               </label>
             </div>
 
             <Button type="submit" className="w-full" disabled={loading} data-testid="login-submit">
-              {loading ? "Iniciando sesión..." : "Iniciar Sesión"}
+              {loading ? t("Iniciando sesión...") : t("Iniciar Sesión")}
             </Button>
           </form>
 
@@ -252,7 +253,7 @@ const LoginPage = () => {
               <span className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-card px-2 text-muted-foreground">O continúa con</span>
+              <span className="bg-card px-2 text-muted-foreground">{t("O continúa con")}</span>
             </div>
           </div>
 
@@ -281,14 +282,14 @@ const LoginPage = () => {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
               />
             </svg>
-            Continuar con Google
+            {t("Continuar con Google")}
           </Button>
           <div className="mt-3"><GoogleNativeStatus /></div>
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             ¿No tienes una cuenta?{" "}
             <Link to={`/register${window.location.search}`} className="text-primary font-medium hover:underline">
-              Regístrate
+              {t("Regístrate")}
             </Link>
           </p>
 

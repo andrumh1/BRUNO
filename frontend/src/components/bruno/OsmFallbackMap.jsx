@@ -9,6 +9,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import axios from "axios";
 import { ExternalLink } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -93,7 +94,7 @@ export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, n
                   className="mt-3 w-full inline-flex items-center justify-center gap-1 h-8 text-xs rounded-md bg-primary text-white"
                   data-testid={`map-piup-view-card-${p.id}`}
                 >
-                  <ExternalLink className="w-3 h-3" /> Ver tarjeta
+                  <ExternalLink className="w-3 h-3" /> {t("Ver tarjeta")}
                 </button>
               </div>
             </Popup>

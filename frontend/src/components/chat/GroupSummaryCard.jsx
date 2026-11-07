@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Sparkles, X } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const MIN_UNREAD = 5;
@@ -33,13 +34,13 @@ const GroupSummaryCard = ({ chatId, unreadCount, token }) => {
         <div className="flex items-start gap-2.5">
           <span className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center shrink-0"><Sparkles className="w-4 h-4" /></span>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold leading-tight">Lo que te perdiste</p>
+            <p className="text-sm font-bold leading-tight">{t("Lo que te perdiste")}</p>
             <p className="text-[11px] text-muted-foreground">{state === "loading" ? "Resumiendo mensajes nuevos…" : `${data?.count} mensajes nuevos · resumen con IA`}</p>
           </div>
-          {state === "shown" && <button onClick={dismiss} className="p-1 rounded-full hover:bg-muted text-muted-foreground" aria-label="Cerrar resumen" data-testid="group-summary-close"><X className="w-4 h-4" /></button>}
+          {state === "shown" && <button onClick={dismiss} className="p-1 rounded-full hover:bg-muted text-muted-foreground" aria-label={t("Cerrar resumen")} data-testid="group-summary-close"><X className="w-4 h-4" /></button>}
         </div>
         {state === "loading" ? (
-          <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Un momento…</div>
+          <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground"><Loader2 className="w-3.5 h-3.5 animate-spin" /> {t("Un momento…")}</div>
         ) : (
           <ul className="mt-2.5 space-y-1.5" data-testid="group-summary-bullets">
             {bullets.map((b, i) => (

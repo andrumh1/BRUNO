@@ -4,6 +4,7 @@ import { Loader2, RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { isNative } from '@/native/capacitor';
 import { startGoogleLogin, cancelNativeHandoff } from '@/lib/googleLogin';
+import { t } from "@/contexts/LanguageContext";
 
 export default function GoogleNativeStatus() {
   const [st, setSt] = useState({ status: 'idle', message: '' });
@@ -22,8 +23,8 @@ export default function GoogleNativeStatus() {
       <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-3 space-y-2" role="alert" data-testid="google-native-error">
         <p className="text-xs text-destructive" data-testid="google-native-error-text">{st.message}</p>
         <div className="flex gap-2">
-          <Button type="button" size="sm" className="rounded-full flex-1" onClick={() => startGoogleLogin()} data-testid="google-native-retry-btn"><RefreshCw className="w-3.5 h-3.5 mr-1" /> Reintentar</Button>
-          <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => cancelNativeHandoff()} data-testid="google-native-dismiss-btn">Cerrar</Button>
+          <Button type="button" size="sm" className="rounded-full flex-1" onClick={() => startGoogleLogin()} data-testid="google-native-retry-btn"><RefreshCw className="w-3.5 h-3.5 mr-1" /> {t("Reintentar")}</Button>
+          <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => cancelNativeHandoff()} data-testid="google-native-dismiss-btn">{t("Cerrar")}</Button>
         </div>
       </div>
     );
@@ -36,7 +37,7 @@ export default function GoogleNativeStatus() {
         <p className="text-xs font-medium" data-testid="google-native-waiting-text">{st.status === 'opening' ? 'Abriendo Google…' : 'Completa el inicio de sesión en la ventana de Google y vuelve a BRUNO.'}</p>
         {st.message ? <p className="text-[11px] text-muted-foreground mt-0.5">{st.message}</p> : null}
       </div>
-      <button type="button" onClick={() => cancelNativeHandoff()} className="w-8 h-8 rounded-full grid place-items-center text-muted-foreground hover:bg-muted shrink-0" aria-label="Cancelar" data-testid="google-native-cancel-btn"><X className="w-4 h-4" /></button>
+      <button type="button" onClick={() => cancelNativeHandoff()} className="w-8 h-8 rounded-full grid place-items-center text-muted-foreground hover:bg-muted shrink-0" aria-label={t("Cancelar")} data-testid="google-native-cancel-btn"><X className="w-4 h-4" /></button>
     </div>
   );
 }

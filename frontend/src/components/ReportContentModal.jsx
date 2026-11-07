@@ -14,6 +14,7 @@ import {
   Loader2,
   CheckCircle
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -27,56 +28,56 @@ const REPORT_REASONS = [
   },
   { 
     id: "harassment", 
-    label: "Acoso o intimidación", 
+    label: t("Acoso o intimidación"), 
     description: "Comportamiento abusivo, amenazas o bullying",
     icon: Users 
   },
   { 
     id: "hate_speech", 
-    label: "Discurso de odio", 
+    label: t("Discurso de odio"), 
     description: "Contenido discriminatorio o que incita al odio",
     icon: Ban 
   },
   { 
     id: "violence", 
-    label: "Violencia o contenido peligroso", 
+    label: t("Violencia o contenido peligroso"), 
     description: "Glorificación de la violencia o actividades peligrosas",
     icon: AlertTriangle 
   },
   { 
     id: "sexual_content", 
-    label: "Contenido sexual o para adultos", 
+    label: t("Contenido sexual o para adultos"), 
     description: "Material sexualmente explícito o inapropiado",
     icon: Shield 
   },
   { 
     id: "misinformation", 
-    label: "Información falsa", 
+    label: t("Información falsa"), 
     description: "Desinformación que puede causar daño",
     icon: AlertTriangle 
   },
   { 
     id: "impersonation", 
-    label: "Suplantación de identidad", 
+    label: t("Suplantación de identidad"), 
     description: "Hacerse pasar por otra persona u organización",
     icon: Users 
   },
   { 
     id: "intellectual_property", 
-    label: "Infracción de derechos de autor", 
+    label: t("Infracción de derechos de autor"), 
     description: "Uso no autorizado de contenido protegido",
     icon: Shield 
   },
   { 
     id: "illegal_activity", 
-    label: "Actividad ilegal", 
+    label: t("Actividad ilegal"), 
     description: "Promoción de actividades ilegales",
     icon: Ban 
   },
   { 
     id: "other", 
-    label: "Otro", 
-    description: "Otra razón no listada",
+    label: t("Otro"), 
+    description: t("Otra razón no listada"),
     icon: Flag 
   }
 ];
@@ -160,7 +161,7 @@ const ReportContentModal = ({
           {step === 1 && (
             <>
               <p className="text-sm text-muted-foreground mb-4">
-                ¿Por qué reportas este contenido?
+                {t("¿Por qué reportas este contenido?")}
               </p>
               
               <div className="space-y-2">
@@ -203,17 +204,17 @@ const ReportContentModal = ({
               
               <div className="mb-4">
                 <label className="block text-sm font-medium mb-2">
-                  Información adicional (opcional)
+                  {t("Información adicional (opcional)")}
                 </label>
                 <Textarea
                   value={additionalInfo}
                   onChange={(e) => setAdditionalInfo(e.target.value)}
-                  placeholder="Proporciona más detalles sobre el problema..."
+                  placeholder={t("Proporciona más detalles sobre el problema...")}
                   rows={4}
                   className="resize-none"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  Esto nos ayuda a revisar el contenido más rápido
+                  {t("Esto nos ayuda a revisar el contenido más rápido")}
                 </p>
               </div>
 
@@ -228,13 +229,13 @@ const ReportContentModal = ({
               <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <CheckCircle className="w-8 h-8 text-green-500" />
               </div>
-              <h3 className="font-bold text-lg mb-2">Reporte Enviado</h3>
+              <h3 className="font-bold text-lg mb-2">{t("Reporte Enviado")}</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 Gracias por ayudarnos a mantener BRUNO seguro. Revisaremos tu reporte y tomaremos 
                 las medidas necesarias.
               </p>
               <p className="text-xs text-muted-foreground">
-                Si encontramos que el contenido viola nuestras políticas, será eliminado.
+                {t("Si encontramos que el contenido viola nuestras políticas, será eliminado.")}
               </p>
             </div>
           )}
@@ -245,14 +246,14 @@ const ReportContentModal = ({
           {step === 1 && (
             <>
               <Button variant="outline" className="flex-1" onClick={handleClose}>
-                Cancelar
+                {t("Cancelar")}
               </Button>
               <Button 
                 className="flex-1"
                 onClick={() => setStep(2)}
                 disabled={!selectedReason}
               >
-                Continuar
+                {t("Continuar")}
               </Button>
             </>
           )}
@@ -260,7 +261,7 @@ const ReportContentModal = ({
           {step === 2 && (
             <>
               <Button variant="outline" className="flex-1" onClick={() => setStep(1)}>
-                Volver
+                {t("Volver")}
               </Button>
               <Button 
                 variant="destructive"
@@ -280,7 +281,7 @@ const ReportContentModal = ({
 
           {step === 3 && (
             <Button className="w-full" onClick={handleClose}>
-              Cerrar
+              {t("Cerrar")}
             </Button>
           )}
         </div>
@@ -309,7 +310,7 @@ export const ReportButton = ({
         size={size}
         className={className}
         onClick={() => setShowModal(true)}
-        title="Reportar"
+        title={t("Reportar")}
       >
         <Flag className="w-4 h-4" />
       </Button>

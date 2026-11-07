@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { OvcMark } from "@/components/brand/OvcAttribution";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -37,7 +38,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
     try {
       const r = await axios.post(`${API}/chats`, { participant_id: other.id }, { headers });
       navigate(`/chat/${r.data?.id || r.data?.chat_id}`);
-    } catch { brunoToast.error("No se pudo abrir el chat"); }
+    } catch { brunoToast.error(t("No se pudo abrir el chat")); }
   };
 
   const setStatus = async (status, extra = {}) => {
@@ -52,19 +53,19 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
 
   const sellerActions = role === "seller" && (
     <div className="flex flex-wrap gap-2">
-      {order.status === "paid" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("processing")} data-testid={`order-processing-${order.id}`}><Package className="w-3.5 h-3.5 mr-1" /> Preparando</Button>}
+      {order.status === "paid" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("processing")} data-testid={`order-processing-${order.id}`}><Package className="w-3.5 h-3.5 mr-1" /> {t("Preparando")}</Button>}
       {["paid", "processing"].includes(order.status) && (
         <div className="flex items-center gap-1.5">
-          {order.delivery_mode === "ship" && <Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Nº de guía (opcional)" className="h-8 w-40 text-xs" data-testid={`order-tracking-${order.id}`} />}
+          {order.delivery_mode === "ship" && <Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder={t("Nº de guía (opcional)")} className="h-8 w-40 text-xs" data-testid={`order-tracking-${order.id}`} />}
           <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("shipped", { tracking_number: tracking || null })} data-testid={`order-shipped-${order.id}`}><Truck className="w-3.5 h-3.5 mr-1" /> {order.delivery_mode === "ship" ? "Enviado" : "Entregando"}</Button>
         </div>
       )}
-      {order.status === "shipped" && <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-delivered-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Entregado</Button>}
-      {["paid", "processing"].includes(order.status) && <Button size="sm" variant="ghost" className="rounded-full h-8 text-destructive" disabled={busy} onClick={() => { if (window.confirm("Cancelar y reembolsar al comprador por Stripe?")) setStatus("cancelled", { note: "Cancelado por el vendedor" }); }} data-testid={`order-cancel-${order.id}`}><XCircle className="w-3.5 h-3.5 mr-1" /> Cancelar y reembolsar</Button>}
+      {order.status === "shipped" && <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-delivered-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {t("Entregado")}</Button>}
+      {["paid", "processing"].includes(order.status) && <Button size="sm" variant="ghost" className="rounded-full h-8 text-destructive" disabled={busy} onClick={() => { if (window.confirm("Cancelar y reembolsar al comprador por Stripe?")) setStatus("cancelled", { note: "Cancelado por el vendedor" }); }} data-testid={`order-cancel-${order.id}`}><XCircle className="w-3.5 h-3.5 mr-1" /> {t("Cancelar y reembolsar")}</Button>}
     </div>
   );
   const buyerActions = role === "buyer" && ["shipped", "processing", "paid"].includes(order.status) && (
-    <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-confirm-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Confirmar que lo recibí</Button>
+    <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-confirm-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {t("Confirmar que lo recibí")}</Button>
   );
 
   return (
@@ -72,7 +73,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold truncate">Pedido {order.id.slice(0, 8).toUpperCase()}</p>
-          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Store className="w-3 h-3" /> {role === "buyer" ? "Vendedor" : "Comprador"}: {other?.name}{other?.username ? ` · @${other.username}` : ""}</p>
+          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Store className="w-3 h-3" /> {role === "buyer" ? t("Vendedor") : "Comprador"}: {other?.name}{other?.username ? ` · @${other.username}` : ""}</p>
         </div>
         <StatusChip status={order.status} label={order.status_label} />
       </div>
@@ -86,7 +87,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
         ))}
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />Envío {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />Entrega coordinada por chat</>}</span>
+        <span>{order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />Envío {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />{t("Entrega coordinada por chat")}</>}</span>
         <span className="font-bold text-foreground tabular-nums">Total {fmtMoney(order.total, order.currency)}</span>
       </div>
       {role === "seller" && <p className="text-[11px] text-muted-foreground">Comisión BRUNO {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}</p>}

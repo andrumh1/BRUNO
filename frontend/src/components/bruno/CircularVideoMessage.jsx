@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Volume2, VolumeX, Play, Pause } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 /**
  * CircularVideoMessage — Telegram-style "video note" bubble.
@@ -145,7 +146,7 @@ export default function CircularVideoMessage({
           left: stroke * 1.5,
         }}
         data-testid={`${testId}-toggle`}
-        aria-label={muted ? "Activar sonido" : playing ? "Pausar" : "Reproducir"}
+        aria-label={muted ? "Activar sonido" : playing ? t("Pausar") : t("Reproducir")}
       >
         <video
           ref={videoRef}

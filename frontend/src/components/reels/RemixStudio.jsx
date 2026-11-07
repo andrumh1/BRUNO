@@ -10,6 +10,7 @@ import { motion } from "framer-motion";
 import axios from "axios";
 import { X, Loader2, Scissors, Columns2, RotateCcw, Send, FlipHorizontal, Square } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const W = 720, H = 1280, MAX_SEC = 60, MAX_CLIP = 5;
@@ -234,7 +235,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
         )}
         {step === "record" && (
           <div className="flex items-center justify-center gap-10">
-            {!isDuet && !recording && <button onClick={() => setStep("trim")} className="text-white/80 text-xs inline-flex items-center gap-1" data-testid="remix-back-trim"><Scissors className="w-4 h-4" /> Recortar</button>}
+            {!isDuet && !recording && <button onClick={() => setStep("trim")} className="text-white/80 text-xs inline-flex items-center gap-1" data-testid="remix-back-trim"><Scissors className="w-4 h-4" /> {t("Recortar")}</button>}
             <motion.button whileTap={{ scale: 0.9 }} onClick={recording ? stop : armCountdown} disabled={!!countdown || !!error} className={`relative grid place-items-center h-20 w-20 rounded-full ${recording ? "bg-red-500" : "bg-white"} disabled:opacity-50`} data-testid="remix-shutter">
               {recording ? <Square className="w-7 h-7 text-white fill-white" /> : <span className="h-16 w-16 rounded-full border-[3px] border-zinc-800" />}
             </motion.button>
@@ -243,7 +244,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
         )}
         {step === "preview" && (
           <div className="space-y-3" data-testid="remix-publish">
-            <input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={200} placeholder="Escribe una descripción…" className="w-full h-11 rounded-full bg-white/10 text-white px-4 text-sm outline-none placeholder:text-white/50" data-testid="remix-caption" />
+            <input value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={200} placeholder={t("Escribe una descripción…")} className="w-full h-11 rounded-full bg-white/10 text-white px-4 text-sm outline-none placeholder:text-white/50" data-testid="remix-caption" />
             <div className="flex items-center gap-3">
               <button onClick={retake} className="h-12 w-12 rounded-full bg-white/15 text-white grid place-items-center" data-testid="remix-retake"><RotateCcw className="w-5 h-5" /></button>
               <button onClick={publish} disabled={publishing} className="flex-1 h-12 rounded-full bg-primary text-white font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50" data-testid="remix-publish-btn">

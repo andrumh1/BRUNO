@@ -8,6 +8,7 @@ import { useBrunoCamera } from "@/contexts/BrunoCameraContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
 import BrunoAvatar from "@/components/bruno/BrunoAvatar";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -104,10 +105,10 @@ export default function EditProfilePage() {
       await axios.put(`${API}/profile`, profile, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      brunoToast.success("Perfil actualizado");
+      brunoToast.success(t("Perfil actualizado"));
       navigate(-1);
     } catch (e) {
-      brunoToast.error("No se pudo guardar", {
+      brunoToast.error(t("No se pudo guardar"), {
         description: e?.response?.data?.detail || "Vuelve a intentarlo.",
       });
     } finally {
@@ -141,13 +142,13 @@ export default function EditProfilePage() {
           { ...profile, avatar_url: url },
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        brunoToast.success("Foto de perfil actualizada");
+        brunoToast.success(t("Foto de perfil actualizada"));
       } catch (err) {
         // If auto-persist fails, still keep optimistic update but inform user.
-        brunoToast.info("Foto cargada — pulsa Guardar para conservar el cambio");
+        brunoToast.info(t("Foto cargada — pulsa Guardar para conservar el cambio"));
       }
     } catch (_) {
-      brunoToast.error("No se pudo subir la foto");
+      brunoToast.error(t("No se pudo subir la foto"));
     } finally {
       setUploadingAvatar(false);
     }
@@ -168,7 +169,7 @@ export default function EditProfilePage() {
 
   const openMyStories = async () => {
     if (!user?.id) {
-      brunoToast.info("Inicia sesion para ver tus historias");
+      brunoToast.info(t("Inicia sesion para ver tus historias"));
       return;
     }
     setShowAvatarMenu(false);
@@ -179,8 +180,8 @@ export default function EditProfilePage() {
       });
       const stories = res.data || [];
       if (stories.length === 0) {
-        brunoToast.info("No tienes historias activas", {
-          description: "Publica una historia desde tu perfil para verla aqui.",
+        brunoToast.info(t("No tienes historias activas"), {
+          description: t("Publica una historia desde tu perfil para verla aqui."),
         });
         return;
       }
@@ -191,7 +192,7 @@ export default function EditProfilePage() {
         stories,
       });
     } catch (_) {
-      brunoToast.error("No se pudieron cargar tus historias");
+      brunoToast.error(t("No se pudieron cargar tus historias"));
     } finally {
       setLoadingStories(false);
     }
@@ -212,12 +213,12 @@ export default function EditProfilePage() {
           <button
             onClick={() => navigate(-1)}
             className="grid place-items-center h-9 w-9 rounded-full hover:bg-muted"
-            aria-label="Volver"
+            aria-label={t("Volver")}
             data-testid="edit-profile-back"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="font-bold text-base">Editar perfil</h1>
+          <h1 className="font-bold text-base">{t("Editar perfil")}</h1>
           <button
             onClick={handleSave}
             disabled={saving}
@@ -229,7 +230,7 @@ export default function EditProfilePage() {
             ) : (
               <Check className="h-4 w-4" />
             )}
-            Guardar
+            {t("Guardar")}
           </button>
         </div>
       </header>
@@ -255,7 +256,7 @@ export default function EditProfilePage() {
               {uploadingAvatar ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />}
             </button>
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">Toca la cámara para opciones</p>
+          <p className="mt-3 text-xs text-muted-foreground">{t("Toca la cámara para opciones")}</p>
         </div>
 
         {/* Hidden gallery picker for option 3 */}
@@ -275,10 +276,10 @@ export default function EditProfilePage() {
         {/* Fields */}
         <div className="space-y-4">
           <Field
-            label="Nombre"
+            label={t("Nombre")}
             value={profile.display_name}
             onChange={(v) => setProfile((p) => ({ ...p, display_name: v }))}
-            placeholder="Tu nombre completo"
+            placeholder={t("Tu nombre completo")}
             testId="edit-profile-name"
             maxLength={80}
           />
@@ -286,37 +287,37 @@ export default function EditProfilePage() {
             label="Bio"
             value={profile.bio}
             onChange={(v) => setProfile((p) => ({ ...p, bio: v }))}
-            placeholder="Cuéntale al mundo quién eres..."
+            placeholder={t("Cuéntale al mundo quién eres...")}
             multiline
             testId="edit-profile-bio"
             maxLength={250}
           />
           <Field
-            label="Ubicación"
+            label={t("Ubicación")}
             value={profile.location}
             onChange={(v) => setProfile((p) => ({ ...p, location: v }))}
-            placeholder="Ciudad, País"
+            placeholder={t("Ciudad, País")}
             testId="edit-profile-location"
             maxLength={120}
           />
           <Field
-            label="Profesión"
+            label={t("Profesión")}
             value={profile.profession}
             onChange={(v) => setProfile((p) => ({ ...p, profession: v }))}
-            placeholder="Ej. Diseñador, Desarrollador..."
+            placeholder={t("Ej. Diseñador, Desarrollador...")}
             testId="edit-profile-profession"
             maxLength={120}
           />
           <Field
-            label="Empresa"
+            label={t("Empresa")}
             value={profile.company}
             onChange={(v) => setProfile((p) => ({ ...p, company: v }))}
-            placeholder="¿Dónde trabajas?"
+            placeholder={t("¿Dónde trabajas?")}
             testId="edit-profile-company"
             maxLength={120}
           />
           <Field
-            label="Sitio web"
+            label={t("Sitio web")}
             value={profile.website}
             onChange={(v) => setProfile((p) => ({ ...p, website: v }))}
             placeholder="https://..."
@@ -357,7 +358,7 @@ export default function EditProfilePage() {
                 <button
                   onClick={() => {
                     if (!profile.avatar_url) {
-                      brunoToast.info("No tienes foto de perfil aún");
+                      brunoToast.info(t("No tienes foto de perfil aún"));
                       return;
                     }
                     setShowAvatarMenu(false);
@@ -369,7 +370,7 @@ export default function EditProfilePage() {
                   <span className="grid place-items-center h-10 w-10 rounded-full bg-blue-500/10 text-blue-500">
                     <Eye className="h-5 w-5" />
                   </span>
-                  <span className="flex-1 text-sm font-semibold">Ver foto de perfil</span>
+                  <span className="flex-1 text-sm font-semibold">{t("Ver foto de perfil")}</span>
                 </button>
                 <button
                   onClick={openMyStories}
@@ -380,7 +381,7 @@ export default function EditProfilePage() {
                   <span className="grid place-items-center h-10 w-10 rounded-full bg-purple-500/10 text-purple-500">
                     {loadingStories ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />}
                   </span>
-                  <span className="flex-1 text-sm font-semibold">Ver historia</span>
+                  <span className="flex-1 text-sm font-semibold">{t("Ver historia")}</span>
                 </button>
                 <button
                   onClick={handleChooseFromCamera}
@@ -391,8 +392,8 @@ export default function EditProfilePage() {
                     <Camera className="h-5 w-5" />
                   </span>
                   <div className="flex-1">
-                    <p className="text-sm font-semibold">Cambiar foto de perfil</p>
-                    <p className="text-xs text-muted-foreground">Tomar nueva con la cámara</p>
+                    <p className="text-sm font-semibold">{t("Cambiar foto de perfil")}</p>
+                    <p className="text-xs text-muted-foreground">{t("Tomar nueva con la cámara")}</p>
                   </div>
                 </button>
                 <button
@@ -404,8 +405,8 @@ export default function EditProfilePage() {
                     <ImageIcon className="h-5 w-5" />
                   </span>
                   <div className="flex-1">
-                    <p className="text-sm font-semibold">Elegir de la galería</p>
-                    <p className="text-xs text-muted-foreground">Importar desde tus archivos</p>
+                    <p className="text-sm font-semibold">{t("Elegir de la galería")}</p>
+                    <p className="text-xs text-muted-foreground">{t("Importar desde tus archivos")}</p>
                   </div>
                 </button>
               </div>

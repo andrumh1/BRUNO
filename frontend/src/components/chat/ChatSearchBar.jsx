@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, ChevronUp, Loader2, Search, X } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -49,7 +50,7 @@ const ChatSearchBar = ({ chatId, token, isOpen, onClose, onJump }) => {
           <div className="flex items-center gap-2 px-3 py-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setShowList(true)} placeholder="Buscar en la conversación…"
+              <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => setShowList(true)} placeholder={t("Buscar en la conversación…")}
                 className="w-full h-10 pl-9 pr-9 rounded-full bg-muted/60 text-sm outline-none focus:ring-2 focus:ring-primary/40" data-testid="chat-msg-search-input"
                 onKeyDown={(e) => { if (e.key === "Enter") go(idx); if (e.key === "Escape") onClose(); }} />
               {loading && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />}
@@ -61,7 +62,7 @@ const ChatSearchBar = ({ chatId, token, isOpen, onClose, onJump }) => {
                 <button className="p-1.5 rounded-full hover:bg-muted disabled:opacity-40" disabled={idx <= 0} onClick={() => go(idx - 1)} aria-label="Siguiente (más reciente)" data-testid="chat-search-next"><ChevronDown className="w-4 h-4" /></button>
               </div>
             )}
-            <button onClick={onClose} className="p-2 rounded-full hover:bg-muted shrink-0" aria-label="Cerrar búsqueda" data-testid="chat-search-close"><X className="w-4 h-4" /></button>
+            <button onClick={onClose} className="p-2 rounded-full hover:bg-muted shrink-0" aria-label={t("Cerrar búsqueda")} data-testid="chat-search-close"><X className="w-4 h-4" /></button>
           </div>
           {showList && q.trim().length >= 2 && !loading && (
             <div className="max-h-56 overflow-y-auto px-2 pb-2" data-testid="chat-search-results">

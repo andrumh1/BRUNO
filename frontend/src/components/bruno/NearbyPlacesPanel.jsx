@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { Search, MapPin, Navigation, LocateFixed, X, Loader2, RefreshCw, Phone, Globe, Clock, ChevronRight, AlertCircle, Bookmark, BookmarkCheck, CreditCard, Trash2, Send, Check, Flame } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 export const fmtDist = (m) => (m == null ? null : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`);
@@ -35,9 +36,9 @@ function LocationPicker({ origin, onOrigin, locating, onUseGps, gpsDenied, mapCe
     <div className="space-y-2" data-testid="nearby-location-picker">
       <div className="flex items-center gap-2">
         <button onClick={onUseGps} disabled={locating} className={`flex-1 h-10 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 ${origin?.source === "gps" ? "bg-primary text-white" : "bg-muted text-foreground"}`} data-testid="nearby-use-gps">
-          {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4" />}{origin?.source === "gps" ? "Usando tu ubicación" : "Usar mi ubicación"}
+          {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4" />}{origin?.source === "gps" ? t("Usando tu ubicación") : t("Usar mi ubicación")}
         </button>
-        {mapCenter && <button onClick={() => { const c = mapCenter(); if (c) onOrigin({ ...c, label: "Zona visible del mapa", source: "map" }); }} className={`h-10 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 ${origin?.source === "map" ? "bg-primary text-white" : "bg-muted text-foreground"}`} data-testid="nearby-use-map-center"><MapPin className="w-4 h-4" />Zona del mapa</button>}
+        {mapCenter && <button onClick={() => { const c = mapCenter(); if (c) onOrigin({ ...c, label: t("Zona visible del mapa"), source: "map" }); }} className={`h-10 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 ${origin?.source === "map" ? "bg-primary text-white" : "bg-muted text-foreground"}`} data-testid="nearby-use-map-center"><MapPin className="w-4 h-4" />{t("Zona del mapa")}</button>}
       </div>
       {gpsDenied && <p className="text-[11px] text-amber-600 dark:text-amber-400 flex items-start gap-1" data-testid="nearby-gps-denied"><AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />Sin permiso de ubicación. Escribe una ciudad, dirección o zona para buscar igual.</p>}
       <div className="relative">
@@ -52,7 +53,7 @@ function LocationPicker({ origin, onOrigin, locating, onUseGps, gpsDenied, mapCe
           ))}
         </ul>
       )}
-      {origin && origin.source !== "gps" && <p className="text-[11px] text-muted-foreground truncate" data-testid="nearby-origin-label">Buscando cerca de: <span className="font-semibold text-foreground">{origin.label}</span></p>}
+      {origin && origin.source !== "gps" && <p className="text-[11px] text-muted-foreground truncate" data-testid="nearby-origin-label">{t("Buscando cerca de:")} <span className="font-semibold text-foreground">{origin.label}</span></p>}
     </div>
   );
 }
@@ -72,7 +73,7 @@ function ShareChatPicker({ place, token, onClose }) {
       await axios.post(`${API}/chats/${chat.id}/messages`, {
         content: `📍 ${place.name}${place.address ? ` · ${place.address}` : ""}\nCómo llegar: ${dir}`,
         message_type: "location_share",
-        attachments: [{ type: "location", share_type: "place", label: "Lugar recomendado", name: place.name, address: place.address || null, category_label: place.category_label || null, lat: place.lat, lng: place.lng, place_id: place.place_id || place.id, directions_url: dir }],
+        attachments: [{ type: "location", share_type: "place", label: t("Lugar recomendado"), name: place.name, address: place.address || null, category_label: place.category_label || null, lat: place.lat, lng: place.lng, place_id: place.place_id || place.id, directions_url: dir }],
       }, { headers: { Authorization: `Bearer ${token}` } });
       setSent((x) => ({ ...x, [chat.id]: "sent" })); brunoToast.success(`Lugar enviado a ${chat.name || chat.other_participants?.[0]?.name || "chat"}`);
     } catch (e) { setSent((x) => ({ ...x, [chat.id]: null })); brunoToast.error(e?.response?.data?.detail || "No se pudo enviar"); }
@@ -81,8 +82,8 @@ function ShareChatPicker({ place, token, onClose }) {
   const avatarOf = (c) => c.avatar_url || c.other_participants?.[0]?.avatar_url;
   return (
     <div className="rounded-2xl border border-border/60 bg-card/90 p-3" data-testid="nearby-share-picker">
-      <div className="flex items-center justify-between mb-2"><p className="text-xs font-semibold truncate">Enviar "{place.name}" a…</p><button onClick={onClose} className="w-6 h-6 rounded-full bg-muted grid place-items-center" aria-label="Cerrar" data-testid="nearby-share-close"><X className="w-3 h-3" /></button></div>
-      {chats === null ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : chats.length === 0 ? <p className="text-[11px] text-muted-foreground">Aún no tienes chats.</p> : (
+      <div className="flex items-center justify-between mb-2"><p className="text-xs font-semibold truncate">Enviar "{place.name}" a…</p><button onClick={onClose} className="w-6 h-6 rounded-full bg-muted grid place-items-center" aria-label={t("Cerrar")} data-testid="nearby-share-close"><X className="w-3 h-3" /></button></div>
+      {chats === null ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : chats.length === 0 ? <p className="text-[11px] text-muted-foreground">{t("Aún no tienes chats.")}</p> : (
         <div className="flex gap-3 overflow-x-auto scrollbar-none pb-1">
           {chats.map((c) => (
             <button key={c.id} onClick={() => send(c)} disabled={!!sent[c.id]} className="flex flex-col items-center gap-1 shrink-0 w-14" data-testid={`nearby-share-chat-${c.id}`}>
@@ -106,18 +107,18 @@ function PlaceRow({ p, onPick, saved, onToggleSave, onCreateCard, onRemove, onSh
           <p className="text-[11px] text-muted-foreground truncate">{p.category_label}{p.cuisine ? ` · ${p.cuisine}` : ""}{p.rating ? ` · ★ ${p.rating}${p.rating_count ? ` (${p.rating_count})` : ""}` : ""}</p>
           {p.address && <p className="text-[11px] text-muted-foreground truncate mt-0.5">{p.address}</p>}
           {p.opening_hours && <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1 truncate"><Clock className="w-3 h-3 shrink-0" />{p.opening_hours}</p>}
-          {p.open_now != null && <p className={`text-[10px] mt-0.5 ${p.open_now ? "text-emerald-500" : "text-red-500"}`}>{p.open_now ? "Abierto ahora" : "Cerrado ahora"}</p>}
+          {p.open_now != null && <p className={`text-[10px] mt-0.5 ${p.open_now ? "text-emerald-500" : "text-red-500"}`}>{p.open_now ? t("Abierto ahora") : t("Cerrado ahora")}</p>}
         </button>
         <div className="text-right shrink-0">
           {p.distance_m != null && <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary tabular-nums" data-testid={`nearby-distance-${p.id}`}><Navigation className="w-3 h-3" />{fmtDist(p.distance_m)}</span>}
           <div className="flex items-center gap-1 mt-1.5 justify-end">
-            {onToggleSave && <button onClick={() => onToggleSave(p)} className={`w-7 h-7 rounded-full grid place-items-center ${saved ? "bg-primary/15 text-primary" : "bg-muted"}`} aria-label={saved ? "Quitar de mis lugares" : "Guardar lugar"} data-testid={`nearby-save-${p.id}`}>{saved ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}</button>}
-            {onShare && <button onClick={() => onShare(p)} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label="Compartir en un chat" title="Enviar a un chat" data-testid={`nearby-share-${p.id}`}><Send className="w-3.5 h-3.5" /></button>}
-            {onCreateCard && <button onClick={() => onCreateCard(p)} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label="Crear tarjeta BRUNO con este lugar" title="Crear tarjeta" data-testid={`nearby-card-${p.id}`}><CreditCard className="w-3.5 h-3.5" /></button>}
-            {onRemove && <button onClick={() => onRemove(p)} className="w-7 h-7 rounded-full bg-muted grid place-items-center text-destructive" aria-label="Quitar" data-testid={`nearby-remove-${p.id}`}><Trash2 className="w-3.5 h-3.5" /></button>}
-            {p.phone && <a href={`tel:${p.phone}`} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label="Llamar" data-testid={`nearby-call-${p.id}`}><Phone className="w-3.5 h-3.5" /></a>}
-            {p.website && <a href={p.website} target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label="Sitio web"><Globe className="w-3.5 h-3.5" /></a>}
-            <a href={dir} target="_blank" rel="noopener noreferrer" className="h-7 px-2.5 rounded-full bg-primary text-white text-[11px] font-semibold inline-flex items-center gap-1" data-testid={`nearby-directions-${p.id}`}>Ir <ChevronRight className="w-3 h-3" /></a>
+            {onToggleSave && <button onClick={() => onToggleSave(p)} className={`w-7 h-7 rounded-full grid place-items-center ${saved ? "bg-primary/15 text-primary" : "bg-muted"}`} aria-label={saved ? t("Quitar de mis lugares") : t("Guardar lugar")} data-testid={`nearby-save-${p.id}`}>{saved ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}</button>}
+            {onShare && <button onClick={() => onShare(p)} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label={t("Compartir en un chat")} title={t("Enviar a un chat")} data-testid={`nearby-share-${p.id}`}><Send className="w-3.5 h-3.5" /></button>}
+            {onCreateCard && <button onClick={() => onCreateCard(p)} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label={t("Crear tarjeta BRUNO con este lugar")} title={t("Crear tarjeta")} data-testid={`nearby-card-${p.id}`}><CreditCard className="w-3.5 h-3.5" /></button>}
+            {onRemove && <button onClick={() => onRemove(p)} className="w-7 h-7 rounded-full bg-muted grid place-items-center text-destructive" aria-label={t("Quitar")} data-testid={`nearby-remove-${p.id}`}><Trash2 className="w-3.5 h-3.5" /></button>}
+            {p.phone && <a href={`tel:${p.phone}`} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label={t("Llamar")} data-testid={`nearby-call-${p.id}`}><Phone className="w-3.5 h-3.5" /></a>}
+            {p.website && <a href={p.website} target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label={t("Sitio web")}><Globe className="w-3.5 h-3.5" /></a>}
+            <a href={dir} target="_blank" rel="noopener noreferrer" className="h-7 px-2.5 rounded-full bg-primary text-white text-[11px] font-semibold inline-flex items-center gap-1" data-testid={`nearby-directions-${p.id}`}>{t("Ir")} <ChevronRight className="w-3 h-3" /></a>
           </div>
         </div>
       </div>
@@ -143,7 +144,7 @@ function PopularPlaces({ onPick, token, savedByPlace, onToggleSave }) {
         <span className="ml-auto">{state.status === "done" ? `${state.items.length} lugares` : ""}</span>
       </div>
       {state.status === "loading" ? <div className="grid place-items-center py-10" data-testid="popular-loading"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-        : state.status === "error" ? <div className="text-center py-8 space-y-2" data-testid="popular-error"><AlertCircle className="w-6 h-6 mx-auto text-red-500" /><p className="text-xs text-muted-foreground">No pudimos cargar los lugares populares.</p><button onClick={() => load(days)} className="h-8 px-3 rounded-full bg-primary text-white text-xs font-semibold">Reintentar</button></div>
+        : state.status === "error" ? <div className="text-center py-8 space-y-2" data-testid="popular-error"><AlertCircle className="w-6 h-6 mx-auto text-red-500" /><p className="text-xs text-muted-foreground">{t("No pudimos cargar los lugares populares.")}</p><button onClick={() => load(days)} className="h-8 px-3 rounded-full bg-primary text-white text-xs font-semibold">{t("Reintentar")}</button></div>
         : state.items.length === 0 ? <p className="text-xs text-muted-foreground text-center py-8" data-testid="popular-empty">Nadie ha etiquetado lugares en publicaciones o historias en los últimos {days} días. Etiqueta uno desde la cámara y aparecerá aquí.</p>
         : (
           <ol className="space-y-2">
@@ -158,7 +159,7 @@ function PopularPlaces({ onPick, token, savedByPlace, onToggleSave }) {
                     <span className="block text-[11px] text-primary font-semibold" data-testid={`popular-place-count-${i}`}>{p.total} etiqueta{p.total === 1 ? "" : "s"} · {p.posts} publicación{p.posts === 1 ? "" : "es"} · {p.stories} historia{p.stories === 1 ? "" : "s"} · {p.users_count} persona{p.users_count === 1 ? "" : "s"}{p.distance_m != null ? ` · ${fmtDist(p.distance_m)}` : ""}</span>
                   </span>
                 </button>
-                {token && onToggleSave && <button onClick={() => onToggleSave({ ...p, id: (p.place_id || p.id).slice(0, 80), category_label: "Lugar popular" })} className={`w-7 h-7 rounded-full grid place-items-center shrink-0 ${savedByPlace[(p.place_id || p.id).slice(0, 80)] ? "bg-primary/15 text-primary" : "bg-muted"}`} aria-label="Guardar lugar" data-testid={`popular-save-${i}`}>{savedByPlace[(p.place_id || p.id).slice(0, 80)] ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}</button>}
+                {token && onToggleSave && <button onClick={() => onToggleSave({ ...p, id: (p.place_id || p.id).slice(0, 80), category_label: "Lugar popular" })} className={`w-7 h-7 rounded-full grid place-items-center shrink-0 ${savedByPlace[(p.place_id || p.id).slice(0, 80)] ? "bg-primary/15 text-primary" : "bg-muted"}`} aria-label={t("Guardar lugar")} data-testid={`popular-save-${i}`}>{savedByPlace[(p.place_id || p.id).slice(0, 80)] ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}</button>}
               </li>
             ))}
           </ol>
@@ -190,14 +191,14 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
   useEffect(() => { if (!token) return; axios.get(`${API}/places/saved`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setSaved(r.data?.items || [])).catch(() => {}); }, [token]);
 
   const toggleSave = async (p) => {
-    if (!token) { brunoToast.error("Inicia sesión para guardar lugares"); return; }
+    if (!token) { brunoToast.error(t("Inicia sesión para guardar lugares")); return; }
     const headers = { Authorization: `Bearer ${token}` };
     const existing = savedByPlace[(p.place_id || p.id).slice(0, 80)];
     try {
-      if (existing) { await axios.delete(`${API}/places/saved/${existing.id}`, { headers }); setSaved((s) => s.filter((x) => x.id !== existing.id)); brunoToast.success("Quitado de mis lugares"); }
+      if (existing) { await axios.delete(`${API}/places/saved/${existing.id}`, { headers }); setSaved((s) => s.filter((x) => x.id !== existing.id)); brunoToast.success(t("Quitado de mis lugares")); }
       else {
         const r = await axios.post(`${API}/places/saved`, { place_id: p.id, name: p.name, category: p.category, category_label: p.category_label, address: p.address, lat: p.lat, lng: p.lng, phone: p.phone, website: p.website, opening_hours: p.opening_hours, provider: state.provider }, { headers });
-        setSaved((s) => [r.data, ...s.filter((x) => x.id !== r.data.id)]); brunoToast.success("Guardado en mis lugares");
+        setSaved((s) => [r.data, ...s.filter((x) => x.id !== r.data.id)]); brunoToast.success(t("Guardado en mis lugares"));
       }
     } catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo guardar"); }
   };
@@ -210,7 +211,7 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
     if (!navigator.geolocation) { setGpsDenied(true); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => { setLocating(false); setGpsDenied(false); setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "Tu ubicación", source: "gps" }); },
+      (pos) => { setLocating(false); setGpsDenied(false); setOrigin({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: t("Tu ubicación"), source: "gps" }); },
       () => { setLocating(false); setGpsDenied(true); },
       { timeout: 10000, maximumAge: 120000, enableHighAccuracy: false },
     );
@@ -242,11 +243,11 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
     >
       <div className="flex items-center gap-2 px-4 pt-3 pb-2">
         {view === "popular" ? <Flame className="w-4 h-4 text-primary" /> : <Search className="w-4 h-4 text-primary" />}
-        <h2 className="font-bold text-sm flex-1">{view === "saved" ? "Mis lugares" : view === "popular" ? "Lugares populares" : "Recomendaciones cerca de ti"}</h2>
-        <button onClick={() => setView(view === "popular" ? "search" : "popular")} className={`h-8 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${view === "popular" ? "bg-primary text-white" : "bg-muted"}`} aria-label="Lugares populares" data-testid="nearby-popular-toggle"><Flame className="w-3.5 h-3.5" /></button>
+        <h2 className="font-bold text-sm flex-1">{view === "saved" ? "Mis lugares" : view === "popular" ? t("Lugares populares") : t("Recomendaciones cerca de ti")}</h2>
+        <button onClick={() => setView(view === "popular" ? "search" : "popular")} className={`h-8 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${view === "popular" ? "bg-primary text-white" : "bg-muted"}`} aria-label={t("Lugares populares")} data-testid="nearby-popular-toggle"><Flame className="w-3.5 h-3.5" /></button>
         {token && <button onClick={() => setView(view === "saved" ? "search" : "saved")} className={`h-8 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${view === "saved" ? "bg-primary text-white" : "bg-muted"}`} data-testid="nearby-saved-toggle"><BookmarkCheck className="w-3.5 h-3.5" />{saved.length}</button>}
-        {origin && view === "search" && <button onClick={search} className="w-8 h-8 rounded-full bg-muted grid place-items-center" aria-label="Actualizar" data-testid="nearby-refresh"><RefreshCw className={`w-3.5 h-3.5 ${state.status === "loading" ? "animate-spin" : ""}`} /></button>}
-        <button onClick={onClose} className="w-8 h-8 rounded-full bg-muted grid place-items-center" aria-label="Cerrar" data-testid="nearby-close"><X className="w-4 h-4" /></button>
+        {origin && view === "search" && <button onClick={search} className="w-8 h-8 rounded-full bg-muted grid place-items-center" aria-label={t("Actualizar")} data-testid="nearby-refresh"><RefreshCw className={`w-3.5 h-3.5 ${state.status === "loading" ? "animate-spin" : ""}`} /></button>}
+        <button onClick={onClose} className="w-8 h-8 rounded-full bg-muted grid place-items-center" aria-label={t("Cerrar")} data-testid="nearby-close"><X className="w-4 h-4" /></button>
       </div>
 
       {view === "popular" ? (
@@ -264,7 +265,7 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nombre (ej. pizza, Juan Valdez, barbería)" className="w-full h-10 pl-9 pr-8 rounded-full bg-muted text-sm outline-none focus:ring-2 focus:ring-primary/40" data-testid="nearby-search-input" />
-            {query && <button onClick={() => setQuery("")} className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-background grid place-items-center" aria-label="Limpiar"><X className="w-3 h-3" /></button>}
+            {query && <button onClick={() => setQuery("")} className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-background grid place-items-center" aria-label={t("Limpiar")}><X className="w-3 h-3" /></button>}
           </div>
           <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1" data-testid="nearby-categories">
             {categories.map((c) => (
@@ -283,7 +284,7 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
         ) : state.status === "loading" && state.items.length === 0 ? (
           <div className="grid place-items-center py-10" data-testid="nearby-loading"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
         ) : state.status === "error" ? (
-          <div className="text-center py-8 space-y-2" data-testid="nearby-error"><AlertCircle className="w-6 h-6 mx-auto text-red-500" /><p className="text-xs text-muted-foreground">{state.error}</p><button onClick={search} className="h-8 px-3 rounded-full bg-primary text-white text-xs font-semibold">Reintentar</button></div>
+          <div className="text-center py-8 space-y-2" data-testid="nearby-error"><AlertCircle className="w-6 h-6 mx-auto text-red-500" /><p className="text-xs text-muted-foreground">{state.error}</p><button onClick={search} className="h-8 px-3 rounded-full bg-primary text-white text-xs font-semibold">{t("Reintentar")}</button></div>
         ) : state.status === "done" && state.items.length === 0 ? (
           <p className="text-xs text-muted-foreground text-center py-8" data-testid="nearby-empty">No encontramos resultados en {fmtDist(radius)}. Prueba otra categoría, otro nombre o amplía el radio.</p>
         ) : (

@@ -5,6 +5,7 @@ import PostCard from "@/components/PostCard";
 import { ArrowLeft, Bookmark, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import axios from "axios";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -45,7 +46,7 @@ const SavedPostsPage = () => {
           </Button>
           <div className="flex items-center gap-2">
             <Bookmark className="w-5 h-5 text-primary" />
-            <h1 className="font-bold">Guardados</h1>
+            <h1 className="font-bold">{t("Guardados")}</h1>
           </div>
           <span className="ml-auto text-sm text-muted-foreground">{posts.length} posts</span>
         </div>
@@ -57,9 +58,9 @@ const SavedPostsPage = () => {
         ) : posts.length === 0 ? (
           <div className="text-center py-16">
             <Bookmark className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
-            <h2 className="text-lg font-bold mb-1">Sin guardados</h2>
-            <p className="text-muted-foreground text-sm">Los posts que guardes apareceran aqui</p>
-            <Link to="/feed"><Button className="mt-4">Explorar feed</Button></Link>
+            <h2 className="text-lg font-bold mb-1">{t("Sin guardados")}</h2>
+            <p className="text-muted-foreground text-sm">{t("Los posts que guardes apareceran aqui")}</p>
+            <Link to="/feed"><Button className="mt-4">{t("Explorar feed")}</Button></Link>
           </div>
         ) : (
           <div className="space-y-4">

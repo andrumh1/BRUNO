@@ -74,6 +74,7 @@ import {
   LayoutGrid,
   ArrowUpDown,
   Heart, ImageDown , Receipt, ListVideo } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -240,9 +241,9 @@ const MyProfilePage = () => {
     const url = `${window.location.origin}/profile/${user.id}`;
     const { brunoToast } = await import("@/components/bruno/BrunoToast");
     if (navigator.share) {
-      try { await navigator.share({ title: profile?.name || user.name, text: "Mi perfil en BRUNO", url }); return; } catch (_) { /* cancelled */ }
+      try { await navigator.share({ title: profile?.name || user.name, text: t("Mi perfil en BRUNO"), url }); return; } catch (_) { /* cancelled */ }
     }
-    try { await navigator.clipboard.writeText(url); brunoToast.success("Enlace copiado", { description: url }); } catch { brunoToast.error("No se pudo copiar el enlace"); }
+    try { await navigator.clipboard.writeText(url); brunoToast.success(t("Enlace copiado"), { description: url }); } catch { brunoToast.error(t("No se pudo copiar el enlace")); }
   };
 
   const [profileShareSheet, setProfileShareSheet] = useState(false);
@@ -336,9 +337,9 @@ const MyProfilePage = () => {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground mb-4">Inicia sesión para ver tu perfil</p>
+          <p className="text-muted-foreground mb-4">{t("Inicia sesión para ver tu perfil")}</p>
           <Link to="/login">
-            <Button>Iniciar Sesión</Button>
+            <Button>{t("Iniciar Sesión")}</Button>
           </Link>
         </div>
       </div>
@@ -373,7 +374,7 @@ const MyProfilePage = () => {
               className="rounded-full"
               onClick={() => setShowSettings(!showSettings)}
               data-testid="profile-settings-btn"
-              aria-label="Abrir ajustes"
+              aria-label={t("Abrir ajustes")}
             >
               <Settings className="w-5 h-5" />
             </Button>
@@ -389,7 +390,7 @@ const MyProfilePage = () => {
             onClick={e => e.stopPropagation()}
           >
             <div className="p-4 border-b flex items-center justify-between">
-              <h2 className="font-bold">Configuracion</h2>
+              <h2 className="font-bold">{t("Configuracion")}</h2>
               <Button variant="ghost" size="icon" onClick={() => setShowSettings(false)}>
                 <X className="w-5 h-5" />
               </Button>
@@ -399,7 +400,7 @@ const MyProfilePage = () => {
               <Link to="/settings" onClick={() => setShowSettings(false)}>
                 <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                   <Settings className="w-5 h-5 text-primary" />
-                  <span className="flex-1 text-left font-medium">Configuracion completa</span>
+                  <span className="flex-1 text-left font-medium">{t("Configuracion completa")}</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </button>
               </Link>
@@ -407,7 +408,7 @@ const MyProfilePage = () => {
               <Link to="/points" onClick={() => setShowSettings(false)}>
                 <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                   <Trophy className="w-5 h-5 text-yellow-500" />
-                  <span className="flex-1 text-left">Mis Puntos</span>
+                  <span className="flex-1 text-left">{t("Mis Puntos")}</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </button>
               </Link>
@@ -415,7 +416,7 @@ const MyProfilePage = () => {
               <Link to="/saved" onClick={() => setShowSettings(false)}>
                 <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                   <Bookmark className="w-5 h-5 text-blue-500" />
-                  <span className="flex-1 text-left">Posts Guardados</span>
+                  <span className="flex-1 text-left">{t("Posts Guardados")}</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </button>
               </Link>
@@ -439,20 +440,20 @@ const MyProfilePage = () => {
               <Link to="/map?explore=1" onClick={() => setShowSettings(false)} data-testid="profile-explore-cards-link">
                 <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                   <Search className="w-5 h-5 text-sky-500" />
-                  <span className="flex-1 text-left">Explorar tarjetas</span>
+                  <span className="flex-1 text-left">{t("Explorar tarjetas")}</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </button>
               </Link>
 
               <button onClick={toggleLanguage} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors" data-testid="profile-language-toggle">
                 <Globe className="w-5 h-5 text-emerald-500" />
-                <span className="flex-1 text-left">Idioma</span>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted">{language === "es" ? "Español · ES" : "English · EN"}</span>
+                <span className="flex-1 text-left">{t("Idioma")}</span>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted">{language === "es" ? t("Español · ES") : t("English · EN")}</span>
               </button>
 
               <button onClick={() => { setShowSettings(false); startTour(); }} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors" data-testid="profile-start-tour">
                 <Sparkles className="w-5 h-5 text-amber-500" />
-                <span className="flex-1 text-left">Tour de bienvenida</span>
+                <span className="flex-1 text-left">{t("Tour de bienvenida")}</span>
                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </button>
 
@@ -461,7 +462,7 @@ const MyProfilePage = () => {
               <Link to="/website" onClick={() => setShowSettings(false)} data-testid="profile-website-link">
                 <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                   <Globe className="w-5 h-5 text-orange-500" />
-                  <span className="flex-1 text-left">Sitio Web BRUNO</span>
+                  <span className="flex-1 text-left">{t("Sitio Web BRUNO")}</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </button>
               </Link>
@@ -473,7 +474,7 @@ const MyProfilePage = () => {
                 className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-destructive/10 transition-colors text-destructive"
               >
                 <LogOut className="w-5 h-5" />
-                <span className="flex-1 text-left">Cerrar sesion</span>
+                <span className="flex-1 text-left">{t("Cerrar sesion")}</span>
               </button>
             </div>
           </div>
@@ -498,7 +499,7 @@ const MyProfilePage = () => {
               onClick={() => navigate("/edit-profile")}
               className="absolute bottom-0 right-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center border-2 border-background z-10"
               data-testid="my-profile-avatar-edit-btn"
-              aria-label="Editar avatar"
+              aria-label={t("Editar avatar")}
             >
               <Camera className="w-4 h-4 text-white" />
             </button>
@@ -513,11 +514,11 @@ const MyProfilePage = () => {
               </div>
               <button className="text-center hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("followers")} data-testid="my-followers-count">
                 <p className="text-xl font-bold">{profile?.followers_count || 0}</p>
-                <p className="text-xs text-muted-foreground">Seguidores</p>
+                <p className="text-xs text-muted-foreground">{t("Seguidores")}</p>
               </button>
               <button className="text-center hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("following")} data-testid="my-following-count">
                 <p className="text-xl font-bold">{profile?.following_count || 0}</p>
-                <p className="text-xs text-muted-foreground">Siguiendo</p>
+                <p className="text-xs text-muted-foreground">{t("Siguiendo")}</p>
               </button>
               <button className="text-center hover:opacity-70 transition-opacity" onClick={() => setShowLikes(true)} data-testid="my-likes-count">
                 <p className="text-xl font-bold text-orange-500">{likesCount}</p>
@@ -533,28 +534,28 @@ const MyProfilePage = () => {
             <Input
               value={editData.name}
               onChange={(e) => setEditData({ ...editData, name: e.target.value })}
-              placeholder="Nombre"
+              placeholder={t("Nombre")}
               className="font-bold"
             />
             <Input
               value={editData.bio}
               onChange={(e) => setEditData({ ...editData, bio: e.target.value })}
-              placeholder="Biografía"
+              placeholder={t("Biografía")}
             />
             <Input
               value={editData.location}
               onChange={(e) => setEditData({ ...editData, location: e.target.value })}
-              placeholder="Ubicación"
+              placeholder={t("Ubicación")}
             />
             <Input
               value={editData.website}
               onChange={(e) => setEditData({ ...editData, website: e.target.value })}
-              placeholder="Sitio web"
+              placeholder={t("Sitio web")}
             />
             <div className="flex gap-2">
               <Button onClick={handleSaveProfile} disabled={saving} className="flex-1">
                 {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Check className="w-4 h-4 mr-2" />}
-                Guardar
+                {t("Guardar")}
               </Button>
               <Button variant="outline" onClick={() => setIsEditing(false)}>
                 <X className="w-4 h-4" />
@@ -596,7 +597,7 @@ const MyProfilePage = () => {
               onClick={() => setIsEditing(true)}
             >
               <Edit3 className="w-4 h-4 mr-2" />
-              Editar perfil
+              {t("Editar perfil")}
             </Button>
             <Button 
               variant="outline" 
@@ -607,16 +608,16 @@ const MyProfilePage = () => {
             >
               <CreditCard className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={handleShareProfile} title="Compartir perfil" data-testid="profile-share-btn">
+            <Button variant="outline" size="icon" onClick={handleShareProfile} title={t("Compartir perfil")} data-testid="profile-share-btn">
               <Share2 className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={() => navigate("/purchases")} title="Mis compras" data-testid="profile-purchases-btn">
+            <Button variant="outline" size="icon" onClick={() => navigate("/purchases")} title={t("Mis compras")} data-testid="profile-purchases-btn">
               <Receipt className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={() => setProfileShareSheet(true)} title="Imagen para redes" data-testid="profile-share-image-btn" className="border-primary/40 text-primary">
+            <Button variant="outline" size="icon" onClick={() => setProfileShareSheet(true)} title={t("Imagen para redes")} data-testid="profile-share-image-btn" className="border-primary/40 text-primary">
               <ImageDown className="w-4 h-4" />
             </Button>
-            <ShareImageSheet open={profileShareSheet} onClose={() => setProfileShareSheet(false)} title="Imagen de tu perfil" defaultColor="#FF6A00" defaultPhrase={(profile || user)?.bio || ""} render={renderProfileImage} kind="profile" />
+            <ShareImageSheet open={profileShareSheet} onClose={() => setProfileShareSheet(false)} title={t("Imagen de tu perfil")} defaultColor="#FF6A00" defaultPhrase={(profile || user)?.bio || ""} render={renderProfileImage} kind="profile" />
             <QuickStoryButton variant="icon" testId="profile-quick-story" />
           </div>
         )}
@@ -668,7 +669,7 @@ const MyProfilePage = () => {
             }`}
           >
             <CreditCard className="w-5 h-5" />
-            <span className="text-sm font-medium">Tarjetas</span>
+            <span className="text-sm font-medium">{t("Tarjetas")}</span>
           </button>
           <button
             onClick={() => setActiveTab("saved")}
@@ -677,7 +678,7 @@ const MyProfilePage = () => {
             }`}
           >
             <Bookmark className="w-5 h-5" />
-            <span className="text-sm font-medium hidden sm:inline">Guardados</span>
+            <span className="text-sm font-medium hidden sm:inline">{t("Guardados")}</span>
           </button>
           <button
             onClick={() => setActiveTab("albums")}
@@ -696,7 +697,7 @@ const MyProfilePage = () => {
             data-testid="tab-series"
           >
             <ListVideo className="w-5 h-5" />
-            <span className="text-sm font-medium hidden sm:inline">Series</span>
+            <span className="text-sm font-medium hidden sm:inline">{t("Series")}</span>
           </button>
         </div>
       </div>
@@ -710,9 +711,9 @@ const MyProfilePage = () => {
             <div className="text-center py-12">
               <img src="/brand/logo-h-orange.png" alt="BRUNO" className="h-7 mx-auto mb-4 opacity-80" data-testid="profile-empty-logo" />
               <Grid3X3 className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">No hay publicaciones aún</p>
+              <p className="text-muted-foreground">{t("No hay publicaciones aún")}</p>
               <Link to="/compose">
-                <Button className="mt-4">Crear publicación</Button>
+                <Button className="mt-4">{t("Crear publicación")}</Button>
               </Link>
             </div>
           ) : (
@@ -722,7 +723,7 @@ const MyProfilePage = () => {
                   <div className="aspect-square bg-muted rounded-lg overflow-hidden relative no-glass">
                     {post.visibility === "scheduled" && (
                       <span className="absolute top-1 left-1 z-10 rounded-full bg-amber-500 text-white text-[9px] font-semibold px-1.5 py-0.5 inline-flex items-center gap-0.5" data-testid={`profile-post-scheduled-${post.id}`}>
-                        <Clock className="w-2.5 h-2.5" /> Programado
+                        <Clock className="w-2.5 h-2.5" /> {t("Programado")}
                       </span>
                     )}
                     {post.thumbnail_url || post.image_url ? (
@@ -737,7 +738,7 @@ const MyProfilePage = () => {
                     {post.video_url && <Film className="absolute top-1 right-1 w-3.5 h-3.5 text-white drop-shadow" />}
                     {post.media_count > 1 && <Grid3X3 className="absolute top-1 right-1 w-3.5 h-3.5 text-white drop-shadow" />}
                     {post.visibility && post.visibility !== "public" && (
-                      <span className="absolute bottom-1 left-1 text-[9px] px-1.5 py-0.5 rounded-full bg-black/60 text-white">{post.visibility === "followers" ? "Seguidores" : "Privado"}</span>
+                      <span className="absolute bottom-1 left-1 text-[9px] px-1.5 py-0.5 rounded-full bg-black/60 text-white">{post.visibility === "followers" ? t("Seguidores") : t("Privado")}</span>
                     )}
                   </div>
                 </Link>
@@ -753,8 +754,8 @@ const MyProfilePage = () => {
             <div className="text-center py-12">
               <img src="/brand/logo-h-orange.png" alt="BRUNO" className="h-7 mx-auto mb-4 opacity-80" />
               <Film className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">No hay reels aún</p>
-              <Button className="mt-4" onClick={() => navigate("/camera")} data-testid="profile-create-reel">Crear reel</Button>
+              <p className="text-muted-foreground">{t("No hay reels aún")}</p>
+              <Button className="mt-4" onClick={() => navigate("/camera")} data-testid="profile-create-reel">{t("Crear reel")}</Button>
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-1">
@@ -763,7 +764,7 @@ const MyProfilePage = () => {
                   <div className="aspect-[9/16] bg-black rounded-lg overflow-hidden relative">
                     {reel.visibility === "scheduled" && (
                       <span className="absolute top-1 left-1 z-10 rounded-full bg-amber-500 text-white text-[9px] font-semibold px-1.5 py-0.5 inline-flex items-center gap-0.5" data-testid={`profile-post-scheduled-${reel.id}`}>
-                        <Clock className="w-2.5 h-2.5" /> Programado
+                        <Clock className="w-2.5 h-2.5" /> {t("Programado")}
                       </span>
                     )}
                     {reel.thumbnail_url ? (
@@ -772,7 +773,7 @@ const MyProfilePage = () => {
                       <video src={reel.video_url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
                     )}
                     {reel.visibility && reel.visibility !== "public" && (
-                      <span className="absolute top-1 left-1 text-[9px] px-1.5 py-0.5 rounded-full bg-black/60 text-white">{reel.visibility === "followers" ? "Seguidores" : "Privado"}</span>
+                      <span className="absolute top-1 left-1 text-[9px] px-1.5 py-0.5 rounded-full bg-black/60 text-white">{reel.visibility === "followers" ? t("Seguidores") : t("Privado")}</span>
                     )}
                     <div className="absolute bottom-1 left-1 flex items-center gap-1 text-white text-xs">
                       <Film className="w-3 h-3" />
@@ -792,15 +793,15 @@ const MyProfilePage = () => {
             <div className="grid grid-cols-3 gap-3">
               <div className="glass-card rounded-xl p-3 text-center">
                 <p className="text-2xl font-bold">{cards.length}</p>
-                <p className="text-[10px] text-muted-foreground">Tarjetas</p>
+                <p className="text-[10px] text-muted-foreground">{t("Tarjetas")}</p>
               </div>
               <div className="glass-card rounded-xl p-3 text-center">
                 <p className="text-2xl font-bold">{cards.reduce((a, c) => a + (c.views || 0), 0)}</p>
-                <p className="text-[10px] text-muted-foreground">Vistas</p>
+                <p className="text-[10px] text-muted-foreground">{t("Vistas")}</p>
               </div>
               <div className="glass-card rounded-xl p-3 text-center">
                 <p className="text-2xl font-bold">{cards.filter(c => c.is_public).length}</p>
-                <p className="text-[10px] text-muted-foreground">Publicas</p>
+                <p className="text-[10px] text-muted-foreground">{t("Publicas")}</p>
               </div>
             </div>
 
@@ -809,7 +810,7 @@ const MyProfilePage = () => {
             <div className="flex items-center gap-2">
               <Button size="sm" onClick={() => navigate("/cards/new")} className="rounded-full" data-testid="create-card-btn">
                 <Plus className="w-3.5 h-3.5 mr-1" />
-                Nueva Tarjeta
+                {t("Nueva Tarjeta")}
               </Button>
               <ServicePromoBubble variant="icon" from="/my-profile?tab=cards" />
               <Button size="sm" variant="outline" onClick={() => navigate("/nfc/manage")} className="rounded-full">
@@ -818,7 +819,7 @@ const MyProfilePage = () => {
               </Button>
               <Button size="sm" variant="outline" onClick={() => navigate("/wallet")} className="rounded-full" data-testid="received-cards-btn">
                 <Wallet className="w-3.5 h-3.5 mr-1" />
-                Recibidas
+                {t("Recibidas")}
               </Button>
               <Button 
                 size="sm" 
@@ -828,7 +829,7 @@ const MyProfilePage = () => {
                 data-testid="reorder-cards-btn"
               >
                 {reorderSaving ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <ArrowUpDown className="w-3.5 h-3.5 mr-1" />}
-                {reorderMode ? "Listo" : "Ordenar"}
+                {reorderMode ? t("Listo") : t("Ordenar")}
               </Button>
               <div className="ml-auto flex gap-1">
                 <button onClick={() => setCardViewMode("compact")} className={`p-1.5 rounded-lg ${cardViewMode === "compact" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`} data-testid="profile-view-compact">
@@ -846,19 +847,19 @@ const MyProfilePage = () => {
             {/* Inspírate con ejemplos (separado de las tarjetas propias) */}
             <Link to="/cards/examples" className="mb-5 flex items-center gap-3 rounded-2xl border border-border/40 bg-card/40 backdrop-blur-md p-3 hover:bg-card/70 transition-colors" data-testid="cards-examples-section">
               <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary grid place-items-center shrink-0"><Sparkles className="w-5 h-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-bold">Inspírate con ejemplos</span><span className="block text-xs text-muted-foreground truncate">Explora tarjetas completas y elige cómo quieres presentarte.</span></span>
-              <span className="text-xs font-semibold text-primary shrink-0 inline-flex items-center" data-testid="cards-examples-all">Ver ejemplos<ChevronRight className="w-4 h-4" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{t("Inspírate con ejemplos")}</span><span className="block text-xs text-muted-foreground truncate">{t("Explora tarjetas completas y elige cómo quieres presentarte.")}</span></span>
+              <span className="text-xs font-semibold text-primary shrink-0 inline-flex items-center" data-testid="cards-examples-all">{t("Ver ejemplos")}<ChevronRight className="w-4 h-4" /></span>
             </Link>
-            <p className="text-xs font-semibold text-muted-foreground mb-2">Mis tarjetas</p>
+            <p className="text-xs font-semibold text-muted-foreground mb-2">{t("Mis tarjetas")}</p>
 
             {/* Cards Display */}
             {cards.length === 0 ? (
               <div className="text-center py-12">
                 <CreditCard className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground">No tienes tarjetas aun</p>
+                <p className="text-muted-foreground">{t("No tienes tarjetas aun")}</p>
                 <Button className="mt-4 rounded-full" onClick={() => navigate("/cards/new")}>
                   <Plus className="w-4 h-4 mr-2" />
-                  Crear tarjeta
+                  {t("Crear tarjeta")}
                 </Button>
               </div>
             ) : cardViewMode === "compact" ? (
@@ -874,10 +875,10 @@ const MyProfilePage = () => {
                   >
                     <div className="h-16 relative" style={{ background: card.banner_url ? undefined : `linear-gradient(135deg, ${card.background_color || '#f97316'}, ${card.background_color || '#ea580c'}dd)` }}>
                       {card.banner_url && <img src={card.banner_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                      {card.is_draft && <span className="absolute top-1 left-1 rounded-full bg-amber-500 text-white text-[8px] font-bold px-1.5 py-0.5" data-testid={`card-draft-badge-${card.id}`}>Borrador</span>}
+                      {card.is_draft && <span className="absolute top-1 left-1 rounded-full bg-amber-500 text-white text-[8px] font-bold px-1.5 py-0.5" data-testid={`card-draft-badge-${card.id}`}>{t("Borrador")}</span>}
                     </div>
                     <div className="p-2">
-                      <h4 className="text-[10px] font-bold truncate">{card.title || (card.is_draft ? "Sin título" : "Tarjeta")}</h4>
+                      <h4 className="text-[10px] font-bold truncate">{card.title || (card.is_draft ? t("Sin título") : t("Tarjeta"))}</h4>
                       <div className="flex items-center justify-between mt-1">
                         <span className="text-[8px] text-muted-foreground flex items-center gap-0.5"><Eye className="w-2 h-2" />{card.views || 0}</span>
                         <div className="flex gap-0.5">
@@ -1023,7 +1024,7 @@ const MyProfilePage = () => {
         {activeTab === "saved" && (
           <div className="text-center py-12">
             <Bookmark className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">No hay posts guardados</p>
+            <p className="text-muted-foreground">{t("No hay posts guardados")}</p>
           </div>
         )}
 
@@ -1035,7 +1036,7 @@ const MyProfilePage = () => {
               <h3 className="font-semibold text-sm">{albums.length} album{albums.length !== 1 ? 'es' : ''}</h3>
               <Button size="sm" variant="outline" onClick={() => navigate("/albums")} data-testid="manage-albums-btn">
                 <Plus className="w-3.5 h-3.5 mr-1" />
-                Gestionar
+                {t("Gestionar")}
               </Button>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -1053,7 +1054,7 @@ const MyProfilePage = () => {
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-8 text-left">
                   <div className="flex items-center gap-1.5">
                     <Heart className="w-3 h-3 text-white/80 fill-white/80" />
-                    <span className="text-white text-sm font-bold truncate">Me gusta</span>
+                    <span className="text-white text-sm font-bold truncate">{t("Me gusta")}</span>
                   </div>
                   <span className="text-white/80 text-[10px]">{myLikedCount} publicaci{myLikedCount === 1 ? "ón" : "ones"}</span>
                 </div>
@@ -1070,7 +1071,7 @@ const MyProfilePage = () => {
                 >
                   <div className="text-center px-3">
                     <Plus className="w-7 h-7 text-orange-500 mx-auto mb-1.5" />
-                    <p className="text-xs font-semibold text-orange-700">Crear álbum</p>
+                    <p className="text-xs font-semibold text-orange-700">{t("Crear álbum")}</p>
                   </div>
                 </button>
               )}
@@ -1112,7 +1113,7 @@ const MyProfilePage = () => {
         <div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setShowFollowers(null)}>
           <div className="bg-card w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[70vh] flex flex-col animate-in slide-in-from-bottom" onClick={e => e.stopPropagation()} data-testid="followers-modal">
             <div className="flex items-center justify-between p-4 border-b">
-              <h3 className="font-bold">{showFollowers === "followers" ? "Seguidores" : "Siguiendo"}</h3>
+              <h3 className="font-bold">{showFollowers === "followers" ? t("Seguidores") : t("Siguiendo")}</h3>
               <Button variant="ghost" size="icon" onClick={() => setShowFollowers(null)}>
                 <X className="w-5 h-5" />
               </Button>
@@ -1123,7 +1124,7 @@ const MyProfilePage = () => {
               ) : (
                 (showFollowers === "followers" ? followersList : followingList).length === 0 ? (
                   <div className="text-center py-8 text-muted-foreground text-sm">
-                    {showFollowers === "followers" ? "Aun no tienes seguidores" : "No sigues a nadie"}
+                    {showFollowers === "followers" ? t("Aun no tienes seguidores") : t("No sigues a nadie")}
                   </div>
                 ) : (
                   (showFollowers === "followers" ? followersList : followingList).map(u => (

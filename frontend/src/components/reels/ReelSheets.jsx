@@ -13,6 +13,7 @@ import ShareImageSheet from "@/components/bruno/ShareImageSheet";
 import { renderReelCover, shareBlob } from "@/lib/cardShareImage";
 import { canWatermarkInBrowser, watermarkVideo } from "@/lib/videoWatermark";
 import { getCustomSeal } from "@/lib/shareHistory";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -69,7 +70,7 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
       const r = await axios.post(`${API}/posts/${reel.id}/comments`, { content: text.trim() }, { headers });
       setComments((p) => [{ ...r.data, user: r.data.user || { username: "Tú" } }, ...p]);
       setText(""); onPosted?.(reel.id);
-    } catch (_) { brunoToast.error("No se pudo comentar"); }
+    } catch (_) { brunoToast.error(t("No se pudo comentar")); }
     setSending(false);
   };
 
@@ -77,7 +78,7 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
     <BottomSheet open={!!reel} onClose={onClose} title={`${comments.length} comentarios`} testid="reel-comments-sheet">
       <div className="flex-1 overflow-y-auto px-4 space-y-3 pb-2">
         {loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-          : comments.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10">Sé el primero en comentar</p>
+          : comments.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10">{t("Sé el primero en comentar")}</p>
           : comments.map((c) => (
             <div key={c.id} id={`reel-comment-${c.id}`} className={`flex gap-2.5 rounded-xl transition-colors ${highlightId === c.id ? "bg-primary/10 ring-2 ring-primary/40 p-2 -mx-1" : ""}`} data-testid={`reel-comment-${c.id}`}>
               <div className="w-8 h-8 rounded-full bg-foreground/10 overflow-hidden shrink-0 grid place-items-center">
@@ -95,10 +96,10 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
                       const r = await axios.delete(`${API}/posts/${reel.id}/comments/${c.id}`, { headers });
                       setComments((prev) => prev.filter((x) => x.id !== c.id && x.parent_id !== c.id));
                       onDeleted?.(reel.id, r.data?.comments_count);
-                      brunoToast.success("Comentario eliminado");
-                    } catch (_) { brunoToast.error("No se pudo eliminar"); }
+                      brunoToast.success(t("Comentario eliminado"));
+                    } catch (_) { brunoToast.error(t("No se pudo eliminar")); }
                   }}
-                  className="self-start p-1.5 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label="Eliminar comentario" data-testid={`reel-comment-delete-${c.id}`}
+                  className="self-start p-1.5 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label={t("Eliminar comentario")} data-testid={`reel-comment-delete-${c.id}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -128,7 +129,7 @@ export function ReelLikersSheet({ reel, token, onClose, onFollow }) {
   }, [reel?.id]);
 
   const follow = async (u) => {
-    if (!token) return brunoToast.error("Inicia sesión para seguir");
+    if (!token) return brunoToast.error(t("Inicia sesión para seguir"));
     setData((d) => ({ ...d, users: d.users.map((x) => (x.id === u.id ? { ...x, is_following: !x.is_following } : x)) }));
     try { await axios.post(`${API}/users/${u.id}/follow`, {}, { headers }); onFollow?.(u.id, !u.is_following); }
     catch (_) { setData((d) => ({ ...d, users: d.users.map((x) => (x.id === u.id ? { ...x, is_following: u.is_following } : x)) })); }
@@ -138,7 +139,7 @@ export function ReelLikersSheet({ reel, token, onClose, onFollow }) {
     <BottomSheet open={!!reel} onClose={onClose} title={data ? `${data.total} me gusta` : "Me gusta"} testid="reel-likers-sheet" height="60vh">
       <div className="flex-1 overflow-y-auto px-3 pb-4">
         {!data ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-          : data.users.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10" data-testid="reel-likers-empty">Sé el primero en dar me gusta</p>
+          : data.users.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10" data-testid="reel-likers-empty">{t("Sé el primero en dar me gusta")}</p>
           : data.users.map((u) => (
             <div key={u.id} className="flex items-center gap-3 py-2" data-testid={`reel-liker-${u.id}`}>
               <button onClick={() => { onClose(); navigate(`/profile/${u.id}`); }} className="w-11 h-11 rounded-full overflow-hidden bg-muted shrink-0 grid place-items-center">
@@ -150,7 +151,7 @@ export function ReelLikersSheet({ reel, token, onClose, onFollow }) {
               </button>
               {!u.is_me && (
                 <button onClick={() => follow(u)} className={`h-8 px-3 rounded-full text-xs font-semibold ${u.is_following ? "bg-foreground/[0.08]" : "bg-primary text-white"}`} data-testid={`reel-liker-follow-${u.id}`}>
-                  {u.is_following ? "Siguiendo" : "Seguir"}
+                  {u.is_following ? t("Siguiendo") : t("Seguir")}
                 </button>
               )}
             </div>
@@ -160,7 +161,7 @@ export function ReelLikersSheet({ reel, token, onClose, onFollow }) {
   );
 }
 
-const REPORT_REASONS = [["spam", "Spam o engaño"], ["harassment", "Acoso o bullying"], ["hate", "Odio o discriminación"], ["violence", "Violencia"], ["nudity", "Desnudez o contenido sexual"], ["misinformation", "Información falsa"], ["ip", "Infringe derechos de autor"], ["other", "Otro"]];
+const REPORT_REASONS = [["spam", "Spam o engaño"], ["harassment", "Acoso o bullying"], ["hate", "Odio o discriminación"], ["violence", "Violencia"], ["nudity", "Desnudez o contenido sexual"], ["misinformation", t("Información falsa")], ["ip", "Infringe derechos de autor"], ["other", t("Otro")]];
 
 export function ReelOptionsSheet({ reel, token, currentUserId, onClose, onDeleted, onEdit, onHidden, onBlocked, onSave, onShare, onRemix }) {
   const [busy, setBusy] = useState(false);
@@ -171,15 +172,15 @@ export function ReelOptionsSheet({ reel, token, currentUserId, onClose, onDelete
   const authorId = reel.author?.id || reel.user_id;
   const isOwner = authorId === currentUserId;
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
-  const needAuth = () => { if (!token) { brunoToast.error("Inicia sesión para continuar"); return false; } return true; };
+  const needAuth = () => { if (!token) { brunoToast.error(t("Inicia sesión para continuar")); return false; } return true; };
   const hasVideo = !!reel.video_url;
   const quickActions = (
     <div className={`grid ${hasVideo ? "grid-cols-3" : "grid-cols-2"} gap-2 mb-1`} data-testid="reel-quick-actions">
       <button onClick={() => { onSave?.(reel); onClose(); }} className={`h-16 rounded-2xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold px-1 text-center leading-tight ${reel.is_bookmarked ? "bg-primary/15 text-primary" : "bg-foreground/[0.05]"}`} data-testid="reel-save-btn" aria-pressed={!!reel.is_bookmarked}>
-        <Bookmark className={`w-5 h-5 ${reel.is_bookmarked ? "fill-primary" : ""}`} /> {reel.is_bookmarked ? "Quitar de guardados" : "Guardar"}
+        <Bookmark className={`w-5 h-5 ${reel.is_bookmarked ? "fill-primary" : ""}`} /> {reel.is_bookmarked ? "Quitar de guardados" : t("Guardar")}
       </button>
       <button onClick={() => { onClose(); onShare?.(reel); }} className="h-16 rounded-2xl bg-foreground/[0.05] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold" data-testid="reel-share-btn">
-        <Share2 className="w-5 h-5" /> Enviar
+        <Share2 className="w-5 h-5" /> {t("Enviar")}
       </button>
       {hasVideo && (
         <button onClick={() => { onClose(); onRemix?.(reel); }} className="h-16 rounded-2xl bg-foreground/[0.05] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold" data-testid="reel-remix-btn">
@@ -190,19 +191,19 @@ export function ReelOptionsSheet({ reel, token, currentUserId, onClose, onDelete
   );
   const del = async () => {
     setBusy(true);
-    try { await axios.delete(`${API}/posts/${reel.id}`, { headers }); brunoToast.success("Publicación eliminada"); onDeleted?.(reel.id); onClose(); }
-    catch (e) { brunoToast.error("No se pudo eliminar", { description: e?.response?.data?.detail }); }
+    try { await axios.delete(`${API}/posts/${reel.id}`, { headers }); brunoToast.success(t("Publicación eliminada")); onDeleted?.(reel.id); onClose(); }
+    catch (e) { brunoToast.error(t("No se pudo eliminar"), { description: e?.response?.data?.detail }); }
     finally { setBusy(false); }
   };
   const report = async (reason) => {
     if (!needAuth()) return; setBusy(true);
-    try { await axios.post(`${API}/reports`, { content_type: "post", content_id: reel.id, reason }, { headers }); brunoToast.success("Reporte enviado. Gracias por ayudar a cuidar BRUNO"); onClose(); }
+    try { await axios.post(`${API}/reports`, { content_type: "post", content_id: reel.id, reason }, { headers }); brunoToast.success(t("Reporte enviado. Gracias por ayudar a cuidar BRUNO")); onClose(); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo enviar el reporte"); }
     finally { setBusy(false); }
   };
   const notInterested = async () => {
     if (!needAuth()) return; setBusy(true);
-    try { await axios.post(`${API}/posts/${reel.id}/not-interested`, {}, { headers }); brunoToast.success("Verás menos contenido como este"); onHidden?.(reel.id); onClose(); }
+    try { await axios.post(`${API}/posts/${reel.id}/not-interested`, {}, { headers }); brunoToast.success(t("Verás menos contenido como este")); onHidden?.(reel.id); onClose(); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo ocultar"); }
     finally { setBusy(false); }
   };
@@ -213,41 +214,41 @@ export function ReelOptionsSheet({ reel, token, currentUserId, onClose, onDelete
     finally { setBusy(false); }
   };
   return (
-    <BottomSheet open onClose={onClose} title="Opciones" testid="reel-options-sheet" height="auto">
+    <BottomSheet open onClose={onClose} title={t("Opciones")} testid="reel-options-sheet" height="auto">
       <div className="px-4 pt-1 space-y-1.5" style={{ paddingBottom: "calc(var(--nav-reserve, 72px) + 12px)" }}>
         {!confirm && !reporting && !blocking && quickActions}
         {isOwner ? (
           confirm ? (
             <div className="rounded-2xl bg-destructive/10 p-3" data-testid="reel-delete-confirm">
-              <p className="text-sm font-medium mb-2">¿Eliminar esta publicación? Esta acción no se puede deshacer.</p>
+              <p className="text-sm font-medium mb-2">{t("¿Eliminar esta publicación? Esta acción no se puede deshacer.")}</p>
               <div className="flex gap-2">
-                <button onClick={() => setConfirm(false)} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm">Cancelar</button>
+                <button onClick={() => setConfirm(false)} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm">{t("Cancelar")}</button>
                 <button onClick={del} disabled={busy} className="flex-1 h-10 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="reel-delete-confirm-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Eliminar"}</button>
               </div>
             </div>
           ) : (
             <>
-              <button onClick={() => { onClose(); onEdit?.(reel); }} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm" data-testid="reel-edit-btn"><Pencil className="w-4 h-4" /> Editar publicación</button>
-              <button onClick={() => setConfirm(true)} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm text-destructive" data-testid="reel-delete-btn"><Trash2 className="w-4 h-4" /> Eliminar publicación</button>
+              <button onClick={() => { onClose(); onEdit?.(reel); }} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm" data-testid="reel-edit-btn"><Pencil className="w-4 h-4" /> {t("Editar publicación")}</button>
+              <button onClick={() => setConfirm(true)} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm text-destructive" data-testid="reel-delete-btn"><Trash2 className="w-4 h-4" /> {t("Eliminar publicación")}</button>
             </>
           )
         ) : (
           <>
             {reporting ? (
               <div className="rounded-2xl bg-foreground/[0.04] p-3 space-y-1.5" data-testid="reel-report-reasons">
-                <p className="text-xs font-semibold text-muted-foreground mb-1">¿Por qué reportas esta publicación?</p>
+                <p className="text-xs font-semibold text-muted-foreground mb-1">{t("¿Por qué reportas esta publicación?")}</p>
                 {REPORT_REASONS.map(([id, label]) => <button key={id} onClick={() => report(id)} disabled={busy} className="w-full h-10 rounded-xl bg-background text-sm text-left px-3 hover:bg-foreground/[0.06]" data-testid={`reel-report-reason-${id}`}>{label}</button>)}
-                <button onClick={() => setReporting(false)} className="w-full h-9 text-xs text-muted-foreground">Cancelar</button>
+                <button onClick={() => setReporting(false)} className="w-full h-9 text-xs text-muted-foreground">{t("Cancelar")}</button>
               </div>
             ) : blocking ? (
               <div className="rounded-2xl bg-destructive/10 p-3" data-testid="reel-block-confirm">
                 <p className="text-sm font-medium mb-2">¿Bloquear a @{reel.author?.username || "usuario"}? Dejarán de verse mutuamente y no podrá contactarte.</p>
-                <div className="flex gap-2"><button onClick={() => setBlocking(false)} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm">Cancelar</button><button onClick={block} disabled={busy} className="flex-1 h-10 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="reel-block-confirm-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Bloquear"}</button></div>
+                <div className="flex gap-2"><button onClick={() => setBlocking(false)} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm">{t("Cancelar")}</button><button onClick={block} disabled={busy} className="flex-1 h-10 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="reel-block-confirm-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Bloquear"}</button></div>
               </div>
             ) : (
               <>
-                <button onClick={() => setReporting(true)} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm" data-testid="reel-report-btn"><Flag className="w-4 h-4" /> Reportar</button>
-                <button onClick={notInterested} disabled={busy} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm" data-testid="reel-not-interested-btn"><EyeOff className="w-4 h-4" /> No me interesa</button>
+                <button onClick={() => setReporting(true)} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm" data-testid="reel-report-btn"><Flag className="w-4 h-4" /> {t("Reportar")}</button>
+                <button onClick={notInterested} disabled={busy} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm" data-testid="reel-not-interested-btn"><EyeOff className="w-4 h-4" /> {t("No me interesa")}</button>
                 <button onClick={() => setBlocking(true)} className="w-full h-12 rounded-2xl bg-foreground/[0.05] flex items-center gap-3 px-4 text-sm text-destructive" data-testid="reel-block-btn"><Ban className="w-4 h-4" /> Bloquear a @{reel.author?.username || "usuario"}</button>
               </>
             )}
@@ -271,7 +272,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
   if (!reel) return null;
   const url = `${process.env.REACT_APP_BACKEND_URL}/api/share/p/${reel.id}`;
   const appUrl = `${window.location.origin}/reels?id=${reel.id}`;
-  const copy = async () => { try { await navigator.clipboard.writeText(appUrl); brunoToast.success("Link copiado"); } catch (_) { brunoToast.error("No se pudo copiar"); } onClose(); };
+  const copy = async () => { try { await navigator.clipboard.writeText(appUrl); brunoToast.success(t("Link copiado")); } catch (_) { brunoToast.error(t("No se pudo copiar")); } onClose(); };
   const native = async () => {
     if (navigator.share) { try { await navigator.share({ title: "Reel en BRUNO", text: reel.content || "", url }); } catch (_) { /* cancelled */ } }
     else copy();
@@ -289,7 +290,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
       }, { headers });
       setSentTo((s) => ({ ...s, [chat.id]: "sent" }));
       brunoToast.success(`Enviado a ${chat.other_participants[0]?.display_name || chat.other_participants[0]?.username}`);
-    } catch (_) { setSentTo((s) => ({ ...s, [chat.id]: undefined })); brunoToast.error("No se pudo enviar"); }
+    } catch (_) { setSentTo((s) => ({ ...s, [chat.id]: undefined })); brunoToast.error(t("No se pudo enviar")); }
   };
   const shareText = `${(reel.content || "Mira este reel").slice(0, 80)} · vía BRUNO`;
   const renderCover = async ({ bgColor, phrase, withRef }) => {
@@ -311,31 +312,31 @@ export function ReelShareSheet({ reel, token, onClose }) {
       } else {
         window.open(data.url, "_blank", "noopener");
       }
-      brunoToast.success("Video con sello BRUNO listo");
+      brunoToast.success(t("Video con sello BRUNO listo"));
       onClose();
-    } catch (e) { brunoToast.error("No se pudo preparar el video", { description: e?.message }); }
+    } catch (e) { brunoToast.error(t("No se pudo preparar el video"), { description: e?.message }); }
     finally { setDl(null); }
   };
   const ext = (href) => () => { window.open(href, "_blank", "noopener"); onClose(); };
   const opts = [
-    { id: "native", label: "Compartir…", Icon: Share2, run: native, color: "#ff6a00" },
-    { id: "copy", label: "Copiar link", Icon: Link2, run: copy, color: "#474747" },
+    { id: "native", label: t("Compartir…"), Icon: Share2, run: native, color: "#ff6a00" },
+    { id: "copy", label: t("Copiar link"), Icon: Link2, run: copy, color: "#474747" },
     { id: "wa", label: "WhatsApp", Icon: MessageSquare, run: ext(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${url}`)}`), color: "#25D366" },
     { id: "tg", label: "Telegram", Icon: Send, run: ext(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#229ED9" },
     { id: "x", label: "X", Icon: X, run: ext(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#111111" },
     { id: "fb", label: "Facebook", Icon: Layers, run: ext(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`), color: "#1877F2" },
-    { id: "mail", label: "Correo", Icon: Flag, run: ext(`mailto:?subject=${encodeURIComponent("Reel en BRUNO")}&body=${encodeURIComponent(`${shareText}\n${url}`)}`), color: "#7a7674" },
+    { id: "mail", label: t("Correo"), Icon: Flag, run: ext(`mailto:?subject=${encodeURIComponent("Reel en BRUNO")}&body=${encodeURIComponent(`${shareText}\n${url}`)}`), color: "#7a7674" },
     { id: "sms", label: "SMS", Icon: MessageSquare, run: ext(`sms:?&body=${encodeURIComponent(`${shareText} ${url}`)}`), color: "#34C759" },
     { id: "image", label: "Portada IG", Icon: ImageIcon, run: () => setImgSheet(true), color: "#E1306C" },
     ...(reel.video_url ? [{ id: "download", label: dl == null ? "Video + sello" : `${dl}%`, Icon: Download, run: downloadWithSeal, color: "#474747" }] : []),
   ];
   return (
-    <BottomSheet open onClose={onClose} title="Enviar a" testid="reel-share-sheet" height="auto">
+    <BottomSheet open onClose={onClose} title={t("Enviar a")} testid="reel-share-sheet" height="auto">
       {token && (
         <div className="px-4 pt-1 pb-2" data-testid="reel-share-contacts">
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">Enviar por chat</p>
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">{t("Enviar por chat")}</p>
           {chats === null ? <div className="py-3 grid place-items-center"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>
-            : chats.length === 0 ? <p className="text-xs text-muted-foreground py-2" data-testid="reel-share-no-chats">Aún no tienes chats. Escríbele a alguien desde su perfil.</p>
+            : chats.length === 0 ? <p className="text-xs text-muted-foreground py-2" data-testid="reel-share-no-chats">{t("Aún no tienes chats. Escríbele a alguien desde su perfil.")}</p>
             : (
               <div className="flex gap-3 overflow-x-auto scrollbar-none pb-1">
                 {chats.map((c) => { const p = c.other_participants[0]; const st = sentTo[c.id]; return (
@@ -355,7 +356,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
       <div className="px-5 pt-1 pb-2 flex items-center gap-2 text-[11px] text-muted-foreground" data-testid="reel-share-brand">
         <img src="/brand/icon-orange.png" alt="" className="h-4 w-auto" /> Compartir rápido · el enlace lleva el sello BRUNO
       </div>
-      <ShareImageSheet open={imgSheet} onClose={() => setImgSheet(false)} title="Portada del reel" defaultColor="#474747" defaultPhrase={reel.content || ""} formats={["story"]} render={renderCover} kind="reel" />
+      <ShareImageSheet open={imgSheet} onClose={() => setImgSheet(false)} title={t("Portada del reel")} defaultColor="#474747" defaultPhrase={reel.content || ""} formats={["story"]} render={renderCover} kind="reel" />
       <div className="grid grid-cols-4 gap-2 px-4 pb-6" data-testid="reel-share-quick">
         {opts.map((o) => (
           <button key={o.id} onClick={o.run} className="flex flex-col items-center gap-1.5 rounded-2xl p-2 active:scale-95 transition-transform hover:bg-foreground/[0.04]" data-testid={`reel-share-${o.id}`}>
@@ -385,7 +386,7 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
     try { await axios.delete(`${API}/posts/history/videos?post_id=${id}`, { headers }); } catch (_) { brunoToast.error("No se pudo quitar del historial"); }
   };
   const clearAll = async () => {
-    try { await axios.delete(`${API}/posts/history/videos`, { headers }); setItems([]); setConfirmClear(false); brunoToast.success("Historial limpiado"); }
+    try { await axios.delete(`${API}/posts/history/videos`, { headers }); setItems([]); setConfirmClear(false); brunoToast.success(t("Historial limpiado")); }
     catch (_) { brunoToast.error("No se pudo limpiar el historial"); }
   };
   const onTouchStart = (id) => (e) => { swipe.current[id] = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
@@ -396,23 +397,23 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); removeOne(id); }
   };
   return (
-    <BottomSheet open={open} onClose={onClose} title="Historial de reels" testid="reel-history-sheet" height="72vh">
+    <BottomSheet open={open} onClose={onClose} title={t("Historial de reels")} testid="reel-history-sheet" height="72vh">
       {token && items.length > 0 && (
         <div className="px-4 pb-2 flex items-center justify-between gap-2">
           <p className="text-[11px] text-muted-foreground">Desliza un reel hacia el lado para quitarlo</p>
           {confirmClear ? (
             <div className="flex items-center gap-1.5">
-              <button onClick={() => setConfirmClear(false)} className="h-8 px-3 rounded-full bg-foreground/[0.06] text-xs">Cancelar</button>
-              <button onClick={clearAll} className="h-8 px-3 rounded-full bg-destructive text-white text-xs font-semibold" data-testid="reel-history-clear-confirm">Limpiar todo</button>
+              <button onClick={() => setConfirmClear(false)} className="h-8 px-3 rounded-full bg-foreground/[0.06] text-xs">{t("Cancelar")}</button>
+              <button onClick={clearAll} className="h-8 px-3 rounded-full bg-destructive text-white text-xs font-semibold" data-testid="reel-history-clear-confirm">{t("Limpiar todo")}</button>
             </div>
           ) : (
-            <button onClick={() => setConfirmClear(true)} className="h-8 px-3 rounded-full bg-foreground/[0.06] text-xs inline-flex items-center gap-1" data-testid="reel-history-clear-btn"><Trash2 className="w-3.5 h-3.5" /> Limpiar</button>
+            <button onClick={() => setConfirmClear(true)} className="h-8 px-3 rounded-full bg-foreground/[0.06] text-xs inline-flex items-center gap-1" data-testid="reel-history-clear-btn"><Trash2 className="w-3.5 h-3.5" /> {t("Limpiar")}</button>
           )}
         </div>
       )}
-      {!token ? <p className="text-center text-sm text-muted-foreground py-10">Inicia sesión para ver tu historial</p>
+      {!token ? <p className="text-center text-sm text-muted-foreground py-10">{t("Inicia sesión para ver tu historial")}</p>
         : loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-        : items.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground" data-testid="reel-history-empty"><Clock className="w-8 h-8 mb-2" /><p className="text-sm">Aún no has visto reels</p></div>
+        : items.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground" data-testid="reel-history-empty"><Clock className="w-8 h-8 mb-2" /><p className="text-sm">{t("Aún no has visto reels")}</p></div>
         : (
           <div className="grid grid-cols-3 gap-1.5 px-3 pb-4 overflow-y-auto">
             {items.map((r) => (
@@ -424,7 +425,7 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
                     <p className="text-white/70 text-[9px]">{r.watch_count > 1 ? `Visto ${r.watch_count}×` : "Visto"}</p>
                   </div>
                 </button>
-                <button onClick={(e) => { e.stopPropagation(); removeOne(r.id); }} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white grid place-items-center" aria-label="Quitar del historial" data-testid={`reel-history-remove-${r.id}`}><X className="w-3.5 h-3.5" /></button>
+                <button onClick={(e) => { e.stopPropagation(); removeOne(r.id); }} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white grid place-items-center" aria-label={t("Quitar del historial")} data-testid={`reel-history-remove-${r.id}`}><X className="w-3.5 h-3.5" /></button>
               </div>
             ))}
           </div>
@@ -444,18 +445,18 @@ export function ReelEditSheet({ reel, token, onClose, onSaved }) {
     try {
       const r = await axios.put(`${API}/posts/${reel.id}`, { content, text_style: isText ? style : undefined }, { headers: { Authorization: `Bearer ${token}` } });
       onSaved?.(reel.id, { content: r.data?.content ?? content, text_style: r.data?.text_style ?? (isText ? style : reel.text_style) });
-      brunoToast.success("Publicación actualizada"); onClose();
-    } catch (e) { brunoToast.error("No se pudo guardar", { description: e?.response?.data?.detail }); }
+      brunoToast.success(t("Publicación actualizada")); onClose();
+    } catch (e) { brunoToast.error(t("No se pudo guardar"), { description: e?.response?.data?.detail }); }
     finally { setSaving(false); }
   };
   return (
-    <BottomSheet open onClose={onClose} title="Editar publicación" testid="reel-edit-sheet" height="85vh">
+    <BottomSheet open onClose={onClose} title={t("Editar publicación")} testid="reel-edit-sheet" height="85vh">
       <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
-        <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} maxLength={2200} placeholder="Escribe algo…" className="w-full rounded-2xl bg-foreground/[0.05] p-3 text-sm outline-none resize-none" data-testid="reel-edit-content" />
+        <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} maxLength={2200} placeholder={t("Escribe algo…")} className="w-full rounded-2xl bg-foreground/[0.05] p-3 text-sm outline-none resize-none" data-testid="reel-edit-content" />
         {isText && <TextStylePicker value={style} onChange={setStyle} text={content} />}
       </div>
       <div className="px-4 pb-5 pt-2 border-t border-border/40 flex gap-2">
-        <button onClick={onClose} className="flex-1 h-11 rounded-full bg-foreground/[0.06] text-sm">Cancelar</button>
+        <button onClick={onClose} className="flex-1 h-11 rounded-full bg-foreground/[0.06] text-sm">{t("Cancelar")}</button>
         <button onClick={save} disabled={saving || (!content.trim() && isText)} className="flex-1 h-11 rounded-full bg-primary text-white text-sm font-semibold disabled:opacity-50" data-testid="reel-edit-save">{saving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Guardar"}</button>
       </div>
     </BottomSheet>
@@ -536,11 +537,11 @@ export function ReelSoundSheet({ reel, token, onClose, onPick }) {
   if (!reel) return null;
   const sound = data?.sound;
   return (
-    <BottomSheet open onClose={onClose} title="Sonido" testid="reel-sound-sheet" height="70vh">
+    <BottomSheet open onClose={onClose} title={t("Sonido")} testid="reel-sound-sheet" height="70vh">
       {loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div> : (
         <div className="flex-1 overflow-y-auto">
           <div className="px-4 pb-3 flex items-center gap-3">
-            <button onClick={togglePreview} className={`w-16 h-16 rounded-2xl bg-zinc-900 grid place-items-center overflow-hidden reel-disc shrink-0 relative ${playing ? "" : "[animation-play-state:paused]"}`} data-testid="reel-sound-preview-btn" aria-label={playing ? "Pausar" : "Escuchar"}>
+            <button onClick={togglePreview} className={`w-16 h-16 rounded-2xl bg-zinc-900 grid place-items-center overflow-hidden reel-disc shrink-0 relative ${playing ? "" : "[animation-play-state:paused]"}`} data-testid="reel-sound-preview-btn" aria-label={playing ? t("Pausar") : t("Escuchar")}>
               {sound?.author?.avatar_url ? <img src={sound.author.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover" /> : <Music2 className="w-6 h-6 text-white" />}
               <span className="absolute inset-0 grid place-items-center bg-black/35">{playing ? <Pause className="w-5 h-5 text-white fill-white" /> : <Play className="w-5 h-5 text-white fill-white ml-0.5" />}</span>
             </button>
@@ -551,9 +552,9 @@ export function ReelSoundSheet({ reel, token, onClose, onPick }) {
           </div>
           <div className="px-4 pb-3 flex gap-2">
             <button onClick={() => { onClose(); navigate(`/camera?sound=${sound?.source_post_id || reel.id}`); }} className="flex-1 h-12 rounded-full bg-primary text-white font-semibold text-sm inline-flex items-center justify-center gap-2 active:scale-[0.98]" data-testid="reel-use-sound-btn">
-              <Video className="w-4 h-4" /> Usar este sonido
+              <Video className="w-4 h-4" /> {t("Usar este sonido")}
             </button>
-            <button onClick={() => { onClose(); navigate(`/sound/${sound?.source_post_id || reel.id}`); }} className="h-12 px-4 rounded-full bg-foreground/[0.06] text-sm font-medium" data-testid="reel-sound-page-btn">Ver página</button>
+            <button onClick={() => { onClose(); navigate(`/sound/${sound?.source_post_id || reel.id}`); }} className="h-12 px-4 rounded-full bg-foreground/[0.06] text-sm font-medium" data-testid="reel-sound-page-btn">{t("Ver página")}</button>
           </div>
           <div className="grid grid-cols-3 gap-1.5 px-3 pb-4">
             {(data?.posts || []).map((r) => (

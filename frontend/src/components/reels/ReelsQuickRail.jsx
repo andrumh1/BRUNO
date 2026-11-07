@@ -9,12 +9,13 @@ import { motion, AnimatePresence, useMotionValue, useTransform } from "framer-mo
 import { Film, Compass, X } from "lucide-react";
 import CardsExplorer from "@/components/CardsExplorer";
 import ReelsFeedSheet from "@/components/reels/ReelsFeedSheet";
+import { t } from "@/contexts/LanguageContext";
 
 
 // Orden en pantalla: "Tu historia" (franja de historias) → Feed → Explorar
 const ITEMS = [
-  { id: "feed", label: "Feed", Icon: Film },
-  { id: "explore", label: "Explorar", Icon: Compass },
+  { id: "feed", label: t("Feed"), Icon: Film },
+  { id: "explore", label: t("Explorar"), Icon: Compass },
 ];
 
 function Sheet({ title, onClose, children, testid }) {
@@ -28,7 +29,7 @@ function Sheet({ title, onClose, children, testid }) {
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
         <div className="mx-auto absolute left-1/2 -translate-x-1/2 top-2 w-10 h-1 rounded-full bg-foreground/20" />
         <h2 className="font-bold text-base mt-2">{title}</h2>
-        <button onClick={onClose} className="mt-2 w-8 h-8 rounded-full bg-muted grid place-items-center" data-testid={`${testid}-close`} aria-label="Cerrar"><X className="w-4 h-4" /></button>
+        <button onClick={onClose} className="mt-2 w-8 h-8 rounded-full bg-muted grid place-items-center" data-testid={`${testid}-close`} aria-label={t("Cerrar")}><X className="w-4 h-4" /></button>
       </div>
       <div className="flex-1 overflow-y-auto px-4" style={{ paddingBottom: "calc(var(--nav-reserve, 88px) + 16px)" }}>{children}</div>
     </motion.div>
@@ -46,7 +47,7 @@ export default function ReelsQuickRail({ token, user, visible, reveal }) {
           <motion.nav
             className="absolute left-2 z-20 flex flex-col items-center gap-3 reel-chrome"
             style={{ top: "calc(var(--safe-top) + 140px)", opacity: mv, x }}
-            aria-label="Menú de Reels"
+            aria-label={t("Menú de Reels")}
             data-testid="reels-quick-rail"
           >
             {ITEMS.map(({ id, label, Icon }) => (
@@ -67,12 +68,12 @@ export default function ReelsQuickRail({ token, user, visible, reveal }) {
         )}
       <AnimatePresence>
         {open === "feed" && (
-          <Sheet key="feed" title="Feed" onClose={() => setOpen(null)} testid="reels-feed-sheet">
+          <Sheet key="feed" title={t("Feed")} onClose={() => setOpen(null)} testid="reels-feed-sheet">
             <ReelsFeedSheet token={token} user={user} onClose={() => setOpen(null)} />
           </Sheet>
         )}
         {open === "explore" && (
-          <Sheet key="explore" title="Explorar tarjetas" onClose={() => setOpen(null)} testid="reels-explore-sheet">
+          <Sheet key="explore" title={t("Explorar tarjetas")} onClose={() => setOpen(null)} testid="reels-explore-sheet">
             <CardsExplorer />
           </Sheet>
         )}

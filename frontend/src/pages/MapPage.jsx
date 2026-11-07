@@ -28,6 +28,7 @@ import { useMapCardItems } from "@/hooks/useMapCardItems";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { ArrowLeft, MapPin as MapPinIcon, Plus, Layers, Crosshair, ExternalLink, KeyRound, Search, User as UserIcon, Flame } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const GOOGLE_KEY = process.env.REACT_APP_GOOGLE_MAPS_API_KEY;
@@ -114,14 +115,14 @@ export default function MapPage() {
             </button>
             <button onClick={() => setNearby(!nearbyOpen)} className={`flex-1 h-10 rounded-full backdrop-blur-md shadow flex items-center px-4 gap-2 text-xs font-semibold transition-colors ${nearbyOpen ? "bg-primary text-white" : "bg-background/90 text-muted-foreground"}`} data-testid="map-nearby-btn">
               <Search className="w-4 h-4 shrink-0" />
-              <span className="truncate">{nearbyOpen ? (nearbyView === "popular" ? "Lugares populares" : "Recomendaciones cerca de ti") : "Buscar restaurantes, negocios y servicios cerca"}</span>
+              <span className="truncate">{nearbyOpen ? (nearbyView === "popular" ? t("Lugares populares") : t("Recomendaciones cerca de ti")) : "Buscar restaurantes, negocios y servicios cerca"}</span>
             </button>
             <button
               onClick={() => setNearby(!(nearbyOpen && nearbyView === "popular"), "popular")}
               className={`w-10 h-10 rounded-full backdrop-blur-md shadow flex items-center justify-center ${nearbyOpen && nearbyView === "popular" ? "bg-primary text-white" : "bg-background/90 text-foreground"}`}
               data-testid="map-popular-btn"
-              aria-label="Lugares populares"
-              title="Lugares más etiquetados esta semana"
+              aria-label={t("Lugares populares")}
+              title={t("Lugares más etiquetados esta semana")}
             >
               <Flame className="w-5 h-5" />
             </button>
@@ -132,7 +133,7 @@ export default function MapPage() {
               }`}
               data-testid="map-toggle-piup-layer"
               aria-label="Toggle PIUP layer"
-              title={showPiupLayer ? "Ocultar PIUP" : "Mostrar PIUP"}
+              title={showPiupLayer ? t("Ocultar PIUP") : t("Mostrar PIUP")}
             >
               <Layers className="w-5 h-5" />
             </button>
@@ -182,7 +183,7 @@ export default function MapPage() {
                   const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
                   if (mapRef.current) mapRef.current.panTo(c);
                 },
-                () => brunoToast.error("No pudimos obtener tu ubicacion")
+                () => brunoToast.error(t("No pudimos obtener tu ubicacion"))
               );
             }}
             className="w-12 h-12 rounded-full bg-background/95 backdrop-blur-md shadow-lg flex items-center justify-center hover:bg-muted"
@@ -196,7 +197,7 @@ export default function MapPage() {
               onClick={() => setShowClaim(true)}
               className="w-14 h-14 rounded-full bg-primary text-white shadow-xl flex items-center justify-center hover:scale-105 transition-transform"
               data-testid="map-claim-pin-btn"
-              aria-label="Crear PIUP en el mapa"
+              aria-label={t("Crear PIUP en el mapa")}
             >
               <Plus className="w-7 h-7" />
             </button>
@@ -223,7 +224,7 @@ export default function MapPage() {
             onClose={() => setShowClaim(false)}
             onClaimed={() => {
               setShowClaim(false);
-              brunoToast.success("Pin PIUP publicado en el mapa");
+              brunoToast.success(t("Pin PIUP publicado en el mapa"));
             }}
           />
         )}
@@ -342,7 +343,7 @@ function PinDetailCard({ pin, navigate, onClose }) {
           data-testid={`map-piup-view-card-${pin.id}`}
         >
           <ExternalLink className="w-3 h-3 mr-1" />
-          Ver tarjeta
+          {t("Ver tarjeta")}
         </Button>
         {pin.lat && pin.lng && (
           <a
@@ -352,7 +353,7 @@ function PinDetailCard({ pin, navigate, onClose }) {
             rel="noopener noreferrer"
             data-testid={`map-piup-directions-${pin.id}`}
           >
-            Como llegar
+            {t("Como llegar")}
           </a>
         )}
       </div>
@@ -373,13 +374,13 @@ function NoApiKeyFallback() {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h2 className="font-bold text-lg">Mapa social BRUNO</h2>
+          <h2 className="font-bold text-lg">{t("Mapa social BRUNO")}</h2>
         </div>
 
         <div className="rounded-2xl bg-primary/10 p-4 flex items-start gap-3">
           <KeyRound className="w-5 h-5 text-primary shrink-0 mt-0.5" />
           <div className="text-sm">
-            <p className="font-semibold mb-1">Falta tu Google Maps API key</p>
+            <p className="font-semibold mb-1">{t("Falta tu Google Maps API key")}</p>
             <p className="text-muted-foreground text-xs leading-relaxed">
               Para activar el mapa hibrido con calles, hospitales y POIs reales,
               configura tu API key en{" "}

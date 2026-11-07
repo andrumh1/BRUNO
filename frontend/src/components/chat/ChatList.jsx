@@ -7,6 +7,7 @@ import BrunoAvatar from "@/components/bruno/BrunoAvatar";
 import CallsHistory from "@/components/chat/CallsHistory";
 import { useStoryActivity } from "@/contexts/StoryActivityContext";
 import { ArrowLeft, Send, Plus, Search, Mic, Image as ImageIcon, Users, BellOff, MessageCircle, Phone, UserPlus } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 export const chatTitle = (chat) => {
   if (chat?.is_group) return chat.name || "Grupo";
@@ -76,7 +77,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
             <Link to="/feed">
               <Button variant="ghost" size="icon" className="rounded-full h-9 w-9"><ArrowLeft className="w-5 h-5" /></Button>
             </Link>
-            <h2 className="text-xl font-bold tracking-tight">Mensajes</h2>
+            <h2 className="text-xl font-bold tracking-tight">{t("Mensajes")}</h2>
           </div>
           <div className="relative">
             <Button variant="default" size="icon" onClick={() => setShowCreate((s) => !s)} className="rounded-full h-10 w-10 shadow-lg shadow-primary/20" data-testid="new-chat-btn">
@@ -89,10 +90,10 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
                   <motion.div initial={{ opacity: 0, y: -6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.96 }} transition={{ duration: 0.16 }}
                     className="no-glass absolute right-0 top-12 z-[10600] w-56 rounded-2xl border shadow-2xl p-1.5" style={{ background: "hsl(var(--card))" }} data-testid="create-menu">
                     <button onClick={() => { setShowCreate(false); onNewChat(); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm hover:bg-muted text-left" data-testid="create-direct-chat-btn">
-                      <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center"><MessageCircle className="w-4 h-4" /></span> Nuevo chat
+                      <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center"><MessageCircle className="w-4 h-4" /></span> {t("Nuevo chat")}
                     </button>
                     <button onClick={() => { setShowCreate(false); onNewGroup(); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm hover:bg-muted text-left" data-testid="create-group-btn">
-                      <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center"><UserPlus className="w-4 h-4" /></span> Nuevo grupo
+                      <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center"><UserPlus className="w-4 h-4" /></span> {t("Nuevo grupo")}
                     </button>
                   </motion.div>
                 </>
@@ -102,7 +103,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
         </div>
 
         <div className="flex gap-1 p-1 rounded-2xl bg-muted/60 mb-3" data-testid="chat-tabs">
-          {[{ id: "chats", label: "Chats", Icon: MessageCircle }, { id: "calls", label: "Llamadas", Icon: Phone }].map((t) => (
+          {[{ id: "chats", label: t("Chats"), Icon: MessageCircle }, { id: "calls", label: t("Llamadas"), Icon: Phone }].map((t) => (
             <button key={t.id} onClick={() => setTab(t.id)} className={`relative flex-1 h-9 rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${tab === t.id ? "text-foreground" : "text-muted-foreground"}`} data-testid={`chat-tab-${t.id}`}>
               {tab === t.id && <motion.span layoutId="chat-tab-pill" className="absolute inset-0 rounded-xl bg-card shadow-sm pointer-events-none" transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
               <span className="relative flex items-center gap-1.5"><t.Icon className="w-4 h-4" /> {t.label}</span>
@@ -113,7 +114,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
         {tab === "chats" && (
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Buscar conversacion..." className="pl-10 rounded-xl bg-muted/50 border-0 h-10" value={searchFilter} onChange={(e) => setSearchFilter(e.target.value)} data-testid="chat-search-input" />
+            <Input placeholder={t("Buscar conversacion...")} className="pl-10 rounded-xl bg-muted/50 border-0 h-10" value={searchFilter} onChange={(e) => setSearchFilter(e.target.value)} data-testid="chat-search-input" />
           </div>
         )}
       </div>
@@ -125,11 +126,11 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
           {filteredChats.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center p-4">
               <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mb-4"><Send className="w-10 h-10 text-primary" /></div>
-              <p className="text-muted-foreground text-sm">{searchFilter ? "Sin resultados" : "No tienes conversaciones aun"}</p>
+              <p className="text-muted-foreground text-sm">{searchFilter ? t("Sin resultados") : "No tienes conversaciones aun"}</p>
               {!searchFilter && (
                 <div className="flex gap-2 mt-4">
-                  <Button onClick={onNewChat} className="rounded-full" size="sm">Iniciar chat</Button>
-                  <Button onClick={onNewGroup} variant="outline" className="rounded-full" size="sm" data-testid="empty-new-group-btn"><Users className="w-4 h-4 mr-1.5" /> Crear grupo</Button>
+                  <Button onClick={onNewChat} className="rounded-full" size="sm">{t("Iniciar chat")}</Button>
+                  <Button onClick={onNewGroup} variant="outline" className="rounded-full" size="sm" data-testid="empty-new-group-btn"><Users className="w-4 h-4 mr-1.5" /> {t("Crear grupo")}</Button>
                 </div>
               )}
             </div>
@@ -157,7 +158,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
                       {lm?.message_type === "audio" && <Mic className="w-3 h-3 shrink-0" />}
                       {lm?.message_type === "image" && <ImageIcon className="w-3 h-3 shrink-0" />}
                       {draft ? (
-                        <span className="truncate" data-testid="chat-draft-preview"><span className="text-primary font-semibold">Borrador:</span> {draft}</span>
+                        <span className="truncate" data-testid="chat-draft-preview"><span className="text-primary font-semibold">{t("Borrador:")}</span> {draft}</span>
                       ) : (
                         <>
                           {chat.is_group && !lm && <span>{chat.members_count} participantes</span>}

@@ -25,6 +25,7 @@ import {
   Minimize2
 , MapPin } from "lucide-react";
 import { useNavScroll } from "@/contexts/NavScrollContext";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -171,11 +172,11 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
         headers: { Authorization: `Bearer ${token}` }
       });
       const { brunoToast } = await import("@/components/bruno/BrunoToast");
-      brunoToast.success("Compartido", { description: "La publicación está ahora en tu perfil." });
+      brunoToast.success(t("Compartido"), { description: t("La publicación está ahora en tu perfil.") });
     } catch (e) {
       setSharesCount(c => Math.max(0, c - 1));
       const { brunoToast } = await import("@/components/bruno/BrunoToast");
-      brunoToast.error("No se pudo compartir");
+      brunoToast.error(t("No se pudo compartir"));
     }
   };
 
@@ -190,7 +191,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
           url: shareUrl,
         });
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.success("Compartido");
+        brunoToast.success(t("Compartido"));
       } catch (e) {
         // user cancelled — no feedback needed
       }
@@ -198,10 +199,10 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
       try {
         await navigator.clipboard.writeText(shareUrl);
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.success("Link copiado", { description: "Pégalo donde quieras compartir." });
+        brunoToast.success(t("Link copiado"), { description: t("Pégalo donde quieras compartir.") });
       } catch (e) {
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.error("No se pudo copiar el link");
+        brunoToast.error(t("No se pudo copiar el link"));
       }
     }
   };
@@ -333,11 +334,11 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
                 <div className="absolute right-0 top-8 bg-card border rounded-lg shadow-lg py-1 z-50 min-w-[140px]">
                   {user?.id === post.user_id && (
                     <button onClick={handleDelete} className="w-full px-4 py-2 text-sm text-left hover:bg-muted text-destructive" data-testid="post-delete-btn">
-                      Eliminar
+                      {t("Eliminar")}
                     </button>
                   )}
                   <button onClick={() => { handleRepost(); setShowMenu(false); }} className="w-full px-4 py-2 text-sm text-left hover:bg-muted flex items-center gap-2">
-                    <Repeat2 className="w-3.5 h-3.5" /> Compartir en mi perfil
+                    <Repeat2 className="w-3.5 h-3.5" /> {t("Compartir en mi perfil")}
                   </button>
                   <button onClick={() => {
                     addMinimizedItem({
@@ -348,7 +349,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
                     });
                     setShowMenu(false);
                   }} className="w-full px-4 py-2 text-sm text-left hover:bg-muted flex items-center gap-2" data-testid="post-minimize-btn">
-                    <Minimize2 className="w-3.5 h-3.5" /> Minimizar
+                    <Minimize2 className="w-3.5 h-3.5" /> {t("Minimizar")}
                   </button>
                   {user?.id !== post.user_id && (
                     <ReportButton
@@ -400,7 +401,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
         {post.card_id && post.post_type === "card_share" && (
           <Link to={`/c/${post.card_id}`} className="block mx-4 mb-3">
             <div className="border rounded-xl p-3 hover:bg-muted/50 transition-colors">
-              <p className="text-sm text-muted-foreground">Tarjeta compartida</p>
+              <p className="text-sm text-muted-foreground">{t("Tarjeta compartida")}</p>
             </div>
           </Link>
         )}
@@ -499,9 +500,9 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
               </form>
             )}
             {loadingComments ? (
-              <p className="text-sm text-muted-foreground text-center py-2">Cargando...</p>
+              <p className="text-sm text-muted-foreground text-center py-2">{t("Cargando...")}</p>
             ) : comments.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-2">No hay comentarios</p>
+              <p className="text-sm text-muted-foreground text-center py-2">{t("No hay comentarios")}</p>
             ) : (
               <div className="space-y-3">
                 {comments.map((c) => (

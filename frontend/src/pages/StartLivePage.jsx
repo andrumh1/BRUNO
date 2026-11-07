@@ -20,6 +20,7 @@ import { LiveEvents, LiveInputRow, LiveTopBar } from "@/components/live/LiveOver
 import PrivacyShield from "@/components/live/PrivacyShield";
 import LiveSetupCard from "@/components/live/LiveSetupCard";
 import LiveHostStats from "@/components/live/LiveHostStats";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -43,9 +44,9 @@ export default function StartLivePage() {
   const [upcoming, setUpcoming] = useState([]);
   useEffect(() => { if (!token) return; axios.get(`${API}/lives/upcoming`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setUpcoming((r.data || []).filter((l) => l.is_host))).catch(() => {}); }, [token]);
   const schedule = async () => {
-    if (!form.title.trim()) return brunoToast.error("Escribe un título");
-    if (!scheduleAt) return brunoToast.error("Elige fecha y hora");
-    try { const r = await axios.post(`${API}/lives/schedule`, { ...payload(), scheduled_at: new Date(scheduleAt).toISOString() }, { headers: { Authorization: `Bearer ${token}` } }); setUpcoming((p) => [...p, { ...r.data, is_host: true }]); setScheduleAt(""); brunoToast.success("Live programado", { description: "Quienes toquen «Avisarme» recibirán recordatorio." }); }
+    if (!form.title.trim()) return brunoToast.error(t("Escribe un título"));
+    if (!scheduleAt) return brunoToast.error(t("Elige fecha y hora"));
+    try { const r = await axios.post(`${API}/lives/schedule`, { ...payload(), scheduled_at: new Date(scheduleAt).toISOString() }, { headers: { Authorization: `Bearer ${token}` } }); setUpcoming((p) => [...p, { ...r.data, is_host: true }]); setScheduleAt(""); brunoToast.success(t("Live programado"), { description: "Quienes toquen «Avisarme» recibirán recordatorio." }); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo programar"); }
   };
   const goLive = async (id) => {
@@ -69,7 +70,7 @@ export default function StartLivePage() {
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
       setStream(s); setCamError(null);
-    } catch (e) { setCamError(e?.name === "NotAllowedError" ? "Permite el acceso a cámara y micrófono para transmitir" : "No se pudo acceder a la cámara"); }
+    } catch (e) { setCamError(e?.name === "NotAllowedError" ? t("Permite el acceso a cámara y micrófono para transmitir") : t("No se pudo acceder a la cámara")); }
   };
   useEffect(() => { openCamera(); return () => stream?.getTracks().forEach((t) => t.stop()); }, []);
   const rtc = useLiveRTC({ liveId: live?.id, token, role: "host", enabled: !!live });
@@ -94,8 +95,8 @@ export default function StartLivePage() {
 
   // Crear → sala en estado "preparando" → Daily confirma que publicamos → /start → EN DIRECTO. Nunca se lista antes.
   const start = async () => {
-    if (!form.title.trim()) return brunoToast.error("Ponle un título a tu live");
-    if (!stream) return brunoToast.error("Activa la cámara primero");
+    if (!form.title.trim()) return brunoToast.error(t("Ponle un título a tu live"));
+    if (!stream) return brunoToast.error(t("Activa la cámara primero"));
     setStarting(true);
     try { stream?.getTracks().forEach((t) => t.stop()); const r = await axios.post(`${API}/lives`, payload(), { headers }); setLive(r.data); if (r.data.is_private) setCodePanel(true); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo preparar el live"); openCamera(); }
@@ -105,7 +106,7 @@ export default function StartLivePage() {
   useEffect(() => {
     if (!live || live.status !== "preparing" || daily.state !== "connected" || confirmedRef.current) return;
     confirmedRef.current = true;
-    axios.post(`${API}/lives/${live.id}/start`, {}, { headers }).then((r) => { setLive((l) => ({ ...l, ...r.data, rtc: l.rtc })); brunoToast.success("¡Estás en directo!"); if (form.record) toggleRecording(true); })
+    axios.post(`${API}/lives/${live.id}/start`, {}, { headers }).then((r) => { setLive((l) => ({ ...l, ...r.data, rtc: l.rtc })); brunoToast.success(t("¡Estás en directo!")); if (form.record) toggleRecording(true); })
       .catch((e) => { confirmedRef.current = false; brunoToast.error(e?.response?.data?.detail || "No se pudo confirmar el inicio"); });
   }, [live?.status, daily.state]);
   useEffect(() => {
@@ -117,7 +118,7 @@ export default function StartLivePage() {
   useEffect(() => {
     if (!rtc.ended || !live?.id || live.status !== "live") return;
     stream?.getTracks().forEach((t) => t.stop());
-    brunoToast.error(rtc.endedReason === "admin_stopped" ? "Tu live fue detenido por moderación" : "El live terminó", { description: rtc.endedMessage || undefined });
+    brunoToast.error(rtc.endedReason === "admin_stopped" ? t("Tu live fue detenido por moderación") : t("El live terminó"), { description: rtc.endedMessage || undefined });
     navigate(`/lives/${live.id}/summary`, { replace: true });
   }, [rtc.ended]);
   const cancelPrep = async () => {
@@ -129,7 +130,7 @@ export default function StartLivePage() {
     try { await axios.post(`${API}/lives/${id}/end`, {}, { headers }); } catch (_) { /* ignore */ }
     stream?.getTracks().forEach((t) => t.stop());
     daily.localStream?.getTracks?.().forEach((t) => t.stop());
-    brunoToast.success("Live finalizado");
+    brunoToast.success(t("Live finalizado"));
     navigate(`/lives/${id}/summary`, { replace: true });
   };
   const [recBusy, setRecBusy] = useState(false);
@@ -138,20 +139,20 @@ export default function StartLivePage() {
     try {
       const r = await axios.post(`${API}/lives/${live.id}/recording/${rtc.recording && forceStart !== true ? "stop" : "start"}`, {}, { headers });
       rtc.setRecording(r.data?.status === "recording");
-      brunoToast.success(r.data?.status === "recording" ? "Grabación iniciada" : "Grabación detenida", { description: r.data?.status === "recording" ? "Los participantes ven el aviso REC. Al terminar podrás publicarla como video." : "Puedes volver a grabar cuando quieras." });
+      brunoToast.success(r.data?.status === "recording" ? t("Grabación iniciada") : t("Grabación detenida"), { description: r.data?.status === "recording" ? "Los participantes ven el aviso REC. Al terminar podrás publicarla como video." : t("Puedes volver a grabar cuando quieras.") });
     } catch (e) { brunoToast.error("No se pudo grabar", { description: e?.response?.data?.detail || "Inténtalo de nuevo" }); }
     finally { setRecBusy(false); }
   };
   const rotate = async () => {
-    try { const r = await axios.post(`${API}/lives/${live.id}/rotate-code`, {}, { headers }); setLive((l) => ({ ...l, access_code: r.data.access_code })); brunoToast.success("Código renovado"); }
+    try { const r = await axios.post(`${API}/lives/${live.id}/rotate-code`, {}, { headers }); setLive((l) => ({ ...l, access_code: r.data.access_code })); brunoToast.success(t("Código renovado")); }
     catch (_) { brunoToast.error("No se pudo renovar"); }
   };
-  const copyCode = async () => { try { await navigator.clipboard.writeText(live.access_code); brunoToast.success("Código copiado"); } catch (_) { /* ignore */ } };
+  const copyCode = async () => { try { await navigator.clipboard.writeText(live.access_code); brunoToast.success(t("Código copiado")); } catch (_) { /* ignore */ } };
   const shareInvite = async () => {
     const url = `${window.location.origin}/lives/${live.id}?code=${live.access_code}`;
     const text = `Únete a mi live privado en BRUNO · Código: ${live.access_code}`;
     if (navigator.share) { try { await navigator.share({ title: "Live privado BRUNO", text, url }); } catch (_) { /* cancelled */ } }
-    else { try { await navigator.clipboard.writeText(`${text}\n${url}`); brunoToast.success("Invitación copiada"); } catch (_) { /* ignore */ } }
+    else { try { await navigator.clipboard.writeText(`${text}\n${url}`); brunoToast.success(t("Invitación copiada")); } catch (_) { /* ignore */ } }
   };
 
   const stage = (
@@ -175,19 +176,19 @@ export default function StartLivePage() {
           {rtc.recording && <span className="h-7 px-2.5 rounded-full bg-red-600 text-white text-[11px] font-bold inline-flex items-center gap-1" data-testid="live-rec-badge"><span className="w-2 h-2 rounded-full bg-white animate-pulse" /> REC</span>}
           <span className={`h-7 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${daily.state === "connected" ? "bg-emerald-500/85 text-white" : daily.state === "error" ? "bg-red-500/85 text-white" : "bg-amber-500/90 text-black"}`} data-testid="live-host-connection" data-state={daily.state}>
             {daily.state === "connected" ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
-            {live.status === "preparing" ? "Preparando…" : daily.state === "connected" ? (daily.quality === "good" ? "EN DIRECTO" : "Señal débil") : daily.state === "interrupted" ? "Reconectando…" : daily.state === "error" ? "Sin conexión" : "Conectando…"}
+            {live.status === "preparing" ? "Preparando…" : daily.state === "connected" ? (daily.quality === "good" ? t("EN DIRECTO") : t("Señal débil")) : daily.state === "interrupted" ? "Reconectando…" : daily.state === "error" ? t("Sin conexión") : t("Conectando…")}
           </span>
         </div>
         <LiveTopBar live={live} viewerCount={rtc.viewerCount} hostOnline={rtc.connected} onClose={() => setEndConfirm(true)}
-          right={live.is_private && <button onClick={() => setCodePanel((v) => !v)} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-bold inline-flex items-center gap-1" data-testid="live-code-toggle"><KeyRound className="w-3.5 h-3.5" /> Código</button>} />
+          right={live.is_private && <button onClick={() => setCodePanel((v) => !v)} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-bold inline-flex items-center gap-1" data-testid="live-code-toggle"><KeyRound className="w-3.5 h-3.5" /> {t("Código")}</button>} />
 
         {live.status === "preparing" && (
           <div className="absolute inset-0 z-[55] bg-black/55 backdrop-blur-sm grid place-items-center p-6" data-testid="live-preparing">
             <div className="w-full max-w-xs rounded-3xl bg-card text-foreground p-5 text-center space-y-3">
-              {daily.state === "error" ? <><p className="font-bold">No se pudo conectar la cámara al servidor</p><p className="text-xs text-muted-foreground">{daily.error}</p></> : <><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /><p className="font-bold">Preparando tu live…</p><p className="text-xs text-muted-foreground">Conectando cámara y micrófono. Pasarás a EN DIRECTO solo cuando el servidor confirme la señal.</p></>}
+              {daily.state === "error" ? <><p className="font-bold">{t("No se pudo conectar la cámara al servidor")}</p><p className="text-xs text-muted-foreground">{daily.error}</p></> : <><Loader2 className="w-6 h-6 animate-spin mx-auto text-primary" /><p className="font-bold">{t("Preparando tu live…")}</p><p className="text-xs text-muted-foreground">{t("Conectando cámara y micrófono. Pasarás a EN DIRECTO solo cuando el servidor confirme la señal.")}</p></>}
               <div className="flex gap-2">
-                <button onClick={cancelPrep} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm font-semibold" data-testid="live-prep-cancel">Cancelar</button>
-                {daily.state === "error" && <button onClick={() => { const l = live; setLive(null); setTimeout(() => setLive({ ...l }), 50); }} className="flex-1 h-10 rounded-full bg-primary text-white text-sm font-semibold" data-testid="live-prep-retry">Reintentar</button>}
+                <button onClick={cancelPrep} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm font-semibold" data-testid="live-prep-cancel">{t("Cancelar")}</button>
+                {daily.state === "error" && <button onClick={() => { const l = live; setLive(null); setTimeout(() => setLive({ ...l }), 50); }} className="flex-1 h-10 rounded-full bg-primary text-white text-sm font-semibold" data-testid="live-prep-retry">{t("Reintentar")}</button>}
               </div>
             </div>
           </div>
@@ -195,11 +196,11 @@ export default function StartLivePage() {
         {endConfirm && (
           <div className="absolute inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" data-testid="live-end-confirm" onClick={() => setEndConfirm(false)}>
             <div className="w-full max-w-sm rounded-3xl bg-card text-foreground p-5 space-y-3" style={{ marginBottom: "var(--safe-bottom)" }} onClick={(e) => e.stopPropagation()}>
-              <h3 className="font-bold text-lg">¿Finalizar la transmisión?</h3>
+              <h3 className="font-bold text-lg">{t("¿Finalizar la transmisión?")}</h3>
               <p className="text-sm text-muted-foreground">Se cerrará para todos los espectadores{rtc.recording ? ", se detendrá la grabación" : ""} y se apagarán tu cámara y micrófono. Verás el resumen al terminar.</p>
               <div className="flex gap-2 pt-1">
-                <button onClick={() => setEndConfirm(false)} className="flex-1 h-11 rounded-full bg-foreground/[0.06] text-sm font-semibold" data-testid="live-end-cancel">Cancelar</button>
-                <button onClick={() => { setEndConfirm(false); end(); }} className="flex-1 h-11 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="live-end-confirm-btn">Finalizar</button>
+                <button onClick={() => setEndConfirm(false)} className="flex-1 h-11 rounded-full bg-foreground/[0.06] text-sm font-semibold" data-testid="live-end-cancel">{t("Cancelar")}</button>
+                <button onClick={() => { setEndConfirm(false); end(); }} className="flex-1 h-11 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="live-end-confirm-btn">{t("Finalizar")}</button>
               </div>
             </div>
           </div>
@@ -209,11 +210,11 @@ export default function StartLivePage() {
         <div className="absolute right-3 z-30 flex flex-col gap-2" style={{ top: "calc(var(--safe-top) + 64px)" }}>
           <button onClick={flip} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-flip-btn"><FlipHorizontal className="w-5 h-5" /></button>
           <button onClick={() => setMuted((m) => !m)} className={`w-10 h-10 rounded-full grid place-items-center ${muted ? "bg-red-500 text-white" : "bg-black/45 text-white"}`} data-testid="live-mute-btn">{muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}</button>
-          <button onClick={toggleRecording} disabled={recBusy} className={`w-10 h-10 rounded-full grid place-items-center ${rtc.recording ? "bg-red-600 text-white" : "bg-black/45 text-white"}`} data-testid="live-record-btn" aria-label={rtc.recording ? "Detener grabación" : "Grabar live"} title={rtc.recording ? "Detener grabación" : "Grabar para publicar después"}>{recBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : rtc.recording ? <Square className="w-4 h-4 fill-current" /> : <Disc3 className="w-5 h-5" />}</button>
-          <button onClick={() => setModOpen(true)} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-moderation-btn" aria-label="Moderación"><Shield className="w-5 h-5" /></button>
-          <button onClick={() => setInteractOpen(true)} className="relative w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-interact-btn" aria-label="Interacción"><Sparkles className="w-5 h-5" />{rtc.guestRequests.length > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-[10px] grid place-items-center" data-testid="live-guest-badge">{rtc.guestRequests.length}</span>}</button>
+          <button onClick={toggleRecording} disabled={recBusy} className={`w-10 h-10 rounded-full grid place-items-center ${rtc.recording ? "bg-red-600 text-white" : "bg-black/45 text-white"}`} data-testid="live-record-btn" aria-label={rtc.recording ? t("Detener grabación") : t("Grabar live")} title={rtc.recording ? t("Detener grabación") : t("Grabar para publicar después")}>{recBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : rtc.recording ? <Square className="w-4 h-4 fill-current" /> : <Disc3 className="w-5 h-5" />}</button>
+          <button onClick={() => setModOpen(true)} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-moderation-btn" aria-label={t("Moderación")}><Shield className="w-5 h-5" /></button>
+          <button onClick={() => setInteractOpen(true)} className="relative w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-interact-btn" aria-label={t("Interacción")}><Sparkles className="w-5 h-5" />{rtc.guestRequests.length > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-primary text-[10px] grid place-items-center" data-testid="live-guest-badge">{rtc.guestRequests.length}</span>}</button>
           {daily.devices.cameras.length > 1 && (
-            <select onChange={(e) => daily.setVideoDevice(e.target.value)} className="w-10 h-10 rounded-full bg-black/45 text-white text-[0px] appearance-none text-center" title="Elegir cámara" data-testid="live-camera-select">
+            <select onChange={(e) => daily.setVideoDevice(e.target.value)} className="w-10 h-10 rounded-full bg-black/45 text-white text-[0px] appearance-none text-center" title={t("Elegir cámara")} data-testid="live-camera-select">
               {daily.devices.cameras.map((c) => <option key={c.deviceId} value={c.deviceId} className="text-sm text-black">{c.label || "Cámara"}</option>)}
             </select>
           )}
@@ -227,14 +228,14 @@ export default function StartLivePage() {
 
         {live.is_private && codePanel && (
           <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="absolute left-3 right-3 z-30 bruno-glass rounded-[24px] border p-4" style={{ top: "calc(var(--safe-top) + 64px)", maxWidth: 420 }} data-testid="live-code-panel">
-            <div className="flex items-center gap-2 mb-2"><Lock className="w-4 h-4 text-primary" /><p className="text-sm font-semibold">Live privado</p><span className="ml-auto text-[10px] text-muted-foreground inline-flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-emerald-500" /> Anti-captura</span></div>
-            <p className="text-[11px] text-muted-foreground mb-2">Solo quien tenga este código puede entrar. Compártelo únicamente con tus invitados.</p>
+            <div className="flex items-center gap-2 mb-2"><Lock className="w-4 h-4 text-primary" /><p className="text-sm font-semibold">{t("Live privado")}</p><span className="ml-auto text-[10px] text-muted-foreground inline-flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-emerald-500" /> {t("Anti-captura")}</span></div>
+            <p className="text-[11px] text-muted-foreground mb-2">{t("Solo quien tenga este código puede entrar. Compártelo únicamente con tus invitados.")}</p>
             <div className="flex items-center gap-2">
               <div className="flex-1 h-12 rounded-2xl bg-foreground/[0.06] grid place-items-center font-mono text-2xl tracking-[0.35em] font-bold" data-testid="live-access-code">{live.access_code}</div>
               <button onClick={copyCode} className="w-12 h-12 rounded-2xl bg-foreground/[0.06] grid place-items-center" data-testid="live-code-copy"><Copy className="w-5 h-5" /></button>
               <button onClick={shareInvite} className="w-12 h-12 rounded-2xl bg-primary text-white grid place-items-center" data-testid="live-code-share"><Share2 className="w-5 h-5" /></button>
             </div>
-            <button onClick={rotate} className="mt-2 text-[11px] text-muted-foreground inline-flex items-center gap-1" data-testid="live-code-rotate"><RefreshCw className="w-3 h-3" /> Generar nuevo código (invalida el anterior)</button>
+            <button onClick={rotate} className="mt-2 text-[11px] text-muted-foreground inline-flex items-center gap-1" data-testid="live-code-rotate"><RefreshCw className="w-3 h-3" /> {t("Generar nuevo código (invalida el anterior)")}</button>
           </motion.div>
         )}
 
@@ -251,7 +252,7 @@ export default function StartLivePage() {
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/80 pointer-events-none" />
       <div className="absolute inset-x-0 z-30 flex items-center px-3" style={{ top: "calc(var(--safe-top) + 10px)" }}>
         <button onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-setup-back"><ArrowLeft className="w-5 h-5" /></button>
-        <p className="mx-auto text-white font-bold text-sm inline-flex items-center gap-1.5"><Radio className="w-4 h-4 text-red-500" /> Nuevo live</p>
+        <p className="mx-auto text-white font-bold text-sm inline-flex items-center gap-1.5"><Radio className="w-4 h-4 text-red-500" /> {t("Nuevo live")}</p>
         <button onClick={flip} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-setup-flip"><FlipHorizontal className="w-5 h-5" /></button>
       </div>
 

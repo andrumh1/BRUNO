@@ -2,6 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { PictureInPicture2, AppWindow, PanelBottom, X } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const glass = "backdrop-blur-xl bg-white/[0.06] border border-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,.45),0_8px_24px_-8px_rgba(0,0,0,.45)] text-white";
 
@@ -13,9 +14,9 @@ const glass = "backdrop-blur-xl bg-white/[0.06] border border-white/35 shadow-[i
  */
 export default function ReelMinimizeMenu({ open, onClose, onPick, nativeSupported }) {
   const opts = [
-    { id: "float", Icon: AppWindow, title: "Ventana flotante", desc: "Sigue viendo y desplázate por la app", testid: "reel-min-float" },
-    { id: "native", Icon: PictureInPicture2, title: "Sobre otras apps", desc: nativeSupported ? "Picture-in-Picture del sistema" : "No disponible en este navegador", disabled: !nativeSupported, testid: "reel-min-native" },
-    { id: "bar", Icon: PanelBottom, title: "A la barra", desc: "Guarda el reel como pastilla para volver luego", testid: "reel-min-bar" },
+    { id: "float", Icon: AppWindow, title: t("Ventana flotante"), desc: "Sigue viendo y desplázate por la app", testid: "reel-min-float" },
+    { id: "native", Icon: PictureInPicture2, title: t("Sobre otras apps"), desc: nativeSupported ? "Picture-in-Picture del sistema" : "No disponible en este navegador", disabled: !nativeSupported, testid: "reel-min-native" },
+    { id: "bar", Icon: PanelBottom, title: t("A la barra"), desc: "Guarda el reel como pastilla para volver luego", testid: "reel-min-bar" },
   ];
   return createPortal(
     <AnimatePresence>
@@ -24,8 +25,8 @@ export default function ReelMinimizeMenu({ open, onClose, onPick, nativeSupporte
           <motion.div initial={{ y: 40, opacity: 0, scale: 0.96 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 30 }}
             className={`w-full max-w-sm mx-3 mb-[calc(var(--safe-bottom)+16px)] sm:mb-0 rounded-[28px] p-3 ${glass} reel-chrome`} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-2 pt-1 pb-2">
-              <span className="text-sm font-bold">Minimizar reel</span>
-              <button onClick={onClose} className="w-8 h-8 rounded-full grid place-items-center bg-white/10 active:scale-90" aria-label="Cerrar" data-testid="reel-min-close"><X className="w-4 h-4" /></button>
+              <span className="text-sm font-bold">{t("Minimizar reel")}</span>
+              <button onClick={onClose} className="w-8 h-8 rounded-full grid place-items-center bg-white/10 active:scale-90" aria-label={t("Cerrar")} data-testid="reel-min-close"><X className="w-4 h-4" /></button>
             </div>
             <div className="space-y-2">
               {opts.map(({ id, Icon, title, desc, disabled, testid }) => (

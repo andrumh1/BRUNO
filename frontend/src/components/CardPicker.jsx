@@ -13,6 +13,7 @@ import {
   Briefcase,
   Loader2
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -73,7 +74,7 @@ export const CardPicker = ({ isOpen, onClose, onSelect }) => {
       <div className="bg-card rounded-2xl shadow-xl w-full max-w-md max-h-[80vh] flex flex-col animate-in zoom-in-95">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b">
-          <h3 className="font-semibold">Compartir tarjeta</h3>
+          <h3 className="font-semibold">{t("Compartir tarjeta")}</h3>
           <Button variant="ghost" size="icon" onClick={onClose}>
             <X className="w-5 h-5" />
           </Button>
@@ -85,7 +86,7 @@ export const CardPicker = ({ isOpen, onClose, onSelect }) => {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Buscar tarjeta..."
+              placeholder={t("Buscar tarjeta...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-3 py-2 text-sm bg-muted rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
@@ -159,7 +160,7 @@ export const CardPicker = ({ isOpen, onClose, onSelect }) => {
             onClick={handleSelect}
           >
             <Share2 className="w-4 h-4 mr-2" />
-            Compartir tarjeta
+            {t("Compartir tarjeta")}
           </Button>
         </div>
       </div>
@@ -215,7 +216,7 @@ export const CardMessagePreview = ({ card, isOwn, onClick }) => {
         {/* View button */}
         <div className={`mt-2 text-xs font-medium flex items-center gap-1 ${isOwn ? "text-white/80" : "text-primary"}`}>
           <CreditCard className="w-3 h-3" />
-          Ver tarjeta completa
+          {t("Ver tarjeta completa")}
         </div>
       </div>
     </div>

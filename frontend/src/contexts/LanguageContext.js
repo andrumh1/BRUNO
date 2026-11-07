@@ -1,4 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
+import enStrings from "@/i18n/en.json";
+
+// Diccionarios planos (texto en español → traducción). Añadir idiomas aquí cuando existan sus traducciones de interfaz.
+const flatDictionaries = { en: enStrings };
 
 // Traducciones ES/EN
 const translations = {
@@ -656,6 +660,61 @@ const translations = {
 
 const LanguageContext = createContext();
 
+/* ───────── Almacén global único del idioma de interfaz (web, PWA y Capacitor) ─────────
+ * Clave única "bruno_language" (es|en). También fija "bruno_lang" (idioma al que se traduce contenido ajeno)
+ * para que ambas opciones de Ajustes compartan la misma preferencia. */
+const STORAGE_KEY = "bruno_language";
+const SUPPORTED_UI = ["es", "en"];
+const listeners = new Set();
+let currentLanguage = (() => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (SUPPORTED_UI.includes(saved)) return saved;
+  } catch { /* ignore */ }
+  const browserLang = (typeof navigator !== "undefined" && (navigator.language || navigator.userLanguage)) || "es";
+  return browserLang.startsWith("en") ? "en" : "es";
+})();
+
+export const getLanguage = () => currentLanguage;
+export const SUPPORTED_UI_LANGUAGES = SUPPORTED_UI;
+
+export function setGlobalLanguage(lang) {
+  if (!SUPPORTED_UI.includes(lang) || lang === currentLanguage) return;
+  currentLanguage = lang;
+  try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* ignore */ }
+  try { if (!localStorage.getItem("bruno_lang_override")) localStorage.setItem("bruno_lang", lang); } catch { /* ignore */ }
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
+  listeners.forEach((fn) => fn(lang));
+}
+
+/* Las etiquetas definidas como constantes de módulo se evalúan al cargar el bundle: tras guardar la preferencia,
+ * LanguageProfileSync hace una recarga corta para que el 100 % de la interfaz (web, PWA y app) quede en el idioma elegido. */
+export function reloadForLanguage() {
+  if (typeof window === "undefined" || window.__brunoLangReloading) return;
+  window.__brunoLangReloading = true;
+  setTimeout(() => window.location.reload(), 250);
+}
+
+const isKeyPath = (s) => /^[a-z][\w]*(\.[a-z][\w]*)+$/i.test(s) && !/\s/.test(s);
+const interpolate = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s);
+
+/** t("Texto en español") → traducción del diccionario plano (src/i18n/en.json); t("nav.explore") → clave anidada.
+ *  Si no hay traducción devuelve el texto original. Usable fuera de React (el árbol se remonta al cambiar idioma). */
+export function t(text, vars) {
+  if (text == null) return "";
+  const lang = currentLanguage;
+  if (lang !== "es") {
+    const flat = flatDictionaries[lang];
+    if (flat && Object.prototype.hasOwnProperty.call(flat, text)) return interpolate(flat[text], vars);
+  }
+  if (isKeyPath(text)) {
+    const lookup = (dict) => text.split(".").reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), dict);
+    const hit = lookup(translations[lang]) ?? lookup(translations.es);
+    if (hit !== undefined) return typeof hit === "string" ? interpolate(hit, vars) : hit;
+  }
+  return interpolate(text, vars);
+}
+
 export const useLanguage = () => {
   const context = useContext(LanguageContext);
   if (!context) {
@@ -665,59 +724,29 @@ export const useLanguage = () => {
 };
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguage] = useState(() => {
-    // Prioridad: localStorage > navegador > español por defecto
-    const saved = localStorage.getItem("bruno_language");
-    if (saved && (saved === "es" || saved === "en")) {
-      return saved;
-    }
-    
-    // Auto-detectar idioma del navegador
-    const browserLang = navigator.language || navigator.userLanguage;
-    if (browserLang.startsWith("en")) {
-      return "en";
-    }
-    return "es"; // Español por defecto
-  });
+  const [language, setLanguageState] = useState(currentLanguage);
 
   useEffect(() => {
-    localStorage.setItem("bruno_language", language);
-    document.documentElement.lang = language;
-  }, [language]);
+    document.documentElement.lang = currentLanguage;
+    const fn = (lang) => setLanguageState(lang);
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }, []);
 
-  const t = (path) => {
-    const keys = path.split(".");
-    let result = translations[language];
-    
-    for (const key of keys) {
-      if (result && result[key] !== undefined) {
-        result = result[key];
-      } else {
-        // Fallback al español si no encuentra la traducción
-        result = translations.es;
-        for (const k of keys) {
-          if (result && result[k] !== undefined) {
-            result = result[k];
-          } else {
-            return path; // Retorna la clave si no encuentra traducción
-          }
-        }
-        break;
-      }
-    }
-    
-    return result;
-  };
-
-  const toggleLanguage = () => {
-    setLanguage((prev) => (prev === "es" ? "en" : "es"));
-  };
+  const setLanguage = (next) => setGlobalLanguage(typeof next === "function" ? next(currentLanguage) : next);
+  const toggleLanguage = () => setGlobalLanguage(currentLanguage === "es" ? "en" : "es");
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, supported: SUPPORTED_UI }}>
       {children}
     </LanguageContext.Provider>
   );
+};
+
+/** Remonta solo la interfaz (no los providers de sesión) al cambiar de idioma: todos los t() se recalculan al instante. */
+export const LanguageRemount = ({ children }) => {
+  const { language } = useLanguage();
+  return <React.Fragment key={language}>{children}</React.Fragment>;
 };
 
 export default LanguageContext;

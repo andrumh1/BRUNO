@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Camera, Check, Crown, Loader2, LogOut, Pencil, Phone, Search, UserMinus, UserPlus, Users, Video, X } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -67,7 +68,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
       const up = await axios.post(`${API}/upload/avatar`, fd, { headers });
       await axios.put(`${API}/chats/${chat.id}/group`, { avatar_url: up.data.url }, { headers });
       await load(); onUpdated?.({ avatar_url: up.data.url });
-    } catch (_) { brunoToast.error("No se pudo cambiar la foto"); } finally { setBusy(false); }
+    } catch (_) { brunoToast.error(t("No se pudo cambiar la foto")); } finally { setBusy(false); }
   };
   const addMembers = async () => {
     if (!picked.length) return;
@@ -85,7 +86,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
   };
   const leave = async () => {
     setBusy(true);
-    try { await axios.delete(`${API}/chats/${chat.id}/members/${currentUserId}`, { headers }); brunoToast.success("Saliste del grupo"); onClose(); onLeft?.(chat.id); }
+    try { await axios.delete(`${API}/chats/${chat.id}/members/${currentUserId}`, { headers }); brunoToast.success(t("Saliste del grupo")); onClose(); onLeft?.(chat.id); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo salir"); } finally { setBusy(false); }
   };
 
@@ -96,7 +97,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
           <motion.div className="w-full sm:max-w-md bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: "88vh" }}
             initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} transition={{ type: "spring", damping: 26, stiffness: 300 }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
-              <h3 className="font-bold">{adding ? "Añadir miembros" : "Info del grupo"}</h3>
+              <h3 className="font-bold">{adding ? t("Añadir miembros") : "Info del grupo"}</h3>
               <Button variant="ghost" size="icon" className="rounded-full" onClick={adding ? () => setAdding(false) : onClose} data-testid="group-info-close"><X className="w-5 h-5" /></Button>
             </div>
 
@@ -106,7 +107,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
               <>
                 <div className="relative mx-5 mb-3">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar contactos..." className="pl-10 rounded-full" autoFocus data-testid="group-add-search-input" />
+                  <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Buscar contactos...")} className="pl-10 rounded-full" autoFocus data-testid="group-add-search-input" />
                 </div>
                 <div className="flex-1 overflow-y-auto px-3 space-y-1">
                   {results.map((u) => {
@@ -119,7 +120,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
                       </button>
                     );
                   })}
-                  {results.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">Sin resultados</p>}
+                  {results.length === 0 && <p className="text-center text-sm text-muted-foreground py-6">{t("Sin resultados")}</p>}
                 </div>
                 <div className="p-4 border-t">
                   <Button className="w-full rounded-full" disabled={!picked.length || busy} onClick={addMembers} data-testid="group-add-confirm-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : `Añadir ${picked.length || ""}`}</Button>
@@ -130,7 +131,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
                 <div className="flex flex-col items-center gap-3 px-5 pb-4">
                   <button disabled={!isAdmin || busy} onClick={() => fileRef.current?.click()} className="relative w-24 h-24 rounded-full bg-muted overflow-hidden flex items-center justify-center ring-4 ring-primary/15" data-testid="group-photo-btn">
                     {info.avatar_url ? <img src={info.avatar_url} alt={info.name} className="w-full h-full object-cover" /> : <Users className="w-10 h-10 text-muted-foreground" />}
-                    {isAdmin && <span className="absolute bottom-0 inset-x-0 bg-primary/90 text-white text-[10px] py-1 flex items-center justify-center gap-1"><Camera className="w-3 h-3" /> Cambiar</span>}
+                    {isAdmin && <span className="absolute bottom-0 inset-x-0 bg-primary/90 text-white text-[10px] py-1 flex items-center justify-center gap-1"><Camera className="w-3 h-3" /> {t("Cambiar")}</span>}
                   </button>
                   <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={changePhoto} />
                   {editName ? (
@@ -146,21 +147,21 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
                   )}
                   <p className="text-xs text-muted-foreground -mt-2">{info.members?.length} participantes</p>
                   <div className="flex gap-3">
-                    <Button variant="outline" className="rounded-full" onClick={() => { onClose(); onCall?.("audio"); }} data-testid="group-call-audio-btn"><Phone className="w-4 h-4 mr-2" /> Llamada</Button>
-                    <Button className="rounded-full" onClick={() => { onClose(); onCall?.("video"); }} data-testid="group-call-video-btn"><Video className="w-4 h-4 mr-2" /> Videollamada</Button>
+                    <Button variant="outline" className="rounded-full" onClick={() => { onClose(); onCall?.("audio"); }} data-testid="group-call-audio-btn"><Phone className="w-4 h-4 mr-2" /> {t("Llamada")}</Button>
+                    <Button className="rounded-full" onClick={() => { onClose(); onCall?.("video"); }} data-testid="group-call-video-btn"><Video className="w-4 h-4 mr-2" /> {t("Videollamada")}</Button>
                   </div>
                 </div>
 
                 <div className="px-3 pb-2">
                   <button onClick={() => setAdding(true)} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted text-primary font-medium text-sm" data-testid="group-add-members-btn">
-                    <span className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center"><UserPlus className="w-5 h-5" /></span> Añadir miembros
+                    <span className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center"><UserPlus className="w-5 h-5" /></span> {t("Añadir miembros")}
                   </button>
                   {info.members?.map((m) => (
                     <div key={m.id} className="flex items-center gap-3 p-3 rounded-xl" data-testid={`group-member-${m.id}`}>
                       <Avatar user={m} />
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-sm truncate flex items-center gap-1.5">{m.id === currentUserId ? "Tú" : (m.display_name || m.username)}{m.is_admin && <Crown className="w-3.5 h-3.5 text-amber-500" />}</p>
-                        {m.is_admin && <p className="text-[11px] text-muted-foreground">Administrador</p>}
+                        {m.is_admin && <p className="text-[11px] text-muted-foreground">{t("Administrador")}</p>}
                       </div>
                       {isAdmin && m.id !== currentUserId && (
                         <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-red-500" disabled={busy} onClick={() => removeMember(m.id)} data-testid={`group-remove-${m.id}`}><UserMinus className="w-4 h-4" /></Button>
@@ -169,7 +170,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
                   ))}
                 </div>
                 <div className="p-4 border-t">
-                  <Button variant="ghost" className="w-full rounded-full text-red-500 hover:text-red-600 hover:bg-red-500/10" disabled={busy} onClick={leave} data-testid="group-leave-btn"><LogOut className="w-4 h-4 mr-2" /> Salir del grupo</Button>
+                  <Button variant="ghost" className="w-full rounded-full text-red-500 hover:text-red-600 hover:bg-red-500/10" disabled={busy} onClick={leave} data-testid="group-leave-btn"><LogOut className="w-4 h-4 mr-2" /> {t("Salir del grupo")}</Button>
                 </div>
               </div>
             )}

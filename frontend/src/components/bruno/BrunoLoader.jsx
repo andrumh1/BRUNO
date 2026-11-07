@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { t } from "@/contexts/LanguageContext";
 
 /**
  * BrunoLoader — pantalla de carga corporativa con el personaje BRUNO.
@@ -9,9 +10,9 @@ import { createPortal } from "react-dom";
  *  Props: message, fullScreen (default true), className
  */
 const POSES = [
-  { id: "wave", src: "/brand/mascot-wave.webp", tone: "theme", hint: "¡Hola! Preparando todo…" },
-  { id: "laptop", src: "/brand/mascot-laptop.webp", tone: "orange", hint: "Cargando tus datos…" },
-  { id: "walk", src: "/brand/mascot-walk.webp", tone: "theme", hint: "Ya casi llegamos…" },
+  { id: "wave", src: "/brand/mascot-wave.webp", tone: "theme", hint: t("¡Hola! Preparando todo…") },
+  { id: "laptop", src: "/brand/mascot-laptop.webp", tone: "orange", hint: t("Cargando tus datos…") },
+  { id: "walk", src: "/brand/mascot-walk.webp", tone: "theme", hint: t("Ya casi llegamos…") },
 ];
 
 const PHRASES = [
@@ -32,7 +33,7 @@ const SECTION_PHRASES = [
 ];
 const phrasesFor = (path) => { for (const [re, list] of SECTION_PHRASES) if (re.test(path)) return list; return PHRASES; };
 const PKEY = "bruno_loader_phrase";
-export const greetingByHour = (h = new Date().getHours()) => (h >= 5 && h < 12 ? "¡Buenos días!" : h >= 12 && h < 19 ? "¡Buenas tardes!" : "¡Buenas noches!");
+export const greetingByHour = (h = new Date().getHours()) => (h >= 5 && h < 12 ? "¡Buenos días!" : h >= 12 && h < 19 ? t("¡Buenas tardes!") : t("¡Buenas noches!"));
 function nextPhrase() {
   const list = phrasesFor(typeof window !== "undefined" ? window.location.pathname : "/");
   let last = ""; try { last = sessionStorage.getItem(PKEY) || ""; } catch { /* ignore */ }
@@ -44,7 +45,7 @@ function nextPhrase() {
 
 const KEY = "bruno_loader_pose";
 export const POSE_PREF_KEY = "bruno_loader_pose_pref";
-export const POSE_OPTIONS = [{ id: "auto", label: "Alternar" }, ...POSES.map((p) => ({ id: p.id, label: p.id === "wave" ? "Saludo" : p.id === "laptop" ? "Laptop" : "Caminando", src: p.src }))];
+export const POSE_OPTIONS = [{ id: "auto", label: "Alternar" }, ...POSES.map((p) => ({ id: p.id, label: p.id === "wave" ? "Saludo" : p.id === "laptop" ? "Laptop" : t("Caminando"), src: p.src }))];
 function nextPose() {
   try { const pref = localStorage.getItem(POSE_PREF_KEY); const fixed = POSES.find((p) => p.id === pref); if (fixed) return fixed; } catch { /* ignore */ }
   let i = 0;

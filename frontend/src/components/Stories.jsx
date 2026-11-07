@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   Trash2
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -426,7 +427,7 @@ export const StoryViewer = ({ userStories, allUsers, onClose, onNavigate }) => {
           <div className="absolute bottom-4 left-4 right-4 z-20 flex items-center gap-3">
             <input
               type="text"
-              placeholder="Enviar mensaje..."
+              placeholder={t("Enviar mensaje...")}
               className="flex-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 text-white placeholder:text-white/50 text-sm"
               onClick={(e) => e.stopPropagation()}
             />
@@ -590,7 +591,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
         className="bg-card rounded-2xl w-full max-w-md overflow-hidden max-h-[90vh] flex flex-col"
       >
         <div className="p-4 border-b flex items-center justify-between">
-          <h2 className="font-bold">Nueva historia</h2>
+          <h2 className="font-bold">{t("Nueva historia")}</h2>
           <Button variant="ghost" size="icon" onClick={resetAndClose} data-testid="create-story-close">
             <X className="w-5 h-5" />
           </Button>
@@ -604,7 +605,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
             data-testid="story-mode-media"
           >
             <Camera className="w-4 h-4 inline-block mr-1.5" />
-            Foto/Video
+            {t("Foto/Video")}
           </button>
           <button
             onClick={() => setMode('poll')}
@@ -612,7 +613,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
             data-testid="story-mode-poll"
           >
             <BarChart3 className="w-4 h-4 inline-block mr-1.5" />
-            Encuesta
+            {t("Encuesta")}
           </button>
         </div>
 
@@ -634,7 +635,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
                   ) : (
                     <div className="text-center">
                       <Camera className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-                      <p className="text-muted-foreground">Toca para agregar foto o video</p>
+                      <p className="text-muted-foreground">{t("Toca para agregar foto o video")}</p>
                     </div>
                   )}
                 </div>
@@ -642,7 +643,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
                 <input ref={fileInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={handleFileSelect} />
                 <input
                   type="text"
-                  placeholder="Agregar texto..."
+                  placeholder={t("Agregar texto...")}
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   className="w-full p-3 bg-muted rounded-lg"
@@ -656,7 +657,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
                   <div className="w-full space-y-3">
                     <div className="flex items-center gap-2 justify-center mb-2">
                       <BarChart3 className="w-5 h-5 text-white" />
-                      <span className="text-white font-bold">Encuesta</span>
+                      <span className="text-white font-bold">{t("Encuesta")}</span>
                     </div>
                     <p className="text-white text-center font-semibold text-sm">
                       {pollQuestion || "Tu pregunta aqui..."}
@@ -671,7 +672,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
 
                 {/* Poll form */}
                 <Input
-                  placeholder="Escribe tu pregunta..."
+                  placeholder={t("Escribe tu pregunta...")}
                   value={pollQuestion}
                   onChange={(e) => setPollQuestion(e.target.value)}
                   className="font-medium"
@@ -696,7 +697,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
                   ))}
                   {pollOptions.length < 4 && (
                     <Button variant="outline" size="sm" className="w-full" onClick={addPollOption} data-testid="poll-add-option">
-                      <Plus className="w-4 h-4 mr-1" /> Agregar opción
+                      <Plus className="w-4 h-4 mr-1" /> {t("Agregar opción")}
                     </Button>
                   )}
                 </div>
@@ -706,12 +707,12 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
 
           {/* Visibility */}
           <div>
-            <label className="text-sm font-medium mb-2 block">¿Quién puede ver?</label>
+            <label className="text-sm font-medium mb-2 block">{t("¿Quién puede ver?")}</label>
             <div className="flex gap-2">
               {[
-                { id: "public", label: "Todos" },
-                { id: "followers", label: "Seguidores" },
-                { id: "private", label: "Solo yo" }
+                { id: "public", label: t("Todos") },
+                { id: "followers", label: t("Seguidores") },
+                { id: "private", label: t("Solo yo") }
               ].map(opt => (
                 <button
                   key={opt.id}

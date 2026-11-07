@@ -32,8 +32,10 @@ import {
   Smartphone,
   Languages, Sun, Monitor, Sparkles, Upload, Fingerprint, Package, CalendarDays, Store, Users } from "lucide-react";
 import AccountSwitcherSheet from "@/components/auth/AccountSwitcherSheet";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { isNative } from "@/native/capacitor";
 import { biometricInfo, authenticateBiometric, getBiometricLock, setBiometricLock } from "@/native/biometric";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -50,21 +52,21 @@ const BiometricRow = () => {
     try {
       if (!enabled) {
         const ok = await authenticateBiometric("Confirma tu identidad para activar el bloqueo");
-        if (!ok) { toast.error("No se pudo verificar tu identidad"); return; }
-        await setBiometricLock(true); setEnabled(true); toast.success("Bloqueo biométrico activado");
+        if (!ok) { toast.error(t("No se pudo verificar tu identidad")); return; }
+        await setBiometricLock(true); setEnabled(true); toast.success(t("Bloqueo biométrico activado"));
       } else {
-        await setBiometricLock(false); setEnabled(false); toast.success("Bloqueo biométrico desactivado");
+        await setBiometricLock(false); setEnabled(false); toast.success(t("Bloqueo biométrico desactivado"));
       }
     } finally { setBusy(false); }
   };
-  const label = info.type === "face" ? "Face ID / rostro" : info.type === "fingerprint" ? "Huella digital" : "Biometría del teléfono";
+  const label = info.type === "face" ? "Face ID / rostro" : info.type === "fingerprint" ? t("Huella digital") : t("Biometría del teléfono");
   return (
     <div className="flex items-center gap-3 py-3.5 px-1" data-testid="setting-biometric-lock">
       <Fingerprint className="w-5 h-5 shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium">Bloquear con {native ? label.toLowerCase() : "Face ID o huella"}</p>
         <p className="text-[11px] text-muted-foreground">
-          {!native ? "Disponible en la app de BRUNO para iPhone y Android" : info.available ? "Pide tu biometría al abrir la app o al volver a ella" : "Configura una huella, rostro o código en los ajustes del teléfono"}
+          {!native ? "Disponible en la app de BRUNO para iPhone y Android" : info.available ? t("Pide tu biometría al abrir la app o al volver a ella") : t("Configura una huella, rostro o código en los ajustes del teléfono")}
         </p>
       </div>
       <button
@@ -74,7 +76,7 @@ const BiometricRow = () => {
         className={`relative w-11 h-6 rounded-full transition-colors disabled:opacity-40 ${enabled ? "bg-primary" : "bg-muted"}`}
         data-testid="toggle-biometric-lock"
         aria-pressed={enabled}
-        aria-label="Bloqueo biométrico"
+        aria-label={t("Bloqueo biométrico")}
       >
         <div className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${enabled ? "translate-x-5" : ""}`} />
       </button>
@@ -84,6 +86,7 @@ const BiometricRow = () => {
 
 const SettingsPage = () => {
   const navigate = useNavigate();
+  const { language, setLanguage, t } = useLanguage();
   const { user, token, logout } = useAuth();
   const [staffAccess, setStaffAccess] = useState(false);
   const [showAccounts, setShowAccounts] = useState(false);
@@ -111,7 +114,7 @@ const SettingsPage = () => {
       const up = await axios.post(`${API}/upload/image?folder=bruno/seals`, fd, { headers: { Authorization: `Bearer ${token}` } });
       await savePrefs({ custom_seal_url: up.data.url });
       setSeal(up.data.url); setCustomSeal(up.data.url);
-      toast.success("Sello personalizado guardado");
+      toast.success(t("Sello personalizado guardado"));
     } catch (e) { toast.error(e?.response?.data?.detail || "No se pudo subir el logo"); }
     finally { setSealBusy(false); }
   };
@@ -172,17 +175,14 @@ const SettingsPage = () => {
     </div>
   );
 
-  const [translateLang, setTranslateLang] = useState(() => { try { return localStorage.getItem("bruno_lang") || "auto"; } catch { return "auto"; } });
-  useEffect(() => {
-    axios.get(`${API}/settings/preferences`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => {
-      const lang = r.data?.language;
-      if (lang && lang !== "auto") { setTranslateLang(lang); try { localStorage.setItem("bruno_lang", lang); } catch { /* ignore */ } }
-    }).catch(() => {});
-  }, [token]);
-  const saveTranslateLang = async (v) => {
+  // Idioma al que se traduce contenido ajeno: por defecto el de la interfaz ("auto"); se puede elegir otro solo para contenido.
+  const [translateLang, setTranslateLang] = useState(() => { try { return localStorage.getItem("bruno_lang_override") ? (localStorage.getItem("bruno_lang") || "auto") : "auto"; } catch { return "auto"; } });
+  const saveTranslateLang = (v) => {
     setTranslateLang(v);
-    try { if (v === "auto") localStorage.removeItem("bruno_lang"); else localStorage.setItem("bruno_lang", v); } catch { /* ignore */ }
-    try { await axios.put(`${API}/settings/preferences`, { language: v }, { headers: { Authorization: `Bearer ${token}` } }); } catch { /* ignore */ }
+    try {
+      if (v === "auto") { localStorage.removeItem("bruno_lang_override"); localStorage.setItem("bruno_lang", language); }
+      else { localStorage.setItem("bruno_lang_override", "1"); localStorage.setItem("bruno_lang", v); }
+    } catch { /* ignore */ }
   };
 
   const OptionRow = ({ icon: Icon, label, value, onClick, danger }) => (
@@ -213,7 +213,7 @@ const SettingsPage = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <BrunoHeaderMark />
-          <h1 className="font-bold">Configuracion</h1>
+          <h1 className="font-bold">{t("Configuracion")}</h1>
           {saving && <Loader2 className="w-4 h-4 animate-spin text-primary ml-auto" />}
         </div>
       </header>
@@ -228,14 +228,14 @@ const SettingsPage = () => {
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
                 <Bell className="w-5 h-5 text-primary" />
-                <h2 className="font-bold">Notificaciones</h2>
+                <h2 className="font-bold">{t("Notificaciones")}</h2>
               </div>
               <div className="divide-y">
                 <Toggle label="Likes" value={prefs.notifications.likes} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, likes: v } })} />
-                <Toggle label="Comentarios" value={prefs.notifications.comments} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, comments: v } })} />
-                <Toggle label="Seguidores nuevos" value={prefs.notifications.follows} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, follows: v } })} />
-                <Toggle label="Mensajes" value={prefs.notifications.messages} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, messages: v } })} />
-                <Toggle label="Menciones" value={prefs.notifications.mentions} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, mentions: v } })} />
+                <Toggle label={t("Comentarios")} value={prefs.notifications.comments} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, comments: v } })} />
+                <Toggle label={t("Seguidores nuevos")} value={prefs.notifications.follows} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, follows: v } })} />
+                <Toggle label={t("Mensajes")} value={prefs.notifications.messages} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, messages: v } })} />
+                <Toggle label={t("Menciones")} value={prefs.notifications.mentions} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, mentions: v } })} />
               </div>
             </CardContent>
           </Card>
@@ -247,13 +247,13 @@ const SettingsPage = () => {
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
                 <Shield className="w-5 h-5 text-primary" />
-                <h2 className="font-bold">Privacidad</h2>
+                <h2 className="font-bold">{t("Privacidad")}</h2>
               </div>
               <div className="divide-y">
-                <Toggle label="Mostrar estado en linea" value={prefs.privacy.show_online_status} onChange={(v) => savePrefs({ privacy: { ...prefs.privacy, show_online_status: v } })} />
-                <Toggle label="Confirmaciones de lectura" value={prefs.privacy.show_read_receipts} onChange={(v) => savePrefs({ privacy: { ...prefs.privacy, show_read_receipts: v } })} />
+                <Toggle label={t("Mostrar estado en linea")} value={prefs.privacy.show_online_status} onChange={(v) => savePrefs({ privacy: { ...prefs.privacy, show_online_status: v } })} />
+                <Toggle label={t("Confirmaciones de lectura")} value={prefs.privacy.show_read_receipts} onChange={(v) => savePrefs({ privacy: { ...prefs.privacy, show_read_receipts: v } })} />
                 <div className="py-3">
-                  <span className="text-sm block mb-2">Quien puede enviarme mensajes</span>
+                  <span className="text-sm block mb-2">{t("Quien puede enviarme mensajes")}</span>
                   <div className="flex gap-2">
                     {["everyone", "followers", "nobody"].map((opt) => (
                       <button
@@ -261,13 +261,13 @@ const SettingsPage = () => {
                         onClick={() => savePrefs({ privacy: { ...prefs.privacy, allow_messages_from: opt } })}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${prefs.privacy.allow_messages_from === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                       >
-                        {opt === "everyone" ? "Todos" : opt === "followers" ? "Seguidores" : "Nadie"}
+                        {opt === "everyone" ? "Todos" : opt === "followers" ? t("Seguidores") : t("Nadie")}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div className="py-3">
-                  <span className="text-sm block mb-2">Visibilidad del perfil</span>
+                  <span className="text-sm block mb-2">{t("Visibilidad del perfil")}</span>
                   <div className="flex gap-2">
                     {["public", "followers", "private"].map((opt) => (
                       <button
@@ -275,7 +275,7 @@ const SettingsPage = () => {
                         onClick={() => savePrefs({ privacy: { ...prefs.privacy, profile_visibility: opt } })}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${prefs.privacy.profile_visibility === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                       >
-                        {opt === "public" ? "Publico" : opt === "followers" ? "Seguidores" : "Privado"}
+                        {opt === "public" ? "Publico" : opt === "followers" ? t("Seguidores") : t("Privado")}
                       </button>
                     ))}
                   </div>
@@ -291,13 +291,13 @@ const SettingsPage = () => {
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
                 <Eye className="w-5 h-5 text-primary" />
-                <h2 className="font-bold">Contenido</h2>
+                <h2 className="font-bold">{t("Contenido")}</h2>
               </div>
               <div className="divide-y">
-                <Toggle label="Autoplay de videos" value={prefs.content.autoplay_videos} onChange={(v) => savePrefs({ content: { ...prefs.content, autoplay_videos: v } })} />
-                <Toggle label="Contenido sensible" value={prefs.content.show_sensitive_content} onChange={(v) => savePrefs({ content: { ...prefs.content, show_sensitive_content: v } })} />
+                <Toggle label={t("Autoplay de videos")} value={prefs.content.autoplay_videos} onChange={(v) => savePrefs({ content: { ...prefs.content, autoplay_videos: v } })} />
+                <Toggle label={t("Contenido sensible")} value={prefs.content.show_sensitive_content} onChange={(v) => savePrefs({ content: { ...prefs.content, show_sensitive_content: v } })} />
                 <div className="py-3">
-                  <span className="text-sm block mb-2">Visibilidad por defecto de posts</span>
+                  <span className="text-sm block mb-2">{t("Visibilidad por defecto de posts")}</span>
                   <div className="flex gap-2">
                     {["public", "followers", "private"].map((opt) => (
                       <button
@@ -305,7 +305,7 @@ const SettingsPage = () => {
                         onClick={() => savePrefs({ content: { ...prefs.content, default_post_visibility: opt } })}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${prefs.content.default_post_visibility === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                       >
-                        {opt === "public" ? "Publico" : opt === "followers" ? "Seguidores" : "Privado"}
+                        {opt === "public" ? "Publico" : opt === "followers" ? t("Seguidores") : t("Privado")}
                       </button>
                     ))}
                   </div>
@@ -321,11 +321,11 @@ const SettingsPage = () => {
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
                 <Palette className="w-5 h-5 text-primary" />
-                <h2 className="font-bold">Apariencia</h2>
+                <h2 className="font-bold">{t("Apariencia")}</h2>
               </div>
               <div className="divide-y">
                 <div className="py-3" data-testid="theme-selector">
-                  <span className="text-sm block mb-2">Tema</span>
+                  <span className="text-sm block mb-2">{t("Tema")}</span>
                   <div className="flex gap-2">
                     {[["light", "Claro", Sun], ["dark", "Oscuro", Moon], ["system", "Sistema", Monitor]].map(([opt, label, Icon]) => (
                       <button
@@ -339,11 +339,11 @@ const SettingsPage = () => {
                       </button>
                     ))}
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-2">Oscuro usa el gris corporativo BRUNO; Sistema sigue el ajuste de tu dispositivo.</p>
+                  <p className="text-[11px] text-muted-foreground mt-2">{t("Oscuro usa el gris corporativo BRUNO; Sistema sigue el ajuste de tu dispositivo.")}</p>
                 </div>
                 <div className="py-3" data-testid="accent-selector">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm block">Color de acento</span>
+                    <span className="text-sm block">{t("Color de acento")}</span>
                     <span className="text-[11px] text-muted-foreground" data-testid="accent-current">{ACCENTS.find((a) => a.id === accent)?.label}{accent === "orange" ? " (predeterminado)" : ""}</span>
                   </div>
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
@@ -358,7 +358,7 @@ const SettingsPage = () => {
                     ))}
                   </div>
                   <div className="mt-3 rounded-2xl border border-border/60 bg-background/60 backdrop-blur-xl p-3 flex items-center gap-3" data-testid="accent-preview">
-                    <span className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold grid place-items-center shadow-md shadow-primary/25">Botón</span>
+                    <span className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold grid place-items-center shadow-md shadow-primary/25">{t("Botón")}</span>
                     <span className="h-9 px-3 rounded-full bg-primary/10 text-primary text-xs font-semibold grid place-items-center">Chip</span>
                     <span className="flex-1 h-2 rounded-full bg-muted overflow-hidden"><span className="block h-full w-2/3 rounded-full bg-primary" /></span>
                     <span className="w-9 h-9 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-300 grid place-items-center"><Palette className="w-4 h-4" /></span>
@@ -366,7 +366,7 @@ const SettingsPage = () => {
                   <p className="text-[11px] text-muted-foreground mt-2">Se aplica al instante en toda la app y se guarda en tu cuenta. Las fotos y los videos no se tiñen; los avisos de error, éxito y advertencia conservan sus colores.</p>
                 </div>
                 <div className="py-3" data-testid="pose-selector">
-                  <span className="text-sm block mb-2">Personaje en pantallas de carga</span>
+                  <span className="text-sm block mb-2">{t("Personaje en pantallas de carga")}</span>
                   <div className="grid grid-cols-4 gap-2">
                     {POSE_OPTIONS.map((o) => (
                       <button key={o.id} onClick={() => savePose(o.id)} aria-pressed={posePref === o.id} data-testid={`pose-${o.id}`}
@@ -380,7 +380,7 @@ const SettingsPage = () => {
                 </div>
                 <div className="py-3" data-testid="custom-seal">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm">Sello personalizado en imágenes y videos</span>
+                    <span className="text-sm">{t("Sello personalizado en imágenes y videos")}</span>
                     <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-primary/10 text-primary">Premium</span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -388,38 +388,41 @@ const SettingsPage = () => {
                       {seal ? <img src={seal} alt="Sello" className="w-full h-full object-contain p-1.5" /> : <Sparkles className="w-5 h-5 text-muted-foreground" />}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs text-muted-foreground mb-2">Tu logo aparecerá junto al sello BRUNO en portadas, tarjetas y videos descargados.</p>
+                      <p className="text-xs text-muted-foreground mb-2">{t("Tu logo aparecerá junto al sello BRUNO en portadas, tarjetas y videos descargados.")}</p>
                       <div className="flex gap-2">
                         <label className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-semibold cursor-pointer ${isPremium ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground cursor-not-allowed"}`} data-testid="custom-seal-upload">
-                          {sealBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} {seal ? "Cambiar logo" : "Subir logo"}
+                          {sealBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />} {seal ? t("Cambiar logo") : t("Subir logo")}
                           <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" disabled={!isPremium || sealBusy} onChange={(e) => uploadSeal(e.target.files?.[0])} data-testid="custom-seal-input" />
                         </label>
-                        {seal && <button onClick={removeSeal} className="h-9 px-3 rounded-full text-xs font-semibold bg-muted text-foreground" data-testid="custom-seal-remove">Quitar</button>}
+                        {seal && <button onClick={removeSeal} className="h-9 px-3 rounded-full text-xs font-semibold bg-muted text-foreground" data-testid="custom-seal-remove">{t("Quitar")}</button>}
                       </div>
                       {!isPremium && <button onClick={() => navigate("/premium")} className="text-[11px] text-primary font-semibold mt-2 underline-offset-2 hover:underline" data-testid="custom-seal-upgrade">Hazte Premium para activarlo →</button>}
                     </div>
                   </div>
                 </div>
-                <div className="py-3">
-                  <span className="text-sm block mb-2">Idioma</span>
+                <div className="py-3" data-testid="setting-language">
+                  <span className="text-sm block mb-2">{t("Idioma")}</span>
                   <div className="flex gap-2">
-                    {["es", "en", "pt", "fr", "de", "it"].map((opt) => (
+                    {[["es", "Español"], ["en", "English"]].map(([opt, name]) => (
                       <button
                         key={opt}
-                        onClick={() => savePrefs({ language: opt })}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-medium transition-all ${prefs.language === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                        onClick={() => setLanguage(opt)}
+                        className={`flex-1 py-2.5 rounded-xl text-xs font-medium transition-all ${language === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                        data-testid={`language-option-${opt}`}
+                        aria-pressed={language === opt}
                       >
-                        {opt === "es" ? "ES" : opt === "en" ? "EN" : opt === "pt" ? "PT" : opt === "fr" ? "FR" : opt === "de" ? "DE" : "IT"}
+                        {name}
                       </button>
                     ))}
                   </div>
+                  <p className="text-[11px] text-muted-foreground mt-2">{t("Cambia toda la interfaz de BRUNO al instante y se guarda en tu perfil. Los mensajes y posts de otros se traducen a este mismo idioma.")}</p>
                 </div>
                 <div className="py-3" data-testid="settings-region-row">
-                  <span className="text-sm block mb-2">Región y moneda</span>
+                  <span className="text-sm block mb-2">{t("Región y moneda")}</span>
                   <CurrencySelector />
                 </div>
                 <div className="py-3">
-                  <span className="text-sm block mb-2">Feed por defecto</span>
+                  <span className="text-sm block mb-2">{t("Feed por defecto")}</span>
                   <div className="flex gap-2">
                     {["for_you", "chronological"].map((opt) => (
                       <button
@@ -427,7 +430,7 @@ const SettingsPage = () => {
                         onClick={() => savePrefs({ feed_mode: opt })}
                         className={`flex-1 py-2.5 rounded-xl text-xs font-medium transition-all ${prefs.feed_mode === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                       >
-                        {opt === "for_you" ? "Para Ti" : "Cronologico"}
+                        {opt === "for_you" ? t("Para Ti") : t("Cronologico")}
                       </button>
                     ))}
                   </div>
@@ -441,22 +444,22 @@ const SettingsPage = () => {
             {/* Account */}
             <Card>
               <CardContent className="p-4">
-                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Cuenta</h2>
+                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">{t("Cuenta")}</h2>
                 <div className="divide-y">
-                  <OptionRow icon={User} label="Editar perfil" onClick={() => navigate("/edit-profile")} />
+                  <OptionRow icon={User} label={t("Editar perfil")} onClick={() => navigate("/edit-profile")} />
                   <div className="flex items-center gap-3 py-3.5 px-1" data-testid="setting-translate-language">
                     <Languages className="w-5 h-5 shrink-0" />
-                    <div className="flex-1"><p className="text-sm font-medium">Idioma de traducción</p><p className="text-[11px] text-muted-foreground">Al que se traducen mensajes, posts y comentarios</p></div>
+                    <div className="flex-1"><p className="text-sm font-medium">{t("Traducir contenido a")}</p><p className="text-[11px] text-muted-foreground">{t("Solo para mensajes, posts y comentarios de otros. Por defecto, el idioma de la interfaz.")}</p></div>
                     <select value={translateLang} onChange={(e) => saveTranslateLang(e.target.value)} className="h-9 rounded-lg bg-muted px-2 text-sm outline-none" data-testid="translate-language-select">
-                      {[["auto", "Del teléfono"], ["es", "Español"], ["en", "English"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["zh", "中文"], ["ja", "日本語"], ["ar", "العربية"], ["ru", "Русский"], ["ko", "한국어"], ["hi", "हिन्दी"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      {[["auto", "Igual que la interfaz"], ["es", "Español"], ["en", "English"], ["pt", "Português"], ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["zh", "中文"], ["ja", "日本語"], ["ar", "العربية"], ["ru", "Русский"], ["ko", "한국어"], ["hi", "हिन्दी"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </div>
-                  <OptionRow icon={Lock} label="Cambiar contrasena" onClick={() => navigate("/change-password")} />
-                  {isNative() && <OptionRow icon={Users} label="Cuentas" value="Cambiar o añadir" onClick={() => setShowAccounts(true)} />}
-                  <OptionRow icon={CalendarDays} label="Mis tarjetas de evento" onClick={() => navigate("/events")} />
+                  <OptionRow icon={Lock} label={t("Cambiar contrasena")} onClick={() => navigate("/change-password")} />
+                  {isNative() && <OptionRow icon={Users} label={t("Cuentas")} value="Cambiar o añadir" onClick={() => setShowAccounts(true)} />}
+                  <OptionRow icon={CalendarDays} label={t("Mis tarjetas de evento")} onClick={() => navigate("/events")} />
                   <BiometricRow />
-                  <OptionRow icon={Shield} label="Usuarios bloqueados" onClick={() => navigate("/settings/blocked")} />
-                  <OptionRow icon={Smartphone} label="Dispositivos y sesiones" onClick={() => navigate("/settings/devices")} />
+                  <OptionRow icon={Shield} label={t("Usuarios bloqueados")} onClick={() => navigate("/settings/blocked")} />
+                  <OptionRow icon={Smartphone} label={t("Dispositivos y sesiones")} onClick={() => navigate("/settings/devices")} />
                 </div>
               </CardContent>
             </Card>
@@ -464,12 +467,12 @@ const SettingsPage = () => {
             {/* Preferences */}
             <Card>
               <CardContent className="p-4">
-                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Preferencias</h2>
+                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">{t("Preferencias")}</h2>
                 <div className="divide-y">
-                  <OptionRow icon={Bell} label="Notificaciones" onClick={() => setActiveSection("notifications")} />
-                  <OptionRow icon={Shield} label="Privacidad" onClick={() => setActiveSection("privacy")} value={prefs?.privacy?.profile_visibility === "public" ? "Publico" : "Privado"} />
-                  <OptionRow icon={Eye} label="Contenido" onClick={() => setActiveSection("content")} />
-                  <OptionRow icon={Palette} label="Apariencia" onClick={() => setActiveSection("appearance")} value={theme === "dark" ? "Oscuro" : theme === "light" ? "Claro" : "Sistema"} />
+                  <OptionRow icon={Bell} label={t("Notificaciones")} onClick={() => setActiveSection("notifications")} />
+                  <OptionRow icon={Shield} label={t("Privacidad")} onClick={() => setActiveSection("privacy")} value={prefs?.privacy?.profile_visibility === "public" ? t("Publico") : t("Privado")} />
+                  <OptionRow icon={Eye} label={t("Contenido")} onClick={() => setActiveSection("content")} />
+                  <OptionRow icon={Palette} label={t("Apariencia")} onClick={() => setActiveSection("appearance")} value={theme === "dark" ? "Oscuro" : theme === "light" ? t("Claro") : t("Sistema")} />
                 </div>
               </CardContent>
             </Card>
@@ -478,11 +481,11 @@ const SettingsPage = () => {
             {(staffAccess || advisorAccess || commerceAdmin) && (
               <Card data-testid="settings-staff-card">
                 <CardContent className="p-4">
-                  <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Equipo BRUNO</h2>
+                  <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">{t("Equipo BRUNO")}</h2>
                   <div className="divide-y">
-                    {staffAccess && <OptionRow icon={Package} label="Pedidos · Creamos tu tarjeta" onClick={() => navigate("/admin/pedidos")} />}
-                    {advisorAccess && <OptionRow icon={Package} label="Área de asesores · Perfil + 3 tarjetas" onClick={() => navigate("/asesores")} />}
-                    {commerceAdmin && <OptionRow icon={Store} label="Comercio · Tarjetas inteligentes" onClick={() => navigate("/admin/comercio")} />}
+                    {staffAccess && <OptionRow icon={Package} label={t("Pedidos · Creamos tu tarjeta")} onClick={() => navigate("/admin/pedidos")} />}
+                    {advisorAccess && <OptionRow icon={Package} label={t("Área de asesores · Perfil + 3 tarjetas")} onClick={() => navigate("/asesores")} />}
+                    {commerceAdmin && <OptionRow icon={Store} label={t("Comercio · Tarjetas inteligentes")} onClick={() => navigate("/admin/comercio")} />}
                   </div>
                 </CardContent>
               </Card>
@@ -491,11 +494,11 @@ const SettingsPage = () => {
             {/* Legal */}
             <Card>
               <CardContent className="p-4">
-                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Legal y soporte</h2>
+                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">{t("Legal y soporte")}</h2>
                 <div className="divide-y">
-                  <OptionRow icon={FileText} label="Terminos y condiciones" onClick={() => navigate("/terms")} />
-                  <OptionRow icon={FileText} label="Politica de privacidad" onClick={() => navigate("/privacy")} />
-                  <OptionRow icon={FileText} label="Centro legal" onClick={() => navigate("/legal")} />
+                  <OptionRow icon={FileText} label={t("Terminos y condiciones")} onClick={() => navigate("/terms")} />
+                  <OptionRow icon={FileText} label={t("Politica de privacidad")} onClick={() => navigate("/privacy")} />
+                  <OptionRow icon={FileText} label={t("Centro legal")} onClick={() => navigate("/legal")} />
                 </div>
               </CardContent>
             </Card>
@@ -503,10 +506,10 @@ const SettingsPage = () => {
             {/* Danger zone */}
             <Card>
               <CardContent className="p-4">
-                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">Zona de peligro</h2>
+                <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">{t("Zona de peligro")}</h2>
                 <div className="divide-y">
-                  <OptionRow icon={LogOut} label="Cerrar sesion" onClick={() => { logout(); navigate("/login"); }} />
-                  <OptionRow icon={Trash2} label="Eliminar cuenta" onClick={() => navigate("/settings/delete-account")} danger />
+                  <OptionRow icon={LogOut} label={t("Cerrar sesion")} onClick={() => { logout(); navigate("/login"); }} />
+                  <OptionRow icon={Trash2} label={t("Eliminar cuenta")} onClick={() => navigate("/settings/delete-account")} danger />
                 </div>
               </CardContent>
             </Card>

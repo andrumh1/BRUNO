@@ -15,6 +15,7 @@ import SocialLinkButton from "@/components/SocialLinkButton";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Search, Eye, MapPin, Grid3X3, List, LayoutGrid, Briefcase, Users, HandHelping, Navigation, Loader2 } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const JOB_TYPES = ["oferta_trabajo", "busqueda_personal", "solicitud_servicio"];
@@ -55,11 +56,11 @@ export default function CardsExplorer({ compact = false }) {
   const toggleNearby = () => {
     if (nearby) { setNearby(false); return; }
     if (me) { setNearby(true); return; }
-    if (!navigator.geolocation) { brunoToast.error("Tu dispositivo no permite ubicación"); return; }
+    if (!navigator.geolocation) { brunoToast.error(t("Tu dispositivo no permite ubicación")); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => { setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setNearby(true); setLocating(false); },
-      () => { setLocating(false); brunoToast.error("No pudimos obtener tu ubicación", { description: "Activa el permiso de ubicación e inténtalo de nuevo." }); },
+      () => { setLocating(false); brunoToast.error(t("No pudimos obtener tu ubicación"), { description: t("Activa el permiso de ubicación e inténtalo de nuevo.") }); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
     );
   };
@@ -109,7 +110,7 @@ export default function CardsExplorer({ compact = false }) {
       {!compact && (
         <div className="flex justify-end">
           <div className="view-toggle">
-            <button className={view === "compact" ? "active" : ""} onClick={() => setView("compact")} data-testid="view-compact"><LayoutGrid className="w-4 h-4" />Compacto</button>
+            <button className={view === "compact" ? "active" : ""} onClick={() => setView("compact")} data-testid="view-compact"><LayoutGrid className="w-4 h-4" />{t("Compacto")}</button>
             <button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} data-testid="view-grid"><Grid3X3 className="w-4 h-4" />{t("feed.gridView")}</button>
             <button className={view === "list" ? "active" : ""} onClick={() => setView("list")} data-testid="view-list"><List className="w-4 h-4" />{t("feed.listView")}</button>
           </div>
@@ -158,7 +159,7 @@ export default function CardsExplorer({ compact = false }) {
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground pt-2 border-t border-border/60">
                       <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {card.views || 0}</span>
                       <DistanceBadge km={card.distance_km} />
-                      {card.user_id && <Link to={`/profile/${card.user_id}`} className="ml-auto text-primary hover:underline" onClick={(e) => e.stopPropagation()}>Perfil</Link>}
+                      {card.user_id && <Link to={`/profile/${card.user_id}`} className="ml-auto text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{t("Perfil")}</Link>}
                     </div>
                   </div>
                 </CardContent>

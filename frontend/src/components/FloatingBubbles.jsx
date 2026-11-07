@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import axios from "axios";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -87,12 +88,12 @@ const MessageBubble = ({ msg, navigate, onPublish, onSpeak }) => {
           <button onClick={() => onPublish?.(msg.imageUrl, publish)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-primary text-white hover:bg-primary/90 active:scale-95 transition-all"
             data-testid="ai-publish-photo-btn">
-            <ImagePlus className="w-3 h-3" /> Publicar esta foto con el caption
+            <ImagePlus className="w-3 h-3" /> {t("Publicar esta foto con el caption")}
           </button>
         )}
         {!isUser && text && !msg.streaming && onSpeak && (
           <button onClick={() => onSpeak(text)} className="text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1" data-testid="ai-speak-msg-btn">
-            <Volume2 className="w-3 h-3" /> Escuchar
+            <Volume2 className="w-3 h-3" /> {t("Escuchar")}
           </button>
         )}
         {actions.length > 0 && (
@@ -192,13 +193,13 @@ const AIChatWindow = ({
           </div>
         </div>
         <div className="flex items-center gap-0.5">
-          <Button variant="ghost" size="icon" className={`h-7 w-7 ${voiceOn ? "text-primary" : ""}`} onClick={(e) => { e.stopPropagation(); setVoiceOn((v) => !v); }} title={voiceOn ? "Voz activada" : "Activar voz"} data-testid="ai-voice-toggle">
+          <Button variant="ghost" size="icon" className={`h-7 w-7 ${voiceOn ? "text-primary" : ""}`} onClick={(e) => { e.stopPropagation(); setVoiceOn((v) => !v); }} title={voiceOn ? t("Voz activada") : t("Activar voz")} data-testid="ai-voice-toggle">
             {voiceOn ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onClear(); }} title="Limpiar">
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onClear(); }} title={t("Limpiar")}>
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onMinimize(); }} title="Minimizar" data-testid="ai-chat-minimize">
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onMinimize(); }} title={t("Minimizar")} data-testid="ai-chat-minimize">
             <Minimize2 className="w-3.5 h-3.5" />
           </Button>
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={(e) => { e.stopPropagation(); onClose(); }} data-testid="ai-chat-close">
@@ -218,7 +219,7 @@ const AIChatWindow = ({
           <div className="flex justify-start">
             <div className="bg-muted/80 px-3 py-2 rounded-2xl rounded-bl-md flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span className="text-[10px] text-muted-foreground">Pensando...</span>
+              <span className="text-[10px] text-muted-foreground">{t("Pensando...")}</span>
             </div>
           </div>
         )}
@@ -229,7 +230,7 @@ const AIChatWindow = ({
       {attachment?.type?.startsWith("image") && (
         <div className="px-2 pt-1.5 flex gap-1.5 flex-wrap">
           <button type="button" onClick={() => setAiInput("Convierte esta foto en una publicación con caption y hashtags")} className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/20" data-testid="ai-quick-publish">✨ Convertir en publicación</button>
-          <button type="button" onClick={() => setAiInput("Describe esta imagen en detalle")} className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-muted border" data-testid="ai-quick-describe">Describir imagen</button>
+          <button type="button" onClick={() => setAiInput("Describe esta imagen en detalle")} className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-muted border" data-testid="ai-quick-describe">{t("Describir imagen")}</button>
         </div>
       )}
       {attachment && (
@@ -258,10 +259,10 @@ const AIChatWindow = ({
           </button>
           <button type="button" onClick={toggleRecording} disabled={aiLoading || transcribing}
             className={`h-7 w-7 flex items-center justify-center rounded-full transition-colors shrink-0 ${recording ? "bg-red-500 text-white animate-pulse" : "hover:bg-muted text-muted-foreground"}`}
-            title={recording ? "Detener" : "Hablar"} data-testid="ai-mic-btn">
+            title={recording ? t("Detener") : t("Hablar")} data-testid="ai-mic-btn">
             {transcribing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : recording ? <Square className="w-3 h-3 fill-current" /> : <Mic className="w-3.5 h-3.5" />}
           </button>
-          <Input value={aiInput} onChange={(e) => setAiInput(e.target.value)} placeholder={recording ? "Escuchando…" : "Escribe, habla o adjunta…"}
+          <Input value={aiInput} onChange={(e) => setAiInput(e.target.value)} placeholder={recording ? t("Escuchando…") : t("Escribe, habla o adjunta…")}
             className="flex-1 h-7 text-xs rounded-full bg-muted/50 border-0 px-3" disabled={aiLoading} data-testid="ai-chat-input" />
           <Button type="submit" size="sm"
             disabled={(!aiInput.trim() && !attachment) || aiLoading}
@@ -451,10 +452,10 @@ const FloatingBubbles = () => {
     try {
       const lastQuestion = [...aiMessages].reverse().find((m) => m.role === "user")?.content || "";
       const r = await axios.post(`${API}/posts`, { content: caption, media: [{ type: "image", url: imageUrl }], post_type: "image", visibility: "public", source: "bruno_ai", ai_question: lastQuestion }, { headers: { Authorization: `Bearer ${token}` } });
-      brunoToast.publish("Publicación creada", { description: "Tu foto ya está en el feed y en tu perfil." });
+      brunoToast.publish("Publicación creada", { description: t("Tu foto ya está en el feed y en tu perfil.") });
       setShowAIChat(false);
       navigate(`/post/${r.data.id}`);
-    } catch { brunoToast.error("No se pudo publicar la foto"); }
+    } catch { brunoToast.error(t("No se pudo publicar la foto")); }
   };
 
   const sendAIMessage = async (e) => {
@@ -636,7 +637,7 @@ const FloatingBubbles = () => {
               className="relative block group transition-transform duration-200 active:scale-90"
               style={{ WebkitTapHighlightColor: 'transparent' }}
               data-testid="floating-ai-btn"
-              aria-label="Abrir BRUNO IA"
+              aria-label={t("Abrir BRUNO IA")}
             >
               <div className={`w-7 h-7 rounded-full bg-background/90 backdrop-blur-2xl border shadow-lg overflow-hidden grid place-items-center transition-all hover:scale-110 active:scale-90 ${
                 showAIChat ? 'border-[#FF6A00] ring-2 ring-[#FF6A00]/40' : 'border-border/50'
@@ -683,7 +684,7 @@ const FloatingBubbles = () => {
           onClick={() => setAiMinimized(false)}
           className="fixed bottom-24 left-3 z-[10001] group transition-transform active:scale-90"
           data-testid="ai-chat-minimized"
-          title="Abrir BRUNO IA"
+          title={t("Abrir BRUNO IA")}
         >
           <span className="absolute inset-[-3px] rounded-full bg-gradient-to-br from-[#FF6A00]/45 to-amber-400/40 blur-md opacity-80 group-hover:opacity-100" />
           <span className="relative block w-12 h-12 rounded-full ring-2 ring-background shadow-lg overflow-hidden">

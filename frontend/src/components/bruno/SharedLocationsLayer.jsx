@@ -14,14 +14,15 @@ import { makeBackoff } from "@/lib/wsBackoff";
 import axios from "axios";
 import { AdvancedMarker } from "@vis.gl/react-google-maps";
 import { useAuth } from "@/contexts/AuthContext";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const WS_URL = process.env.REACT_APP_BACKEND_URL.replace("https://", "wss://").replace("http://", "ws://");
 
 function iconForSpeed(speed) {
-  if (typeof speed !== "number" || isNaN(speed) || speed < 1) return { glyph: "•", label: "Detenido" };
-  if (speed < 3) return { glyph: "🚶", label: "Caminando" };
-  return { glyph: "🚗", label: "Vehículo" };
+  if (typeof speed !== "number" || isNaN(speed) || speed < 1) return { glyph: "•", label: t("Detenido") };
+  if (speed < 3) return { glyph: "🚶", label: t("Caminando") };
+  return { glyph: "🚗", label: t("Vehículo") };
 }
 
 export default function SharedLocationsLayer({ onSelect }) {

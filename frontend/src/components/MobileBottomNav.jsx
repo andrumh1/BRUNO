@@ -14,6 +14,7 @@ import {
   Film, Map, ShoppingBag, User, Plus, Bell, Search,
   ChevronDown
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -120,7 +121,7 @@ const MobileBottomNav = () => {
               WebkitTapHighlightColor: 'transparent',
               willChange: 'opacity, transform',
             }}
-            aria-label="Mostrar barra de navegación"
+            aria-label={t("Mostrar barra de navegación")}
             data-testid="nav-expand-btn"
           >
             <div className={`flex items-center justify-center gap-1.5 w-32 h-1 transition-all duration-500 ${
@@ -230,7 +231,7 @@ const MobileBottomNav = () => {
             const { brunoToast } = await import("@/components/bruno/BrunoToast");
             const isVideo = isVideoFile(mediaFile);
             if (isVideo) { const lim = await getUploadLimits(token).catch(() => null); if (lim?.video_max_bytes) setVideoLimit(lim.video_max_bytes); }
-            if (videoTooLarge(mediaFile)) { brunoToast.error("Video demasiado grande", { description: videoTooLargeMsg() }); return; }
+            if (videoTooLarge(mediaFile)) { brunoToast.error(t("Video demasiado grande"), { description: videoTooLargeMsg() }); return; }
             try {
               let upData;
               if (isVideo) upData = await uploadVideoDirect(mediaFile, { token, folder: "bruno/stories" });
@@ -251,9 +252,9 @@ const MobileBottomNav = () => {
                 music: meta?.music || null,
               }, { headers: { Authorization: `Bearer ${token}` } });
               const { brunoToast } = await import("@/components/bruno/BrunoToast");
-              brunoToast.publish("Publicado en Story", { description: "Disponible durante 24h." });
+              brunoToast.publish("Publicado en Story", { description: t("Disponible durante 24h.") });
             } catch (e) {
-              brunoToast.error("No se pudo publicar", { description: e?.userMessage || e?.response?.data?.detail || "Revisa tu conexión e inténtalo de nuevo." });
+              brunoToast.error(t("No se pudo publicar"), { description: e?.userMessage || e?.response?.data?.detail || "Revisa tu conexión e inténtalo de nuevo." });
             }
           };
 
@@ -262,13 +263,13 @@ const MobileBottomNav = () => {
             const { brunoToast } = await import("@/components/bruno/BrunoToast");
             const isVideo = isVideoFile(mediaFile);
             if (isVideo) { const lim = await getUploadLimits(token).catch(() => null); if (lim?.video_max_bytes) setVideoLimit(lim.video_max_bytes); }
-            if (videoTooLarge(mediaFile)) { brunoToast.error("Video demasiado grande", { description: videoTooLargeMsg() }); return; }
+            if (videoTooLarge(mediaFile)) { brunoToast.error(t("Video demasiado grande"), { description: videoTooLargeMsg() }); return; }
             const tid = `publish-${Date.now()}`;
-            brunoToast.loading(isVideo ? "Subiendo tu video… 0%" : "Publicando…", { id: tid, description: "No cierres la app." });
+            brunoToast.loading(isVideo ? t("Subiendo tu video… 0%") : t("Publicando…"), { id: tid, description: t("No cierres la app.") });
             try {
               let u;
               if (isVideo) {
-                u = await uploadVideoDirect(mediaFile, { token, onProgress: (p) => brunoToast.loading(p.phase === "process" ? "Procesando tu video…" : p.phase === "retry" ? `Reintentando… ${p.pct}%` : `Subiendo tu video… ${p.pct}%`, { id: tid, description: p.phase === "retry" ? "Se reanuda donde se quedó." : "No cierres la app." }) });
+                u = await uploadVideoDirect(mediaFile, { token, onProgress: (p) => brunoToast.loading(p.phase === "process" ? "Procesando tu video…" : p.phase === "retry" ? `Reintentando… ${p.pct}%` : `Subiendo tu video… ${p.pct}%`, { id: tid, description: p.phase === "retry" ? t("Se reanuda donde se quedó.") : t("No cierres la app.") }) });
               } else {
                 const form = new FormData();
                 form.append("file", mediaFile);
@@ -285,11 +286,11 @@ const MobileBottomNav = () => {
                 audio: meta?.music?.url ? { source_post_id: meta.music.trackId, name: meta.music.title, url: meta.music.url } : null,
               }, { headers: { Authorization: `Bearer ${token}` } });
               brunoToast.dismiss(tid);
-              brunoToast.publish(isVideo ? "Reel publicado" : "Publicación creada", { id: tid, description: "Ya aparece en tu perfil, el feed y Reels." });
+              brunoToast.publish(isVideo ? t("Reel publicado") : t("Publicación creada"), { id: tid, description: t("Ya aparece en tu perfil, el feed y Reels.") });
               navigate(isVideo ? `/reels?id=${r.data.id}` : `/post/${r.data.id}`);
             } catch (e) {
               brunoToast.dismiss(tid);
-              brunoToast.error("No se pudo publicar", { id: tid, description: e?.userMessage || e?.response?.data?.detail || "Revisa tu conexión e inténtalo de nuevo." });
+              brunoToast.error(t("No se pudo publicar"), { id: tid, description: e?.userMessage || e?.response?.data?.detail || "Revisa tu conexión e inténtalo de nuevo." });
             }
           };
 
@@ -299,10 +300,10 @@ const MobileBottomNav = () => {
           const toEditor = async (f) => {
             const { brunoToast } = await import("@/components/bruno/BrunoToast");
             const kind = await sniffMediaKind(f);
-            if (!kind) { brunoToast.error("Archivo no compatible", { description: UNSUPPORTED_MEDIA_MSG }); return false; }
+            if (!kind) { brunoToast.error(t("Archivo no compatible"), { description: UNSUPPORTED_MEDIA_MSG }); return false; }
             if (kind === "video") {
               const lim = await getUploadLimits(token).catch(() => null); if (lim?.video_max_bytes) setVideoLimit(lim.video_max_bytes);
-              if (videoTooLarge(f)) { brunoToast.error("Video demasiado grande", { description: videoTooLargeMsg() }); return false; }
+              if (videoTooLarge(f)) { brunoToast.error(t("Video demasiado grande"), { description: videoTooLargeMsg() }); return false; }
             }
             const file = kind === "video" && !isVideoFile(f) ? new File([f], `${f.name || "video"}.mp4`, { type: "video/mp4", lastModified: f.lastModified }) : f;
             setPendingMedia(file, { type, kind });

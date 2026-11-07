@@ -12,6 +12,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Video as VideoIcon } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const MAX_SECONDS = 30;
 
@@ -117,7 +118,7 @@ export default function VideoNoteRecorder({ open, onClose, onCapture }) {
         <button
           onClick={() => { stop(); onClose?.(); }}
           className="absolute right-4 grid place-items-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white" style={{ top: "calc(var(--safe-top) + 1rem)" }}
-          aria-label="Cerrar"
+          aria-label={t("Cerrar")}
           data-testid="video-note-close"
         >
           <X className="w-5 h-5" />
@@ -169,7 +170,7 @@ export default function VideoNoteRecorder({ open, onClose, onCapture }) {
               : "bg-white text-orange-500"
           }`}
           data-testid="video-note-record-btn"
-          aria-label="Grabar nota de video"
+          aria-label={t("Grabar nota de video")}
         >
           <VideoIcon className={`w-7 h-7 ${recording ? "text-white" : "text-orange-500"}`} />
         </button>

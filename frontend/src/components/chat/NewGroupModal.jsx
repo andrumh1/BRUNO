@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Camera, Check, Loader2, Search, Users, X } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -59,15 +60,15 @@ const NewGroupModal = ({ isOpen, onClose, token, onCreated }) => {
       fd.append("file", file);
       const r = await axios.post(`${API}/upload/avatar`, fd, { headers: { Authorization: `Bearer ${token}` } });
       setAvatar(r.data?.url || r.data?.secure_url || r.data?.avatar_url);
-    } catch (_) { brunoToast.error("No se pudo subir la foto"); } finally { setUploading(false); }
+    } catch (_) { brunoToast.error(t("No se pudo subir la foto")); } finally { setUploading(false); }
   };
 
   const create = async () => {
-    if (!name.trim()) return brunoToast.error("Ponle un nombre al grupo");
+    if (!name.trim()) return brunoToast.error(t("Ponle un nombre al grupo"));
     setCreating(true);
     try {
       const r = await axios.post(`${API}/chats/group`, { name: name.trim(), avatar_url: avatar, participant_ids: selected.map((s) => s.id) }, { headers: { Authorization: `Bearer ${token}` } });
-      brunoToast.success("Grupo creado", { description: `${selected.length + 1} participantes · ya puedes iniciar una llamada grupal` });
+      brunoToast.success(t("Grupo creado"), { description: `${selected.length + 1} participantes · ya puedes iniciar una llamada grupal` });
       onCreated?.(r.data);
       onClose();
     } catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo crear el grupo"); } finally { setCreating(false); }
@@ -85,7 +86,7 @@ const NewGroupModal = ({ isOpen, onClose, token, onCreated }) => {
           >
             <div className="flex items-center justify-between px-5 pt-5 pb-3">
               <div>
-                <h3 className="font-bold text-lg leading-tight">{step === 1 ? "Nuevo grupo" : "Detalles del grupo"}</h3>
+                <h3 className="font-bold text-lg leading-tight">{step === 1 ? t("Nuevo grupo") : "Detalles del grupo"}</h3>
                 <p className="text-xs text-muted-foreground">{step === 1 ? `${selected.length} seleccionado${selected.length === 1 ? "" : "s"}` : `${selected.length + 1} participantes`}</p>
               </div>
               <Button variant="ghost" size="icon" className="rounded-full" onClick={onClose} data-testid="new-group-close"><X className="w-5 h-5" /></Button>
@@ -105,13 +106,13 @@ const NewGroupModal = ({ isOpen, onClose, token, onCreated }) => {
                 )}
                 <div className="relative mx-5 mb-3">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar contactos..." className="pl-10 rounded-full" autoFocus data-testid="new-group-search-input" />
+                  <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Buscar contactos...")} className="pl-10 rounded-full" autoFocus data-testid="new-group-search-input" />
                 </div>
                 <div className="flex-1 overflow-y-auto px-3 pb-3 space-y-1">
                   {searching && results.length === 0 ? (
                     <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin" /></div>
                   ) : results.length === 0 ? (
-                    <p className="text-center text-muted-foreground text-sm py-6">Sin resultados</p>
+                    <p className="text-center text-muted-foreground text-sm py-6">{t("Sin resultados")}</p>
                   ) : results.map((u) => {
                     const on = selected.some((s) => s.id === u.id);
                     return (
@@ -142,14 +143,14 @@ const NewGroupModal = ({ isOpen, onClose, token, onCreated }) => {
                     </span>
                   </button>
                   <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={pickPhoto} />
-                  <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre del grupo" maxLength={60} className="text-center rounded-full h-11" autoFocus data-testid="new-group-name-input" />
+                  <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t("Nombre del grupo")} maxLength={60} className="text-center rounded-full h-11" autoFocus data-testid="new-group-name-input" />
                 </div>
                 <div className="flex -space-x-2 justify-center">
                   {selected.slice(0, 6).map((u) => <div key={u.id} className="ring-2 ring-card rounded-full"><Avatar user={u} size={34} /></div>)}
                   {selected.length > 6 && <div className="w-[34px] h-[34px] rounded-full bg-muted text-xs flex items-center justify-center ring-2 ring-card">+{selected.length - 6}</div>}
                 </div>
                 <div className="flex gap-3">
-                  <Button variant="outline" className="flex-1 rounded-full" onClick={() => setStep(1)} data-testid="new-group-back-btn">Atrás</Button>
+                  <Button variant="outline" className="flex-1 rounded-full" onClick={() => setStep(1)} data-testid="new-group-back-btn">{t("Atrás")}</Button>
                   <Button className="flex-1 rounded-full" onClick={create} disabled={creating || uploading || !name.trim()} data-testid="new-group-create-btn">
                     {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : "Crear grupo"}
                   </Button>

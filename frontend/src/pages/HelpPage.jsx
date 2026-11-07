@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronUp
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const HelpPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -82,10 +83,10 @@ const HelpPage = () => {
           </Link>
           <div className="flex items-center gap-4">
             <Link to="/contact">
-              <Button variant="ghost">Contacto</Button>
+              <Button variant="ghost">{t("Contacto")}</Button>
             </Link>
             <Link to="/login">
-              <Button variant="ghost">Iniciar Sesión</Button>
+              <Button variant="ghost">{t("Iniciar Sesión")}</Button>
             </Link>
           </div>
         </div>
@@ -97,9 +98,9 @@ const HelpPage = () => {
           <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6">
             <HelpCircle className="w-10 h-10 text-primary" />
           </div>
-          <h1 className="text-4xl font-bold mb-4">Centro de Ayuda</h1>
+          <h1 className="text-4xl font-bold mb-4">{t("Centro de Ayuda")}</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Encuentra respuestas rápidas a tus preguntas sobre BRUNO
+            {t("Encuentra respuestas rápidas a tus preguntas sobre BRUNO")}
           </p>
         </div>
 
@@ -108,7 +109,7 @@ const HelpPage = () => {
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <Input
-              placeholder="Busca tu pregunta aquí..."
+              placeholder={t("Busca tu pregunta aquí...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-12 h-14 text-lg"
@@ -123,9 +124,9 @@ const HelpPage = () => {
               <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <BookOpen className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">Guías</h3>
+              <h3 className="font-semibold mb-2">{t("Guías")}</h3>
               <p className="text-sm text-muted-foreground">
-                Tutoriales paso a paso
+                {t("Tutoriales paso a paso")}
               </p>
             </CardContent>
           </Card>
@@ -137,7 +138,7 @@ const HelpPage = () => {
               </div>
               <h3 className="font-semibold mb-2">Videos</h3>
               <p className="text-sm text-muted-foreground">
-                Aprende viendo
+                {t("Aprende viendo")}
               </p>
             </CardContent>
           </Card>
@@ -148,9 +149,9 @@ const HelpPage = () => {
                 <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                   <MessageSquare className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="font-semibold mb-2">Contáctanos</h3>
+                <h3 className="font-semibold mb-2">{t("Contáctanos")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Habla con soporte
+                  {t("Habla con soporte")}
                 </p>
               </CardContent>
             </Card>
@@ -159,7 +160,7 @@ const HelpPage = () => {
 
         {/* Preguntas Frecuentes */}
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold mb-8">Preguntas Frecuentes</h2>
+          <h2 className="text-3xl font-bold mb-8">{t("Preguntas Frecuentes")}</h2>
           
           {filteredFaqs.length === 0 ? (
             <Card>
@@ -203,16 +204,16 @@ const HelpPage = () => {
         <div className="mt-16 text-center">
           <Card className="max-w-2xl mx-auto">
             <CardHeader>
-              <CardTitle>¿No encontraste lo que buscabas?</CardTitle>
+              <CardTitle>{t("¿No encontraste lo que buscabas?")}</CardTitle>
               <CardDescription>
-                Nuestro equipo de soporte está aquí para ayudarte
+                {t("Nuestro equipo de soporte está aquí para ayudarte")}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to="/contact">
                 <Button size="lg">
                   <MessageSquare className="w-4 h-4 mr-2" />
-                  Contactar Soporte
+                  {t("Contactar Soporte")}
                 </Button>
               </Link>
               <a href="mailto:soporte@bruno.com">

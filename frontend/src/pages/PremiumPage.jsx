@@ -19,6 +19,7 @@ import {
   XCircle,
   ExternalLink
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -118,11 +119,11 @@ const PremiumPage = () => {
               <div className="w-20 h-20 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-4">
                 <CheckCircle2 className="w-10 h-10 text-green-500" />
               </div>
-              <h2 className="text-2xl font-bold mb-2">Pago exitoso</h2>
+              <h2 className="text-2xl font-bold mb-2">{t("Pago exitoso")}</h2>
               <p className="text-muted-foreground mb-1">{paymentStatus.package_name}</p>
               <p className="text-muted-foreground text-sm mb-6">${paymentStatus.amount} USD</p>
               <Button onClick={() => navigate("/analytics")} className="rounded-full">
-                Ir a Analytics <BarChart3 className="w-4 h-4 ml-2" />
+                {t("Ir a Analytics")} <BarChart3 className="w-4 h-4 ml-2" />
               </Button>
             </>
           ) : paymentStatus.status === "expired" ? (
@@ -130,15 +131,15 @@ const PremiumPage = () => {
               <div className="w-20 h-20 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
                 <XCircle className="w-10 h-10 text-destructive" />
               </div>
-              <h2 className="text-2xl font-bold mb-2">Pago expirado</h2>
-              <p className="text-muted-foreground mb-6">La sesion de pago expiro. Intenta de nuevo.</p>
-              <Button onClick={() => navigate("/premium")} className="rounded-full">Volver a intentar</Button>
+              <h2 className="text-2xl font-bold mb-2">{t("Pago expirado")}</h2>
+              <p className="text-muted-foreground mb-6">{t("La sesion de pago expiro. Intenta de nuevo.")}</p>
+              <Button onClick={() => navigate("/premium")} className="rounded-full">{t("Volver a intentar")}</Button>
             </>
           ) : (
             <>
               <Loader2 className="w-10 h-10 animate-spin text-primary mx-auto mb-4" />
-              <h2 className="text-xl font-bold mb-2">Procesando pago...</h2>
-              <p className="text-muted-foreground text-sm">Verificando con Stripe...</p>
+              <h2 className="text-xl font-bold mb-2">{t("Procesando pago...")}</h2>
+              <p className="text-muted-foreground text-sm">{t("Verificando con Stripe...")}</p>
             </>
           )}
         </motion.div>
@@ -187,7 +188,7 @@ const PremiumPage = () => {
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-amber-500/20">
               <Crown className="w-8 h-8 text-white" />
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-2">Desbloquea todo el potencial</h2>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-2">{t("Desbloquea todo el potencial")}</h2>
             <p className="text-muted-foreground max-w-md mx-auto text-sm">
               Obtiene metricas detalladas de tus tarjetas, badge verificado y mucho mas
             </p>
@@ -197,10 +198,10 @@ const PremiumPage = () => {
         {/* Features grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { icon: BarChart3, label: "Analytics detallados", color: "text-blue-500" },
-            { icon: Shield, label: "Badge verificado", color: "text-amber-500" },
-            { icon: Zap, label: "Prioridad en feed", color: "text-purple-500" },
-            { icon: Star, label: "Sin anuncios", color: "text-green-500" },
+            { icon: BarChart3, label: t("Analytics detallados"), color: "text-blue-500" },
+            { icon: Shield, label: t("Badge verificado"), color: "text-amber-500" },
+            { icon: Zap, label: t("Prioridad en feed"), color: "text-purple-500" },
+            { icon: Star, label: t("Sin anuncios"), color: "text-green-500" },
           ].map((f, i) => (
             <motion.div
               key={`f-${i}`}
@@ -265,7 +266,7 @@ const PremiumPage = () => {
                         "Plan actual"
                       ) : (
                         <>
-                          Suscribirse <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
+                          {t("Suscribirse")} <ExternalLink className="w-3.5 h-3.5 ml-1.5" />
                         </>
                       )}
                     </Button>
@@ -281,7 +282,7 @@ const PremiumPage = () => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
             <Card className="glass-card">
               <CardContent className="p-4">
-                <h3 className="font-semibold text-sm mb-3">Historial de pagos</h3>
+                <h3 className="font-semibold text-sm mb-3">{t("Historial de pagos")}</h3>
                 <div className="space-y-2">
                   {subscription.payment_history.map((txn, i) => (
                     <div key={`txn-${i}`} className="flex items-center justify-between py-2 border-b last:border-0">
@@ -293,7 +294,7 @@ const PremiumPage = () => {
                       </div>
                       <div className="text-right">
                         <p className="text-sm font-bold">${txn.amount}</p>
-                        <p className="text-[10px] text-green-500 font-medium">Pagado</p>
+                        <p className="text-[10px] text-green-500 font-medium">{t("Pagado")}</p>
                       </div>
                     </div>
                   ))}

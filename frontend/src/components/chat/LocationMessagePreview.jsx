@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapPin, Radio } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 export default function LocationMessagePreview({ attachment, isOwn }) {
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ export default function LocationMessagePreview({ attachment, isOwn }) {
         )}
         {isLive && (
           <span className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wider shadow">
-            <Radio className="w-3 h-3 animate-pulse" /> En vivo
+            <Radio className="w-3 h-3 animate-pulse" /> {t("En vivo")}
           </span>
         )}
       </div>
@@ -69,13 +70,13 @@ export default function LocationMessagePreview({ attachment, isOwn }) {
           <p className="text-sm font-semibold truncate">📍 {attachment.name}</p>
           {attachment.category_label && <p className="text-[11px] opacity-70 truncate">{attachment.category_label}</p>}
           {attachment.address && <p className="text-[11px] opacity-80 truncate">{attachment.address}</p>}
-          <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-1 inline-flex items-center justify-center h-8 px-3 rounded-full bg-primary text-primary-foreground text-xs font-semibold" data-testid="place-message-directions">Cómo llegar</a>
+          <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-1 inline-flex items-center justify-center h-8 px-3 rounded-full bg-primary text-primary-foreground text-xs font-semibold" data-testid="place-message-directions">{t("Cómo llegar")}</a>
         </div>
       )}
       <div className={`px-3 py-2 ${isOwn ? "bg-primary/15" : "bg-card"}`}>
         <p className="text-xs font-semibold flex items-center gap-1.5">
           <MapPin className="w-3.5 h-3.5" />
-          {attachment?.label || (isLive ? "Ubicación en vivo" : "Ubicación compartida")}
+          {attachment?.label || (isLive ? t("Ubicación en vivo") : "Ubicación compartida")}
         </p>
         {isLive && remain && (
           <p className="text-[10px] text-muted-foreground mt-0.5">

@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, AlertTriangle, Send, Trash2, Info, CheckCircle2 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 /**
  * BRUNO Modal — branded, dynamic-height, animated confirm/feedback modal.
@@ -128,7 +129,7 @@ export const BrunoModal = ({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Cerrar"
+                aria-label={t("Cerrar")}
                 className="shrink-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 rounded-full p-1.5 transition-colors"
                 data-testid={`${testId}-close`}
               >

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Search, Trash2, Users, Video } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -51,7 +52,7 @@ const CallsHistory = ({ token }) => {
     try { await axios.delete(`${API}/calls/history`, { params: { call_id: c.id }, headers: { Authorization: `Bearer ${token}` } }); setCalls((p) => p.filter((x) => x.id !== c.id)); } catch (_) { /* ignore */ }
   };
   const clearAll = async () => {
-    try { await axios.delete(`${API}/calls/history`, { headers: { Authorization: `Bearer ${token}` } }); setCalls([]); brunoToast.success("Historial borrado"); } catch (_) { /* ignore */ }
+    try { await axios.delete(`${API}/calls/history`, { headers: { Authorization: `Bearer ${token}` } }); setCalls([]); brunoToast.success(t("Historial borrado")); } catch (_) { /* ignore */ }
   };
 
   const StatusIcon = (c) => {
@@ -72,15 +73,15 @@ const CallsHistory = ({ token }) => {
       <div className="px-4 pb-3 space-y-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por contacto..." className="pl-10 rounded-xl bg-muted/50 border-0 h-10" data-testid="calls-search-input" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Buscar por contacto...")} className="pl-10 rounded-xl bg-muted/50 border-0 h-10" data-testid="calls-search-input" />
         </div>
         <div className="flex items-center gap-2">
-          {[{ id: "all", label: "Todas" }, { id: "missed", label: "Perdidas" }].map((f) => (
+          {[{ id: "all", label: t("Todas") }, { id: "missed", label: t("Perdidas") }].map((f) => (
             <button key={f.id} onClick={() => setFilter(f.id)} className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${filter === f.id ? "bg-primary text-white" : "bg-muted text-muted-foreground hover:bg-muted/70"}`} data-testid={`calls-filter-${f.id}`}>{f.label}</button>
           ))}
           <div className="flex-1" />
           {calls.length > 0 && (
-            <button onClick={clearAll} className="text-xs text-muted-foreground hover:text-red-500 flex items-center gap-1" data-testid="calls-clear-btn"><Trash2 className="w-3.5 h-3.5" /> Borrar</button>
+            <button onClick={clearAll} className="text-xs text-muted-foreground hover:text-red-500 flex items-center gap-1" data-testid="calls-clear-btn"><Trash2 className="w-3.5 h-3.5" /> {t("Borrar")}</button>
           )}
         </div>
       </div>
@@ -105,8 +106,8 @@ const CallsHistory = ({ token }) => {
                 <span>· {fmtWhen(c.started_at)}</span>
               </p>
             </div>
-            <Button variant="ghost" size="icon" className="rounded-full h-9 w-9 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:flex" onClick={() => remove(c)} aria-label="Eliminar" data-testid={`call-delete-${c.id}`}><Trash2 className="w-4 h-4" /></Button>
-            <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${c.call_type === "video" ? "text-blue-500 hover:bg-blue-500/10" : "text-green-500 hover:bg-green-500/10"}`} onClick={() => redial(c, c.call_type)} aria-label="Volver a llamar" data-testid={`call-redial-${c.id}`}>
+            <Button variant="ghost" size="icon" className="rounded-full h-9 w-9 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:flex" onClick={() => remove(c)} aria-label={t("Eliminar")} data-testid={`call-delete-${c.id}`}><Trash2 className="w-4 h-4" /></Button>
+            <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${c.call_type === "video" ? "text-blue-500 hover:bg-blue-500/10" : "text-green-500 hover:bg-green-500/10"}`} onClick={() => redial(c, c.call_type)} aria-label={t("Volver a llamar")} data-testid={`call-redial-${c.id}`}>
               {c.call_type === "video" ? <Video className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
             </Button>
           </motion.div>

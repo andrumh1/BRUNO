@@ -19,26 +19,27 @@ import {
   ChevronDown,
   Zap
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
 const CATEGORIES = [
-  { id: "electronics", name: "Electrónica", icon: "💻" },
-  { id: "clothing", name: "Ropa y Accesorios", icon: "👕" },
-  { id: "home", name: "Hogar y Jardín", icon: "🏠" },
-  { id: "services", name: "Servicios", icon: "🔧" },
-  { id: "vehicles", name: "Vehículos", icon: "🚗" },
-  { id: "sports", name: "Deportes", icon: "⚽" },
-  { id: "beauty", name: "Belleza y Salud", icon: "💄" },
-  { id: "food", name: "Alimentos", icon: "🍔" },
-  { id: "art", name: "Arte y Colecciones", icon: "🎨" },
-  { id: "other", name: "Otros", icon: "📦" }
+  { id: "electronics", name: t("Electrónica"), icon: "💻" },
+  { id: "clothing", name: t("Ropa y Accesorios"), icon: "👕" },
+  { id: "home", name: t("Hogar y Jardín"), icon: "🏠" },
+  { id: "services", name: t("Servicios"), icon: "🔧" },
+  { id: "vehicles", name: t("Vehículos"), icon: "🚗" },
+  { id: "sports", name: t("Deportes"), icon: "⚽" },
+  { id: "beauty", name: t("Belleza y Salud"), icon: "💄" },
+  { id: "food", name: t("Alimentos"), icon: "🍔" },
+  { id: "art", name: t("Arte y Colecciones"), icon: "🎨" },
+  { id: "other", name: t("Otros"), icon: "📦" }
 ];
 
 const CONDITIONS = [
-  { id: "new", label: "Nuevo" },
-  { id: "used", label: "Usado" },
-  { id: "refurbished", label: "Reacondicionado" }
+  { id: "new", label: t("Nuevo") },
+  { id: "used", label: t("Usado") },
+  { id: "refurbished", label: t("Reacondicionado") }
 ];
 
 const NewProductPage = () => {
@@ -199,7 +200,7 @@ const NewProductPage = () => {
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <h1 className="text-xl font-bold">Nuevo Producto</h1>
+            <h1 className="text-xl font-bold">{t("Nuevo Producto")}</h1>
           </div>
         </div>
       </div>
@@ -208,7 +209,7 @@ const NewProductPage = () => {
         {/* Images */}
         <div>
           <label className="text-sm font-medium mb-2 block">
-            Fotos <span className="text-red-500">*</span>
+            {t("Fotos")} <span className="text-red-500">*</span>
           </label>
           
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
@@ -224,7 +225,7 @@ const NewProductPage = () => {
                 </button>
                 {idx === 0 && (
                   <span className="absolute bottom-1 left-1 px-2 py-0.5 bg-primary text-white text-xs rounded">
-                    Principal
+                    {t("Principal")}
                   </span>
                 )}
               </div>
@@ -242,7 +243,7 @@ const NewProductPage = () => {
                 ) : (
                   <>
                     <Camera className="w-6 h-6 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">Agregar</span>
+                    <span className="text-xs text-muted-foreground">{t("Agregar")}</span>
                   </>
                 )}
               </button>
@@ -263,19 +264,19 @@ const NewProductPage = () => {
           )}
           
           <p className="text-xs text-muted-foreground mt-2">
-            Máximo 10 fotos. La primera será la principal.
+            {t("Máximo 10 fotos. La primera será la principal.")}
           </p>
         </div>
 
         {/* Title */}
         <div>
           <label className="text-sm font-medium mb-2 block">
-            Título <span className="text-red-500">*</span>
+            {t("Título")} <span className="text-red-500">*</span>
           </label>
           <Input
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            placeholder="¿Qué estás vendiendo?"
+            placeholder={t("¿Qué estás vendiendo?")}
             maxLength={100}
           />
           {errors.title && (
@@ -286,7 +287,7 @@ const NewProductPage = () => {
         {/* Category */}
         <div>
           <label className="text-sm font-medium mb-2 block">
-            Categoría <span className="text-red-500">*</span>
+            {t("Categoría")} <span className="text-red-500">*</span>
           </label>
           <div className="grid grid-cols-2 gap-2">
             {CATEGORIES.map(cat => (
@@ -314,7 +315,7 @@ const NewProductPage = () => {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="text-sm font-medium mb-2 block">
-              Precio <span className="text-red-500">*</span>
+              {t("Precio")} <span className="text-red-500">*</span>
             </label>
             <div className="relative">
               <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -334,7 +335,7 @@ const NewProductPage = () => {
           </div>
           
           <div>
-            <label className="text-sm font-medium mb-2 block">Moneda</label>
+            <label className="text-sm font-medium mb-2 block">{t("Moneda")}</label>
             <select
               value={formData.currency}
               onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
@@ -351,7 +352,7 @@ const NewProductPage = () => {
 
         {/* Condition */}
         <div>
-          <label className="text-sm font-medium mb-2 block">Condición</label>
+          <label className="text-sm font-medium mb-2 block">{t("Condición")}</label>
           <div className="flex gap-2">
             {CONDITIONS.map(cond => (
               <button
@@ -373,12 +374,12 @@ const NewProductPage = () => {
         {/* Description */}
         <div>
           <label className="text-sm font-medium mb-2 block">
-            Descripción <span className="text-red-500">*</span>
+            {t("Descripción")} <span className="text-red-500">*</span>
           </label>
           <textarea
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            placeholder="Describe tu producto: características, estado, medidas, etc."
+            placeholder={t("Describe tu producto: características, estado, medidas, etc.")}
             className="w-full p-3 bg-muted rounded-lg resize-none"
             rows={5}
             maxLength={2000}
@@ -393,13 +394,13 @@ const NewProductPage = () => {
 
         {/* Location */}
         <div>
-          <label className="text-sm font-medium mb-2 block">Ubicación</label>
+          <label className="text-sm font-medium mb-2 block">{t("Ubicación")}</label>
           <div className="relative">
             <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               value={formData.location}
               onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              placeholder="Ciudad, País"
+              placeholder={t("Ciudad, País")}
               className="pl-9"
             />
           </div>
@@ -410,7 +411,7 @@ const NewProductPage = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Truck className="w-5 h-5 text-muted-foreground" />
-              <span className="font-medium">Envío disponible</span>
+              <span className="font-medium">{t("Envío disponible")}</span>
             </div>
             <button
               type="button"
@@ -427,7 +428,7 @@ const NewProductPage = () => {
           
           {formData.shipping_available && (
             <div>
-              <label className="text-sm font-medium mb-2 block">Costo de envío</label>
+              <label className="text-sm font-medium mb-2 block">{t("Costo de envío")}</label>
               <div className="relative">
                 <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -445,8 +446,8 @@ const NewProductPage = () => {
 
           <div className="flex items-center justify-between pt-2 border-t border-border/60">
             <div>
-              <span className="font-medium text-sm">Entrega coordinada por chat</span>
-              <p className="text-[11px] text-muted-foreground">El comprador paga en BRUNO y acuerdan la entrega por mensaje (sin transportadora).</p>
+              <span className="font-medium text-sm">{t("Entrega coordinada por chat")}</span>
+              <p className="text-[11px] text-muted-foreground">{t("El comprador paga en BRUNO y acuerdan la entrega por mensaje (sin transportadora).")}</p>
             </div>
             <button
               type="button"
@@ -457,20 +458,20 @@ const NewProductPage = () => {
               <span className={`block w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${formData.chat_delivery ? 'translate-x-6' : 'translate-x-0.5'}`} />
             </button>
           </div>
-          {!formData.shipping_available && !formData.chat_delivery && <p className="text-xs text-destructive">Activa al menos una forma de entrega.</p>}
-          <p className="text-[11px] text-muted-foreground">Transportadoras integradas: próximamente (OVC está gestionando convenios).</p>
+          {!formData.shipping_available && !formData.chat_delivery && <p className="text-xs text-destructive">{t("Activa al menos una forma de entrega.")}</p>}
+          <p className="text-[11px] text-muted-foreground">{t("Transportadoras integradas: próximamente (OVC está gestionando convenios).")}</p>
         </div>
 
         {/* Stock */}
         <div>
           <label className="text-sm font-medium mb-2 block">
-            Stock disponible <span className="text-muted-foreground">(opcional)</span>
+            {t("Stock disponible")} <span className="text-muted-foreground">(opcional)</span>
           </label>
           <Input
             type="number"
             value={formData.stock}
             onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-            placeholder="Dejar vacío si es ilimitado"
+            placeholder={t("Dejar vacío si es ilimitado")}
             min="1"
           />
         </div>
@@ -478,7 +479,7 @@ const NewProductPage = () => {
         {/* Tags */}
         <div>
           <label className="text-sm font-medium mb-2 block">
-            Etiquetas <span className="text-muted-foreground">(opcional)</span>
+            {t("Etiquetas")} <span className="text-muted-foreground">(opcional)</span>
           </label>
           
           <div className="flex gap-2 mb-2">
@@ -488,7 +489,7 @@ const NewProductPage = () => {
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                placeholder="Agregar etiqueta"
+                placeholder={t("Agregar etiqueta")}
                 className="pl-9"
                 maxLength={20}
               />
@@ -520,7 +521,7 @@ const NewProductPage = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-emerald-600" />
-              <span className="font-medium text-sm">Vender via DEAL</span>
+              <span className="font-medium text-sm">{t("Vender via DEAL")}</span>
             </div>
             <button
               type="button"
@@ -546,13 +547,13 @@ const NewProductPage = () => {
                 <Input
                   value={formData.deal_partner_id}
                   onChange={(e) => setFormData({ ...formData, deal_partner_id: e.target.value })}
-                  placeholder="ID del partner asociado"
+                  placeholder={t("ID del partner asociado")}
                   className="h-9 text-sm"
                   data-testid="deal-partner-id-input"
                 />
               </div>
               <div>
-                <label className="text-xs font-medium mb-1 block">Código de referido <span className="text-muted-foreground">(opcional)</span></label>
+                <label className="text-xs font-medium mb-1 block">{t("Código de referido")} <span className="text-muted-foreground">(opcional)</span></label>
                 <Input
                   value={formData.deal_referral_code}
                   onChange={(e) => setFormData({ ...formData, deal_referral_code: e.target.value })}

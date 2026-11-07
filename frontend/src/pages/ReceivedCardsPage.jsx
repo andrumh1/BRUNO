@@ -8,6 +8,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { downloadVCard } from "@/pages/TransferReceivePage";
 import { ArrowLeft, Contact, Loader2, Nfc, Send, Trash2, Wallet } from "lucide-react";
 import ShareCardToChatSheet from "@/components/chat/ShareCardToChatSheet";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -23,22 +24,22 @@ export default function ReceivedCardsPage() {
   }, [token]);
 
   const remove = async (id) => {
-    try { await axios.delete(`${API}/transfer/received/${id}`, { headers: { Authorization: `Bearer ${token}` } }); setCards((p) => p.filter((c) => c.id !== id)); brunoToast.success("Tarjeta quitada"); } catch { /* ignore */ }
+    try { await axios.delete(`${API}/transfer/received/${id}`, { headers: { Authorization: `Bearer ${token}` } }); setCards((p) => p.filter((c) => c.id !== id)); brunoToast.success(t("Tarjeta quitada")); } catch { /* ignore */ }
   };
 
   return (
     <div className="min-h-screen bg-background pb-28" data-testid="received-cards-page">
       <div className="sticky top-0 z-20 flex items-center gap-2 px-3 h-14 bg-background/80 backdrop-blur border-b">
         <Button variant="ghost" size="icon" className="rounded-full" onClick={() => navigate(-1)} data-testid="wallet-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
-        <h1 className="font-bold flex items-center gap-2"><Wallet className="w-4 h-4 text-primary" /> Tarjetas recibidas</h1>
+        <h1 className="font-bold flex items-center gap-2"><Wallet className="w-4 h-4 text-primary" /> {t("Tarjetas recibidas")}</h1>
       </div>
       <div className="max-w-md mx-auto px-4 pt-4 space-y-3">
         {cards === null ? <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div> :
           cards.length === 0 ? (
             <div className="text-center py-16 px-6">
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3"><Nfc className="w-7 h-7 text-primary" /></div>
-              <p className="font-semibold">Aún no has recibido tarjetas</p>
-              <p className="text-sm text-muted-foreground mt-1">Cuando alguien acerque su teléfono al tuyo o escanees su QR, la tarjeta aparecerá aquí.</p>
+              <p className="font-semibold">{t("Aún no has recibido tarjetas")}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t("Cuando alguien acerque su teléfono al tuyo o escanees su QR, la tarjeta aparecerá aquí.")}</p>
             </div>
           ) : cards.map((c, i) => {
             const color = c.background_color || "#FF6A00";
@@ -54,9 +55,9 @@ export default function ReceivedCardsPage() {
                   </div>
                 </button>
                 <div className="flex flex-col justify-center pr-2 gap-0.5">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-primary" onClick={() => setShareCard(c)} aria-label="Reenviar a un chat" data-testid={`received-share-${c.id}`}><Send className="w-4 h-4" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => downloadVCard(c)} aria-label="Añadir a contactos" data-testid={`received-vcard-${c.id}`}><Contact className="w-4 h-4" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-muted-foreground hover:text-red-500" onClick={() => remove(c.id)} aria-label="Quitar" data-testid={`received-remove-${c.id}`}><Trash2 className="w-4 h-4" /></Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-primary" onClick={() => setShareCard(c)} aria-label={t("Reenviar a un chat")} data-testid={`received-share-${c.id}`}><Send className="w-4 h-4" /></Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => downloadVCard(c)} aria-label={t("Añadir a contactos")} data-testid={`received-vcard-${c.id}`}><Contact className="w-4 h-4" /></Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-muted-foreground hover:text-red-500" onClick={() => remove(c.id)} aria-label={t("Quitar")} data-testid={`received-remove-${c.id}`}><Trash2 className="w-4 h-4" /></Button>
                 </div>
               </motion.div>
             );

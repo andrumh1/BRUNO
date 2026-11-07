@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import BrunoModal from "@/components/bruno/BrunoModal";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -81,9 +82,9 @@ export default function DevicesPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       setDevices((arr) => arr.filter((d) => d.id !== id));
-      brunoToast.success("Sesión cerrada en ese dispositivo");
+      brunoToast.success(t("Sesión cerrada en ese dispositivo"));
     } catch (_) {
-      brunoToast.error("No se pudo cerrar la sesión");
+      brunoToast.error(t("No se pudo cerrar la sesión"));
     } finally {
       setRemoving(null);
       setPendingRemove(null);
@@ -97,16 +98,16 @@ export default function DevicesPage() {
           <button
             onClick={() => navigate(-1)}
             className="grid place-items-center h-9 w-9 rounded-full hover:bg-muted"
-            aria-label="Volver"
+            aria-label={t("Volver")}
             data-testid="devices-back"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <Smartphone className="w-5 h-5 text-orange-500" />
           <div className="flex-1">
-            <h1 className="font-bold text-base leading-tight">Dispositivos</h1>
+            <h1 className="font-bold text-base leading-tight">{t("Dispositivos")}</h1>
             <p className="text-[10px] text-muted-foreground">
-              Sesiones activas en tu cuenta
+              {t("Sesiones activas en tu cuenta")}
             </p>
           </div>
         </div>
@@ -124,13 +125,13 @@ export default function DevicesPage() {
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold">Este dispositivo</p>
+            <p className="text-sm font-semibold">{t("Este dispositivo")}</p>
             <p className="text-[11px] text-muted-foreground truncate">
-              Navegador actual · sesión activa
+              {t("Navegador actual · sesión activa")}
             </p>
           </div>
           <span className="text-[10px] font-bold uppercase tracking-wider text-orange-500 bg-orange-500/20 rounded-full px-2 py-1">
-            Actual
+            {t("Actual")}
           </span>
         </motion.div>
 
@@ -143,10 +144,9 @@ export default function DevicesPage() {
             <div className="mx-auto h-14 w-14 rounded-2xl bg-muted grid place-items-center mb-3">
               <Smartphone className="h-7 w-7 text-muted-foreground" />
             </div>
-            <p className="font-semibold text-sm">Sin dispositivos móviles</p>
+            <p className="font-semibold text-sm">{t("Sin dispositivos móviles")}</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-              Aún no has iniciado sesión desde la app móvil de Bruno.
-              Cuando lo hagas, podrás administrarlas aquí.
+              {t("Aún no has iniciado sesión desde la app móvil de Bruno. Cuando lo hagas, podrás administrarlas aquí.")}
             </p>
           </div>
         ) : (
@@ -206,7 +206,7 @@ export default function DevicesPage() {
                       ) : (
                         <LogOut className="h-3 w-3" />
                       )}
-                      Cerrar
+                      {t("Cerrar")}
                     </button>
                   </motion.div>
                 );
@@ -228,7 +228,7 @@ export default function DevicesPage() {
                 className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border border-red-500/30 text-red-600 dark:text-red-300 text-sm font-semibold py-3 hover:bg-red-50 dark:hover:bg-red-500/10 mt-2"
               >
                 <Trash2 className="h-4 w-4" />
-                Cerrar sesión en todos
+                {t("Cerrar sesión en todos")}
               </motion.button>
             )}
           </div>
@@ -240,7 +240,7 @@ export default function DevicesPage() {
         open={!!pendingRemove}
         onClose={() => !removing && setPendingRemove(null)}
         variant="danger"
-        title={pendingRemove?.bulk ? "Cerrar sesión en todos" : "Cerrar esta sesión"}
+        title={pendingRemove?.bulk ? t("Cerrar sesión en todos") : t("Cerrar esta sesión")}
         description={
           pendingRemove?.bulk
             ? `Vas a cerrar sesión en ${pendingRemove.count} dispositivos móviles. Tendrás que volver a iniciar sesión en cada uno.`
@@ -249,7 +249,7 @@ export default function DevicesPage() {
             : "El usuario tendrá que iniciar sesión de nuevo en ese dispositivo."
         }
         primaryAction={{
-          label: removing ? "Cerrando..." : "Cerrar sesión",
+          label: removing ? t("Cerrando...") : t("Cerrar sesión"),
           onClick: async () => {
             if (!pendingRemove) return;
             if (pendingRemove.bulk) {
@@ -263,7 +263,7 @@ export default function DevicesPage() {
                     .catch(() => {});
                 }
                 setDevices([]);
-                brunoToast.success("Sesiones cerradas en todos los dispositivos");
+                brunoToast.success(t("Sesiones cerradas en todos los dispositivos"));
               } finally {
                 setRemoving(null);
                 setPendingRemove(null);
@@ -275,7 +275,7 @@ export default function DevicesPage() {
           loading: !!removing,
         }}
         secondaryAction={{
-          label: "Cancelar",
+          label: t("Cancelar"),
           onClick: () => setPendingRemove(null),
         }}
         testId="devices-confirm-modal"

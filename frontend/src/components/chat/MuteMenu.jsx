@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Bell, BellOff, Check, Loader2, Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -11,7 +12,7 @@ const OPTIONS = [
   { id: "1h", label: "1 hora" },
   { id: "8h", label: "8 horas" },
   { id: "1w", label: "1 semana" },
-  { id: "forever", label: "Siempre" },
+  { id: "forever", label: t("Siempre") },
 ];
 
 export const formatMutedUntil = (iso) => {
@@ -36,9 +37,9 @@ const MuteMenu = ({ chatId, token, muted, mutedUntil, onChange, autoTranslate = 
       onChange?.(r.data);
       if (r.data.muted) {
         brunoToast.success(duration === "forever" ? "Chat silenciado" : formatMutedUntil(r.data.muted_until), { description: "Sin avisos ni llamadas de este chat. Se reactiva solo." });
-      } else brunoToast.success("Chat con sonido");
+      } else brunoToast.success(t("Chat con sonido"));
       setOpen(false);
-    } catch (_) { brunoToast.error("No se pudo cambiar"); } finally { setBusy(null); }
+    } catch (_) { brunoToast.error(t("No se pudo cambiar")); } finally { setBusy(null); }
   };
 
   return (
@@ -60,12 +61,12 @@ const MuteMenu = ({ chatId, token, muted, mutedUntil, onChange, autoTranslate = 
                 </button>
               ))}
               <button onClick={() => { onAutoTranslate?.(!autoTranslate); setOpen(false); }} className="w-full mt-1 border-t px-3 py-2.5 text-sm hover:bg-muted text-left flex items-center justify-between gap-2" data-testid="auto-translate-toggle">
-                <span className="flex items-center gap-2"><Languages className="w-4 h-4 text-primary" /> Traducir automáticamente</span>
+                <span className="flex items-center gap-2"><Languages className="w-4 h-4 text-primary" /> {t("Traducir automáticamente")}</span>
                 <span className={`w-9 h-5 rounded-full relative transition-colors ${autoTranslate ? "bg-primary" : "bg-muted-foreground/30"}`}><span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${autoTranslate ? "left-4" : "left-0.5"}`} /></span>
               </button>
               {muted && (
                 <button onClick={() => apply("unmute")} disabled={!!busy} className="w-full mt-1 border-t px-3 py-2.5 rounded-b-xl text-sm text-primary font-medium hover:bg-muted text-left flex items-center gap-2" data-testid="mute-option-unmute">
-                  <Bell className="w-4 h-4" /> Activar sonido
+                  <Bell className="w-4 h-4" /> {t("Activar sonido")}
                 </button>
               )}
             </motion.div>

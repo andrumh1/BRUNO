@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Play, Pause, Volume2, VolumeX, RotateCcw, RotateCw, Gauge, Maximize2, Minimize2 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 /* Burbuja de vidrio ultra transparente: sin color, solo borde/luz y el icono blanco. */
 const glass = "backdrop-blur-xl bg-white/[0.06] border border-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,.45),0_8px_24px_-8px_rgba(0,0,0,.45)] text-white active:scale-90 transition-transform";
@@ -27,18 +28,18 @@ export default function ReelPlaybackControls({ visible, isPlaying, muted, onTogg
             className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 pointer-events-none reel-chrome" data-testid="reel-playback-controls"
           >
             <div className="flex items-center gap-6">
-              <Bubble onClick={() => onSeek(-10)} testid="reel-seek-back" label="Retroceder 10 segundos">
+              <Bubble onClick={() => onSeek(-10)} testid="reel-seek-back" label={t("Retroceder 10 segundos")}>
                 <span className="relative grid place-items-center"><RotateCcw className="w-7 h-7" strokeWidth={1.8} /><span className="absolute text-[9px] font-bold mt-[1px]">10</span></span>
               </Bubble>
-              <Bubble size="w-[76px] h-[76px]" onClick={onToggle} testid="reel-play-toggle" label={isPlaying ? "Pausar" : "Reproducir"}>
+              <Bubble size="w-[76px] h-[76px]" onClick={onToggle} testid="reel-play-toggle" label={isPlaying ? t("Pausar") : t("Reproducir")}>
                 {isPlaying ? <Pause className="w-9 h-9 fill-white" strokeWidth={1.5} /> : <Play className="w-9 h-9 fill-white ml-1" strokeWidth={1.5} />}
               </Bubble>
-              <Bubble onClick={() => onSeek(10)} testid="reel-seek-fwd" label="Adelantar 10 segundos">
+              <Bubble onClick={() => onSeek(10)} testid="reel-seek-fwd" label={t("Adelantar 10 segundos")}>
                 <span className="relative grid place-items-center"><RotateCw className="w-7 h-7" strokeWidth={1.8} /><span className="absolute text-[9px] font-bold mt-[1px]">10</span></span>
               </Bubble>
             </div>
             <div className="flex items-center gap-4">
-              <Bubble size="w-11 h-11" onClick={onToggleMute} testid="reel-mute-toggle" label={muted ? "Activar sonido" : "Silenciar"}>
+              <Bubble size="w-11 h-11" onClick={onToggleMute} testid="reel-mute-toggle" label={muted ? t("Activar sonido") : t("Silenciar")}>
                 {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
               </Bubble>
               <Bubble size="w-11 h-11" onClick={onCycleRate} testid="reel-rate-toggle" label={`Velocidad ${rate}x`}>

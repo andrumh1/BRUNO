@@ -10,6 +10,7 @@ import axios from "axios";
 import { Plus, CreditCard, QrCode, Nfc, LogOut, Eye, Edit, Trash2, Settings, MapPin, Grid3X3, List, Share2 } from "lucide-react";
 import BrunoModal from "@/components/bruno/BrunoModal";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -64,13 +65,13 @@ const Dashboard = () => {
       });
       setCards((prev) => prev.filter((c) => c.id !== cardToDelete.id));
       setStats((prev) => ({ ...prev, total: Math.max(prev.total - 1, 0) }));
-      brunoToast.success("Tarjeta eliminada", {
+      brunoToast.success(t("Tarjeta eliminada"), {
         description: cardToDelete.title ? `"${cardToDelete.title}" se ha eliminado.` : undefined,
       });
       setCardToDelete(null);
     } catch (_e) {
-      brunoToast.error("No se pudo eliminar", {
-        description: "Vuelve a intentarlo en unos segundos.",
+      brunoToast.error(t("No se pudo eliminar"), {
+        description: t("Vuelve a intentarlo en unos segundos."),
       });
     } finally {
       setDeleting(false);
@@ -239,7 +240,7 @@ const Dashboard = () => {
               {getCardTypeLabel(card.card_type)}
             </span>
             <span className={`text-xs ${card.is_public ? "text-green-500" : "text-yellow-500"}`}>
-              {card.is_public ? "Público" : "Privado"}
+              {card.is_public ? t("Público") : t("Privado")}
             </span>
           </div>
         </div>
@@ -329,7 +330,7 @@ const Dashboard = () => {
           <div className="flex items-center gap-1">
             <LanguageSwitcher variant="minimal" />
             <Link to="/store">
-              <Button variant="ghost" size="sm" className="text-xs">Tienda PIUP</Button>
+              <Button variant="ghost" size="sm" className="text-xs">{t("Tienda PIUP")}</Button>
             </Link>
             <Button variant="ghost" size="sm" className="text-xs" onClick={handleLogout}>
               <LogOut className="w-3.5 h-3.5 mr-1" />
@@ -372,7 +373,7 @@ const Dashboard = () => {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">0</div>
-              <p className="text-xs text-muted-foreground">Activas</p>
+              <p className="text-xs text-muted-foreground">{t("Activas")}</p>
             </CardContent>
           </Card>
         </div>
@@ -446,19 +447,19 @@ const Dashboard = () => {
         open={!!cardToDelete}
         onClose={() => !deleting && setCardToDelete(null)}
         variant="danger"
-        title="Eliminar tarjeta"
+        title={t("Eliminar tarjeta")}
         description={
           cardToDelete?.title
             ? `Vas a eliminar "${cardToDelete.title}". Esta acción no se puede deshacer.`
             : "Esta acción no se puede deshacer."
         }
         primaryAction={{
-          label: deleting ? "Eliminando..." : "Eliminar",
+          label: deleting ? t("Eliminando...") : t("Eliminar"),
           onClick: confirmDeleteCard,
           loading: deleting,
         }}
         secondaryAction={{
-          label: "Cancelar",
+          label: t("Cancelar"),
           onClick: () => setCardToDelete(null),
         }}
         testId="dashboard-delete-modal"

@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Play, Hash, Store, MessageSquare, Sparkles, Building2, BadgeCheck, Lock, CreditCard, Clock } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const fmtDuration = (s) => { if (!s) return null; const m = Math.floor(s / 60); const r = Math.round(s % 60); return `${m}:${String(r).padStart(2, "0")}`; };
 const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
@@ -24,7 +25,7 @@ export function SearchResultItem({ item, onOpen, onFollow }) {
       return (
         <Row onClick={open} testid={tid}>
           <div className="relative w-16 h-24 rounded-xl overflow-hidden bg-black/60 shrink-0">{item.thumb && <img src={item.thumb} alt="" className="w-full h-full object-cover" loading="lazy" />}<Play className="absolute inset-0 m-auto w-5 h-5 text-white drop-shadow" />{item.duration && <span className="absolute bottom-1 right-1 text-[10px] bg-black/70 text-white rounded px-1">{fmtDuration(item.duration)}</span>}</div>
-          <div className="min-w-0 flex-1"><p className="text-sm font-medium line-clamp-2">{item.snippet || item.title || "Video"}</p><p className="text-xs text-muted-foreground mt-1 truncate">{item.author?.name || "Creador"} · {fmtDate(item.created_at)}</p><p className="text-[11px] text-muted-foreground">{item.likes} me gusta · {item.comments} comentarios</p>{item.is_long && <span className="inline-flex items-center gap-1 mt-1 rounded-full bg-foreground/[0.08] px-2 py-0.5 text-[10px] font-semibold" data-testid={`search-watch-full-${item.id}`}><Play className="w-3 h-3" />Ver completo</span>}</div>
+          <div className="min-w-0 flex-1"><p className="text-sm font-medium line-clamp-2">{item.snippet || item.title || "Video"}</p><p className="text-xs text-muted-foreground mt-1 truncate">{item.author?.name || "Creador"} · {fmtDate(item.created_at)}</p><p className="text-[11px] text-muted-foreground">{item.likes} me gusta · {item.comments} comentarios</p>{item.is_long && <span className="inline-flex items-center gap-1 mt-1 rounded-full bg-foreground/[0.08] px-2 py-0.5 text-[10px] font-semibold" data-testid={`search-watch-full-${item.id}`}><Play className="w-3 h-3" />{t("Ver completo")}</span>}</div>
         </Row>
       );
     case "post":
@@ -45,7 +46,7 @@ export function SearchResultItem({ item, onOpen, onFollow }) {
             <p className="text-sm font-semibold truncate flex items-center gap-1">{item.kind === "business" ? (item.business_name || item.name) : item.name}{item.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-primary" />}{item.is_private && <Lock className="w-3 h-3 text-muted-foreground" />}{item.kind === "business" && <Building2 className="w-3.5 h-3.5 text-muted-foreground" />}</p>
             <p className="text-xs text-muted-foreground truncate">{item.kind === "business" ? [item.category, item.location].filter(Boolean).join(" · ") || `@${item.handle}` : `@${item.handle}`}</p>
           </div>
-          {!item.is_me && onFollow && <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onFollow(item); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onFollow(item); } }} className={`text-xs font-semibold rounded-full px-3 py-1.5 ${item.is_following ? "bg-foreground/[0.08]" : "bg-primary text-white"}`} data-testid={`search-follow-${item.id}`}>{item.is_following ? "Siguiendo" : "Seguir"}</span>}
+          {!item.is_me && onFollow && <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onFollow(item); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onFollow(item); } }} className={`text-xs font-semibold rounded-full px-3 py-1.5 ${item.is_following ? "bg-foreground/[0.08]" : "bg-primary text-white"}`} data-testid={`search-follow-${item.id}`}>{item.is_following ? t("Siguiendo") : t("Seguir")}</span>}
         </Row>
       );
     case "card":

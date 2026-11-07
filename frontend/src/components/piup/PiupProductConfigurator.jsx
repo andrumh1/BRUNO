@@ -5,6 +5,7 @@ import axios from "axios";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { openCheckout } from "@/lib/openCheckout";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -55,7 +56,7 @@ export default function PiupProductConfigurator({ product, cards, colors, auth, 
           auth
         );
         if (res.data?.checkout_url) {
-          brunoToast.success("Redirigiendo a pago seguro Stripe...");
+          brunoToast.success(t("Redirigiendo a pago seguro Stripe..."));
           openCheckout(res.data.checkout_url);
           return;
         }
@@ -118,7 +119,7 @@ export default function PiupProductConfigurator({ product, cards, colors, auth, 
 
           <div className="mb-4">
             <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
-              Forma y tamano
+              {t("Forma y tamano")}
             </label>
             <div className="flex flex-wrap gap-2" data-testid="piup-style-picker">
               {product.styles_detail.map((s) => (
@@ -132,7 +133,7 @@ export default function PiupProductConfigurator({ product, cards, colors, auth, 
 
           <div className="mb-4">
             <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
-              Color
+              {t("Color")}
             </label>
             <div className="flex flex-wrap gap-2" data-testid="piup-color-picker">
               {colors.map((c) => (
@@ -158,7 +159,7 @@ export default function PiupProductConfigurator({ product, cards, colors, auth, 
           {cards.length > 0 && (
             <div className="mb-4">
               <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
-                Vincular a tarjeta (opcional)
+                {t("Vincular a tarjeta (opcional)")}
               </label>
               <select
                 value={cardId}
@@ -178,7 +179,7 @@ export default function PiupProductConfigurator({ product, cards, colors, auth, 
 
           <div className="mb-4">
             <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-2 block">
-              Cantidad
+              {t("Cantidad")}
             </label>
             <div className="flex items-center gap-3">
               <button
@@ -216,7 +217,7 @@ export default function PiupProductConfigurator({ product, cards, colors, auth, 
               ) : (
                 <>
                   <ShoppingBag className="w-4 h-4 mr-2" />
-                  Solicitar PIUP
+                  {t("Solicitar PIUP")}
                 </>
               )}
             </Button>

@@ -34,15 +34,16 @@ import {
 } from "lucide-react";
 import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
 import { useAuth } from "@/contexts/AuthContext";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const FILTERS = [
-  { id: "all",      label: "Todos",    Icon: Users },
+  { id: "all",      label: t("Todos"),    Icon: Users },
   { id: "piup",     label: "PIUP",     Icon: MapPin },
   { id: "stories",  label: "Stories",  Icon: Sparkles },
-  { id: "live",     label: "En vivo",  Icon: Radio },
-  { id: "near",     label: "Historias cerca de mí", Icon: Navigation },
+  { id: "live",     label: t("En vivo"),  Icon: Radio },
+  { id: "near",     label: t("Historias cerca de mí"), Icon: Navigation },
 ];
 
 const distM = (a, b) => {
@@ -315,7 +316,7 @@ export default function MapProfilesBar({
               {loading ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  Cargando...
+                  {t("Cargando...")}
                 </span>
               ) : (
                 `${filtered.length} ${filtered.length === 1 ? "elemento" : "elementos"} en el mapa`
@@ -380,11 +381,11 @@ export default function MapProfilesBar({
 
                 {/* Bubble strip */}
                 <div className="pb-3 px-3">
-                  {filter === "near" && meState === "denied" && <p className="px-3 pb-1 text-[10px] text-amber-600 dark:text-amber-400" data-testid={`${testId}-near-denied`}>Sin permiso de ubicación: se muestran las historias con lugar sin ordenar. <button onClick={askMyLocation} className="underline font-semibold">Reintentar</button></p>}
-                  {filter === "near" && meState === "asking" && <p className="px-3 pb-1 text-[10px] text-zinc-500" data-testid={`${testId}-near-asking`}>Obteniendo tu ubicación…</p>}
+                  {filter === "near" && meState === "denied" && <p className="px-3 pb-1 text-[10px] text-amber-600 dark:text-amber-400" data-testid={`${testId}-near-denied`}>Sin permiso de ubicación: se muestran las historias con lugar sin ordenar. <button onClick={askMyLocation} className="underline font-semibold">{t("Reintentar")}</button></p>}
+                  {filter === "near" && meState === "asking" && <p className="px-3 pb-1 text-[10px] text-zinc-500" data-testid={`${testId}-near-asking`}>{t("Obteniendo tu ubicación…")}</p>}
                   {filtered.length === 0 ? (
                     <div className="text-center py-3 text-xs text-zinc-500 dark:text-zinc-400">
-                      Nada por aqui todavia. {filter === "piup" ? "Reclama tu primera PIUP en el mapa." : filter === "stories" ? "Publica una historia con ubicacion." : filter === "near" ? "No hay historias con lugar cerca por ahora." : "Activa la ubicacion para aparecer aqui."}
+                      Nada por aqui todavia. {filter === "piup" ? "Reclama tu primera PIUP en el mapa." : filter === "stories" ? "Publica una historia con ubicacion." : filter === "near" ? t("No hay historias con lugar cerca por ahora.") : t("Activa la ubicacion para aparecer aqui.")}
                     </div>
                   ) : (
                     <div className="overflow-x-auto scrollbar-none -mx-1">

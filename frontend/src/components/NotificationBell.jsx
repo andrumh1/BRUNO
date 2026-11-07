@@ -22,6 +22,7 @@ import {
   Loader2,
   CheckCheck
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -194,14 +195,14 @@ const NotificationBell = () => {
         <div className="absolute right-0 top-full mt-2 w-80 max-h-96 bg-card rounded-xl shadow-2xl border overflow-hidden z-50 animate-in slide-in-from-top-2">
           {/* Header */}
           <div className="p-3 border-b flex items-center justify-between bg-gradient-to-r from-primary/5 to-primary/10">
-            <h3 className="font-bold">Notificaciones</h3>
+            <h3 className="font-bold">{t("Notificaciones")}</h3>
             <div className="flex gap-1">
               {unreadCount > 0 && (
                 <button
                   onClick={handleMarkAllRead}
                   className="text-xs text-primary hover:underline"
                 >
-                  Marcar todas
+                  {t("Marcar todas")}
                 </button>
               )}
               <button
@@ -222,7 +223,7 @@ const NotificationBell = () => {
             ) : notifications.length === 0 ? (
               <div className="text-center py-8">
                 <Bell className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">No hay notificaciones</p>
+                <p className="text-sm text-muted-foreground">{t("No hay notificaciones")}</p>
               </div>
             ) : (
               notifications.map((notification) => (
@@ -246,7 +247,7 @@ const NotificationBell = () => {
                 }}
                 className="w-full text-center text-sm text-primary hover:underline py-1"
               >
-                Ver todas las notificaciones
+                {t("Ver todas las notificaciones")}
               </button>
             </div>
           )}

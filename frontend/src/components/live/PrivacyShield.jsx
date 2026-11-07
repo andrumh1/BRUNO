@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { ShieldCheck, EyeOff } from "lucide-react";
 import { enablePrivacyScreen, disablePrivacyScreen } from "@/native/privacyScreen";
+import { t } from "@/contexts/LanguageContext";
 
 /**
  * PrivacyShield — anti-capture layer for private lives.
@@ -70,7 +71,7 @@ export default function PrivacyShield({ active, label, children }) {
         <div className="absolute inset-0 z-[6] bg-black grid place-items-center text-white" data-testid="privacy-blackout">
           <div className="flex flex-col items-center gap-2 text-center px-8">
             <EyeOff className="w-8 h-8" />
-            <p className="text-sm font-semibold">Contenido protegido</p>
+            <p className="text-sm font-semibold">{t("Contenido protegido")}</p>
             <p className="text-xs text-white/60">{flash ? "Captura de pantalla bloqueada" : "Vuelve a la app para seguir viendo"}</p>
           </div>
         </div>

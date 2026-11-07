@@ -5,14 +5,15 @@ import { Loader2, Filter, Package } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import PiupProductCard from "@/components/piup/PiupProductCard";
 import PiupProductConfigurator from "@/components/piup/PiupProductConfigurator";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const SHAPES = [
-  { id: "all", label: "Todas" },
-  { id: "C", label: "Circulo" },
-  { id: "U", label: "Cuadrado" },
-  { id: "R", label: "Rectangulo" },
+  { id: "all", label: t("Todas") },
+  { id: "C", label: t("Circulo") },
+  { id: "U", label: t("Cuadrado") },
+  { id: "R", label: t("Rectangulo") },
 ];
 
 export default function TiendaPiupTab({ auth, cards }) {
@@ -30,7 +31,7 @@ export default function TiendaPiupTab({ auth, cards }) {
         const res = await axios.get(`${API}/piup/catalog`);
         if (alive) setCatalog(res.data);
       } catch {
-        brunoToast.error("No pudimos cargar la tienda");
+        brunoToast.error(t("No pudimos cargar la tienda"));
       } finally {
         if (alive) setLoading(false);
       }
@@ -53,7 +54,7 @@ export default function TiendaPiupTab({ auth, cards }) {
     return (
       <div className="py-20 flex flex-col items-center gap-3 text-muted-foreground" data-testid="piup-store-loading">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        <p className="text-sm">Cargando tienda PIUP...</p>
+        <p className="text-sm">{t("Cargando tienda PIUP...")}</p>
       </div>
     );
   }
@@ -111,7 +112,7 @@ export default function TiendaPiupTab({ auth, cards }) {
       {filtered.length === 0 ? (
         <div className="text-center py-16 text-muted-foreground" data-testid="piup-store-empty">
           <Package className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p className="text-sm">No hay productos con esos filtros</p>
+          <p className="text-sm">{t("No hay productos con esos filtros")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-testid="piup-product-grid">

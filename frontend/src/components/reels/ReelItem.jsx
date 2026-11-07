@@ -9,6 +9,7 @@ import ReelCarousel from "@/components/reels/ReelCarousel";
 import ReelPlaybackControls from "@/components/reels/ReelPlaybackControls";
 import ReelScrubPreview from "@/components/reels/ReelScrubPreview";
 import ReelMinimizeMenu from "@/components/reels/ReelMinimizeMenu";
+import { t } from "@/contexts/LanguageContext";
 
 const RATE_KEY = "bruno_reel_rate";
 const loadRate = () => { try { const r = parseFloat(localStorage.getItem(RATE_KEY)); return [1, 1.5, 2].includes(r) ? r : 1; } catch { return 1; } };
@@ -315,7 +316,7 @@ export default function ReelItem({
         <button onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }} onTouchEnd={(e) => { e.stopPropagation(); e.preventDefault(); toggleFullscreen(); }}
           className="absolute right-3 z-20 inline-flex items-center gap-1.5 h-8 px-3 rounded-full backdrop-blur-xl bg-white/[0.06] border border-white/35 text-white text-[11px] font-semibold reel-chrome active:scale-95"
           style={{ top: "calc(var(--safe-top) + 56px)" }} data-testid="reel-landscape-chip" aria-label="Ver en pantalla completa girando el teléfono">
-          <Maximize2 className="w-3.5 h-3.5" /> Pantalla completa
+          <Maximize2 className="w-3.5 h-3.5" /> {t("Pantalla completa")}
         </button>
       )}
       {src && !error && !processing && (
@@ -328,7 +329,7 @@ export default function ReelItem({
         <div className="absolute inset-0 grid place-items-center pointer-events-none" data-testid="reel-processing">
           <div className="flex flex-col items-center gap-2 text-white text-xs">
             <div className="h-9 w-9 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-            Procesando video…
+            {t("Procesando video…")}
           </div>
         </div>
       )}
@@ -338,7 +339,7 @@ export default function ReelItem({
       {error && (
         <div className="absolute inset-0 grid place-items-center">
           <button onClick={(e) => { e.stopPropagation(); setError(false); autoRetries.current = 0; setRetryKey((k) => k + 1); }} className="flex flex-col items-center gap-2 text-white text-xs" data-testid="reel-retry-btn">
-            <RotateCcw className="w-6 h-6" /> No se pudo cargar · Reintentar
+            <RotateCcw className="w-6 h-6" /> {t("No se pudo cargar · Reintentar")}
           </button>
         </div>
       )}
@@ -363,7 +364,7 @@ export default function ReelItem({
               <button
                 onClick={(e) => { e.stopPropagation(); onFollow?.(reel); }}
                 className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full grid place-items-center border border-white/60 bg-primary text-white"
-                data-testid="reel-follow-btn" aria-label="Seguir"
+                data-testid="reel-follow-btn" aria-label={t("Seguir")}
               >
                 <Plus className="w-3 h-3" strokeWidth={3} />
               </button>
@@ -373,9 +374,9 @@ export default function ReelItem({
             <Rail icon={<Heart className={`w-7 h-7 ${reel.is_liked ? "text-red-500 fill-red-500 scale-110" : "text-white"} transition-all`} />} label={fmt(reel.likes_count)} testid="reel-like-btn" onClick={() => onLike?.(reel, !reel.is_liked)} onLabelClick={() => onOpenLikers?.(reel)} labelTestid="reel-likes-count" />
             <Rail icon={<MessageCircle className="w-7 h-7 text-white" />} label={fmt(reel.comments_count)} testid="reel-comments-btn" onClick={() => onOpenComments?.(reel)} />
             <Rail icon={<Minimize2 className="w-6 h-6 text-white" />} label="PiP" testid="reel-minimize-btn" onClick={() => setMinOpen(true)} />
-            <Rail icon={<MoreHorizontal className="w-6 h-6 text-white" />} label="Más" testid="reel-more-btn" onClick={() => onOpenOptions?.(reel)} />
+            <Rail icon={<MoreHorizontal className="w-6 h-6 text-white" />} label={t("Más")} testid="reel-more-btn" onClick={() => onOpenOptions?.(reel)} />
             {src && (
-            <button onClick={(e) => { e.stopPropagation(); onOpenSound?.(reel); }} className="mt-1 w-11 h-11 rounded-full bg-zinc-900 border-[3px] border-zinc-700 grid place-items-center overflow-hidden reel-disc active:scale-90" style={{ animationPlayState: isPlaying ? "running" : "paused" }} data-testid="reel-sound-disc" aria-label="Sonido">
+            <button onClick={(e) => { e.stopPropagation(); onOpenSound?.(reel); }} className="mt-1 w-11 h-11 rounded-full bg-zinc-900 border-[3px] border-zinc-700 grid place-items-center overflow-hidden reel-disc active:scale-90" style={{ animationPlayState: isPlaying ? "running" : "paused" }} data-testid="reel-sound-disc" aria-label={t("Sonido")}>
               {reel.author?.avatar_url ? <img src={reel.author.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" /> : <Music2 className="w-4 h-4 text-white" />}
             </button>
             )}
@@ -389,7 +390,7 @@ export default function ReelItem({
               </Link>
               {!isOwn && (
                 <button onClick={(e) => { e.stopPropagation(); onFollow?.(reel); }} className={`pointer-events-auto shrink-0 h-6 px-2.5 rounded-md text-[11px] font-semibold border transition-colors ${reel.is_following ? "border-white/40 text-white/90 bg-white/10" : "border-white/70 text-white"}`} data-testid="reel-follow-pill" aria-pressed={!!reel.is_following}>
-                  {reel.is_following ? "Siguiendo" : "Seguir"}
+                  {reel.is_following ? t("Siguiendo") : t("Seguir")}
                 </button>
               )}
             </div>
@@ -450,7 +451,7 @@ export default function ReelItem({
             <h3 className="text-base font-bold leading-snug line-clamp-2">{reel.content || reel.title || "Video"}</h3>
             <p className="text-sm text-muted-foreground leading-relaxed" data-testid="ai-summary-text">{reel.ai_summary}</p>
             {chapters.length > 1 && <p className="text-[11px] text-muted-foreground">{chapters.length} capítulos · {Math.round((reel.media?.find?.((m) => m?.type === "video")?.duration || reel.duration || 0) / 60)} min</p>}
-            <button type="button" onClick={dismissSummary} className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold active:scale-[0.98] transition-transform" data-testid="ai-summary-play">Ver video</button>
+            <button type="button" onClick={dismissSummary} className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold active:scale-[0.98] transition-transform" data-testid="ai-summary-play">{t("Ver video")}</button>
           </div>
         </div>
       )}

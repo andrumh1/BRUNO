@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ensureTextStyleFonts } from "@/lib/fonts";
 import { CreditCard, Quote } from "lucide-react";
 import { TEXT_BGS, bgById, fontById, bgGradient } from "@/lib/textStyles";
+import { t } from "@/contexts/LanguageContext";
 
 const hashOf = (s = "") => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
@@ -24,7 +25,7 @@ export default function ReelTextCard({ reel }) {
           style={{ fontFamily: font.family, fontWeight: font.weight, letterSpacing: font.tracking, display: "-webkit-box", WebkitLineClamp: 12, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{text || "…"}</p>
         {reel.card_id && (
           <Link to={`/c/${reel.card_id}`} onClick={(e) => e.stopPropagation()} className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-md px-4 h-10 text-white text-sm font-semibold active:scale-95 transition-transform" data-testid="reel-text-card-link">
-            <CreditCard className="w-4 h-4" /> Ver tarjeta compartida
+            <CreditCard className="w-4 h-4" /> {t("Ver tarjeta compartida")}
           </Link>
         )}
       </div>

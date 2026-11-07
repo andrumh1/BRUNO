@@ -6,7 +6,8 @@ import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeProvider";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { LanguageProvider } from "@/contexts/LanguageContext";
+import { LanguageProvider, LanguageRemount } from "@/contexts/LanguageContext";
+import LanguageProfileSync from "@/components/i18n/LanguageProfileSync";
 import { NotificationProvider } from "@/contexts/NotificationContext";
 import { TourProvider, TourOverlay } from "@/components/WelcomeTour";
 import { NavScrollProvider } from "@/contexts/NavScrollContext";
@@ -301,6 +302,7 @@ function App() {
                 <BrunoCameraProvider>
                 <RealtimeNotificationProvider>
                 <StoryActivityProvider>
+                <LanguageRemount>
                 <AppRouter />
                 <NativeBootstrap />
                 <FloatingBubbles />
@@ -314,6 +316,8 @@ function App() {
                 <KeyboardViewportManager />
                 <CardReminderBanner />
                 <PWAInstallPrompt />
+                </LanguageRemount>
+                <LanguageProfileSync />
                 <Toaster
                   position="top-center"
                   expand

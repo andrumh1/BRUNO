@@ -4,6 +4,7 @@ import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { BarChart3, Check, Loader2, Lock, Plus, Users, X } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const closesIn = (iso) => {
@@ -69,7 +70,7 @@ export const PollMessage = ({ pollId, isOwn, token, currentUserId, isAdmin }) =>
       </div>
       <div className="mt-1.5 flex items-center justify-between text-[10px] opacity-75">
         <span className="flex items-center gap-1" data-testid="poll-total"><Users className="w-3 h-3" /> {poll.total_voters} voto{poll.total_voters === 1 ? "" : "s"}{poll.anonymous ? " · anónima" : ""}{!poll.closed && poll.closes_at ? ` · cierra ${closesIn(poll.closes_at)}` : ""}</span>
-        {canClose && <button type="button" onClick={close} className="underline flex items-center gap-1" data-testid="poll-close-btn"><Lock className="w-3 h-3" /> Cerrar</button>}
+        {canClose && <button type="button" onClick={close} className="underline flex items-center gap-1" data-testid="poll-close-btn"><Lock className="w-3 h-3" /> {t("Cerrar")}</button>}
       </div>
     </div>
   );
@@ -91,7 +92,7 @@ export const CreatePollSheet = ({ chatId, token, isOpen, onClose, onCreated }) =
     setBusy(true);
     try {
       const r = await axios.post(`${API}/chats/${chatId}/polls`, { question: q.trim(), options: opts.filter((o) => o.trim()), multiple, anonymous, duration_hours: duration }, { headers: { Authorization: `Bearer ${token}` } });
-      onCreated?.(r.data); onClose(); brunoToast.success("Encuesta publicada");
+      onCreated?.(r.data); onClose(); brunoToast.success(t("Encuesta publicada"));
     } catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo crear la encuesta"); } finally { setBusy(false); }
   };
 
@@ -101,20 +102,20 @@ export const CreatePollSheet = ({ chatId, token, isOpen, onClose, onCreated }) =
         <motion.div className="fixed inset-0 z-[10600] flex items-end sm:items-center justify-center bg-black/50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} data-testid="create-poll-sheet">
           <motion.div className="w-full sm:max-w-md bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 flex flex-col gap-3" style={{ maxHeight: "88vh", overflowY: "auto" }}
             initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} transition={{ type: "spring", damping: 26, stiffness: 300 }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between"><h3 className="font-bold flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" /> Nueva encuesta</h3><button onClick={onClose} className="p-1.5 rounded-full hover:bg-muted" data-testid="create-poll-close"><X className="w-5 h-5" /></button></div>
-            <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder="Pregunta" className="h-11 rounded-xl bg-muted/60 px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" autoFocus data-testid="poll-question-input" />
+            <div className="flex items-center justify-between"><h3 className="font-bold flex items-center gap-2"><BarChart3 className="w-4 h-4 text-primary" /> {t("Nueva encuesta")}</h3><button onClick={onClose} className="p-1.5 rounded-full hover:bg-muted" data-testid="create-poll-close"><X className="w-5 h-5" /></button></div>
+            <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder={t("Pregunta")} className="h-11 rounded-xl bg-muted/60 px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" autoFocus data-testid="poll-question-input" />
             <div className="space-y-2">
               {opts.map((o, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <input value={o} onChange={(e) => setOpts((p) => p.map((x, j) => (j === i ? e.target.value : x)))} maxLength={80} placeholder={`Opción ${i + 1}`} className="flex-1 h-10 rounded-xl bg-muted/60 px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" data-testid={`poll-option-input-${i}`} />
-                  {opts.length > 2 && <button onClick={() => setOpts((p) => p.filter((_, j) => j !== i))} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground" aria-label="Quitar opción"><X className="w-4 h-4" /></button>}
+                  {opts.length > 2 && <button onClick={() => setOpts((p) => p.filter((_, j) => j !== i))} className="p-1.5 rounded-full hover:bg-muted text-muted-foreground" aria-label={t("Quitar opción")}><X className="w-4 h-4" /></button>}
                 </div>
               ))}
-              {opts.length < 10 && <button onClick={() => setOpts((p) => [...p, ""])} className="text-xs text-primary font-medium flex items-center gap-1" data-testid="poll-add-option"><Plus className="w-3.5 h-3.5" /> Añadir opción</button>}
+              {opts.length < 10 && <button onClick={() => setOpts((p) => [...p, ""])} className="text-xs text-primary font-medium flex items-center gap-1" data-testid="poll-add-option"><Plus className="w-3.5 h-3.5" /> {t("Añadir opción")}</button>}
             </div>
-            <label className="flex items-center justify-between text-sm"><span>Permitir varias respuestas</span><input type="checkbox" checked={multiple} onChange={(e) => setMultiple(e.target.checked)} className="accent-primary w-4 h-4" data-testid="poll-multiple-toggle" /></label>
+            <label className="flex items-center justify-between text-sm"><span>{t("Permitir varias respuestas")}</span><input type="checkbox" checked={multiple} onChange={(e) => setMultiple(e.target.checked)} className="accent-primary w-4 h-4" data-testid="poll-multiple-toggle" /></label>
             <div className="text-sm">
-              <p className="mb-1.5">Cierra en</p>
+              <p className="mb-1.5">{t("Cierra en")}</p>
               <div className="flex gap-1.5 flex-wrap">
                 {[[null, "Sin límite"], [1, "1 hora"], [24, "24 horas"], [72, "3 días"], [168, "1 semana"]].map(([h, l]) => (
                   <button key={String(h)} type="button" onClick={() => setDuration(h)} className={`px-3 h-8 rounded-full text-xs font-semibold ${duration === h ? "bg-primary text-white" : "bg-muted"}`} data-testid={`poll-duration-${h ?? "none"}`}>{l}</button>
@@ -122,7 +123,7 @@ export const CreatePollSheet = ({ chatId, token, isOpen, onClose, onCreated }) =
               </div>
               <p className="text-[11px] text-muted-foreground mt-1">Quienes no hayan votado recibirán un aviso antes del cierre.</p>
             </div>
-            <label className="flex items-center justify-between text-sm"><span>Votación anónima</span><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="accent-primary w-4 h-4" data-testid="poll-anonymous-toggle" /></label>
+            <label className="flex items-center justify-between text-sm"><span>{t("Votación anónima")}</span><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="accent-primary w-4 h-4" data-testid="poll-anonymous-toggle" /></label>
             <button onClick={create} disabled={!valid || busy} className="h-11 rounded-full bg-primary text-white font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2" data-testid="poll-create-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Publicar encuesta"}</button>
           </motion.div>
         </motion.div>

@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Search, X } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -50,7 +51,7 @@ const NewChatModal = ({ isOpen, onClose, onSelectUser, token }) => {
       <Card className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-bold text-lg">Nueva Conversación</h3>
+            <h3 className="font-bold text-lg">{t("Nueva Conversación")}</h3>
             <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full">
               <X className="w-5 h-5" />
             </Button>
@@ -61,7 +62,7 @@ const NewChatModal = ({ isOpen, onClose, onSelectUser, token }) => {
             <Input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por nombre o email..."
+              placeholder={t("Buscar por nombre o email...")}
               className="pl-10 rounded-full"
               autoFocus
               data-testid="new-chat-search-input"
@@ -99,9 +100,9 @@ const NewChatModal = ({ isOpen, onClose, onSelectUser, token }) => {
                 </div>
               ))
             ) : searchQuery ? (
-              <p className="text-center text-muted-foreground py-4">No se encontraron usuarios</p>
+              <p className="text-center text-muted-foreground py-4">{t("No se encontraron usuarios")}</p>
             ) : (
-              <p className="text-center text-muted-foreground py-4">Escribe para buscar usuarios</p>
+              <p className="text-center text-muted-foreground py-4">{t("Escribe para buscar usuarios")}</p>
             )}
           </div>
         </CardContent>

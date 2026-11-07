@@ -14,18 +14,19 @@ import {
   X, Camera, Image as ImageIcon, FolderLock, Sparkles,
   MessageSquare, Clapperboard, Lock, ChevronLeft,
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const TYPES = [
-  { id: "story",  label: "Historia",    hint: "Visible 24h",              Icon: Sparkles },
-  { id: "reel",   label: "Reel",        hint: "Video corto",              Icon: Clapperboard },
-  { id: "post",   label: "Publicación", hint: "Aparece en el muro",       Icon: MessageSquare },
-  { id: "status", label: "Estado",      hint: "Estado rápido",            Icon: Lock },
+  { id: "story",  label: t("Historia"),    hint: t("Visible 24h"),              Icon: Sparkles },
+  { id: "reel",   label: "Reel",        hint: t("Video corto"),              Icon: Clapperboard },
+  { id: "post",   label: t("Publicación"), hint: t("Aparece en el muro"),       Icon: MessageSquare },
+  { id: "status", label: t("Estado"),      hint: t("Estado rápido"),            Icon: Lock },
 ];
 
 const SOURCES = [
-  { id: "camera",  label: "Cámara Bruno",     hint: "Foto o video en vivo", Icon: Camera },
-  { id: "gallery", label: "Galería",          hint: "Elegir del dispositivo", Icon: ImageIcon },
-  { id: "private", label: "Carpeta privada",  hint: "Solo tú la ves",       Icon: FolderLock },
+  { id: "camera",  label: t("Cámara Bruno"),     hint: t("Foto o video en vivo"), Icon: Camera },
+  { id: "gallery", label: t("Galería"),          hint: t("Elegir del dispositivo"), Icon: ImageIcon },
+  { id: "private", label: t("Carpeta privada"),  hint: t("Solo tú la ves"),       Icon: FolderLock },
 ];
 
 export default function BrunoPublishMenu({ open, onClose, onPick }) {
@@ -73,7 +74,7 @@ export default function BrunoPublishMenu({ open, onClose, onPick }) {
         fileInputRef.current.click();
         // Feedback mientras el sistema prepara el archivo (iPhone exporta los videos antes de entregarlos).
         const id = `pick-${Date.now()}`; waitToastRef.current = id;
-        import("@/components/bruno/BrunoToast").then(({ brunoToast }) => { if (waitToastRef.current === id) brunoToast.loading("Esperando tu selección…", { id, description: "Los videos largos pueden tardar unos segundos en prepararse." }); });
+        import("@/components/bruno/BrunoToast").then(({ brunoToast }) => { if (waitToastRef.current === id) brunoToast.loading("Esperando tu selección…", { id, description: t("Los videos largos pueden tardar unos segundos en prepararse.") }); });
         setTimeout(() => { if (waitToastRef.current === id) dismissWait(); }, 90_000);
       }
       return;

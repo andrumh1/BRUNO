@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { MarketplaceOrderCard, PiupOrderCard } from "@/components/marketplace/OrderCards";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const KIND = { live_ticket: "Entrada a live", gift: "Regalo en vivo", marketplace: "Marketplace", marketplace_order: "Marketplace", piup: "PIUP · OVC", promotion: "Promoción", credits: "Créditos" };
@@ -28,15 +29,15 @@ const PurchaseRow = ({ p, onResend, busy }) => (
     <div className="flex gap-2">
       {["paid", "partially_refunded", "refunded"].includes(p.status) && (
         <Button size="sm" variant="outline" className="rounded-full h-9" onClick={() => onResend(p)} disabled={busy === p.id} data-testid={`purchase-resend-${p.id}`}>
-          {busy === p.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Mail className="w-4 h-4 mr-1.5" /> Reenviar recibo</>}
+          {busy === p.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Mail className="w-4 h-4 mr-1.5" /> {t("Reenviar recibo")}</>}
         </Button>
       )}
-      {LINK[p.kind] && <Button size="sm" variant="ghost" className="rounded-full h-9" asChild><a href={LINK[p.kind](p.ref_id)} data-testid={`purchase-open-${p.id}`}><ExternalLink className="w-4 h-4 mr-1.5" /> Abrir</a></Button>}
+      {LINK[p.kind] && <Button size="sm" variant="ghost" className="rounded-full h-9" asChild><a href={LINK[p.kind](p.ref_id)} data-testid={`purchase-open-${p.id}`}><ExternalLink className="w-4 h-4 mr-1.5" /> {t("Abrir")}</a></Button>}
     </div>
   </div>
 );
 
-const TABS = [{ id: "all", label: "Pagos" }, { id: "orders", label: "Pedidos Marketplace" }, { id: "piup", label: "Pedidos PIUP" }];
+const TABS = [{ id: "all", label: t("Pagos") }, { id: "orders", label: t("Pedidos Marketplace") }, { id: "piup", label: t("Pedidos PIUP") }];
 
 export default function MyPurchasesPage() {
   const { token } = useAuth();
@@ -59,7 +60,7 @@ export default function MyPurchasesPage() {
 
   const resend = async (p) => {
     setBusy(p.id);
-    try { const r = await axios.post(`${API}/money/purchases/${p.id}/receipt`, {}, { headers }); brunoToast.success("Recibo enviado", { description: `Revisa ${r.data.to}` }); setList((l) => l.map((x) => (x.id === p.id ? { ...x, receipt_sent_at: new Date().toISOString(), receipt_to: r.data.to } : x))); }
+    try { const r = await axios.post(`${API}/money/purchases/${p.id}/receipt`, {}, { headers }); brunoToast.success(t("Recibo enviado"), { description: `Revisa ${r.data.to}` }); setList((l) => l.map((x) => (x.id === p.id ? { ...x, receipt_sent_at: new Date().toISOString(), receipt_to: r.data.to } : x))); }
     catch (e) { brunoToast.error(detailMsg(e) || "No se pudo reenviar el recibo"); }
     finally { setBusy(""); }
   };
@@ -69,19 +70,19 @@ export default function MyPurchasesPage() {
   return (
     <div className="min-h-screen bg-background" data-testid="purchases-page">
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur-xl border-b border-border/40" style={{ paddingTop: "var(--safe-top, 0px)" }}>
-        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="purchases-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">Mis compras</h1></div>
+        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="purchases-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{t("Mis compras")}</h1></div>
         <div className="flex gap-1 px-3 pb-2 overflow-x-auto">
           {TABS.map((t) => <button key={t.id} onClick={() => setParams({ tab: t.id })} className={`px-3 h-8 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${tab === t.id ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`} data-testid={`purchases-tab-${t.id}`}>{t.label}</button>)}
         </div>
       </div>
       <div className="max-w-2xl mx-auto p-4 space-y-3">
         {tab === "all" && (<>
-          <p className="text-xs text-muted-foreground">Cada pago confirmado te llega también por correo. Si no lo encuentras, reenvíalo desde aquí.</p>
-          {list === null ? Spinner : list.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="purchases-empty">Aún no has comprado nada en BRUNO.</p> : list.map((p) => <PurchaseRow key={p.id} p={p} onResend={resend} busy={busy} />)}
+          <p className="text-xs text-muted-foreground">{t("Cada pago confirmado te llega también por correo. Si no lo encuentras, reenvíalo desde aquí.")}</p>
+          {list === null ? Spinner : list.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="purchases-empty">{t("Aún no has comprado nada en BRUNO.")}</p> : list.map((p) => <PurchaseRow key={p.id} p={p} onResend={resend} busy={busy} />)}
         </>)}
-        {tab === "orders" && (orders === null ? Spinner : orders.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="orders-empty">No tienes pedidos del Marketplace.</p>
+        {tab === "orders" && (orders === null ? Spinner : orders.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="orders-empty">{t("No tienes pedidos del Marketplace.")}</p>
           : orders.orders.map((o) => <MarketplaceOrderCard key={o.id} order={o} role="buyer" statuses={orders.statuses} headers={headers} onChange={(u) => setOrders((s) => ({ ...s, orders: s.orders.map((x) => (x.id === u.id ? u : x)) }))} />))}
-        {tab === "piup" && (piup === null ? Spinner : piup.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="piup-orders-empty">No tienes pedidos PIUP.</p>
+        {tab === "piup" && (piup === null ? Spinner : piup.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="piup-orders-empty">{t("No tienes pedidos PIUP.")}</p>
           : piup.map((o) => <PiupOrderCard key={o.id} order={o} statuses={PIUP_STATUSES} />))}
         <div style={{ height: "var(--content-bottom)" }} />
       </div>

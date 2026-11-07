@@ -17,6 +17,7 @@ import { Plus, BookmarkPlus, Trash2, Pencil, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -51,7 +52,7 @@ export default function HighlightsSection({ userId, isOwner = false, userName = 
       });
       const stories = res.data || [];
       if (stories.length === 0) {
-        brunoToast.info("Publica una historia primero para destacarla aqui");
+        brunoToast.info(t("Publica una historia primero para destacarla aqui"));
         return;
       }
       const colName = (window.prompt(
@@ -79,10 +80,10 @@ export default function HighlightsSection({ userId, isOwner = false, userName = 
       await axios.delete(`${API}/stories/highlights/${highlightId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      brunoToast.success("Historia destacada eliminada");
+      brunoToast.success(t("Historia destacada eliminada"));
       refresh();
     } catch (_) {
-      brunoToast.error("No se pudo eliminar");
+      brunoToast.error(t("No se pudo eliminar"));
     }
   };
 
@@ -90,7 +91,7 @@ export default function HighlightsSection({ userId, isOwner = false, userName = 
     return (
       <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground" data-testid="highlights-loading">
         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        Cargando destacadas...
+        {t("Cargando destacadas...")}
       </div>
     );
   }
@@ -103,7 +104,7 @@ export default function HighlightsSection({ userId, isOwner = false, userName = 
       <div className="flex items-center justify-between px-4 mb-2">
         <h3 className="text-sm font-semibold flex items-center gap-1.5">
           <BookmarkPlus className="w-4 h-4 text-purple-500" />
-          Historias destacadas
+          {t("Historias destacadas")}
         </h3>
         {isOwner && hasCollections && (
           <span className="text-[10px] text-muted-foreground">{data.total_items} guardadas</span>
@@ -122,7 +123,7 @@ export default function HighlightsSection({ userId, isOwner = false, userName = 
             <span className="w-16 h-16 rounded-full border-2 border-dashed border-muted-foreground/40 grid place-items-center bg-muted/30 group-hover:bg-muted/60 transition-colors">
               {adding ? <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /> : <Plus className="w-6 h-6 text-muted-foreground" />}
             </span>
-            <span className="text-[10px] text-muted-foreground">Nueva</span>
+            <span className="text-[10px] text-muted-foreground">{t("Nueva")}</span>
           </button>
         )}
 
@@ -182,7 +183,7 @@ export default function HighlightsSection({ userId, isOwner = false, userName = 
         <details className="px-4 mt-2 group">
           <summary className="text-[10px] text-muted-foreground cursor-pointer list-none flex items-center gap-1">
             <Pencil className="w-3 h-3" />
-            Gestionar destacadas
+            {t("Gestionar destacadas")}
           </summary>
           <ul className="mt-2 space-y-1.5">
             {data.collections.flatMap((col) =>
