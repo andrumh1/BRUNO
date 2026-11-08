@@ -1872,3 +1872,18 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - `lib/cardDesign.js`: `safeHex/sanitizeDesign/SAFE_BG(#FAF8F3)`; `luminance()` inválido→1 (claro), `rgba()` inválido→crema; `resolveDesign` sanea. `CardBackground.jsx` fondo siempre opaco. `ViewCardPage.jsx`: rescate oscuro con umbral 0.6 + nunca texto oscuro sobre fondo oscuro; tope 8 s del loader con error + Reintentar. `AppErrorBoundary.jsx` (App.js) — ya atrapó un crash real. `BrunoLoader` ghost retirado por temporizador. `index.css` fondo opaco html/body/#root (crema / #333 en dark).
 - Regresión detectada y corregida del i18n: el import `t` de LanguageContext colisionaba con variables locales `t` en 134 archivos → ahora `import { t as __t }` y llamadas `__t("…")`.
 - Migración 4.4: `POST /api/admin/cards/fix-cream-design {card_ids, fix_transparent}` (admin) → glass/#FAF8F3/#2B2B2B/#474747; probado en preview. Ejecutar en producción tras publicar con las 3 IDs.
+
+## 2026-11 — Migración crema de las 3 tarjetas de lugares en Live ⏳ BLOQUEADA (Deploy 36 publicado por Andru)
+- Endpoint `POST /api/admin/cards/fix-cream-design` desplegado y protegido (403 a no-admin). Las 3 tarjetas (c7b94c99…, 543312fc…, f117c627…) siguen con diseño viejo en brunocard.com.
+- Las cuentas de prueba no son admin en producción; el acceso admin compartido por tarjeta segura (PROD_ADMIN_EMAIL/PROD_ADMIN_PASSWORD) no inicia sesión (correo con varios datos juntos / contraseña incorrecta). 4 intentos fallidos: al 5.º se bloquea 15 min. Pendiente: snippet de consola (opción A) o credenciales válidas.
+
+## 2026-11 — Reels: sonido por defecto + rail lateral completo ✅ (testing agent iteration_125 backend 4/4, frontend OK; 2 hallazgos corregidos y verificados con Playwright)
+- `lib/soundPref.js`: preferencia de silencio por sesión (`bruno_video_muted`) + desbloqueo en el primer gesto.
+- `ReelItem.jsx`: sonido activo por defecto; si el navegador bloquea el autoplay con sonido → reproduce en silencio, chip "Toca para activar el sonido", el primer toque activa el sonido sin pausar; altavoz fijo `reel-sound-toggle`; rail siempre visible con círculos 44 px: Like · Comentarios · Compartir · Guardar · PiP · Más · disco; prop `suspended` (pausa sin reiniciar cuando se abre Feed/Explorar).
+- `ReelsPage.jsx`: `globalMuted` desde la preferencia; `onShare`/`onSave` al rail; `railSheetOpen` → pausa el reel de fondo (sin doble audio).
+- `ContinueWatchingRow.jsx`: la tarjeta "Continuar viendo" ya no cubre el rail (right: 64). Causa probable del "no hay botones" en Android.
+- `FeedVideo.jsx`: misma preferencia/desbloqueo; `data-testid` feed-video / feed-video-mute.
+- Backend `posts_feed.get_post`: devuelve `is_bookmarked` (Guardar persistía mal en deep links).
+- `plugins/visual-edits/babel-metadata-plugin.js`: no envuelve hijos de `<video>/<audio>/<picture>` (en preview los `<source>` quedaban dentro de un `<span>` y ningún video cargaba — solo dev).
+- Reels de prueba con video real (newtest): 7de92257-1b73-41ce-98bc-77ab2a2fe8be, 6cffcfbd-bb35-4b61-9d9d-9a9d48a5c8db, 86bedd32-d5a3-4fdc-83ca-42c21284b0d2.
+- Pendiente: Android físico (no disponible aquí). Flaky LOW: tras scroll repetido al final del feed un reel quedó inactivo/pausado (1/2 veces); no reproducido tras los cambios.

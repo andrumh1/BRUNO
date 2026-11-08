@@ -73,3 +73,7 @@
 - Admin (ve todos, reasigna, confirma efectivo): testc@brunoqa.com / Prueba1234!
 - Cliente: newtest@bruno.com / Test1234! · Otra cuenta: viewer2@bruno.com / Test1234!
 - Script QA: bash /app/backend/tests/qa_package_flow.sh · Asignar roles: POST /api/packages/staff {email, role: asesor|personal, cash_collector}
+
+## Reels con video real (pruebas de sonido/rail) — 2026-11
+- /reels?id=7de92257-1b73-41ce-98bc-77ab2a2fe8be · 6cffcfbd-bb35-4b61-9d9d-9a9d48a5c8db · 86bedd32-d5a3-4fdc-83ca-42c21284b0d2 (autor newtest)
+- Preferencia de silencio: sessionStorage `bruno_video_muted` ("1" = silenciado)

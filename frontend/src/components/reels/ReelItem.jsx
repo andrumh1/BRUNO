@@ -28,7 +28,7 @@ const fmt = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1
 export default function ReelItem({
   reel, isActive, isNear, globalMuted, onToggleMute, onLike, onFollow, onShare, onSave,
   onOpenComments, onOpenRemixes, onOpenSound, onOpenLikers, onOpenOptions, onSwipeLeft, onSwipeRight, onMinimize, hideChrome, currentUserId,
-  longMode = false, onOpenChapters, token, noLoop = false, onEnded,
+  longMode = false, onOpenChapters, token, noLoop = false, onEnded, suspended = false,
 }) {
   const [expanded, setExpanded] = useState(false);
   const videoRef = useRef(null);
@@ -126,7 +126,7 @@ export default function ReelItem({
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    if (isActive && summaryOpen) { try { v.pause(); } catch (_) { /* ignore */ } setIsPlaying(false); return; }
+    if (isActive && (summaryOpen || suspended)) { try { v.pause(); } catch (_) { /* ignore */ } setIsPlaying(false); return; }
     if (isActive) {
       v.muted = globalMuted;
       v.playbackRate = rateRef.current;
@@ -140,7 +140,7 @@ export default function ReelItem({
       try { v.pause(); v.currentTime = 0; } catch (_) { /* ignore */ }
       setIsPlaying(false); setProgress(0);
     }
-  }, [isActive, globalMuted, retryKey]);
+  }, [isActive, globalMuted, retryKey, suspended]);
 
 
   useEffect(() => () => { clearTimeout(retryTimer.current); clearTimeout(tapTimer.current); clearTimeout(hideTimer.current); }, []);

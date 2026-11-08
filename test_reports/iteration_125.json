@@ -1,0 +1,34 @@
+{
+  "summary": "Tested the Reels sound-on-by-default fix and the always-visible right rail at 390x844, plus GET /api/posts/{id} is_bookmarked. Backend: 4/4 pytest pass. Frontend: the sound logic works. Cold load with blocked autoplay (simulated with an init script that rejects unmuted play() until the first pointerdown/keydown, because this headless Chromium allows unmuted autoplay on its own) falls back to muted, shows the 'Tap to turn sound on' hint, and the first tap unmutes without pausing (checked on 7de92257, 6cffcfbd and 86bedd32; currentTime keeps advancing). After a gesture, the next video reels in the same document start with sound. The speaker toggle sets the pref to '1' or '0', the muted choice carries to the next reels and to a new /reels load, and the Feed sheet video uses the same pref. Like, Save, Share and More all work and their state survives reload. Data was restored afterwards. Smoke checks on /my-profile, /map and /c/<card> pass. Two real problems remain: (1) the 'Continue watching' card covers the rail's Like/Comments/Share buttons on the first reel, which likely explains the original 'buttons missing on Android' report; (2) opening the Feed sheet leaves the reel behind playing WITH sound, so two videos play audio at the same time.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ContinueWatchingRow (variant=reels) in ReelsPage.jsx line ~230", "issue": "When the user has partly watched videos, the 'Continue watching' card (absolute inset-x-0 z-20, top = safe-top + 150px, about y 150-385, full width) appears over the active reel when the feed is scrolled to the top, for example when opening /reels?id=… It sits on top of the right rail (z-10): reel-like-btn (y=221), reel-comments-btn (y=295) and reel-share-rail-btn (y=366). Playwright click on reel-like-btn timed out because ContinueWatchingRow intercepted the pointer. Real users cannot see or tap Like, Comments or Share until they press cw-dismiss. This most likely explains the original 'Like/Share missing on Android' report.", "selector": "[data-testid=continue-watching-reels]", "priority": "HIGH"},
+      {"component": "ReelsPage Feed sheet (reels-rail-feed)", "issue": "Opening the Feed sheet does not pause the reel underneath. reel-video-7de92257 kept playing unmuted while the first feed-video also autoplayed unmuted, so both audio tracks play together. This is a regression caused by the new sound-on default.", "selector": "[data-testid=reels-rail-feed], [data-testid=feed-video]", "priority": "HIGH"},
+      {"component": "ReelItem active-index sync (flaky)", "issue": "In one run, after scrolling repeatedly past the end of the For You feed (scrollBy alternating with ArrowDown), the video reel f69d383b sat at top=0 but stayed paused with currentTime=0 and readyState=4. That looks like it was treated as inactive (the inactive branch pauses and resets currentTime to 0). The same reel plays fine when opened directly. Reproduced 1 out of 2 times.", "selector": "[data-testid=reel-video-f69d383b-a164-4288-8790-b9662e34abb4]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reels text post card", "issues": ["Large caption text (ReelTextCard) runs under the right rail buttons, e.g. 'BRUNO!' under the comments button. It needs right padding of about 64px."]},
+      {"screen": "Card page /c/<id>", "issues": ["The top toolbar overflows at 390px: the QR icon on the far right is cut off (pre-existing)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_reel_post_flags.py", "/app/test_reports/pytest/pytest_results_reel_flags.xml"],
+  "action_items": [
+    "HIGH: Stop the reels-variant ContinueWatchingRow from covering the right rail. Options: leave the right ~70px free (e.g. right-20 or a max-width), move it lower or into the left/top area, or hide it once the active reel starts playing.",
+    "HIGH: Pause or mute the active reel while the Feed sheet (and other full-screen sheets that autoplay video) is open, so two videos never play audio at once.",
+    "LOW: Check activeIndex and isActive sync at the end of the feed with mixed scroll and ArrowDown; a reel at top=0 stayed paused at t=0.",
+    "LOW: Add right padding to ReelTextCard so the caption does not run under the rail."
+  ],
+  "critical_code_review_comments": [
+    "ReelItem.jsx is 526 lines and ReelsPage.jsx 366, both acceptable. The play effect fallback (muted retry + soundBlocked) and the soundPref.js first-gesture unlock are sound. handleTap ignores taps within 500ms of the unlock, so the first tap does not pause the video (confirmed).",
+    "The hint and the sound-toggle aria-label depend on soundBlocked, but soundBlocked is never reset when the reel becomes inactive. Harmless today because the next play() resets it, but worth resetting in the inactive branch.",
+    "In the headless test browser, navigator.userActivation.hasBeenActive was already true on a brand-new page, so real browser autoplay blocking could not be reproduced. The blocked path was verified with a play() rejection shim. Test on a real Android WebView to be sure."
+  ],
+  "updated_files": ["/app/backend/tests/test_reel_post_flags.py"],
+  "success_rate": {"backend": "100%", "frontend": "85%"},
+  "seed_data_creation": "None. Like and Save on 7de92257 were toggled and then restored (final state: is_liked=false, likes 0, is_bookmarked=false). sessionStorage pref is per browser only.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use an init script to simulate blocked autoplay: patch HTMLMediaElement.prototype.play to reject when !this.muted && !window.__gest, where __gest is set by capture listeners for pointerdown/keydown/touchend. Video reels that work: 7de92257, 6cffcfbd, 86bedd32, fe1ab84f, 3001ecda, f69d383b (3.4s duet). Fake-URL reels: 1fc7dc64 (example.com) and 153e7772 (cloudinary dummy). The For You order is random. Dismiss the continue-watching card with [data-testid=cw-dismiss] before clicking rail buttons, until the overlap is fixed. The Save label sits in a sibling span, not inside the button."
+}

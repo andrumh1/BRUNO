@@ -36,8 +36,9 @@ function Sheet({ title, onClose, children, testid }) {
   );
 }
 
-export default function ReelsQuickRail({ token, user, visible, reveal }) {
-  const [open, setOpen] = useState(null);
+export default function ReelsQuickRail({ token, user, visible, reveal, onOpenChange }) {
+  const [open, setOpenState] = useState(null);
+  const setOpen = (v) => { setOpenState(v); onOpenChange?.(!!v); };
   const full = useMotionValue(1);
   const mv = reveal || full;
   const x = useTransform(mv, [0, 1], [-12, 0]);

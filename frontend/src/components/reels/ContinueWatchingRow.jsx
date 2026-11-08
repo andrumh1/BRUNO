@@ -48,8 +48,8 @@ export default function ContinueWatchingRow({ token, variant = "profile", visibl
   if (variant === "reels") {
     if (!visible || dismissed) return null;
     return (
-      <motion.div className="absolute inset-x-0 z-20" style={{ top: "calc(var(--safe-top, 0px) + 150px)", opacity: mv, y }} data-testid="continue-watching-reels">
-        <div className="mx-3 rounded-2xl bg-black/55 backdrop-blur-md p-3 border border-white/10" onTouchStart={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+      <motion.div className="absolute left-0 z-20" style={{ top: "calc(var(--safe-top, 0px) + 150px)", right: 64, opacity: mv, y }} data-testid="continue-watching-reels">
+        <div className="ml-3 rounded-2xl bg-black/55 backdrop-blur-md p-3 border border-white/10" onTouchStart={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between mb-2">
             <p className="text-xs font-semibold text-white flex items-center gap-1.5"><History className="w-3.5 h-3.5" /> {__t("Continuar viendo")}</p>
             <button type="button" onClick={() => { try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch { /* ignore */ } setDismissed(true); }} className="w-7 h-7 rounded-full grid place-items-center text-white/80 hover:bg-white/10" aria-label={__t("Ocultar")} data-testid="cw-dismiss"><X className="w-4 h-4" /></button>

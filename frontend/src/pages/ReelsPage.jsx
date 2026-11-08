@@ -60,6 +60,7 @@ export default function ReelsPage() {
   const [likersFor, setLikersFor] = useState(null);    // reel → who liked
   const [optionsFor, setOptionsFor] = useState(null);  // reel → "…" options
   const [editFor, setEditFor] = useState(null);        // reel → edit sheet
+  const [railSheetOpen, setRailSheetOpen] = useState(false); // Feed/Explorar abiertos → el reel de fondo se pausa (sin doble audio)
   const highlightCommentId = searchParams.get("comment");
   const containerRef = useRef(null);
   const itemRefs = useRef([]);
@@ -228,7 +229,7 @@ export default function ReelsPage() {
 
       {!profileMode && !longMode && tab !== "lives" && tab !== "series" && <ReelsStoriesStrip token={token} user={user} visible={chromeOn && !loading && reels.length > 0} reveal={reveal} />}
       {!profileMode && !longMode && tab !== "lives" && tab !== "series" && <ContinueWatchingRow token={token} variant="reels" visible={chromeOn && !loading && reels.length > 0} reveal={reveal} />}
-      <ReelsQuickRail token={token} user={user} visible={!profileMode && !longMode && tab !== "lives" && tab !== "series" && !loading && chromeOn} reveal={reveal} />
+      <ReelsQuickRail token={token} user={user} visible={!profileMode && !longMode && tab !== "lives" && tab !== "series" && !loading && chromeOn} reveal={reveal} onOpenChange={setRailSheetOpen} />
 
       {tab === "series" ? (
         <SeriesGrid token={token} />
@@ -250,7 +251,7 @@ export default function ReelsPage() {
                     onOpenRemixes={(r) => setRemixesOf(r.id)} onOpenSound={setSoundFor} onOpenLikers={setLikersFor} onOpenOptions={setOptionsFor}
                     onSwipeLeft={swipeLeft} onSwipeRight={swipeRight} currentUserId={user?.id}
                     longMode={longMode} token={token} onOpenChapters={(r, seek) => setChaptersFor({ reel: r, seek })}
-                    noLoop={!!seriesId} onEnded={() => onEndedInSeries(index)}
+                    noLoop={!!seriesId} onEnded={() => onEndedInSeries(index)} suspended={railSheetOpen}
                   />
                 ) : (
                   <div className="h-full w-full reels-surface bg-center bg-cover opacity-70" style={{ backgroundImage: reel.poster_url || reel.thumbnail_url ? `url(${reel.poster_url || reel.thumbnail_url})` : undefined }} />
