@@ -24,14 +24,14 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import MisTagsTab from "@/components/piup/MisTagsTab";
 import ActivarPiupTab from "@/components/piup/ActivarPiupTab";
 import TiendaPiupTab from "@/components/piup/TiendaPiupTab";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const TABS = [
-  { id: "my-tags",  label: t("Mis Tags"),     icon: Layers,      testid: "piup-tab-my-tags" },
-  { id: "activate", label: t("Activar PIUP"), icon: QrCode,      testid: "piup-tab-activate" },
-  { id: "store",    label: t("Tienda PIUP"),  icon: ShoppingBag, testid: "piup-tab-store" },
+  { id: "my-tags",  label: __t("Mis Tags"),     icon: Layers,      testid: "piup-tab-my-tags" },
+  { id: "activate", label: __t("Activar PIUP"), icon: QrCode,      testid: "piup-tab-activate" },
+  { id: "store",    label: __t("Tienda PIUP"),  icon: ShoppingBag, testid: "piup-tab-store" },
 ];
 
 export default function PiupManagerPage() {
@@ -56,7 +56,7 @@ export default function PiupManagerPage() {
       const res = await axios.get(`${API}/piup/my-tags`, auth);
       setTagsData(res.data || { tags: [], summary: {} });
     } catch (e) {
-      brunoToast.error(t("No pudimos cargar tus tags"));
+      brunoToast.error(__t("No pudimos cargar tus tags"));
     } finally {
       setLoadingTags(false);
     }
@@ -71,7 +71,7 @@ export default function PiupManagerPage() {
     const unsub = subscribe((evt) => {
       if (!evt) return;
       if (evt.type === "piup_activated" || evt.kind === "piup_activated") {
-        brunoToast.success(t("PIUP activado en tiempo real"));
+        brunoToast.success(__t("PIUP activado en tiempo real"));
         fetchTags();
       }
     });
@@ -102,8 +102,8 @@ export default function PiupManagerPage() {
               <Nfc className="w-5 h-5 text-primary" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-bold text-base sm:text-lg truncate">{t("PIUP Manager")}</h1>
-              <p className="text-[11px] text-muted-foreground hidden sm:block">{t("Tags fisicos, activacion y tienda")}</p>
+              <h1 className="font-bold text-base sm:text-lg truncate">{__t("PIUP Manager")}</h1>
+              <p className="text-[11px] text-muted-foreground hidden sm:block">{__t("Tags fisicos, activacion y tienda")}</p>
             </div>
           </div>
           <div className="ml-auto hidden sm:flex items-center gap-3 text-xs">
@@ -190,7 +190,7 @@ export default function PiupManagerPage() {
                 auth={auth}
                 cards={tagsData.tags}
                 onOrdered={() => {
-                  brunoToast.success(t("Pedido PIUP recibido"));
+                  brunoToast.success(__t("Pedido PIUP recibido"));
                 }}
               />
             )}

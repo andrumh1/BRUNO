@@ -25,6 +25,7 @@ from models.user import User
 
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+logger = logging.getLogger("bruno.admin")
 
 
 def _is_admin(user: User) -> bool:
@@ -191,3 +192,104 @@ async def fix_cream_design(body: CreamFixBody, current_user: User = Depends(get_
         }})
         fixed.append(cid)
     return {"fixed": fixed, "count": len(fixed)}
+
+
+# ---------------------------------------------------------------------------
+# Siembra masiva de tarjetas "lugares" desde los CSV de backend/data (idempotente)
+# ---------------------------------------------------------------------------
+import csv as _csv
+import os as _os
+import uuid as _uuid
+
+SEED_FILES = {
+    "USA": ("BRUNO-Lugares-USA-500.csv", "Montana, Estados Unidos"),
+    "Colombia": ("BRUNO-Lugares-Colombia-500.csv", "Medellín, Colombia"),
+}
+
+
+class SeedPlacesBody(_BM):
+    owner_email: str = "bruno@brunocard.com"
+    countries: list[str] = ["USA", "Colombia"]
+    dry_run: bool = False
+
+
+def _seed_row(row: dict, country: str, region: str) -> Optional[dict]:
+    name = (row.get("nombre") or "").strip()
+    if not name:
+        return None
+    zone = (row.get("ciudad_zona") or row.get("comuna_barrio_area") or "").strip()
+    desc = (row.get("descripcion_es") or row.get("descripcion") or "").strip()
+    kind = (row.get("tipo") or "").strip()
+    lat = lng = None
+    try:
+        lat = float(row.get("latitud")) if (row.get("latitud") or "").strip() else None
+        lng = float(row.get("longitud")) if (row.get("longitud") or "").strip() else None
+    except ValueError:
+        lat = lng = None
+    has_coords = lat is not None and lng is not None and -90 <= lat <= 90 and -180 <= lng <= 180
+    address = ", ".join([p for p in (zone, region) if p])
+    return {"name": name, "kind": kind, "zone": zone, "desc": desc, "lat": lat if has_coords else None, "lng": lng if has_coords else None,
+            "address": address, "country": country, "source": (row.get("fuente") or "").strip(), "ref": (row.get("#") or "").strip()}
+
+
+@router.post("/cards/seed-places")
+async def seed_place_cards(body: SeedPlacesBody, current_user: User = Depends(get_current_user)):
+    """Crea UNA tarjeta 'lugares' por fila de los CSV en la cuenta indicada. Idempotente: salta (nombre + país) ya existentes.
+    Con coordenadas → publicada y con pin; sin coordenadas → borrador 'Por verificar' (nunca se inventan coordenadas ni fotos)."""
+    if not _is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Admin only")
+    owner = await db.users.find_one({"email": body.owner_email.lower().strip()}, {"_id": 0, "id": 1, "email": 1})
+    if not owner:
+        raise HTTPException(status_code=404, detail=f"Cuenta propietaria no encontrada: {body.owner_email}")
+    base = _os.path.join(_os.path.dirname(_os.path.dirname(__file__)), "data")
+    report = {"owner": owner["email"], "created": 0, "existing": 0, "drafts": 0, "failed": 0, "failures": [], "dry_run": body.dry_run, "per_country": {}}
+    now = _dt.now(_tz.utc).isoformat()
+    for country in body.countries:
+        if country not in SEED_FILES:
+            report["failures"].append({"country": country, "reason": "país desconocido"}); report["failed"] += 1
+            continue
+        fname, region = SEED_FILES[country]
+        path = _os.path.join(base, fname)
+        if not _os.path.exists(path):
+            report["failures"].append({"country": country, "reason": f"archivo no encontrado: {fname}"}); report["failed"] += 1
+            continue
+        stats = {"created": 0, "existing": 0, "drafts": 0, "failed": 0}
+        with open(path, encoding="utf-8-sig", newline="") as fh:
+            for row in _csv.DictReader(fh):
+                try:
+                    r = _seed_row(row, country, region)
+                    if not r:
+                        continue
+                    exists = await db.cards.find_one({"user_id": owner["id"], "card_type": "lugares", "title": r["name"], "seed_country": country}, {"_id": 0, "id": 1})
+                    if exists:
+                        stats["existing"] += 1
+                        continue
+                    is_draft = r["lat"] is None
+                    doc = {
+                        "id": str(_uuid.uuid4()), "user_id": owner["id"], "card_type": "lugares", "title": r["name"],
+                        "subtitle": r["kind"] or None, "description": r["desc"] or None,
+                        "avatar_url": None, "banner_url": None, "gallery_photos": [],
+                        "background_color": CREAM_BG, "text_color": CREAM_TEXT, "accent_color": CREAM_ACCENT,
+                        "template_id": "glass", "card_design": _cream_design(None), "card_design_version": 2,
+                        "social_links": [], "contact_info": None, "links": [], "custom_fields": None, "showcase": None, "legacy_template": None,
+                        "location": ({"lat": r["lat"], "lng": r["lng"], "address": r["address"], "place_name": r["name"], "city": r["zone"], "is_public_address": True}
+                                     if not is_draft else {"lat": None, "lng": None, "address": r["address"], "place_name": r["name"], "city": r["zone"], "is_public_address": True, "pending_verification": True}),
+                        "locations": [],
+                        "is_public": not is_draft, "is_draft": is_draft, "show_in_feed": not is_draft, "is_animated": True,
+                        "verification_status": "por_verificar" if is_draft else None,
+                        "seed_country": country, "seed_ref": r["ref"], "seed_source": r["source"],
+                        "created_at": now, "updated_at": now, "views": 0, "views_count": 0,
+                    }
+                    if not body.dry_run:
+                        await db.cards.insert_one(doc)
+                    stats["created"] += 1
+                    if is_draft:
+                        stats["drafts"] += 1
+                except Exception as e:  # noqa: BLE001
+                    stats["failed"] += 1
+                    report["failures"].append({"country": country, "row": row.get("#"), "name": row.get("nombre"), "reason": str(e)[:160]})
+        report["per_country"][country] = stats
+        for k in ("created", "existing", "drafts", "failed"):
+            report[k] += stats[k]
+    logger.info(f"seed-places by {current_user.email}: {report}")
+    return report

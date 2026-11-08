@@ -30,7 +30,7 @@ import {
   Clock,
   AlertCircle
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -162,9 +162,9 @@ const MonetizationPage = () => {
             <div className="w-8 h-8 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-lg flex items-center justify-center">
               <Coins className="w-5 h-5 text-white" />
             </div>
-            <h1 className="text-xl font-bold">{t("Monetización")}</h1>
+            <h1 className="text-xl font-bold">{__t("Monetización")}</h1>
           </div>
-          <button onClick={() => navigate("/earnings")} className="ml-auto h-9 px-3 rounded-full bg-emerald-500/10 text-emerald-700 text-xs font-bold" data-testid="monetization-earnings-link">{t("Mis ingresos")}</button>
+          <button onClick={() => navigate("/earnings")} className="ml-auto h-9 px-3 rounded-full bg-emerald-500/10 text-emerald-700 text-xs font-bold" data-testid="monetization-earnings-link">{__t("Mis ingresos")}</button>
           <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 rounded-full">
             <Coins className="w-4 h-4 text-primary" />
             <span className="font-bold text-primary">{user?.points || 0}</span>
@@ -179,7 +179,7 @@ const MonetizationPage = () => {
             onClick={() => setActiveTab("promote")}
           >
             <Megaphone className="w-4 h-4 mr-2" />
-            {t("Promocionar")}
+            {__t("Promocionar")}
           </Button>
           <Button
             variant={activeTab === "earnings" ? "default" : "ghost"}
@@ -187,7 +187,7 @@ const MonetizationPage = () => {
             onClick={() => setActiveTab("earnings")}
           >
             <DollarSign className="w-4 h-4 mr-2" />
-            {t("Ganancias")}
+            {__t("Ganancias")}
           </Button>
         </div>
       </div>
@@ -197,7 +197,7 @@ const MonetizationPage = () => {
           <div className="space-y-6">
             {/* Promotion Types */}
             <section>
-              <h2 className="text-lg font-bold mb-4">{t("Tipos de Promoción")}</h2>
+              <h2 className="text-lg font-bold mb-4">{__t("Tipos de Promoción")}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {pricing?.promotions.map((promo) => {
                   const icons = {
@@ -254,14 +254,14 @@ const MonetizationPage = () => {
               <section className="animate-in slide-in-from-bottom duration-300">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">{t("Configurar Promoción")}</CardTitle>
+                    <CardTitle className="text-lg">{__t("Configurar Promoción")}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     {/* Select Card/Post */}
                     {selectedType === "sponsored_post" ? (
                       <div>
                         <label className="block text-sm font-medium mb-2">
-                          {t("Selecciona un post (opcional - se creará uno nuevo si no seleccionas)")}
+                          {__t("Selecciona un post (opcional - se creará uno nuevo si no seleccionas)")}
                         </label>
                         <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto">
                           {userPosts.map((post) => (
@@ -288,7 +288,7 @@ const MonetizationPage = () => {
                     ) : (
                       <div>
                         <label className="block text-sm font-medium mb-2">
-                          {t("Selecciona una tarjeta")}
+                          {__t("Selecciona una tarjeta")}
                         </label>
                         <div className="grid grid-cols-1 gap-2 max-h-40 overflow-y-auto">
                           {userCards.map((card) => (
@@ -331,20 +331,20 @@ const MonetizationPage = () => {
                     {/* Cost Summary */}
                     <div className="p-4 bg-muted rounded-xl">
                       <div className="flex items-center justify-between mb-2">
-                        <span>{t("Costo total:")}</span>
+                        <span>{__t("Costo total:")}</span>
                         <span className="text-xl font-bold text-primary flex items-center gap-1">
                           <Coins className="w-5 h-5" />
                           {calculateCost()} pts
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <span>{t("Tu saldo:")}</span>
+                        <span>{__t("Tu saldo:")}</span>
                         <span>{user?.points || 0} pts</span>
                       </div>
                       {calculateCost() > (user?.points || 0) && (
                         <p className="text-sm text-destructive mt-2 flex items-center gap-1">
                           <AlertCircle className="w-4 h-4" />
-                          {t("Saldo insuficiente")}
+                          {__t("Saldo insuficiente")}
                         </p>
                       )}
                     </div>
@@ -361,7 +361,7 @@ const MonetizationPage = () => {
                       ) : (
                         <Sparkles className="w-4 h-4 mr-2" />
                       )}
-                      {t("Activar Promoción")}
+                      {__t("Activar Promoción")}
                     </Button>
                   </CardContent>
                 </Card>
@@ -371,7 +371,7 @@ const MonetizationPage = () => {
             {/* My Promotions */}
             {myPromotions.length > 0 && (
               <section>
-                <h2 className="text-lg font-bold mb-4">{t("Mis Promociones Activas")}</h2>
+                <h2 className="text-lg font-bold mb-4">{__t("Mis Promociones Activas")}</h2>
                 <div className="space-y-3">
                   {myPromotions.map((promo) => (
                     <Card key={promo.id}>
@@ -396,7 +396,7 @@ const MonetizationPage = () => {
                             </div>
                           </div>
                           <div className="text-right">
-                            <p className="text-sm text-muted-foreground">{t("Termina")}</p>
+                            <p className="text-sm text-muted-foreground">{__t("Termina")}</p>
                             <p className="font-medium">{new Date(promo.end_date).toLocaleDateString()}</p>
                           </div>
                         </div>
@@ -417,7 +417,7 @@ const MonetizationPage = () => {
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 text-muted-foreground mb-1">
                     <DollarSign className="w-4 h-4" />
-                    <span className="text-sm">{t("Total Ganado")}</span>
+                    <span className="text-sm">{__t("Total Ganado")}</span>
                   </div>
                   <p className="text-2xl font-bold">{earnings?.total_earnings_points || 0}</p>
                   <p className="text-xs text-muted-foreground">puntos</p>
@@ -428,7 +428,7 @@ const MonetizationPage = () => {
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 text-muted-foreground mb-1">
                     <Wallet className="w-4 h-4" />
-                    <span className="text-sm">{t("Disponible")}</span>
+                    <span className="text-sm">{__t("Disponible")}</span>
                   </div>
                   <p className="text-2xl font-bold text-green-600">
                     {earnings?.available_to_withdraw || 0}
@@ -441,7 +441,7 @@ const MonetizationPage = () => {
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 text-muted-foreground mb-1">
                     <Gift className="w-4 h-4" />
-                    <span className="text-sm">{t("Regalos")}</span>
+                    <span className="text-sm">{__t("Regalos")}</span>
                   </div>
                   <p className="text-2xl font-bold">{earnings?.total_gifts_received || 0}</p>
                   <p className="text-xs text-muted-foreground">recibidos</p>
@@ -452,7 +452,7 @@ const MonetizationPage = () => {
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 text-muted-foreground mb-1">
                     <Award className="w-4 h-4" />
-                    <span className="text-sm">{t("Comisión")}</span>
+                    <span className="text-sm">{__t("Comisión")}</span>
                   </div>
                   <p className="text-2xl font-bold">{earnings?.revenue_share_percentage || 70}%</p>
                   <p className="text-xs text-muted-foreground">para ti</p>
@@ -465,13 +465,13 @@ const MonetizationPage = () => {
               <CardContent className="p-4">
                 <h3 className="font-bold mb-3 flex items-center gap-2">
                   <BarChart3 className="w-5 h-5 text-primary" />
-                  {t("Cómo Ganar")}
+                  {__t("Cómo Ganar")}
                 </h3>
                 <div className="space-y-3">
                   <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
                     <Gift className="w-5 h-5 text-pink-500 mt-0.5" />
                     <div>
-                      <p className="font-medium">{t("Regalos en Lives")}</p>
+                      <p className="font-medium">{__t("Regalos en Lives")}</p>
                       <p className="text-sm text-muted-foreground">
                         Recibe el {earnings?.revenue_share_percentage || 70}% del valor de los regalos que te envíen
                       </p>
@@ -482,7 +482,7 @@ const MonetizationPage = () => {
                     <div>
                       <p className="font-medium">Contenido Premium</p>
                       <p className="text-sm text-muted-foreground">
-                        {t("Próximamente: suscripciones de fans y contenido exclusivo")}
+                        {__t("Próximamente: suscripciones de fans y contenido exclusivo")}
                       </p>
                     </div>
                   </div>
@@ -493,7 +493,7 @@ const MonetizationPage = () => {
             {/* Payout Section */}
             <Card>
               <CardContent className="p-4">
-                <h3 className="font-bold mb-3">{t("Retirar Fondos")}</h3>
+                <h3 className="font-bold mb-3">{__t("Retirar Fondos")}</h3>
                 <p className="text-sm text-muted-foreground mb-4">
                   Mínimo para retirar: {earnings?.minimum_payout || 1000} puntos
                 </p>
@@ -502,7 +502,7 @@ const MonetizationPage = () => {
                   disabled={(earnings?.available_to_withdraw || 0) < (earnings?.minimum_payout || 1000)}
                 >
                   <CreditCard className="w-4 h-4 mr-2" />
-                  {t("Solicitar Retiro")}
+                  {__t("Solicitar Retiro")}
                 </Button>
                 {(earnings?.available_to_withdraw || 0) < (earnings?.minimum_payout || 1000) && (
                   <p className="text-xs text-muted-foreground text-center mt-2">

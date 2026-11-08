@@ -50,7 +50,7 @@ import {
   AlertCircle,
   MapPin,
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 import { canComposite, startCompositor } from "@/lib/filterCompositor";
 import { isNativePlatform, nativeCaptureEnabled, setNativeCaptureEnabled, captureNativePhoto, captureNativeVideo } from "@/lib/nativeCapture";
 
@@ -59,45 +59,45 @@ const API = process.env.REACT_APP_BACKEND_URL + "/api";
 // ==================== FILTER DATA ====================
 
 const COLOR_FILTERS = [
-  { id: "none", name: t("Original"), filter: "", color: "#888" },
-  { id: "beauty", name: t("Beauty"), filter: "brightness(1.05) contrast(0.95) saturate(1.1)", color: "#FFB6C1" },
-  { id: "glow", name: t("Glow"), filter: "brightness(1.15) contrast(0.9) saturate(1.2)", color: "#FFE4B5" },
-  { id: "soft", name: t("Soft"), filter: "brightness(1.1) contrast(0.85) saturate(0.9)", color: "#E8D5B7" },
-  { id: "vivid", name: t("Vivido"), filter: "saturate(1.6) contrast(1.15) brightness(1.05)", color: "#FF6B6B" },
-  { id: "warm", name: t("Calido"), filter: "sepia(0.25) saturate(1.4) brightness(1.05)", color: "#FFA07A" },
-  { id: "cool", name: t("Fresco"), filter: "hue-rotate(15deg) saturate(1.1) brightness(1.05)", color: "#87CEEB" },
-  { id: "sunset", name: t("Sunset"), filter: "sepia(0.4) saturate(1.6) contrast(1.1) brightness(1.1)", color: "#FF7F50" },
-  { id: "vintage", name: t("Vintage"), filter: "sepia(0.5) contrast(1.1) brightness(0.95)", color: "#D2B48C" },
-  { id: "drama", name: t("Drama"), filter: "contrast(1.4) saturate(0.7) brightness(0.9)", color: "#696969" },
-  { id: "bw", name: t("B&N"), filter: "grayscale(1) contrast(1.3)", color: "#555" },
-  { id: "cinema", name: t("Cinema"), filter: "contrast(1.2) saturate(0.85) brightness(0.95) sepia(0.15)", color: "#8B7355" },
-  { id: "neon", name: t("Neon"), filter: "saturate(2) contrast(1.2) brightness(1.1) hue-rotate(-10deg)", color: "#39FF14" },
-  { id: "dreamy", name: t("Dreamy"), filter: "brightness(1.2) contrast(0.8) saturate(1.3)", color: "#DDA0DD" },
-  { id: "pop", name: t("Pop"), filter: "saturate(2.5) contrast(1.4) brightness(1.1)", color: "#FF1493" },
-  { id: "midnight", name: t("Night"), filter: "brightness(0.85) contrast(1.2) saturate(0.8) hue-rotate(200deg)", color: "#191970" },
+  { id: "none", name: __t("Original"), filter: "", color: "#888" },
+  { id: "beauty", name: __t("Beauty"), filter: "brightness(1.05) contrast(0.95) saturate(1.1)", color: "#FFB6C1" },
+  { id: "glow", name: __t("Glow"), filter: "brightness(1.15) contrast(0.9) saturate(1.2)", color: "#FFE4B5" },
+  { id: "soft", name: __t("Soft"), filter: "brightness(1.1) contrast(0.85) saturate(0.9)", color: "#E8D5B7" },
+  { id: "vivid", name: __t("Vivido"), filter: "saturate(1.6) contrast(1.15) brightness(1.05)", color: "#FF6B6B" },
+  { id: "warm", name: __t("Calido"), filter: "sepia(0.25) saturate(1.4) brightness(1.05)", color: "#FFA07A" },
+  { id: "cool", name: __t("Fresco"), filter: "hue-rotate(15deg) saturate(1.1) brightness(1.05)", color: "#87CEEB" },
+  { id: "sunset", name: __t("Sunset"), filter: "sepia(0.4) saturate(1.6) contrast(1.1) brightness(1.1)", color: "#FF7F50" },
+  { id: "vintage", name: __t("Vintage"), filter: "sepia(0.5) contrast(1.1) brightness(0.95)", color: "#D2B48C" },
+  { id: "drama", name: __t("Drama"), filter: "contrast(1.4) saturate(0.7) brightness(0.9)", color: "#696969" },
+  { id: "bw", name: __t("B&N"), filter: "grayscale(1) contrast(1.3)", color: "#555" },
+  { id: "cinema", name: __t("Cinema"), filter: "contrast(1.2) saturate(0.85) brightness(0.95) sepia(0.15)", color: "#8B7355" },
+  { id: "neon", name: __t("Neon"), filter: "saturate(2) contrast(1.2) brightness(1.1) hue-rotate(-10deg)", color: "#39FF14" },
+  { id: "dreamy", name: __t("Dreamy"), filter: "brightness(1.2) contrast(0.8) saturate(1.3)", color: "#DDA0DD" },
+  { id: "pop", name: __t("Pop"), filter: "saturate(2.5) contrast(1.4) brightness(1.1)", color: "#FF1493" },
+  { id: "midnight", name: __t("Night"), filter: "brightness(0.85) contrast(1.2) saturate(0.8) hue-rotate(200deg)", color: "#191970" },
 ];
 
 const BEAUTY_LEVELS = [
-  { id: 0, name: t("Off"), blur: 0, brightness: 1 },
-  { id: 1, name: t("Suave"), blur: 0.5, brightness: 1.02 },
-  { id: 2, name: t("Medio"), blur: 1, brightness: 1.05 },
-  { id: 3, name: t("Alto"), blur: 1.5, brightness: 1.08 },
-  { id: 4, name: t("Max"), blur: 2, brightness: 1.12 },
+  { id: 0, name: __t("Off"), blur: 0, brightness: 1 },
+  { id: 1, name: __t("Suave"), blur: 0.5, brightness: 1.02 },
+  { id: 2, name: __t("Medio"), blur: 1, brightness: 1.05 },
+  { id: 3, name: __t("Alto"), blur: 1.5, brightness: 1.08 },
+  { id: 4, name: __t("Max"), blur: 2, brightness: 1.12 },
 ];
 
 const AR_FILTERS = [
-  { id: "none", name: t("Sin filtro"), icon: X, type: "none" },
-  { id: "cat", name: t("Gatito"), icon: Cat, type: "animal", ears: "cat", nose: "cat" },
-  { id: "dog", name: t("Perrito"), icon: Dog, type: "animal", ears: "dog", nose: "dog" },
-  { id: "rabbit", name: t("Conejo"), icon: Rabbit, type: "animal", ears: "rabbit", nose: "rabbit" },
-  { id: "crown", name: t("Corona"), icon: Crown, type: "accessory", position: "top" },
-  { id: "hearts", name: t("Corazones"), icon: Heart, type: "particles", particle: "heart" },
-  { id: "stars", name: t("Estrellas"), icon: Star, type: "particles", particle: "star" },
-  { id: "sparkles", name: t("Brillos"), icon: Sparkles, type: "particles", particle: "sparkle" },
-  { id: "rainbow", name: t("Arcoiris"), icon: Zap, type: "effect", effect: "rainbow" },
-  { id: "sunbeam", name: t("Sol"), icon: Sun, type: "effect", effect: "sunbeam" },
-  { id: "moonlight", name: t("Luna"), icon: Moon, type: "effect", effect: "moonlight" },
-  { id: "rain", name: t("Lluvia"), icon: CloudRain, type: "particles", particle: "rain" },
+  { id: "none", name: __t("Sin filtro"), icon: X, type: "none" },
+  { id: "cat", name: __t("Gatito"), icon: Cat, type: "animal", ears: "cat", nose: "cat" },
+  { id: "dog", name: __t("Perrito"), icon: Dog, type: "animal", ears: "dog", nose: "dog" },
+  { id: "rabbit", name: __t("Conejo"), icon: Rabbit, type: "animal", ears: "rabbit", nose: "rabbit" },
+  { id: "crown", name: __t("Corona"), icon: Crown, type: "accessory", position: "top" },
+  { id: "hearts", name: __t("Corazones"), icon: Heart, type: "particles", particle: "heart" },
+  { id: "stars", name: __t("Estrellas"), icon: Star, type: "particles", particle: "star" },
+  { id: "sparkles", name: __t("Brillos"), icon: Sparkles, type: "particles", particle: "sparkle" },
+  { id: "rainbow", name: __t("Arcoiris"), icon: Zap, type: "effect", effect: "rainbow" },
+  { id: "sunbeam", name: __t("Sol"), icon: Sun, type: "effect", effect: "sunbeam" },
+  { id: "moonlight", name: __t("Luna"), icon: Moon, type: "effect", effect: "moonlight" },
+  { id: "rain", name: __t("Lluvia"), icon: CloudRain, type: "particles", particle: "rain" },
 ];
 
 const STICKERS = [
@@ -106,18 +106,18 @@ const STICKERS = [
 ];
 
 const TEXT_STYLES = [
-  { id: "default", name: t("Normal"), font: "Inter, sans-serif", weight: "500" },
-  { id: "bold", name: t("Bold"), font: "Inter, sans-serif", weight: "800" },
-  { id: "neon", name: t("Neon"), font: "Inter, sans-serif", weight: "700", glow: true },
-  { id: "cursive", name: t("Elegante"), font: "Georgia, serif", weight: "400", italic: true },
-  { id: "retro", name: t("Retro"), font: "Impact, sans-serif", weight: "400" },
-  { id: "mono", name: t("Tech"), font: "monospace", weight: "600" },
+  { id: "default", name: __t("Normal"), font: "Inter, sans-serif", weight: "500" },
+  { id: "bold", name: __t("Bold"), font: "Inter, sans-serif", weight: "800" },
+  { id: "neon", name: __t("Neon"), font: "Inter, sans-serif", weight: "700", glow: true },
+  { id: "cursive", name: __t("Elegante"), font: "Georgia, serif", weight: "400", italic: true },
+  { id: "retro", name: __t("Retro"), font: "Impact, sans-serif", weight: "400" },
+  { id: "mono", name: __t("Tech"), font: "monospace", weight: "600" },
 ];
 
 const TEXT_COLORS = ["#FFFFFF", "#000000", "#FF6A00", "#FF3366", "#00D4FF", "#39FF14", "#FFD700", "#FF00FF", "#00FFFF", "#FF6B6B"];
 
 const MODES = [
-  { id: "photo", label: t("Foto") },
+  { id: "photo", label: __t("Foto") },
   { id: "video15", label: "15s" },
   { id: "video60", label: "60s" },
 ];
@@ -249,7 +249,7 @@ const BrunoCameraPage = () => {
       await axios.post(`${API}/post-drafts`, { media_url: up.url, media_type: capturedMedia.type === "photo" ? "image" : "video", media_meta: up, caption, trim_start: trim.start || null, trim_end: trim.end || null, cover_at: coverAt, poster_url: up.poster_url }, { headers: { Authorization: `Bearer ${token}` } });
       if (capturedMedia.draftId) await axios.delete(`${API}/post-drafts/${capturedMedia.draftId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
       const { brunoToast } = await import("@/components/bruno/BrunoToast");
-      brunoToast.success(t("Borrador guardado"), { description: t("Retómalo desde «Borradores» en la cámara.") });
+      brunoToast.success(__t("Borrador guardado"), { description: __t("Retómalo desde «Borradores» en la cámara.") });
       setUpload({ pct: 0, phase: null, error: null }); setCapturedMedia(null); setCaption(""); setDraftCount((n) => n + 1);
     } catch (err) {
       setUpload((u) => ({ ...u, phase: null, error: err?.userMessage || err?.response?.data?.detail || "No se pudo guardar el borrador. Revisa tu conexión." }));
@@ -740,7 +740,7 @@ const BrunoCameraPage = () => {
           draftId: capturedMedia.draftId || null, liveId: capturedMedia.liveId || null,
         });
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.info(t("Subiendo tu video en segundo plano"), { description: t("Puedes seguir usando BRUNO; te avisamos cuando esté publicado.") });
+        brunoToast.info(__t("Subiendo tu video en segundo plano"), { description: __t("Puedes seguir usando BRUNO; te avisamos cuando esté publicado.") });
         setUpload({ pct: 0, phase: null, error: null }); setCapturedMedia(null); setCaption(""); setTexts([]);
         navigate(window.history.length > 1 ? -1 : "/feed");
         return;
@@ -797,12 +797,12 @@ const BrunoCameraPage = () => {
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
         if (capturedMedia.draftId) axios.delete(`${API}/post-drafts/${capturedMedia.draftId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
         if (capturedMedia.liveId && created.data?.id) axios.post(`${API}/lives/${capturedMedia.liveId}/replay-published`, { post_id: created.data.id }, { headers: { Authorization: `Bearer ${token}` } }).then((r) => { if (r.data?.notified) brunoToast.success(`Avisamos a ${r.data.notified} participante${r.data.notified === 1 ? "" : "s"} del live`); }).catch(() => {});
-        brunoToast.publish(capturedMedia.type === "photo" ? t("Publicación creada") : t("Reel publicado"), { description: t("Ya aparece en tu perfil, el feed y Reels.") });
+        brunoToast.publish(capturedMedia.type === "photo" ? __t("Publicación creada") : __t("Reel publicado"), { description: __t("Ya aparece en tu perfil, el feed y Reels.") });
         navigate(capturedMedia.type === "photo" ? `/post/${created.data?.id || ""}` : `/reels?id=${created.data?.id || ""}`);
       }
     } catch (err) {
       const { brunoToast } = await import("@/components/bruno/BrunoToast");
-      brunoToast.error(t("No se pudo publicar"), { description: err?.response?.data?.detail || "Revisa tu conexión e inténtalo de nuevo." });
+      brunoToast.error(__t("No se pudo publicar"), { description: err?.response?.data?.detail || "Revisa tu conexión e inténtalo de nuevo." });
       setUpload((u) => ({ ...u, phase: null, error: err?.userMessage || err?.response?.data?.detail || "Falló la subida. Puedes reintentar sin perder tu video." }));
     } finally {
       setPublishing(false);
@@ -810,7 +810,7 @@ const BrunoCameraPage = () => {
   };
 
   const acceptNativeFile = async (file, isVideo) => {
-    if (isVideo) { const lim = await getUploadLimits(token).catch(() => null); if (lim?.video_max_bytes) setVideoLimit(lim.video_max_bytes); if (videoTooLarge(file)) { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.error(t("Video demasiado grande"), { description: videoTooLargeMsg() }); return; } }
+    if (isVideo) { const lim = await getUploadLimits(token).catch(() => null); if (lim?.video_max_bytes) setVideoLimit(lim.video_max_bytes); if (videoTooLarge(file)) { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.error(__t("Video demasiado grande"), { description: videoTooLargeMsg() }); return; } }
     setPreviewError(null); setUpload({ pct: 0, phase: null, error: null });
     setCapturedMedia({ type: isVideo ? "video" : "photo", data: URL.createObjectURL(file), blob: file, fileKey: `${file.size}_${file.lastModified || Date.now()}`, lastModified: file.lastModified || Date.now(), ext: fileExt(file) || (isVideo ? "mp4" : "jpg"), native: true });
   };
@@ -826,7 +826,7 @@ const BrunoCameraPage = () => {
     } catch (e) {
       if (!e?.cancelled) {
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.error(t("No se pudo abrir la cámara nativa"), { description: t("Usaremos la cámara web mientras tanto.") });
+        brunoToast.error(__t("No se pudo abrir la cámara nativa"), { description: __t("Usaremos la cámara web mientras tanto.") });
         setNativeCapture(false); setNativeCaptureEnabled(false);
       }
       startCamera();
@@ -882,7 +882,7 @@ const BrunoCameraPage = () => {
             onClick={() => setCameraError(null)}
             className="text-white/80 hover:text-white shrink-0"
             data-testid="camera-error-dismiss"
-            aria-label={t("Cerrar")}
+            aria-label={__t("Cerrar")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -933,12 +933,12 @@ const BrunoCameraPage = () => {
             <div className="flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-full bg-orange-500/90 backdrop-blur-sm max-w-[60vw]" data-testid="camera-sound-chip">
               <Music2 className="w-3.5 h-3.5 text-white shrink-0" />
               <span className="text-white text-xs font-medium truncate">{sound.name}</span>
-              <button onClick={() => { stopSound(); setSound(null); }} className="w-5 h-5 rounded-full bg-white/25 grid place-items-center text-white text-[10px]" data-testid="camera-sound-remove" aria-label={t("Quitar sonido")}>✕</button>
+              <button onClick={() => { stopSound(); setSound(null); }} className="w-5 h-5 rounded-full bg-white/25 grid place-items-center text-white text-[10px]" data-testid="camera-sound-remove" aria-label={__t("Quitar sonido")}>✕</button>
             </div>
           ) : (
             <button onClick={() => navigate("/reels")} className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.08] border border-white/35 backdrop-blur-xl" data-testid="camera-music-btn">
               <Music2 className="w-3.5 h-3.5 text-white" />
-              <span className="text-white text-xs font-medium">{t("Agregar sonido")}</span>
+              <span className="text-white text-xs font-medium">{__t("Agregar sonido")}</span>
             </button>
           )}
 
@@ -948,11 +948,11 @@ const BrunoCameraPage = () => {
         {/* ---- RIGHT SIDEBAR (TikTok-style) ---- */}
         {!capturedMedia && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col items-center gap-4" data-testid="camera-sidebar">
-            <SideBtn icon={FlipHorizontal} label={t("Voltear")} onClick={flipCamera} testId="camera-flip-btn" />
-            <SideBtn icon={Wand2} label={t("Belleza")} onClick={() => togglePanel("beauty")} active={activePanel === "beauty" || beautyLevel > 0} testId="camera-beauty-btn" />
-            <SideBtn icon={Smile} label={t("Efectos")} onClick={() => togglePanel("ar")} active={activePanel === "ar" || arFilter !== "none"} testId="camera-ar-btn" />
-            <SideBtn icon={Sticker} label={t("Stickers")} onClick={() => setInteractivePanel("stickers")} active={!!interactivePanel} testId="camera-interactive-btn" swipeZone="emoji" />
-            <SideBtn icon={Timer} label={t("Timer")} testId="camera-timer-btn" />
+            <SideBtn icon={FlipHorizontal} label={__t("Voltear")} onClick={flipCamera} testId="camera-flip-btn" />
+            <SideBtn icon={Wand2} label={__t("Belleza")} onClick={() => togglePanel("beauty")} active={activePanel === "beauty" || beautyLevel > 0} testId="camera-beauty-btn" />
+            <SideBtn icon={Smile} label={__t("Efectos")} onClick={() => togglePanel("ar")} active={activePanel === "ar" || arFilter !== "none"} testId="camera-ar-btn" />
+            <SideBtn icon={Sticker} label={__t("Stickers")} onClick={() => setInteractivePanel("stickers")} active={!!interactivePanel} testId="camera-interactive-btn" swipeZone="emoji" />
+            <SideBtn icon={Timer} label={__t("Timer")} testId="camera-timer-btn" />
             {!modelsLoaded && <Loader2 className="w-5 h-5 text-white/60 animate-spin" />}
           </div>
         )}
@@ -960,9 +960,9 @@ const BrunoCameraPage = () => {
         {/* ---- RIGHT SIDEBAR for EDIT mode ---- */}
         {capturedMedia && (
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex flex-col items-center gap-4" data-testid="camera-edit-sidebar">
-            <SideBtn icon={Palette} label={t("Filtros")} onClick={() => togglePanel("filters")} active={activePanel === "filters"} testId="camera-filters-btn" />
-            <SideBtn icon={Sticker} label={t("Stickers")} onClick={() => togglePanel("stickers")} active={activePanel === "stickers"} testId="camera-stickers-btn" />
-            <SideBtn icon={Type} label={t("Texto")} onClick={() => togglePanel("text")} active={activePanel === "text"} testId="camera-text-btn" />
+            <SideBtn icon={Palette} label={__t("Filtros")} onClick={() => togglePanel("filters")} active={activePanel === "filters"} testId="camera-filters-btn" />
+            <SideBtn icon={Sticker} label={__t("Stickers")} onClick={() => togglePanel("stickers")} active={activePanel === "stickers"} testId="camera-stickers-btn" />
+            <SideBtn icon={Type} label={__t("Texto")} onClick={() => togglePanel("text")} active={activePanel === "text"} testId="camera-text-btn" />
           </div>
         )}
 
@@ -977,10 +977,10 @@ const BrunoCameraPage = () => {
                 onClick={() => removeSticker(s.id)}
                 data-testid={`overlay-question-${s.id}`}
               >
-                <p className="text-[10px] uppercase tracking-wider font-bold text-orange-500 mb-1">{t("Pregunta")}</p>
+                <p className="text-[10px] uppercase tracking-wider font-bold text-orange-500 mb-1">{__t("Pregunta")}</p>
                 <p className="text-sm font-semibold">{s.text}</p>
                 <div className="mt-2 h-7 rounded-full bg-stone-100 flex items-center px-3 text-[11px] text-stone-400">
-                  {t("Tu respuesta…")}
+                  {__t("Tu respuesta…")}
                 </div>
               </div>
             );
@@ -1054,7 +1054,7 @@ const BrunoCameraPage = () => {
               {activePanel === "filters" && (
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{t("Filtros")}</span>
+                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{__t("Filtros")}</span>
                     <button onClick={() => setActivePanel(null)} className="text-white/50"><X className="w-4 h-4" /></button>
                   </div>
                   <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
@@ -1074,7 +1074,7 @@ const BrunoCameraPage = () => {
               {activePanel === "beauty" && (
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{t("Belleza")}</span>
+                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{__t("Belleza")}</span>
                     <button onClick={() => setActivePanel(null)} className="text-white/50"><X className="w-4 h-4" /></button>
                   </div>
                   <div className="flex gap-2">
@@ -1096,7 +1096,7 @@ const BrunoCameraPage = () => {
               {activePanel === "ar" && (
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{t("Efectos AR")}</span>
+                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{__t("Efectos AR")}</span>
                     <button onClick={() => setActivePanel(null)} className="text-white/50"><X className="w-4 h-4" /></button>
                   </div>
                   <div className="grid grid-cols-6 gap-2">
@@ -1122,7 +1122,7 @@ const BrunoCameraPage = () => {
               {activePanel === "stickers" && (
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{t("Stickers")}</span>
+                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{__t("Stickers")}</span>
                     <button onClick={() => setActivePanel(null)} className="text-white/50"><X className="w-4 h-4" /></button>
                   </div>
                   <div className="grid grid-cols-8 gap-2">
@@ -1139,7 +1139,7 @@ const BrunoCameraPage = () => {
               {activePanel === "text" && (
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{t("Texto")}</span>
+                    <span className="text-white text-xs font-semibold tracking-wide uppercase">{__t("Texto")}</span>
                     <button onClick={() => setActivePanel(null)} className="text-white/50"><X className="w-4 h-4" /></button>
                   </div>
                   <div className="flex gap-2 mb-2">
@@ -1147,7 +1147,7 @@ const BrunoCameraPage = () => {
                       value={newText}
                       onChange={(e) => setNewText(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && addText()}
-                      placeholder={t("Escribe aqui...")}
+                      placeholder={__t("Escribe aqui...")}
                       className="flex-1 bg-white/10 border-white/20 text-white text-sm h-9"
                       data-testid="camera-text-input"
                     />
@@ -1178,7 +1178,7 @@ const BrunoCameraPage = () => {
       <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/75 via-black/35 to-transparent pt-6" style={{ paddingBottom: "calc(max(var(--nav-reserve, 0px), var(--safe-bottom, 0px)) + 10px)" }} data-testid="camera-bottom-controls">
         {!capturedMedia ? (
           <>
-            {draftCount > 0 && <div className="px-3 pt-2"><button onClick={() => setDraftsOpen(true)} className="h-8 px-3 rounded-full bg-white/15 text-white text-xs font-semibold" data-testid="camera-drafts-btn">{t("Borradores")} ({draftCount})</button></div>}
+            {draftCount > 0 && <div className="px-3 pt-2"><button onClick={() => setDraftsOpen(true)} className="h-8 px-3 rounded-full bg-white/15 text-white text-xs font-semibold" data-testid="camera-drafts-btn">{__t("Borradores")} ({draftCount})</button></div>}
             {/* Filter strip (live mode) - horizontal scroll */}
             {!activePanel && (
               <div className="px-2 pt-2">
@@ -1208,8 +1208,8 @@ const BrunoCameraPage = () => {
                 data-swipe-zone="gallery"
                 className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center transition-all relative"
                 data-testid="camera-gallery-btn"
-                aria-label={t("Abrir galería (desliza hacia arriba)")}
-                title={t("Toca o desliza hacia arriba")}
+                aria-label={__t("Abrir galería (desliza hacia arriba)")}
+                title={__t("Toca o desliza hacia arriba")}
               >
                 <ImageIcon className="w-5 h-5 text-white/70" />
                 {!galleryPermission && (
@@ -1236,7 +1236,7 @@ const BrunoCameraPage = () => {
                 {isRecording && liveFiltersActive() && (
                   <div className="px-2.5 h-6 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-[10px] text-white whitespace-nowrap flex items-center gap-1" data-testid="camera-live-filter-badge">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                    {t("Grabando con filtros")}{compositorRef.current && !compositorRef.current.filterSupported ? ` · ${t("solo AR")}` : ""}
+                    {__t("Grabando con filtros")}{compositorRef.current && !compositorRef.current.filterSupported ? ` · ${__t("solo AR")}` : ""}
                   </div>
                 )}
                 {/* Capture Button */}
@@ -1260,8 +1260,8 @@ const BrunoCameraPage = () => {
 
               {/* Flip */}
               {isNativePlatform() && (
-                <button onClick={toggleNativeCapture} title={nativeCapture ? t("Captura nativa activada") : t("Captura web activada")} className={`absolute left-4 bottom-[88px] px-2.5 h-7 rounded-full text-[10px] font-semibold tracking-wide backdrop-blur-xl border ${nativeCapture ? "bg-[#FF6A00]/80 border-white/40 text-white" : "bg-white/10 border-white/30 text-white/80"}`} data-testid="camera-native-toggle">
-                  {nativeCapture ? t("Nativa") : t("Web")}
+                <button onClick={toggleNativeCapture} title={nativeCapture ? __t("Captura nativa activada") : __t("Captura web activada")} className={`absolute left-4 bottom-[88px] px-2.5 h-7 rounded-full text-[10px] font-semibold tracking-wide backdrop-blur-xl border ${nativeCapture ? "bg-[#FF6A00]/80 border-white/40 text-white" : "bg-white/10 border-white/30 text-white/80"}`} data-testid="camera-native-toggle">
+                  {nativeCapture ? __t("Nativa") : __t("Web")}
                 </button>
               )}
               <button onClick={flipCamera} className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center" data-testid="camera-flip-bottom-btn">
@@ -1274,14 +1274,14 @@ const BrunoCameraPage = () => {
           <div className="px-4 py-3 space-y-2">
             {capturedMedia.type !== "photo" && !capturedMedia.remote && <VideoTrimCover src={capturedMedia.data} trim={trim} onTrim={setTrim} coverAt={coverAt} onCover={setCoverAt} />}
             <UploadProgress pct={upload.pct} phase={upload.phase} error={upload.error} onRetry={() => lastAction.current?.()} />
-            <button onClick={saveDraft} disabled={publishing} className="h-8 px-3 rounded-full bg-white/15 text-white text-xs font-semibold disabled:opacity-50" data-testid="camera-save-draft-btn">{t("Guardar borrador")}</button>
+            <button onClick={saveDraft} disabled={publishing} className="h-8 px-3 rounded-full bg-white/15 text-white text-xs font-semibold disabled:opacity-50" data-testid="camera-save-draft-btn">{__t("Guardar borrador")}</button>
             <div className="flex items-center gap-2 flex-wrap">
               <button onClick={() => setAsStory((v) => !v)} aria-pressed={asStory} className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 ${asStory ? "bg-white text-black" : "bg-white/15 text-white"}`} data-testid="camera-as-story-toggle">
-                <Sparkles className="w-3.5 h-3.5" />{asStory ? t("Historia (24 h)") : t("Publicar como historia")}
+                <Sparkles className="w-3.5 h-3.5" />{asStory ? __t("Historia (24 h)") : __t("Publicar como historia")}
               </button>
               {(
                 <button onClick={() => setPlaceOpen((v) => !v)} className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 ${storyPlace ? "bg-primary text-white" : "bg-white/15 text-white"}`} data-testid="camera-story-place-toggle">
-                  <MapPin className="w-3.5 h-3.5" />{storyPlace ? storyPlace.name : t("Añadir lugar")}
+                  <MapPin className="w-3.5 h-3.5" />{storyPlace ? storyPlace.name : __t("Añadir lugar")}
                 </button>
               )}
             </div>
@@ -1295,7 +1295,7 @@ const BrunoCameraPage = () => {
                 <Input
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
-                  placeholder={t("Escribe un pie de foto...")}
+                  placeholder={__t("Escribe un pie de foto...")}
                   className="flex-1 bg-white/10 border-white/20 text-white text-sm h-9"
                   autoFocus
                   data-testid="camera-caption-input"
@@ -1310,7 +1310,7 @@ const BrunoCameraPage = () => {
               {/* Retake */}
               <button onClick={retake} className="flex items-center gap-1.5 text-white/70" data-testid="camera-retake-btn">
                 <RotateCcw className="w-5 h-5" />
-                <span className="text-xs font-medium">{t("Repetir")}</span>
+                <span className="text-xs font-medium">{__t("Repetir")}</span>
               </button>
 
               {/* Caption toggle */}
@@ -1320,7 +1320,7 @@ const BrunoCameraPage = () => {
                 data-testid="camera-caption-toggle"
               >
                 <Type className="w-4 h-4" />
-                <span className="text-xs">{caption || t("Pie de foto...")}</span>
+                <span className="text-xs">{caption || __t("Pie de foto...")}</span>
               </button>
 
               {/* Publish */}
@@ -1335,7 +1335,7 @@ const BrunoCameraPage = () => {
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>{t("Publicar")}</span>
+                    <span>{__t("Publicar")}</span>
                   </>
                 )}
               </button>
@@ -1354,9 +1354,9 @@ const BrunoCameraPage = () => {
             const file = files[0];
             if (!file) return;
             const kind = await sniffMediaKind(file);
-            if (!kind) { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.error(t("Archivo no compatible"), { description: UNSUPPORTED_MEDIA_MSG }); return; }
+            if (!kind) { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.error(__t("Archivo no compatible"), { description: UNSUPPORTED_MEDIA_MSG }); return; }
             const isVideo = kind === "video";
-            if (isVideo) { const lim = await getUploadLimits(token).catch(() => null); if (lim?.video_max_bytes) setVideoLimit(lim.video_max_bytes); if (videoTooLarge(file)) { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.error(t("Video demasiado grande"), { description: videoTooLargeMsg() }); return; } }
+            if (isVideo) { const lim = await getUploadLimits(token).catch(() => null); if (lim?.video_max_bytes) setVideoLimit(lim.video_max_bytes); if (videoTooLarge(file)) { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.error(__t("Video demasiado grande"), { description: videoTooLargeMsg() }); return; } }
             const url = URL.createObjectURL(file);
             setPreviewError(null); setUpload({ pct: 0, phase: null, error: null });
             setCapturedMedia({ type: isVideo ? "video" : "photo", data: url, blob: file, fileKey: `${file.size}_${file.lastModified}`, lastModified: file.lastModified, ext: fileExt(file) || (isVideo ? "mp4" : "jpg") });
@@ -1379,10 +1379,10 @@ const BrunoCameraPage = () => {
               {/* Tabs */}
               <div className="flex items-center gap-1 px-3 py-2.5 border-b border-white/10">
                 {[
-                  { id: "stickers", label: t("Stickers") },
-                  { id: "emojis", label: t("Emojis") },
-                  { id: "questions", label: t("Pregunta") },
-                  { id: "polls", label: t("Encuesta") },
+                  { id: "stickers", label: __t("Stickers") },
+                  { id: "emojis", label: __t("Emojis") },
+                  { id: "questions", label: __t("Pregunta") },
+                  { id: "polls", label: __t("Encuesta") },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -1431,11 +1431,11 @@ const BrunoCameraPage = () => {
 
                 {interactivePanel === "questions" && (
                   <div className="space-y-3" data-testid="interactive-questions">
-                    <p className="text-white text-sm font-semibold">{t("Hazle una pregunta a tu audiencia")}</p>
+                    <p className="text-white text-sm font-semibold">{__t("Hazle una pregunta a tu audiencia")}</p>
                     <Input
                       value={questionText}
                       onChange={(e) => setQuestionText(e.target.value)}
-                      placeholder={t("Ej. ¿Cuál es tu canción favorita?")}
+                      placeholder={__t("Ej. ¿Cuál es tu canción favorita?")}
                       className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
                       data-testid="interactive-question-input"
                     />
@@ -1455,18 +1455,18 @@ const BrunoCameraPage = () => {
                       className="w-full"
                       data-testid="interactive-question-add"
                     >
-                      {t("Agregar pregunta")}
+                      {__t("Agregar pregunta")}
                     </Button>
                   </div>
                 )}
 
                 {interactivePanel === "polls" && (
                   <div className="space-y-3" data-testid="interactive-polls">
-                    <p className="text-white text-sm font-semibold">{t("Crea una encuesta")}</p>
+                    <p className="text-white text-sm font-semibold">{__t("Crea una encuesta")}</p>
                     <Input
                       value={pollQuestion}
                       onChange={(e) => setPollQuestion(e.target.value)}
-                      placeholder={t("Tu pregunta…")}
+                      placeholder={__t("Tu pregunta…")}
                       className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
                       data-testid="interactive-poll-question"
                     />
@@ -1524,7 +1524,7 @@ const BrunoCameraPage = () => {
                       className="w-full"
                       data-testid="interactive-poll-add"
                     >
-                      {t("Agregar encuesta")}
+                      {__t("Agregar encuesta")}
                     </Button>
                   </div>
                 )}

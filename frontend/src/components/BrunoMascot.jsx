@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { X, Send, Loader2, Sparkles, HelpCircle, Lightbulb, MessageCircle, Minimize2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * BRUNO Mascot Component
@@ -15,13 +15,13 @@ import { t } from "@/contexts/LanguageContext";
 
 // BRUNO's moods/expressions based on context
 const BRUNO_MOODS = {
-  default: { animation: "bounce", message: t("¡Hola! Soy BRUNO 🐕") },
-  thinking: { animation: "pulse", message: t("Hmm, déjame pensar...") },
-  happy: { animation: "bounce", message: t("¡Genial! 🎉") },
-  helpful: { animation: "wave", message: t("¿En qué te puedo ayudar?") },
-  greeting: { animation: "wave", message: t("¡Bienvenido a BRUNO!") },
-  success: { animation: "celebrate", message: t("¡Listo! Todo salió perfecto") },
-  loading: { animation: "spin", message: t("Cargando...") }
+  default: { animation: "bounce", message: __t("¡Hola! Soy BRUNO 🐕") },
+  thinking: { animation: "pulse", message: __t("Hmm, déjame pensar...") },
+  happy: { animation: "bounce", message: __t("¡Genial! 🎉") },
+  helpful: { animation: "wave", message: __t("¿En qué te puedo ayudar?") },
+  greeting: { animation: "wave", message: __t("¡Bienvenido a BRUNO!") },
+  success: { animation: "celebrate", message: __t("¡Listo! Todo salió perfecto") },
+  loading: { animation: "spin", message: __t("Cargando...") }
 };
 
 // Animation styles
@@ -110,9 +110,9 @@ export const BrunoGreeting = ({ userName = "" }) => {
     <div className="flex items-center gap-4 p-4 bg-gradient-to-r from-primary/10 to-orange-500/10 rounded-2xl">
       <BrunoAvatar size="lg" mood="greeting" showBubble={showBubble} bubbleText={greeting} />
       <div>
-        <h2 className="font-bold text-lg">{t("Tu asistente BRUNO")}</h2>
+        <h2 className="font-bold text-lg">{__t("Tu asistente BRUNO")}</h2>
         <p className="text-sm text-muted-foreground">
-          {t("Estoy aquí para ayudarte con lo que necesites")}
+          {__t("Estoy aquí para ayudarte con lo que necesites")}
         </p>
       </div>
     </div>
@@ -126,7 +126,7 @@ export const BrunoTip = ({ tip, onDismiss }) => (
     <div className="flex-1">
       <div className="flex items-center gap-2 mb-1">
         <Lightbulb className="w-4 h-4 text-primary" />
-        <span className="font-medium text-sm">{t("Tip de BRUNO")}</span>
+        <span className="font-medium text-sm">{__t("Tip de BRUNO")}</span>
       </div>
       <p className="text-sm text-muted-foreground">{tip}</p>
     </div>
@@ -141,17 +141,17 @@ export const BrunoTip = ({ tip, onDismiss }) => (
 // Quick Actions with BRUNO
 export const BrunoQuickActions = ({ onAction }) => {
   const actions = [
-    { id: "create-card", icon: "💳", label: t("Crear tarjeta") },
-    { id: "find-contacts", icon: "🔍", label: t("Buscar contactos") },
-    { id: "scan-nfc", icon: "📱", label: t("Escanear NFC") },
-    { id: "help", icon: "❓", label: t("Ayuda") }
+    { id: "create-card", icon: "💳", label: __t("Crear tarjeta") },
+    { id: "find-contacts", icon: "🔍", label: __t("Buscar contactos") },
+    { id: "scan-nfc", icon: "📱", label: __t("Escanear NFC") },
+    { id: "help", icon: "❓", label: __t("Ayuda") }
   ];
   
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <BrunoAvatar size="sm" />
-        <span className="text-sm font-medium">{t("¿Qué quieres hacer?")}</span>
+        <span className="text-sm font-medium">{__t("¿Qué quieres hacer?")}</span>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {actions.map(action => (
@@ -185,7 +185,7 @@ export const BrunoFloatingButton = ({ onClick, unreadCount = 0 }) => {
       {/* Tip bubble */}
       {showTip && !isHovered && (
         <div className="absolute -top-12 left-0 whitespace-nowrap bg-white dark:bg-gray-800 px-3 py-2 rounded-xl shadow-lg text-sm animate-in fade-in slide-in-from-bottom-2">
-          <span>{t("¿Necesitas ayuda? 💬")}</span>
+          <span>{__t("¿Necesitas ayuda? 💬")}</span>
           <button 
             onClick={() => setShowTip(false)}
             className="ml-2 text-muted-foreground hover:text-foreground"
@@ -237,7 +237,7 @@ const BrunoMascot = ({
     {
       id: 1,
       from: "bruno",
-      text: t("¡Hola! 👋 Soy BRUNO IA. ¿En qué te ayudo hoy?"),
+      text: __t("¡Hola! 👋 Soy BRUNO IA. ¿En qué te ayudo hoy?"),
       timestamp: new Date()
     }
   ]);
@@ -315,7 +315,7 @@ const BrunoMascot = ({
       setMessages((prev) => [...prev, {
         id: Date.now() + 2,
         from: "bruno",
-        text: t("Tuve un problema procesando tu mensaje. Intenta otra vez."),
+        text: __t("Tuve un problema procesando tu mensaje. Intenta otra vez."),
         timestamp: new Date(),
       }]);
     } finally {
@@ -336,7 +336,7 @@ const BrunoMascot = ({
         onClick={() => setMinimized(false)}
         className="fixed bottom-24 left-4 z-50 group transition-transform active:scale-90"
         data-testid="bruno-ia-minimized"
-        title={t("Abrir BRUNO IA")}
+        title={__t("Abrir BRUNO IA")}
       >
         <span className="absolute inset-[-3px] rounded-full bg-gradient-to-br from-primary/45 to-orange-500/45 blur-md opacity-80 group-hover:opacity-100" />
         <span className="relative block w-12 h-12 rounded-full ring-2 ring-background shadow-lg overflow-hidden bg-gradient-to-br from-primary to-orange-500">
@@ -367,8 +367,8 @@ const BrunoMascot = ({
         <span className="absolute top-1 left-1/2 -translate-x-1/2 h-1 w-10 rounded-full bg-white/30" />
         <img src="/mascots/bruno-icon.png?v=8" alt="BRUNO" className="w-10 h-10 rounded-full object-cover border-2 border-white/30" />
         <div className="flex-1">
-          <h3 className="font-bold text-white">{t("BRUNO IA")}</h3>
-          <p className="text-xs text-white/80">{t("Tu asistente personal")}</p>
+          <h3 className="font-bold text-white">{__t("BRUNO IA")}</h3>
+          <p className="text-xs text-white/80">{__t("Tu asistente personal")}</p>
         </div>
         <button onClick={(e) => { e.stopPropagation(); setMinimized(true); }} className="p-1 hover:bg-white/20 rounded-full" data-testid="bruno-ia-minimize">
           <Minimize2 className="w-4 h-4 text-white" />
@@ -458,7 +458,7 @@ const BrunoMascot = ({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSend()}
-          placeholder={t("Escribe tu mensaje...")}
+          placeholder={__t("Escribe tu mensaje...")}
           className="flex-1 px-3 py-2 bg-muted rounded-full text-sm outline-none"
           data-testid="bruno-ia-input"
         />

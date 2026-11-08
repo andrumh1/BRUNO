@@ -13,7 +13,7 @@ import {
   Package, Eye, EyeOff
 } from "lucide-react";
 import { brunoToast as toast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -112,7 +112,7 @@ const NFCManagerPage = () => {
 
   const handleActivateTag = async () => {
     if (!newNfcId || !selectedProduct) {
-      toast.error(t("Ingresa el ID NFC y selecciona un producto"));
+      toast.error(__t("Ingresa el ID NFC y selecciona un producto"));
       return;
     }
     setActivatingNfc(true);
@@ -129,7 +129,7 @@ const NFCManagerPage = () => {
         config: {}
       }, { headers: { Authorization: `Bearer ${token}` } });
 
-      toast.success(t("Tag NFC activado. Ahora configura los detalles."));
+      toast.success(__t("Tag NFC activado. Ahora configura los detalles."));
       setNewNfcId("");
       setSelectedProduct(null);
       setActiveView("my-tags");
@@ -149,7 +149,7 @@ const NFCManagerPage = () => {
         product_id: productId,
         config: configData
       }, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success(t("Configuracion guardada exitosamente"));
+      toast.success(__t("Configuracion guardada exitosamente"));
       await fetchAll();
       setSelectedTag(null);
       setConfigData({});
@@ -166,10 +166,10 @@ const NFCManagerPage = () => {
         nfc_id: nfcId,
         is_locked: !currentLocked
       }, { headers: { Authorization: `Bearer ${token}` } });
-      toast.success(!currentLocked ? t("Tag bloqueado") : t("Tag desbloqueado"));
+      toast.success(!currentLocked ? __t("Tag bloqueado") : __t("Tag desbloqueado"));
       await fetchAll();
     } catch (err) {
-      toast.error(t("Error al cambiar el bloqueo"));
+      toast.error(__t("Error al cambiar el bloqueo"));
     }
   };
 
@@ -189,7 +189,7 @@ const NFCManagerPage = () => {
           className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
           data-testid={`nfc-config-${field.key}`}
         >
-          <option value="">{t("Seleccionar...")}</option>
+          <option value="">{__t("Seleccionar...")}</option>
           {field.options?.map(opt => (
             <option key={opt} value={opt}>{opt}</option>
           ))}
@@ -207,7 +207,7 @@ const NFCManagerPage = () => {
             className="rounded border-border"
             data-testid={`nfc-config-${field.key}`}
           />
-          <span className="text-sm">{t("Si")}</span>
+          <span className="text-sm">{__t("Si")}</span>
         </label>
       );
     }
@@ -228,7 +228,7 @@ const NFCManagerPage = () => {
       return (
         <div className="space-y-2">
           {userCards.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("No tienes tarjetas. Crea una primero.")}</p>
+            <p className="text-sm text-muted-foreground">{__t("No tienes tarjetas. Crea una primero.")}</p>
           ) : (
             userCards.map(card => (
               <label key={card.id} className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-colors ${configData[field.key] === card.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"}`}>
@@ -293,7 +293,7 @@ const NFCManagerPage = () => {
 
   // Tag Configuration View
   if (selectedTag) {
-    const schema = schemas[selectedTag.product_id] || { name: t("Producto PIUP"), fields: [] };
+    const schema = schemas[selectedTag.product_id] || { name: __t("Producto PIUP"), fields: [] };
     const Icon = getProductIcon(selectedTag.product_id);
     const gradient = getProductGradient(selectedTag.product_id);
 
@@ -333,11 +333,11 @@ const NFCManagerPage = () => {
             <div className="mt-4 flex items-center gap-3">
               <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs">
                 <Shield className="w-3 h-3" />
-                {t("Exclusivo BRUNO")}
+                {__t("Exclusivo BRUNO")}
               </div>
               <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs ${selectedTag.is_locked ? "bg-green-500/30" : "bg-red-500/30"}`}>
                 {selectedTag.is_locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                {selectedTag.is_locked ? t("Bloqueado") : t("Desbloqueado")}
+                {selectedTag.is_locked ? __t("Bloqueado") : __t("Desbloqueado")}
               </div>
             </div>
           </div>
@@ -346,9 +346,9 @@ const NFCManagerPage = () => {
           <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
             <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium">{t("Proteccion BRUNO Exclusiva")}</p>
+              <p className="text-sm font-medium">{__t("Proteccion BRUNO Exclusiva")}</p>
               <p className="text-xs text-muted-foreground mt-1">
-                {t("Este tag NFC solo puede ser modificado desde la app BRUNO por su propietario. Nadie mas puede cambiar la configuracion mientras este bloqueado.")}
+                {__t("Este tag NFC solo puede ser modificado desde la app BRUNO por su propietario. Nadie mas puede cambiar la configuracion mientras este bloqueado.")}
               </p>
             </div>
           </div>
@@ -356,8 +356,8 @@ const NFCManagerPage = () => {
           {/* Config Fields */}
           <Card className="glass-card">
             <CardHeader>
-              <CardTitle className="text-base">{t("Configuracion del Producto")}</CardTitle>
-              <CardDescription>{t("Completa los campos para programar tu tag NFC")}</CardDescription>
+              <CardTitle className="text-base">{__t("Configuracion del Producto")}</CardTitle>
+              <CardDescription>{__t("Completa los campos para programar tu tag NFC")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {schema.fields.map(field => (
@@ -372,7 +372,7 @@ const NFCManagerPage = () => {
 
               {schema.fields.length === 0 && (
                 <p className="text-sm text-muted-foreground text-center py-8">
-                  {t("No hay configuracion adicional para este producto. Vincula una tarjeta digital desde la seccion de activacion.")}
+                  {__t("No hay configuracion adicional para este producto. Vincula una tarjeta digital desde la seccion de activacion.")}
                 </p>
               )}
             </CardContent>
@@ -388,7 +388,7 @@ const NFCManagerPage = () => {
                 data-testid="nfc-save-config-btn"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-                {t("Guardar Configuracion")}
+                {__t("Guardar Configuracion")}
               </Button>
             </div>
           </div>
@@ -407,17 +407,17 @@ const NFCManagerPage = () => {
           <div className="flex-1">
             <h1 className="text-base font-bold flex items-center gap-2">
               <Nfc className="w-5 h-5 text-primary" />
-              {t("NFC PIUP Manager")}
+              {__t("NFC PIUP Manager")}
             </h1>
-            <p className="text-xs text-muted-foreground">{t("Gestiona tus productos NFC exclusivos de BRUNO")}</p>
+            <p className="text-xs text-muted-foreground">{__t("Gestiona tus productos NFC exclusivos de BRUNO")}</p>
           </div>
         </div>
         {/* Tabs */}
         <div className="max-w-4xl mx-auto px-4 pb-2 flex gap-2">
           {[
-            { id: "my-tags", label: t("Mis Tags"), count: myNfcCards.length },
-            { id: "activate", label: t("Activar Nuevo") },
-            { id: "store", label: t("Tienda PIUP") },
+            { id: "my-tags", label: __t("Mis Tags"), count: myNfcCards.length },
+            { id: "activate", label: __t("Activar Nuevo") },
+            { id: "store", label: __t("Tienda PIUP") },
           ].map(tab => (
             <button
               key={tab.id}
@@ -441,10 +441,10 @@ const NFCManagerPage = () => {
                   <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Nfc className="w-8 h-8 text-primary" />
                   </div>
-                  <h3 className="text-lg font-bold mb-2">{t("No tienes tags NFC")}</h3>
-                  <p className="text-sm text-muted-foreground mb-6">{t("Activa tu primer producto PIUP NFC")}</p>
+                  <h3 className="text-lg font-bold mb-2">{__t("No tienes tags NFC")}</h3>
+                  <p className="text-sm text-muted-foreground mb-6">{__t("Activa tu primer producto PIUP NFC")}</p>
                   <Button onClick={() => setActiveView("activate")} className="rounded-full">
-                    {t("Activar Tag NFC")}
+                    {__t("Activar Tag NFC")}
                   </Button>
                 </CardContent>
               </Card>
@@ -472,11 +472,11 @@ const NFCManagerPage = () => {
                             <p className="text-[10px] text-muted-foreground font-mono">ID: {tag.nfc_id}</p>
                             <div className="flex items-center gap-2 mt-2">
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${tag.is_active ? "bg-green-500/10 text-green-600" : "bg-muted text-muted-foreground"}`}>
-                                {tag.is_active ? t("Activo") : t("Inactivo")}
+                                {tag.is_active ? __t("Activo") : __t("Inactivo")}
                               </span>
                               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium ${tag.is_locked ? "bg-blue-500/10 text-blue-600" : "bg-amber-500/10 text-amber-600"}`}>
                                 {tag.is_locked ? <Lock className="w-2.5 h-2.5" /> : <Unlock className="w-2.5 h-2.5" />}
-                                {tag.is_locked ? t("Bloqueado") : t("Abierto")}
+                                {tag.is_locked ? __t("Bloqueado") : __t("Abierto")}
                               </span>
                             </div>
                           </div>
@@ -496,23 +496,23 @@ const NFCManagerPage = () => {
           <div className="space-y-6">
             <Card className="glass-card">
               <CardHeader>
-                <CardTitle className="text-base">{t("Activar Producto PIUP NFC")}</CardTitle>
-                <CardDescription>{t("Escanea o ingresa el ID de tu tag NFC para vincularlo")}</CardDescription>
+                <CardTitle className="text-base">{__t("Activar Producto PIUP NFC")}</CardTitle>
+                <CardDescription>{__t("Escanea o ingresa el ID de tu tag NFC para vincularlo")}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">{t("ID del Tag NFC *")}</label>
+                  <label className="text-sm font-medium">{__t("ID del Tag NFC *")}</label>
                   <Input
                     value={newNfcId}
                     onChange={(e) => setNewNfcId(e.target.value)}
-                    placeholder={t("Ej: PIUP-NFC-123456")}
+                    placeholder={__t("Ej: PIUP-NFC-123456")}
                     data-testid="nfc-new-id-input"
                   />
-                  <p className="text-[10px] text-muted-foreground">{t("El ID esta en la parte trasera o dentro del empaque del producto")}</p>
+                  <p className="text-[10px] text-muted-foreground">{__t("El ID esta en la parte trasera o dentro del empaque del producto")}</p>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">{t("Selecciona el Producto *")}</label>
+                  <label className="text-sm font-medium">{__t("Selecciona el Producto *")}</label>
                   <div className="grid grid-cols-1 gap-2 max-h-[400px] overflow-y-auto">
                     {storeProducts.map(product => {
                       const Icon = getProductIcon(product.id);
@@ -554,7 +554,7 @@ const NFCManagerPage = () => {
                   data-testid="nfc-activate-btn"
                 >
                   {activatingNfc ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Nfc className="w-4 h-4 mr-2" />}
-                  {t("Activar y Vincular Tag NFC")}
+                  {__t("Activar y Vincular Tag NFC")}
                 </Button>
               </CardContent>
             </Card>
@@ -564,24 +564,24 @@ const NFCManagerPage = () => {
               <CardContent className="p-4">
                 <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
                   <Shield className="w-4 h-4 text-primary" />
-                  {t("Sistema Exclusivo BRUNO")}
+                  {__t("Sistema Exclusivo BRUNO")}
                 </h4>
                 <div className="space-y-3 text-xs text-muted-foreground">
                   <div className="flex gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold flex-shrink-0">1</div>
-                    <p>{t("Compra tu producto PIUP NFC en la tienda")}</p>
+                    <p>{__t("Compra tu producto PIUP NFC en la tienda")}</p>
                   </div>
                   <div className="flex gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold flex-shrink-0">2</div>
-                    <p>{t("Ingresa el ID del tag y selecciona el tipo de producto")}</p>
+                    <p>{__t("Ingresa el ID del tag y selecciona el tipo de producto")}</p>
                   </div>
                   <div className="flex gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold flex-shrink-0">3</div>
-                    <p>{t("Configura los datos personalizados del producto")}</p>
+                    <p>{__t("Configura los datos personalizados del producto")}</p>
                   </div>
                   <div className="flex gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold flex-shrink-0">4</div>
-                    <p>{t("El tag queda bloqueado y solo tu puedes modificarlo desde BRUNO")}</p>
+                    <p>{__t("El tag queda bloqueado y solo tu puedes modificarlo desde BRUNO")}</p>
                   </div>
                 </div>
               </CardContent>
@@ -592,7 +592,7 @@ const NFCManagerPage = () => {
         {/* Store Products */}
         {activeView === "store" && (
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">{t("Todos los productos NFC PIUP disponibles en la tienda:")}</p>
+            <p className="text-sm text-muted-foreground">{__t("Todos los productos NFC PIUP disponibles en la tienda:")}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {storeProducts.map(product => {
                 const Icon = getProductIcon(product.id);
@@ -615,7 +615,7 @@ const NFCManagerPage = () => {
                           data-testid={`nfc-buy-${product.id}`}
                         >
                           <ShoppingCart className="w-3 h-3 mr-1" />
-                          {t("Comprar")}
+                          {__t("Comprar")}
                         </Button>
                       </div>
                       {product.features && (

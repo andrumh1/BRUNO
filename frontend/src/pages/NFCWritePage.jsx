@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import axios from "axios";
 import { ArrowLeft, Nfc, CheckCircle2, Smartphone, AlertCircle, Shield, Settings, RefreshCw } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -184,7 +184,7 @@ const NFCWritePage = () => {
     if (deviceInfo.isAndroid) {
       return {
         supported: true,
-        message: t("Android soporta NFC a través de Chrome."),
+        message: __t("Android soporta NFC a través de Chrome."),
         instructions: [
           "Asegúrate de tener Chrome actualizado (versión 89+)",
           "Activa NFC en Configuración > Conexiones > NFC",
@@ -206,7 +206,7 @@ const NFCWritePage = () => {
     } else {
       return {
         supported: false,
-        message: t("NFC generalmente solo está disponible en dispositivos móviles."),
+        message: __t("NFC generalmente solo está disponible en dispositivos móviles."),
         instructions: [
           "Usa un dispositivo Android con Chrome para programar tarjetas NFC",
           "Asegúrate de que tu dispositivo tenga hardware NFC",
@@ -226,10 +226,10 @@ const NFCWritePage = () => {
             <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
               <CheckCircle2 className="w-10 h-10 text-green-500" />
             </div>
-            <h2 className="text-2xl font-bold mb-2">{t("¡Tarjeta NFC Programada!")}</h2>
+            <h2 className="text-2xl font-bold mb-2">{__t("¡Tarjeta NFC Programada!")}</h2>
             <p className="text-muted-foreground mb-4">{statusMessage}</p>
             <p className="text-sm text-muted-foreground">
-              {t("Redirigiendo al panel en 3 segundos...")}
+              {__t("Redirigiendo al panel en 3 segundos...")}
             </p>
           </CardContent>
         </Card>
@@ -245,8 +245,8 @@ const NFCWritePage = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div>
-            <h1 className="text-xl font-bold">{t("Programar Tarjeta NFC")}</h1>
-            <p className="text-sm text-muted-foreground">{t("Escribe tu tarjeta digital en una tarjeta NFC física")}</p>
+            <h1 className="text-xl font-bold">{__t("Programar Tarjeta NFC")}</h1>
+            <p className="text-sm text-muted-foreground">{__t("Escribe tu tarjeta digital en una tarjeta NFC física")}</p>
           </div>
         </div>
       </header>
@@ -268,7 +268,7 @@ const NFCWritePage = () => {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <h3 className="font-semibold">
-                    {compatibility.supported ? t("Dispositivo Compatible") : t("Compatibilidad Limitada")}
+                    {compatibility.supported ? __t("Dispositivo Compatible") : __t("Compatibilidad Limitada")}
                   </h3>
                   <span className="text-xs px-2 py-1 rounded-full bg-muted">
                     {deviceInfo.os} • {deviceInfo.browser}
@@ -297,11 +297,11 @@ const NFCWritePage = () => {
                   <Settings className="w-6 h-6 text-blue-500" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold mb-2">{t("Permisos NFC")}</h3>
+                  <h3 className="font-semibold mb-2">{__t("Permisos NFC")}</h3>
                   <p className="text-sm text-muted-foreground mb-4">
                     {nfcPermission === "denied" 
-                      ? t("Los permisos NFC fueron denegados. Habilítalos en la configuración del navegador.")
-                      : t("Necesitas conceder permisos NFC para programar tarjetas.")
+                      ? __t("Los permisos NFC fueron denegados. Habilítalos en la configuración del navegador.")
+                      : __t("Necesitas conceder permisos NFC para programar tarjetas.")
                     }
                   </p>
                   <Button 
@@ -312,17 +312,17 @@ const NFCWritePage = () => {
                     {nfcStatus === "checking" ? (
                       <>
                         <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                        {t("Verificando...")}
+                        {__t("Verificando...")}
                       </>
                     ) : nfcPermission === "denied" ? (
                       <>
                         <Settings className="w-4 h-4 mr-2" />
-                        {t("Reintentar Permisos")}
+                        {__t("Reintentar Permisos")}
                       </>
                     ) : (
                       <>
                         <Shield className="w-4 h-4 mr-2" />
-                        {t("Solicitar Permisos NFC")}
+                        {__t("Solicitar Permisos NFC")}
                       </>
                     )}
                   </Button>
@@ -338,24 +338,24 @@ const NFCWritePage = () => {
             <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
               <Nfc className="w-8 h-8 text-primary" />
             </div>
-            <CardTitle className="text-center">{t("Programar Tarjeta NFC")}</CardTitle>
+            <CardTitle className="text-center">{__t("Programar Tarjeta NFC")}</CardTitle>
             <CardDescription className="text-center">
-              {t("Selecciona la tarjeta que deseas programar en tu tarjeta NFC física")}
+              {__t("Selecciona la tarjeta que deseas programar en tu tarjeta NFC física")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
               {/* Card Selection */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">{t("Selecciona una Tarjeta *")}</label>
+                <label className="text-sm font-medium">{__t("Selecciona una Tarjeta *")}</label>
                 {cards.length === 0 ? (
                   <div className="text-center py-8 border rounded-lg bg-muted/50">
                     <Nfc className="w-12 h-12 mx-auto mb-3 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground mb-4">
-                      {t("No tienes tarjetas creadas. Crea una tarjeta primero.")}
+                      {__t("No tienes tarjetas creadas. Crea una tarjeta primero.")}
                     </p>
                     <Button variant="outline" onClick={() => navigate("/cards/new")}>
-                      {t("Crear Tarjeta")}
+                      {__t("Crear Tarjeta")}
                     </Button>
                   </div>
                 ) : (
@@ -410,7 +410,7 @@ const NFCWritePage = () => {
                   <Smartphone className="w-6 h-6 text-blue-500 animate-bounce" />
                   <div>
                     <p className="font-medium text-blue-600">{statusMessage}</p>
-                    <p className="text-sm text-muted-foreground">{t("Mantén la tarjeta cerca hasta que veas el mensaje de éxito")}</p>
+                    <p className="text-sm text-muted-foreground">{__t("Mantén la tarjeta cerca hasta que veas el mensaje de éxito")}</p>
                   </div>
                 </div>
               )}
@@ -419,7 +419,7 @@ const NFCWritePage = () => {
                 <div className="flex items-center gap-3 p-4 rounded-lg bg-destructive/10 border border-destructive/20">
                   <AlertCircle className="w-6 h-6 text-destructive flex-shrink-0" />
                   <div>
-                    <p className="font-medium text-destructive">{t("Error")}</p>
+                    <p className="font-medium text-destructive">{__t("Error")}</p>
                     <p className="text-sm text-muted-foreground">{statusMessage}</p>
                   </div>
                 </div>
@@ -435,12 +435,12 @@ const NFCWritePage = () => {
                 {nfcStatus === "writing" ? (
                   <>
                     <Nfc className="w-5 h-5 mr-2 animate-pulse" />
-                    {t("Esperando tarjeta NFC...")}
+                    {__t("Esperando tarjeta NFC...")}
                   </>
                 ) : (
                   <>
                     <Nfc className="w-5 h-5 mr-2" />
-                    {t("Programar Tarjeta NFC")}
+                    {__t("Programar Tarjeta NFC")}
                   </>
                 )}
               </Button>
@@ -449,24 +449,24 @@ const NFCWritePage = () => {
               <div className="p-4 bg-muted rounded-lg">
                 <h4 className="font-medium mb-3 flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-xs font-bold text-primary">?</span>
-                  {t("Instrucciones")}
+                  {__t("Instrucciones")}
                 </h4>
                 <ol className="text-sm text-muted-foreground space-y-2">
                   <li className="flex items-start gap-2">
                     <span className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary flex-shrink-0">1</span>
-                    <span>{t("Selecciona la tarjeta que quieres programar")}</span>
+                    <span>{__t("Selecciona la tarjeta que quieres programar")}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary flex-shrink-0">2</span>
-                    <span>{t("Haz clic en \"Programar Tarjeta NFC\"")}</span>
+                    <span>{__t("Haz clic en \"Programar Tarjeta NFC\"")}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary flex-shrink-0">3</span>
-                    <span>{t("Acerca tu tarjeta NFC a la parte trasera del celular")}</span>
+                    <span>{__t("Acerca tu tarjeta NFC a la parte trasera del celular")}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary flex-shrink-0">4</span>
-                    <span>{t("Mantén la tarjeta cerca hasta que veas el mensaje de éxito")}</span>
+                    <span>{__t("Mantén la tarjeta cerca hasta que veas el mensaje de éxito")}</span>
                   </li>
                 </ol>
               </div>

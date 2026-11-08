@@ -5,7 +5,7 @@
 import React, { useMemo, useState } from "react";
 import { Check, ChevronDown, Globe, Loader2 } from "lucide-react";
 import { useI18n } from "@/contexts/I18nContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 export default function CurrencySelector({ compact = false }) {
   const { country, currency, locale, countries, currencies, setPreference, isEU, countryName } = useI18n();
@@ -50,12 +50,12 @@ export default function CurrencySelector({ compact = false }) {
                 onClick={() => setTab("country")}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-semibold ${tab === "country" ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted/60"}`}
                 data-testid="currency-tab-country"
-              >{t("País")}</button>
+              >{__t("País")}</button>
               <button
                 onClick={() => setTab("currency")}
                 className={`flex-1 py-1.5 rounded-lg text-xs font-semibold ${tab === "currency" ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted/60"}`}
                 data-testid="currency-tab-currency"
-              >{t("Moneda")}</button>
+              >{__t("Moneda")}</button>
             </div>
             <div className="flex-1 overflow-y-auto p-2">
               {saving && (
@@ -65,7 +65,7 @@ export default function CurrencySelector({ compact = false }) {
                 <>
                   {eu.length > 0 && (
                     <div className="mb-1">
-                      <p className="px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground font-bold">{t("Unión Europea")}</p>
+                      <p className="px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground font-bold">{__t("Unión Europea")}</p>
                       {eu.map((c) => (
                         <CountryRow key={c.code} c={c} active={country === c.code} onPick={() => handlePick({ currency: c.currency, country: c.code, locale: c.locale })} />
                       ))}
@@ -73,7 +73,7 @@ export default function CurrencySelector({ compact = false }) {
                   )}
                   {nonEu.length > 0 && (
                     <div>
-                      <p className="px-2 py-1 mt-1 text-[10px] uppercase tracking-wider text-muted-foreground font-bold">{t("Otros")}</p>
+                      <p className="px-2 py-1 mt-1 text-[10px] uppercase tracking-wider text-muted-foreground font-bold">{__t("Otros")}</p>
                       {nonEu.map((c) => (
                         <CountryRow key={c.code} c={c} active={country === c.code} onPick={() => handlePick({ currency: c.currency, country: c.code, locale: c.locale })} />
                       ))}

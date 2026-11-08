@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import axios from "axios";
 import { Check, Star, Zap, Building2, Users, Loader2, CheckCircle2, XCircle } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -67,7 +67,7 @@ const PricingPage = () => {
       }
     } catch (error) {
       // error handled
-      alert(t("common.error"));
+      alert(__t("common.error"));
     } finally {
       setLoading(null);
     }
@@ -75,11 +75,11 @@ const PricingPage = () => {
 
   const plans = [
     {
-      name: t("cards.types.personal"),
+      name: __t("cards.types.personal"),
       icon: Star,
-      price: t("pricing.free"),
-      period: t("pricing.forever"),
-      description: t("Perfecto para individuos"),
+      price: __t("pricing.free"),
+      period: __t("pricing.forever"),
+      description: __t("Perfecto para individuos"),
       features: [
         "1 tarjeta digital",
         "Códigos QR ilimitados",
@@ -87,17 +87,17 @@ const PricingPage = () => {
         "Edición básica",
         "Soporte por email"
       ],
-      cta: t("pricing.startFree"),
+      cta: __t("pricing.startFree"),
       highlighted: false,
       type: "free",
       planId: null
     },
     {
-      name: t("Bruno Personal"),
+      name: __t("Bruno Personal"),
       icon: Star,
       price: "$4.99",
-      period: t("pricing.month"),
-      description: t("Para profesionales"),
+      period: __t("pricing.month"),
+      description: __t("Para profesionales"),
       features: [
         "5 tarjetas digitales",
         "Códigos QR personalizados",
@@ -106,17 +106,17 @@ const PricingPage = () => {
         "Analytics básico",
         "Soporte prioritario"
       ],
-      cta: t("pricing.startTrial"),
+      cta: __t("pricing.startTrial"),
       highlighted: false,
       type: "subscription",
       planId: "bruno_personal"
     },
     {
-      name: t("Bruno Business"),
+      name: __t("Bruno Business"),
       icon: Building2,
       price: "$14.99",
-      period: t("pricing.month"),
-      description: t("Para pequeños equipos"),
+      period: __t("pricing.month"),
+      description: __t("Para pequeños equipos"),
       features: [
         "Hasta 10 usuarios",
         "Tarjetas ilimitadas",
@@ -126,17 +126,17 @@ const PricingPage = () => {
         "Analytics avanzado",
         "API access"
       ],
-      cta: t("pricing.startTrial"),
+      cta: __t("pricing.startTrial"),
       highlighted: true,
       type: "subscription",
       planId: "bruno_business"
     },
     {
-      name: t("Bruno Corporate"),
+      name: __t("Bruno Corporate"),
       icon: Users,
       price: "$39.99",
-      period: t("pricing.month"),
-      description: t("Para grandes empresas"),
+      period: __t("pricing.month"),
+      description: __t("Para grandes empresas"),
       features: [
         "Usuarios ilimitados",
         "Todo de Business, más:",
@@ -147,7 +147,7 @@ const PricingPage = () => {
         "SLA garantizado",
         "Soporte 24/7"
       ],
-      cta: t("pricing.startTrial"),
+      cta: __t("pricing.startTrial"),
       highlighted: false,
       type: "subscription",
       planId: "bruno_corporate"
@@ -167,7 +167,7 @@ const PricingPage = () => {
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
                   <CheckCircle2 className="w-10 h-10 text-green-600" />
                 </div>
-                <h2 className="text-2xl font-bold mb-2">{t("¡Pago Exitoso!")}</h2>
+                <h2 className="text-2xl font-bold mb-2">{__t("¡Pago Exitoso!")}</h2>
                 <p className="text-muted-foreground mb-6">
                   Tu suscripción ha sido activada correctamente. Ya puedes disfrutar de todas las funciones premium.
                 </p>
@@ -177,18 +177,18 @@ const PricingPage = () => {
                 <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
                   <XCircle className="w-10 h-10 text-red-600" />
                 </div>
-                <h2 className="text-2xl font-bold mb-2">{t("Pago No Completado")}</h2>
+                <h2 className="text-2xl font-bold mb-2">{__t("Pago No Completado")}</h2>
                 <p className="text-muted-foreground mb-6">
-                  {t("El pago no se completó. Por favor intenta de nuevo o contacta soporte si el problema persiste.")}
+                  {__t("El pago no se completó. Por favor intenta de nuevo o contacta soporte si el problema persiste.")}
                 </p>
               </>
             )}
             <div className="flex gap-3">
               <Button variant="outline" className="flex-1" onClick={() => navigate("/my-profile")}>
-                {t("Ir al Panel")}
+                {__t("Ir al Panel")}
               </Button>
               <Button className="flex-1" onClick={() => setPaymentStatus(null)}>
-                {t("Ver Planes")}
+                {__t("Ver Planes")}
               </Button>
             </div>
           </CardContent>
@@ -208,13 +208,13 @@ const PricingPage = () => {
           <div className="flex items-center gap-4">
             <LanguageSwitcher variant="minimal" />
             <Link to="/contact">
-              <Button variant="ghost">{t("nav.contact")}</Button>
+              <Button variant="ghost">{__t("nav.contact")}</Button>
             </Link>
             <Link to="/login">
-              <Button variant="ghost">{t("nav.login")}</Button>
+              <Button variant="ghost">{__t("nav.login")}</Button>
             </Link>
             <Link to="/register">
-              <Button>{t("nav.register")}</Button>
+              <Button>{__t("nav.register")}</Button>
             </Link>
           </div>
         </div>
@@ -223,9 +223,9 @@ const PricingPage = () => {
       <main className="max-w-7xl mx-auto px-6 py-16">
         {/* Hero */}
         <div className="text-center mb-16">
-          <h1 className="text-5xl font-bold mb-4">{t("pricing.title")}</h1>
+          <h1 className="text-5xl font-bold mb-4">{__t("pricing.title")}</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            {t("pricing.subtitle")}
+            {__t("pricing.subtitle")}
           </p>
         </div>
 
@@ -246,7 +246,7 @@ const PricingPage = () => {
               >
                 {plan.highlighted && (
                   <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-primary text-white text-sm font-medium rounded-full">
-                    {t("pricing.mostPopular")}
+                    {__t("pricing.mostPopular")}
                   </div>
                 )}
                 
@@ -290,7 +290,7 @@ const PricingPage = () => {
                       {isLoading ? (
                         <>
                           <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          {t("Procesando...")}
+                          {__t("Procesando...")}
                         </>
                       ) : (
                         plan.cta
@@ -305,12 +305,12 @@ const PricingPage = () => {
 
         {/* One-time Purchases */}
         <div className="mb-16">
-          <h2 className="text-3xl font-bold text-center mb-8">{t("Compras Únicas")}</h2>
+          <h2 className="text-3xl font-bold text-center mb-8">{__t("Compras Únicas")}</h2>
           <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
             <Card className="glass-card">
               <CardHeader>
-                <CardTitle>{t("Pack NFC Básico")}</CardTitle>
-                <CardDescription>{t("Ideal para empezar")}</CardDescription>
+                <CardTitle>{__t("Pack NFC Básico")}</CardTitle>
+                <CardDescription>{__t("Ideal para empezar")}</CardDescription>
                 <div className="mt-2">
                   <span className="text-3xl font-bold">$9.99</span>
                   <span className="text-muted-foreground"> único</span>
@@ -324,11 +324,11 @@ const PricingPage = () => {
                   </li>
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
-                    {t("Diseño estándar")}
+                    {__t("Diseño estándar")}
                   </li>
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
-                    {t("Envío incluido")}
+                    {__t("Envío incluido")}
                   </li>
                 </ul>
                 <Button
@@ -340,15 +340,15 @@ const PricingPage = () => {
                   {loading === "nfc_basic" ? (
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   ) : null}
-                  {t("Comprar")}
+                  {__t("Comprar")}
                 </Button>
               </CardContent>
             </Card>
 
             <Card className="glass-card border-primary">
               <CardHeader>
-                <CardTitle>{t("Pack NFC Pro")}</CardTitle>
-                <CardDescription>{t("Mejor valor")}</CardDescription>
+                <CardTitle>{__t("Pack NFC Pro")}</CardTitle>
+                <CardDescription>{__t("Mejor valor")}</CardDescription>
                 <div className="mt-2">
                   <span className="text-3xl font-bold">$24.99</span>
                   <span className="text-muted-foreground"> único</span>
@@ -362,11 +362,11 @@ const PricingPage = () => {
                   </li>
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
-                    {t("Diseño personalizado")}
+                    {__t("Diseño personalizado")}
                   </li>
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
-                    {t("Envío express incluido")}
+                    {__t("Envío express incluido")}
                   </li>
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
@@ -381,7 +381,7 @@ const PricingPage = () => {
                   {loading === "nfc_pro" ? (
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   ) : null}
-                  {t("Comprar")}
+                  {__t("Comprar")}
                 </Button>
               </CardContent>
             </Card>
@@ -390,61 +390,61 @@ const PricingPage = () => {
 
         {/* Features Comparison */}
         <div className="mb-16">
-          <h2 className="text-3xl font-bold text-center mb-8">{t("pricing.compareFeatures")}</h2>
+          <h2 className="text-3xl font-bold text-center mb-8">{__t("pricing.compareFeatures")}</h2>
           <Card className="glass-card">
             <CardContent className="p-6">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b">
-                      <th className="text-left p-4 font-semibold">{t("Característica")}</th>
-                      <th className="text-center p-4 font-semibold">{t("Gratis")}</th>
-                      <th className="text-center p-4 font-semibold">{t("Personal")}</th>
-                      <th className="text-center p-4 font-semibold">{t("Business")}</th>
-                      <th className="text-center p-4 font-semibold">{t("Corporate")}</th>
+                      <th className="text-left p-4 font-semibold">{__t("Característica")}</th>
+                      <th className="text-center p-4 font-semibold">{__t("Gratis")}</th>
+                      <th className="text-center p-4 font-semibold">{__t("Personal")}</th>
+                      <th className="text-center p-4 font-semibold">{__t("Business")}</th>
+                      <th className="text-center p-4 font-semibold">{__t("Corporate")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="border-b">
-                      <td className="p-4">{t("Tarjetas digitales")}</td>
+                      <td className="p-4">{__t("Tarjetas digitales")}</td>
                       <td className="text-center p-4">1</td>
                       <td className="text-center p-4">5</td>
-                      <td className="text-center p-4">{t("Ilimitadas")}</td>
-                      <td className="text-center p-4">{t("Ilimitadas")}</td>
+                      <td className="text-center p-4">{__t("Ilimitadas")}</td>
+                      <td className="text-center p-4">{__t("Ilimitadas")}</td>
                     </tr>
                     <tr className="border-b">
-                      <td className="p-4">{t("Usuarios")}</td>
+                      <td className="p-4">{__t("Usuarios")}</td>
                       <td className="text-center p-4">1</td>
                       <td className="text-center p-4">1</td>
                       <td className="text-center p-4">10</td>
-                      <td className="text-center p-4">{t("Ilimitados")}</td>
+                      <td className="text-center p-4">{__t("Ilimitados")}</td>
                     </tr>
                     <tr className="border-b">
-                      <td className="p-4">{t("Tarjetas NFC físicas")}</td>
+                      <td className="p-4">{__t("Tarjetas NFC físicas")}</td>
                       <td className="text-center p-4">-</td>
                       <td className="text-center p-4">-</td>
                       <td className="text-center p-4">5</td>
                       <td className="text-center p-4">20</td>
                     </tr>
                     <tr className="border-b">
-                      <td className="p-4">{t("Panel de administración")}</td>
+                      <td className="p-4">{__t("Panel de administración")}</td>
                       <td className="text-center p-4">-</td>
                       <td className="text-center p-4">-</td>
                       <td className="text-center p-4"><Check className="w-5 h-5 text-primary mx-auto" /></td>
                       <td className="text-center p-4"><Check className="w-5 h-5 text-primary mx-auto" /></td>
                     </tr>
                     <tr className="border-b">
-                      <td className="p-4">{t("Analytics")}</td>
+                      <td className="p-4">{__t("Analytics")}</td>
                       <td className="text-center p-4">-</td>
-                      <td className="text-center p-4">{t("Básico")}</td>
-                      <td className="text-center p-4">{t("Avanzado")}</td>
-                      <td className="text-center p-4">{t("Avanzado")}</td>
+                      <td className="text-center p-4">{__t("Básico")}</td>
+                      <td className="text-center p-4">{__t("Avanzado")}</td>
+                      <td className="text-center p-4">{__t("Avanzado")}</td>
                     </tr>
                     <tr>
-                      <td className="p-4">{t("Soporte")}</td>
-                      <td className="text-center p-4">{t("Email")}</td>
-                      <td className="text-center p-4">{t("Prioritario")}</td>
-                      <td className="text-center p-4">{t("Chat")}</td>
+                      <td className="p-4">{__t("Soporte")}</td>
+                      <td className="text-center p-4">{__t("Email")}</td>
+                      <td className="text-center p-4">{__t("Prioritario")}</td>
+                      <td className="text-center p-4">{__t("Chat")}</td>
                       <td className="text-center p-4">24/7 Dedicado</td>
                     </tr>
                   </tbody>
@@ -456,33 +456,33 @@ const PricingPage = () => {
 
         {/* FAQ */}
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-8">{t("pricing.faq")}</h2>
+          <h2 className="text-3xl font-bold text-center mb-8">{__t("pricing.faq")}</h2>
           <div className="space-y-4">
             <Card className="glass-card">
               <CardHeader>
-                <CardTitle className="text-lg">{t("¿Puedo cambiar de plan después?")}</CardTitle>
+                <CardTitle className="text-lg">{__t("¿Puedo cambiar de plan después?")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  {t("Sí, puedes actualizar o cambiar tu plan en cualquier momento desde tu cuenta. Los cambios se aplican inmediatamente.")}
+                  {__t("Sí, puedes actualizar o cambiar tu plan en cualquier momento desde tu cuenta. Los cambios se aplican inmediatamente.")}
                 </p>
               </CardContent>
             </Card>
 
             <Card className="glass-card">
               <CardHeader>
-                <CardTitle className="text-lg">{t("¿Ofrecen descuentos anuales?")}</CardTitle>
+                <CardTitle className="text-lg">{__t("¿Ofrecen descuentos anuales?")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  {t("Sí, al pagar anualmente obtienes 2 meses gratis (equivalente a un 17% de descuento).")}
+                  {__t("Sí, al pagar anualmente obtienes 2 meses gratis (equivalente a un 17% de descuento).")}
                 </p>
               </CardContent>
             </Card>
 
             <Card className="glass-card">
               <CardHeader>
-                <CardTitle className="text-lg">{t("¿Qué métodos de pago aceptan?")}</CardTitle>
+                <CardTitle className="text-lg">{__t("¿Qué métodos de pago aceptan?")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
@@ -498,10 +498,10 @@ const PricingPage = () => {
         <div className="mt-16 text-center">
           <Card className="max-w-2xl mx-auto bg-gradient-to-r from-primary/10 to-accent/10 border-primary/20 glass-card">
             <CardContent className="pt-8 pb-8">
-              <h3 className="text-2xl font-bold mb-4">{t("pricing.customPlan")}</h3>
-              <p className="text-muted-foreground mb-6">{t("pricing.customPlanDesc")}</p>
+              <h3 className="text-2xl font-bold mb-4">{__t("pricing.customPlan")}</h3>
+              <p className="text-muted-foreground mb-6">{__t("pricing.customPlanDesc")}</p>
               <Link to="/contact">
-                <Button size="lg">{t("pricing.talkToSales")}</Button>
+                <Button size="lg">{__t("pricing.talkToSales")}</Button>
               </Link>
             </CardContent>
           </Card>

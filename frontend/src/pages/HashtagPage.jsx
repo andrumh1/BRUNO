@@ -6,7 +6,6 @@ import PostCard from "@/components/PostCard";
 import { ArrowLeft, Hash, Loader2, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import axios from "axios";
-import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -78,7 +77,7 @@ const HashtagPage = () => {
         ) : posts.length === 0 ? (
           <div className="text-center py-16">
             <Hash className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
-            <h2 className="text-lg font-bold mb-1">{t("Sin resultados")}</h2>
+            <h2 className="text-lg font-bold mb-1">{__t("Sin resultados")}</h2>
             <p className="text-muted-foreground text-sm">{__t("No hay publicaciones con")} #{tag}</p>
           </div>
         ) : (

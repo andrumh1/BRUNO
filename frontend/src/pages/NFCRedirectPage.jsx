@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2, AlertCircle, CreditCard } from "lucide-react";
 import axios from "axios";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -37,7 +37,7 @@ const NFCRedirectPage = () => {
         if (cancelled) return;
         // error handled
         setStatus("error");
-        setMessage(t("Error al procesar la tarjeta NFC. Intenta de nuevo."));
+        setMessage(__t("Error al procesar la tarjeta NFC. Intenta de nuevo."));
       }
     };
 
@@ -52,8 +52,8 @@ const NFCRedirectPage = () => {
           {status === "loading" && (
             <>
               <Loader2 className="w-16 h-16 animate-spin text-primary mx-auto mb-6" data-testid="nfc-loading" />
-              <h2 className="text-xl font-semibold mb-2">{t("Leyendo tarjeta NFC...")}</h2>
-              <p className="text-muted-foreground">{t("Por favor espera un momento")}</p>
+              <h2 className="text-xl font-semibold mb-2">{__t("Leyendo tarjeta NFC...")}</h2>
+              <p className="text-muted-foreground">{__t("Por favor espera un momento")}</p>
             </>
           )}
 
@@ -62,7 +62,7 @@ const NFCRedirectPage = () => {
               <div className="w-16 h-16 rounded-full bg-yellow-500/20 flex items-center justify-center mx-auto mb-6">
                 <AlertCircle className="w-8 h-8 text-yellow-500" />
               </div>
-              <h2 className="text-xl font-semibold mb-2" data-testid="nfc-not-found">{t("Tarjeta no registrada")}</h2>
+              <h2 className="text-xl font-semibold mb-2" data-testid="nfc-not-found">{__t("Tarjeta no registrada")}</h2>
               <p className="text-muted-foreground mb-6">{message}</p>
               <div className="space-y-3">
                 <Button
@@ -70,7 +70,7 @@ const NFCRedirectPage = () => {
                   onClick={() => navigate("/nfc/activate")}
                   data-testid="nfc-register-btn"
                 >
-                  {t("Registrar esta tarjeta NFC")}
+                  {__t("Registrar esta tarjeta NFC")}
                 </Button>
                 <Button
                   variant="outline"
@@ -78,7 +78,7 @@ const NFCRedirectPage = () => {
                   onClick={() => navigate("/")}
                   data-testid="nfc-home-btn"
                 >
-                  {t("Ir al inicio")}
+                  {__t("Ir al inicio")}
                 </Button>
               </div>
             </>
@@ -89,14 +89,14 @@ const NFCRedirectPage = () => {
               <div className="w-16 h-16 rounded-full bg-destructive/20 flex items-center justify-center mx-auto mb-6">
                 <AlertCircle className="w-8 h-8 text-destructive" />
               </div>
-              <h2 className="text-xl font-semibold mb-2" data-testid="nfc-error">{t("Error")}</h2>
+              <h2 className="text-xl font-semibold mb-2" data-testid="nfc-error">{__t("Error")}</h2>
               <p className="text-muted-foreground mb-6">{message}</p>
               <Button
                 className="w-full"
                 onClick={() => window.location.reload()}
                 data-testid="nfc-retry-btn"
               >
-                {t("Intentar de nuevo")}
+                {__t("Intentar de nuevo")}
               </Button>
             </>
           )}

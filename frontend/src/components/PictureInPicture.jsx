@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { X, Play, Pause, Maximize2, Volume2, VolumeX } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useNavScroll } from "@/contexts/NavScrollContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const PictureInPicture = () => {
   const { minimizedItems, removeMinimizedItem } = useNavScroll();
@@ -136,7 +136,7 @@ const PictureInPicture = () => {
           {/* Live badge */}
           {videoItem.itemType === "live" && (
             <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-red-500 text-white text-[8px] font-bold animate-pulse">
-              {t("EN VIVO")}
+              {__t("EN VIVO")}
             </div>
           )}
         </div>

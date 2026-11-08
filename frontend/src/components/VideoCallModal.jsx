@@ -9,7 +9,7 @@ import DailyIframe from "@daily-co/daily-js";
 import { Phone, PhoneOff, Video as VideoIcon, User as UserIcon, Loader2, Mic, MicOff, VideoOff, SwitchCamera } from "lucide-react";
 import { motion } from "framer-motion";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 // Ringtone synthesized with WebAudio (no asset needed) + haptics while an incoming call rings.
 function useRingtone(active) {
@@ -86,12 +86,12 @@ function DailyStage({ roomUrl, callType, onLeft, onPeerJoined, onPeerLeft, child
       frame.on("left-meeting", () => onLeft?.());
       frame.on("camera-error", (ev) => {
         const t = ev?.errorMsg?.errorMsg || ev?.error?.type || "";
-        brunoToast.error(t("Sin acceso a cámara o micrófono"), { description: /denied|permission|NotAllowed/i.test(t) ? t("Permite el acceso en los ajustes del navegador y vuelve a intentarlo.") : t("Comprueba que ningún otro programa esté usando la cámara.") });
+        brunoToast.error(__t("Sin acceso a cámara o micrófono"), { description: /denied|permission|NotAllowed/i.test(t) ? __t("Permite el acceso en los ajustes del navegador y vuelve a intentarlo.") : __t("Comprueba que ningún otro programa esté usando la cámara.") });
       });
-      frame.on("error", (ev) => { brunoToast.error(t("La llamada se interrumpió"), { description: ev?.errorMsg || "Pérdida de conexión" }); onLeft?.(); });
-      frame.join({ url: roomUrl, startVideoOff: callType !== "video", startAudioOff: false }).catch((e) => { brunoToast.error(t("No se pudo conectar la llamada"), { description: e?.message || "" }); onLeft?.(); });
+      frame.on("error", (ev) => { brunoToast.error(__t("La llamada se interrumpió"), { description: ev?.errorMsg || "Pérdida de conexión" }); onLeft?.(); });
+      frame.join({ url: roomUrl, startVideoOff: callType !== "video", startAudioOff: false }).catch((e) => { brunoToast.error(__t("No se pudo conectar la llamada"), { description: e?.message || "" }); onLeft?.(); });
     } catch (e) {
-      brunoToast.error(t("No se pudo iniciar el video"), { description: e?.message || "" });
+      brunoToast.error(__t("No se pudo iniciar el video"), { description: e?.message || "" });
       onLeft?.();
     }
     })();
@@ -109,10 +109,10 @@ function DailyStage({ roomUrl, callType, onLeft, onPeerJoined, onPeerLeft, child
       <div ref={boxRef} className="absolute inset-0" data-testid="call-stage" data-joined={joined ? "1" : "0"} />
       {children}
       <div className="absolute inset-x-0 flex items-center justify-center gap-4 z-20" style={{ bottom: "calc(var(--safe-bottom) + 20px)" }} data-testid="call-controls">
-        <Ctl on={mic} onClick={toggleMic} OnIcon={Mic} OffIcon={MicOff} label={mic ? t("Silenciar micrófono") : t("Activar micrófono")} testId="call-mic-btn" />
-        <Ctl on={cam} onClick={toggleCam} OnIcon={VideoIcon} OffIcon={VideoOff} label={cam ? t("Apagar cámara") : t("Encender cámara")} testId="call-cam-btn" />
-        {canFlip && cam && <Ctl on onClick={flip} OnIcon={SwitchCamera} OffIcon={SwitchCamera} label={t("Cambiar cámara")} testId="call-flip-btn" />}
-        <Ctl on danger onClick={hangup} OnIcon={PhoneOff} OffIcon={PhoneOff} label={t("Finalizar llamada")} testId="call-hangup-btn" />
+        <Ctl on={mic} onClick={toggleMic} OnIcon={Mic} OffIcon={MicOff} label={mic ? __t("Silenciar micrófono") : __t("Activar micrófono")} testId="call-mic-btn" />
+        <Ctl on={cam} onClick={toggleCam} OnIcon={VideoIcon} OffIcon={VideoOff} label={cam ? __t("Apagar cámara") : __t("Encender cámara")} testId="call-cam-btn" />
+        {canFlip && cam && <Ctl on onClick={flip} OnIcon={SwitchCamera} OffIcon={SwitchCamera} label={__t("Cambiar cámara")} testId="call-flip-btn" />}
+        <Ctl on danger onClick={hangup} OnIcon={PhoneOff} OffIcon={PhoneOff} label={__t("Finalizar llamada")} testId="call-hangup-btn" />
       </div>
     </>
   );
@@ -140,12 +140,12 @@ export default function VideoCallModal({ isOpen, onClose, roomUrl, remoteUserNam
         </motion.div>
         <div className="mt-14 flex items-end justify-center gap-14 w-full px-8">
           <div className="flex flex-col items-center gap-3">
-            <button onClick={onDecline} className="grid place-items-center w-20 h-20 rounded-full bg-red-500 hover:bg-red-600 shadow-2xl shadow-red-500/40 active:scale-95 transition-transform" aria-label={t("Rechazar")} data-testid="call-decline-btn"><PhoneOff className="w-9 h-9 text-white" /></button>
-            <span className="text-xs text-white/70">{t("Rechazar")}</span>
+            <button onClick={onDecline} className="grid place-items-center w-20 h-20 rounded-full bg-red-500 hover:bg-red-600 shadow-2xl shadow-red-500/40 active:scale-95 transition-transform" aria-label={__t("Rechazar")} data-testid="call-decline-btn"><PhoneOff className="w-9 h-9 text-white" /></button>
+            <span className="text-xs text-white/70">{__t("Rechazar")}</span>
           </div>
           <div className="flex flex-col items-center gap-3">
-            <button onClick={onAccept} className="grid place-items-center w-20 h-20 rounded-full bg-green-500 hover:bg-green-600 shadow-2xl shadow-green-500/40 active:scale-95 transition-transform animate-bounce" aria-label={t("Aceptar")} data-testid="call-accept-btn">{callType === "audio" ? <Phone className="w-9 h-9 text-white" /> : <VideoIcon className="w-9 h-9 text-white" />}</button>
-            <span className="text-xs text-white/70">{t("Aceptar")}</span>
+            <button onClick={onAccept} className="grid place-items-center w-20 h-20 rounded-full bg-green-500 hover:bg-green-600 shadow-2xl shadow-green-500/40 active:scale-95 transition-transform animate-bounce" aria-label={__t("Aceptar")} data-testid="call-accept-btn">{callType === "audio" ? <Phone className="w-9 h-9 text-white" /> : <VideoIcon className="w-9 h-9 text-white" />}</button>
+            <span className="text-xs text-white/70">{__t("Aceptar")}</span>
           </div>
         </div>
       </div>
@@ -158,8 +158,8 @@ export default function VideoCallModal({ isOpen, onClose, roomUrl, remoteUserNam
       <div className="fixed inset-0 z-[20000] bg-stone-950 flex flex-col items-center justify-center text-white" data-testid="outgoing-call-screen">
         <Avatar url={remoteAvatarUrl} />
         <h2 className="mt-6 text-2xl font-bold">{remoteUserName}</h2>
-        <div className="mt-3 flex items-center gap-2 text-white/60"><Loader2 className="w-4 h-4 animate-spin" /><span className="text-sm">{t("Iniciando llamada…")}</span></div>
-        <button onClick={onClose} className="mt-12 grid place-items-center w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 shadow-xl active:scale-95" aria-label={t("Cancelar llamada")} data-testid="call-cancel-btn"><PhoneOff className="w-7 h-7 text-white" /></button>
+        <div className="mt-3 flex items-center gap-2 text-white/60"><Loader2 className="w-4 h-4 animate-spin" /><span className="text-sm">{__t("Iniciando llamada…")}</span></div>
+        <button onClick={onClose} className="mt-12 grid place-items-center w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 shadow-xl active:scale-95" aria-label={__t("Cancelar llamada")} data-testid="call-cancel-btn"><PhoneOff className="w-7 h-7 text-white" /></button>
       </div>
     );
   }
@@ -169,13 +169,13 @@ export default function VideoCallModal({ isOpen, onClose, roomUrl, remoteUserNam
       <DailyStage roomUrl={roomUrl} callType={callType} onLeft={onClose} onPeerJoined={() => setPeerIn(true)} onPeerLeft={handlePeerLeft}>
         <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-center gap-2 px-4 py-2.5 pointer-events-none" style={{ paddingTop: "calc(var(--safe-top) + 10px)" }}>
           <div className={`w-2 h-2 rounded-full ${peerIn ? "bg-green-500" : "bg-amber-400 animate-pulse"}`} />
-          <span className="text-xs font-semibold drop-shadow" data-testid="call-status-text">{remoteUserName} · {peerIn ? "Conectado" : isRinging ? t("Llamando…") : t("Conectando…")}</span>
+          <span className="text-xs font-semibold drop-shadow" data-testid="call-status-text">{remoteUserName} · {peerIn ? "Conectado" : isRinging ? __t("Llamando…") : __t("Conectando…")}</span>
         </div>
         {isRinging && !peerIn && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-stone-950/70 backdrop-blur-sm pointer-events-none" data-testid="outgoing-ringing-overlay">
             <Avatar url={remoteAvatarUrl} />
             <h2 className="mt-6 text-2xl font-bold">{remoteUserName}</h2>
-            <div className="mt-3 flex items-center gap-2 text-white/70"><Loader2 className="w-4 h-4 animate-spin" /><span className="text-sm">{t("Llamando… esperando respuesta")}</span></div>
+            <div className="mt-3 flex items-center gap-2 text-white/70"><Loader2 className="w-4 h-4 animate-spin" /><span className="text-sm">{__t("Llamando… esperando respuesta")}</span></div>
           </div>
         )}
       </DailyStage>

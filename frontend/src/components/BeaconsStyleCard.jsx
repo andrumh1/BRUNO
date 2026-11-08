@@ -16,7 +16,7 @@ import {
   Mail,
   Globe
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const BeaconsStyleCard = ({ 
   card, 
@@ -33,9 +33,9 @@ const BeaconsStyleCard = ({
 
   const getUrgencyBadge = (urgency) => {
     switch (urgency) {
-      case "urgent": return { bg: "bg-red-500", text: t("Urgente") };
-      case "low": return { bg: "bg-green-500", text: t("Flexible") };
-      default: return { bg: "bg-yellow-500", text: t("Normal") };
+      case "urgent": return { bg: "bg-red-500", text: __t("Urgente") };
+      case "low": return { bg: "bg-green-500", text: __t("Flexible") };
+      default: return { bg: "bg-yellow-500", text: __t("Normal") };
     }
   };
 
@@ -161,7 +161,7 @@ const BeaconsStyleCard = ({
             {card.contact_info.website && (
               <a href={card.contact_info.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs hover:scale-[1.03] transition-transform" style={{ backgroundColor: `${fg}12` }}>
                 <Globe className="w-3 h-3 shrink-0" />
-                <span>{t("Web")}</span>
+                <span>{__t("Web")}</span>
               </a>
             )}
           </div>
@@ -197,13 +197,13 @@ const BeaconsStyleCard = ({
                   {jobDetails.contract_type === "full-time" ? "Tiempo Completo" : 
                    jobDetails.contract_type === "part-time" ? "Medio Tiempo" :
                    jobDetails.contract_type === "freelance" ? "Freelance" :
-                   jobDetails.contract_type === "temporary" ? t("Temporal") : t("Pasantia")}
+                   jobDetails.contract_type === "temporary" ? __t("Temporal") : __t("Pasantia")}
                 </span>
               )}
               {jobDetails.remote_option && (
                 <span className="px-2.5 py-1 rounded-full text-[11px] font-medium" style={{ backgroundColor: `${fg}12` }}>
                   {jobDetails.remote_option === "remote" ? "Remoto" : 
-                   jobDetails.remote_option === "hybrid" ? t("Hibrido") : t("Presencial")}
+                   jobDetails.remote_option === "hybrid" ? __t("Hibrido") : __t("Presencial")}
                 </span>
               )}
               {jobDetails.experience_required && (
@@ -234,7 +234,7 @@ const BeaconsStyleCard = ({
             {jobDetails.requirements?.length > 0 && (
               <div className="rounded-2xl p-3 text-left" style={{ backgroundColor: `${fg}10` }}>
                 <p className="text-[10px] font-semibold opacity-70 mb-1.5 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> {t("Requisitos")}
+                  <CheckCircle2 className="w-3 h-3" /> {__t("Requisitos")}
                 </p>
                 <ul className="space-y-0.5">
                   {jobDetails.requirements.slice(0, 3).map((req, i) => (
@@ -280,7 +280,7 @@ const BeaconsStyleCard = ({
         {showActions && (
           <Link to={`/c/${card.id}`} className="mt-3 block" onClick={onActionClick}>
             <button className="w-full py-2.5 rounded-2xl bg-white/90 hover:bg-white text-gray-900 font-semibold text-sm transition-all hover:shadow-lg flex items-center justify-center gap-2 active:scale-[0.98]" data-testid={`view-card-btn-${card.id}`}>
-              <span>{isJobCard ? t("Ver Detalles") : t("Ver Perfil")}</span>
+              <span>{isJobCard ? __t("Ver Detalles") : __t("Ver Perfil")}</span>
               <ExternalLink className="w-4 h-4" />
             </button>
           </Link>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { ServicePromoBubble } from "@/components/bruno/ServicePromoBubble";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const LANG_KEY = "bruno-service-language";
 const readLang = () => { try { const v = localStorage.getItem(LANG_KEY); if (v === "en" || v === "es") return v; } catch { /* ignore */ } return (navigator.language || "es").toLowerCase().startsWith("en") ? "en" : "es"; };
@@ -18,11 +18,11 @@ const COPY = {
     heroCta: "Empezar gratis", heroAlt: "Ver ejemplos de tarjetas", free: "Experiencia base gratuita · Servicios opcionales de pago",
     focusTitle: "Cinco formas de presentarte", focusText: "Todo vive en la misma cuenta y se comparte con un enlace o un QR.",
     f: [
-      { t: "Tarjetas digitales", d: "Presenta tu identidad, tu negocio y tus redes con un enlace y un QR. Compatible con NFC en productos compatibles.", cta: t("Ver ejemplos"), bullets: ["Enlace y QR propios", "Personal, negocio, currículum, guardián o mascota", "NFC con productos compatibles"] },
-      { t: "Marketplace", d: "Muestra productos y servicios y conecta con compradores desde tu propio espacio en BRUNO.", cta: t("Explorar Marketplace"), bullets: ["Publica productos y servicios", "Compradores te contactan en BRUNO", "Pedidos y compras en un solo lugar"] },
-      { t: "Reels y comunidad", d: "Comparte videos, talento y proyectos. Organiza tus series propias o autorizadas y deja que la comunidad te siga.", cta: t("Ver Reels"), bullets: ["Videos y publicaciones", "Series por capítulos", "Historias y comunidad"] },
-      { t: "En vivos", d: "Conecta con tu audiencia en tiempo real desde la app y conserva el resumen de cada transmisión.", cta: t("Ver en vivos"), bullets: ["Transmite desde tu celular", "Audiencia en tiempo real", "Resumen al terminar"] },
-      { t: "Mapa y búsqueda", d: "Descubre personas, negocios y contenido según tus intereses y la ubicación que decidas compartir.", cta: t("Abrir el mapa"), bullets: ["Ubicación solo si la autorizas", "Lugares populares y cercanos", "Búsqueda por intereses"] },
+      { t: "Tarjetas digitales", d: "Presenta tu identidad, tu negocio y tus redes con un enlace y un QR. Compatible con NFC en productos compatibles.", cta: __t("Ver ejemplos"), bullets: ["Enlace y QR propios", "Personal, negocio, currículum, guardián o mascota", "NFC con productos compatibles"] },
+      { t: "Marketplace", d: "Muestra productos y servicios y conecta con compradores desde tu propio espacio en BRUNO.", cta: __t("Explorar Marketplace"), bullets: ["Publica productos y servicios", "Compradores te contactan en BRUNO", "Pedidos y compras en un solo lugar"] },
+      { t: "Reels y comunidad", d: "Comparte videos, talento y proyectos. Organiza tus series propias o autorizadas y deja que la comunidad te siga.", cta: __t("Ver Reels"), bullets: ["Videos y publicaciones", "Series por capítulos", "Historias y comunidad"] },
+      { t: "En vivos", d: "Conecta con tu audiencia en tiempo real desde la app y conserva el resumen de cada transmisión.", cta: __t("Ver en vivos"), bullets: ["Transmite desde tu celular", "Audiencia en tiempo real", "Resumen al terminar"] },
+      { t: "Mapa y búsqueda", d: "Descubre personas, negocios y contenido según tus intereses y la ubicación que decidas compartir.", cta: __t("Abrir el mapa"), bullets: ["Ubicación solo si la autorizas", "Lugares populares y cercanos", "Búsqueda por intereses"] },
     ],
     serviceEyebrow: "BRUNO × OVC", serviceTitle: "Tu perfil completo + 3 tarjetas digitales. Lo creamos por ti.", serviceText: "Preparamos tu perfil BRUNO (presentación, foto y contacto) y 3 tarjetas digitales completas con sus enlaces y QR, con una ronda de ajustes. Un solo pago, sin suscripción: COP $30.000 en Colombia o US$30 en Estados Unidos.",
     priceTitle: "Gratis en su base. Opcional cuando quieras más.", priceText: "Crear tu cuenta, tu tarjeta, publicar, vender y transmitir no tiene costo. Pagas solo por servicios opcionales:",
@@ -35,11 +35,11 @@ const COPY = {
     heroCta: "Start for free", heroAlt: "See card examples", free: "Free base experience · Optional paid services",
     focusTitle: "Five ways to present yourself", focusText: "Everything lives in the same account and is shared with a link or a QR.",
     f: [
-      { t: "Digital cards", d: "Present your identity, business and social links with a link and a QR. NFC-ready with compatible products.", cta: t("See examples"), bullets: ["Your own link and QR", "Personal, business, résumé, guardian or pet", "NFC with compatible products"] },
-      { t: "Marketplace", d: "Show products and services and connect with buyers from your own space in BRUNO.", cta: t("Explore Marketplace"), bullets: ["Publish products and services", "Buyers reach you inside BRUNO", "Orders and purchases in one place"] },
-      { t: "Reels & community", d: "Share videos, talent and projects. Organize your own or authorized series and let the community follow you.", cta: t("Watch Reels"), bullets: ["Videos and posts", "Series by chapters", "Stories and community"] },
-      { t: "Live", d: "Connect with your audience in real time from the app and keep a summary of every broadcast.", cta: t("See live streams"), bullets: ["Stream from your phone", "Real-time audience", "Summary when you finish"] },
-      { t: "Map & search", d: "Discover people, businesses and content by interests and the location you choose to share.", cta: t("Open the map"), bullets: ["Location only if you authorize it", "Popular and nearby places", "Search by interests"] },
+      { t: "Digital cards", d: "Present your identity, business and social links with a link and a QR. NFC-ready with compatible products.", cta: __t("See examples"), bullets: ["Your own link and QR", "Personal, business, résumé, guardian or pet", "NFC with compatible products"] },
+      { t: "Marketplace", d: "Show products and services and connect with buyers from your own space in BRUNO.", cta: __t("Explore Marketplace"), bullets: ["Publish products and services", "Buyers reach you inside BRUNO", "Orders and purchases in one place"] },
+      { t: "Reels & community", d: "Share videos, talent and projects. Organize your own or authorized series and let the community follow you.", cta: __t("Watch Reels"), bullets: ["Videos and posts", "Series by chapters", "Stories and community"] },
+      { t: "Live", d: "Connect with your audience in real time from the app and keep a summary of every broadcast.", cta: __t("See live streams"), bullets: ["Stream from your phone", "Real-time audience", "Summary when you finish"] },
+      { t: "Map & search", d: "Discover people, businesses and content by interests and the location you choose to share.", cta: __t("Open the map"), bullets: ["Location only if you authorize it", "Popular and nearby places", "Search by interests"] },
     ],
     serviceEyebrow: "BRUNO × OVC", serviceTitle: "Your complete profile + 3 digital cards. We create it for you.", serviceText: "We prepare your BRUNO profile (bio, photo and contact) and 3 complete digital cards with their links and QR, with one round of adjustments. One payment, no subscription: COP $30.000 in Colombia or US$30 in the United States.",
     priceTitle: "Free at its core. Optional when you want more.", priceText: "Creating your account, your card, publishing, selling and streaming is free. You only pay for optional services:",
@@ -81,10 +81,10 @@ export default function BrunoWebsite() {
             <a href="#servicio-tarjeta" className="px-3 py-1.5 rounded-full text-[#c84a17] font-semibold hover:bg-white/80 transition-colors inline-flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" />{c.service}</a>
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
-            <button type="button" onClick={toggle} className="h-9 px-3 rounded-full border border-white/80 bg-white/70 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-white transition-colors" aria-label={lang === "es" ? t("Switch to English") : t("Cambiar a español")} data-testid="website-lang-toggle"><Languages className="w-3.5 h-3.5" />{lang === "es" ? "EN" : "ES"}</button>
+            <button type="button" onClick={toggle} className="h-9 px-3 rounded-full border border-white/80 bg-white/70 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-white transition-colors" aria-label={lang === "es" ? __t("Switch to English") : __t("Cambiar a español")} data-testid="website-lang-toggle"><Languages className="w-3.5 h-3.5" />{lang === "es" ? "EN" : "ES"}</button>
             {isAuthenticated ? <Button size="sm" className="rounded-full hidden sm:inline-flex" onClick={() => go("/my-profile")} data-testid="website-profile-btn">{c.profile}</Button>
               : <><Button size="sm" variant="ghost" className="rounded-full hidden sm:inline-flex" onClick={() => go("/login")} data-testid="website-login-btn">{c.login}</Button><Button size="sm" className="rounded-full hidden sm:inline-flex" onClick={() => go("/register")} data-testid="website-signup-btn">{c.signup}</Button></>}
-            <button type="button" className="lg:hidden w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-white/70" onClick={() => setMenu(!menu)} aria-label={t("Menu")} data-testid="website-menu-btn">{menu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}</button>
+            <button type="button" className="lg:hidden w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-white/70" onClick={() => setMenu(!menu)} aria-label={__t("Menu")} data-testid="website-menu-btn">{menu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}</button>
           </div>
         </div>
         {menu && <div className={`${glass} lg:hidden max-w-6xl mx-auto mt-2 p-4 flex flex-col gap-1 text-sm font-medium`} data-testid="website-mobile-menu">
@@ -111,7 +111,7 @@ export default function BrunoWebsite() {
           <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15 }} className="relative flex justify-center">
             <div className={`${glass} p-6 w-full max-w-sm rounded-[48px_48px_32px_32px] relative`}>
               <img src="/brand/mascot-wave.webp" alt="" className="w-56 h-56 mx-auto object-contain drop-shadow-xl" loading="eager" />
-              <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 4 }} className="absolute -left-4 top-10 rounded-full bg-white/80 backdrop-blur-xl border border-white px-4 py-2 text-xs font-semibold shadow-lg inline-flex items-center gap-2"><QrCode className="w-4 h-4 text-[#fa632e]" />{lang === "es" ? t("Enlace + QR") : t("Link + QR")}</motion.div>
+              <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 4 }} className="absolute -left-4 top-10 rounded-full bg-white/80 backdrop-blur-xl border border-white px-4 py-2 text-xs font-semibold shadow-lg inline-flex items-center gap-2"><QrCode className="w-4 h-4 text-[#fa632e]" />{lang === "es" ? __t("Enlace + QR") : __t("Link + QR")}</motion.div>
               <motion.div animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 5 }} className="absolute -right-3 bottom-16 rounded-full bg-white/80 backdrop-blur-xl border border-white px-4 py-2 text-xs font-semibold shadow-lg inline-flex items-center gap-2"><Nfc className="w-4 h-4 text-[#fa632e]" />NFC</motion.div>
             </div>
           </motion.div>
@@ -176,7 +176,7 @@ export default function BrunoWebsite() {
             <p className="text-sm text-[#4a4b45] mb-3">{c.contactText}</p>
             <a href="mailto:bruno@brunocard.com" className="inline-flex items-center gap-2 font-semibold text-[#c84a17] hover:underline" data-testid="website-contact-email"><Mail className="w-4 h-4" />bruno@brunocard.com</a>
           </div>
-          <nav className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm" aria-label={t("Legal")}>{LEGAL.map((to, i) => <Link key={to} to={to} className="hover:text-[#c84a17]" data-testid={`website-legal-${i}`}>{c.legal[i]}</Link>)}</nav>
+          <nav className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm" aria-label={__t("Legal")}>{LEGAL.map((to, i) => <Link key={to} to={to} className="hover:text-[#c84a17]" data-testid={`website-legal-${i}`}>{c.legal[i]}</Link>)}</nav>
           <div className="md:col-span-2 border-t border-white/80 pt-4 flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-[#6c6d64]">
             <span data-testid="website-owner">{c.owner}</span><span className="sm:ml-auto"><OvcAttribution /></span>
           </div>

@@ -10,7 +10,7 @@ import {
   ShoppingBag, Link2, Copy, Loader2, ExternalLink, RefreshCw
 } from "lucide-react";
 import { brunoToast as toast } from "@/components/bruno/BrunoToast";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -90,11 +90,11 @@ const ActivateNFCPage = () => {
   // ==================== MODE 2: Producto externo - Write NFC ====================
   const handleExternalNfcWrite = async () => {
     if (!selectedCard) {
-      toast.error(t("Selecciona una tarjeta primero"));
+      toast.error(__t("Selecciona una tarjeta primero"));
       return;
     }
     if (!nfcSupported) {
-      toast.error(t("Tu dispositivo no soporta escritura NFC"));
+      toast.error(__t("Tu dispositivo no soporta escritura NFC"));
       return;
     }
 
@@ -137,7 +137,7 @@ const ActivateNFCPage = () => {
   // ==================== MODE 3: Link externo ====================
   const handleGenerateLink = async () => {
     if (!selectedCard) {
-      toast.error(t("Selecciona una tarjeta primero"));
+      toast.error(__t("Selecciona una tarjeta primero"));
       return;
     }
     setLoading(true);
@@ -150,9 +150,9 @@ const ActivateNFCPage = () => {
 
       const link = `${window.location.origin}/api/nfc/go/${nfcId}`;
       setGeneratedLink(link);
-      toast.success(t("Link generado correctamente"));
+      toast.success(__t("Link generado correctamente"));
     } catch (err) {
-      toast.error(t("Error al generar el link"));
+      toast.error(__t("Error al generar el link"));
     } finally {
       setLoading(false);
     }
@@ -161,20 +161,20 @@ const ActivateNFCPage = () => {
   const copyLink = () => {
     navigator.clipboard.writeText(generatedLink);
     setLinkCopied(true);
-    toast.success(t("Link copiado al portapapeles"));
+    toast.success(__t("Link copiado al portapapeles"));
     setTimeout(() => setLinkCopied(false), 2000);
   };
 
   // ==================== RE-ENCODE EXISTING ====================
   const handleReencodeAll = async () => {
     if (!nfcSupported) {
-      toast.error(t("Necesitas un dispositivo con NFC para recodificar"));
+      toast.error(__t("Necesitas un dispositivo con NFC para recodificar"));
       return;
     }
     setReencoding(true);
     try {
       const ndef = new window.NDEFReader();
-      toast.info(t("Acerca la tarjeta NFC que quieres recodificar al dispositivo..."));
+      toast.info(__t("Acerca la tarjeta NFC que quieres recodificar al dispositivo..."));
 
       // Read first to identify which tag it is
       const abortController = new AbortController();
@@ -189,7 +189,7 @@ const ActivateNFCPage = () => {
             await ndef.write({ records: [{ recordType: "url", data: newUrl }] });
             toast.success(`NFC recodificado correctamente con URL actualizada`);
           } catch (writeErr) {
-            toast.error(t("Error al escribir en la tarjeta NFC"));
+            toast.error(__t("Error al escribir en la tarjeta NFC"));
           }
         }
         abortController.abort();
@@ -204,7 +204,7 @@ const ActivateNFCPage = () => {
         setReencoding(false);
       }, 30000);
     } catch (err) {
-      toast.error(t("Error al iniciar la lectura NFC"));
+      toast.error(__t("Error al iniciar la lectura NFC"));
       setReencoding(false);
     }
   };
@@ -212,12 +212,12 @@ const ActivateNFCPage = () => {
   // ==================== CARD SELECTOR COMPONENT ====================
   const CardSelector = () => (
     <div className="space-y-2">
-      <label className="text-sm font-medium">{t("Selecciona una Tarjeta *")}</label>
+      <label className="text-sm font-medium">{__t("Selecciona una Tarjeta *")}</label>
       {cards.length === 0 ? (
         <div className="text-center py-6 border rounded-xl bg-muted/30">
           <Nfc className="w-10 h-10 mx-auto mb-2 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground mb-3">{t("No tienes tarjetas creadas")}</p>
-          <Button variant="outline" size="sm" onClick={() => navigate("/cards/new")}>{t("Crear Tarjeta")}</Button>
+          <p className="text-sm text-muted-foreground mb-3">{__t("No tienes tarjetas creadas")}</p>
+          <Button variant="outline" size="sm" onClick={() => navigate("/cards/new")}>{__t("Crear Tarjeta")}</Button>
         </div>
       ) : (
         <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -270,14 +270,14 @@ const ActivateNFCPage = () => {
             <div className="w-20 h-20 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-5">
               <CheckCircle2 className="w-10 h-10 text-green-500" />
             </div>
-            <h2 className="text-2xl font-bold mb-2">{t("Listo!")}</h2>
+            <h2 className="text-2xl font-bold mb-2">{__t("Listo!")}</h2>
             <p className="text-muted-foreground mb-6">{successMsg}</p>
             <div className="space-y-3">
               <Button className="w-full" onClick={() => navigate("/nfc/manage")}>
-                {t("Ver mis tags NFC")}
+                {__t("Ver mis tags NFC")}
               </Button>
               <Button variant="outline" className="w-full" onClick={() => { setSuccess(false); setActiveMode(null); setSelectedCard(""); }}>
-                {t("Activar otro NFC")}
+                {__t("Activar otro NFC")}
               </Button>
             </div>
           </CardContent>
@@ -291,22 +291,22 @@ const ActivateNFCPage = () => {
     {
       id: "bruno",
       icon: ShoppingBag,
-      title: t("Producto BRUNO con ID"),
-      desc: t("Para tarjetas fisicas compradas en la tienda BRUNO"),
+      title: __t("Producto BRUNO con ID"),
+      desc: __t("Para tarjetas fisicas compradas en la tienda BRUNO"),
       color: "from-primary to-orange-500",
     },
     {
       id: "external",
       icon: Smartphone,
-      title: t("Producto externo con NFC"),
-      desc: t("Graba cualquier tag NFC con tu tarjeta digital"),
+      title: __t("Producto externo con NFC"),
+      desc: __t("Graba cualquier tag NFC con tu tarjeta digital"),
       color: "from-blue-500 to-cyan-500",
     },
     {
       id: "link",
       icon: Link2,
-      title: t("Link externo para NFC"),
-      desc: t("Genera un link para grabar en cualquier tag NFC externo"),
+      title: __t("Link externo para NFC"),
+      desc: __t("Genera un link para grabar en cualquier tag NFC externo"),
       color: "from-purple-500 to-pink-500",
     },
   ];
@@ -319,9 +319,9 @@ const ActivateNFCPage = () => {
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
-            <h1 className="text-lg font-bold">{t("Activar NFC")}</h1>
+            <h1 className="text-lg font-bold">{__t("Activar NFC")}</h1>
             <p className="text-xs text-muted-foreground">
-              {activeMode ? modes.find(m => m.id === activeMode)?.title : t("Selecciona el tipo de activacion")}
+              {activeMode ? modes.find(m => m.id === activeMode)?.title : __t("Selecciona el tipo de activacion")}
             </p>
           </div>
         </div>
@@ -362,7 +362,7 @@ const ActivateNFCPage = () => {
                       <RefreshCw className="w-5 h-5 text-amber-600" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="font-semibold text-sm">{t("Recodificar tags NFC existentes")}</h3>
+                      <h3 className="font-semibold text-sm">{__t("Recodificar tags NFC existentes")}</h3>
                       <p className="text-xs text-muted-foreground mt-1">
                         Si tus tarjetas NFC no abren correctamente, recodificalas con la URL actualizada.
                         Tienes {existingNfcCards.length} tag(s) registrados.
@@ -376,13 +376,13 @@ const ActivateNFCPage = () => {
                         data-testid="nfc-reencode-btn"
                       >
                         {reencoding ? (
-                          <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> {t("Esperando NFC...")}</>
+                          <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> {__t("Esperando NFC...")}</>
                         ) : (
-                          <><RefreshCw className="w-3.5 h-3.5 mr-1.5" /> {t("Recodificar NFC")}</>
+                          <><RefreshCw className="w-3.5 h-3.5 mr-1.5" /> {__t("Recodificar NFC")}</>
                         )}
                       </Button>
                       {!nfcSupported && (
-                        <p className="text-[10px] text-amber-600 mt-2">{t("Necesitas Android + Chrome para recodificar")}</p>
+                        <p className="text-[10px] text-amber-600 mt-2">{__t("Necesitas Android + Chrome para recodificar")}</p>
                       )}
                     </div>
                   </div>
@@ -399,23 +399,23 @@ const ActivateNFCPage = () => {
               <div className="w-14 h-14 bg-gradient-to-br from-primary to-orange-500 rounded-xl flex items-center justify-center mx-auto mb-3">
                 <ShoppingBag className="w-7 h-7 text-white" />
               </div>
-              <CardTitle className="text-center text-base">{t("Producto BRUNO con ID")}</CardTitle>
+              <CardTitle className="text-center text-base">{__t("Producto BRUNO con ID")}</CardTitle>
               <CardDescription className="text-center">
-                {t("Ingresa el ID impreso en tu tarjeta fisica BRUNO y vinculala con tu tarjeta digital")}
+                {__t("Ingresa el ID impreso en tu tarjeta fisica BRUNO y vinculala con tu tarjeta digital")}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleBrunoActivate} className="space-y-5">
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">{t("ID de Tarjeta BRUNO *")}</label>
+                  <label className="text-sm font-medium">{__t("ID de Tarjeta BRUNO *")}</label>
                   <Input
-                    placeholder={t("Ej: BRUNO-NFC-123456")}
+                    placeholder={__t("Ej: BRUNO-NFC-123456")}
                     value={brunoNfcId}
                     onChange={(e) => setBrunoNfcId(e.target.value)}
                     required
                     data-testid="bruno-nfc-id-input"
                   />
-                  <p className="text-[10px] text-muted-foreground">{t("El ID esta en la parte trasera de tu tarjeta fisica BRUNO")}</p>
+                  <p className="text-[10px] text-muted-foreground">{__t("El ID esta en la parte trasera de tu tarjeta fisica BRUNO")}</p>
                 </div>
 
                 <CardSelector />
@@ -427,7 +427,7 @@ const ActivateNFCPage = () => {
                   data-testid="bruno-activate-btn"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Nfc className="w-4 h-4 mr-2" />}
-                  {t("Activar Producto BRUNO")}
+                  {__t("Activar Producto BRUNO")}
                 </Button>
               </form>
             </CardContent>
@@ -441,9 +441,9 @@ const ActivateNFCPage = () => {
               <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl flex items-center justify-center mx-auto mb-3">
                 <Smartphone className="w-7 h-7 text-white" />
               </div>
-              <CardTitle className="text-center text-base">{t("Grabar NFC Externo")}</CardTitle>
+              <CardTitle className="text-center text-base">{__t("Grabar NFC Externo")}</CardTitle>
               <CardDescription className="text-center">
-                {t("Selecciona tu tarjeta y acerca cualquier tag NFC al dispositivo para grabarlo")}
+                {__t("Selecciona tu tarjeta y acerca cualquier tag NFC al dispositivo para grabarlo")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -451,9 +451,9 @@ const ActivateNFCPage = () => {
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
                   <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium text-amber-700">{t("NFC no disponible")}</p>
+                    <p className="text-sm font-medium text-amber-700">{__t("NFC no disponible")}</p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {t("Tu navegador no soporta Web NFC. Usa Chrome en Android para grabar tags NFC.")}
+                      {__t("Tu navegador no soporta Web NFC. Usa Chrome en Android para grabar tags NFC.")}
                     </p>
                   </div>
                 </div>
@@ -466,7 +466,7 @@ const ActivateNFCPage = () => {
                   <Smartphone className="w-6 h-6 text-blue-500 animate-bounce" />
                   <div>
                     <p className="font-medium text-sm text-blue-600">{nfcMsg}</p>
-                    <p className="text-xs text-muted-foreground">{t("Manten la tarjeta cerca hasta ver el mensaje de exito")}</p>
+                    <p className="text-xs text-muted-foreground">{__t("Manten la tarjeta cerca hasta ver el mensaje de exito")}</p>
                   </div>
                 </div>
               )}
@@ -485,14 +485,14 @@ const ActivateNFCPage = () => {
                 data-testid="external-nfc-write-btn"
               >
                 {nfcStatus === "writing" ? (
-                  <><Loader2 className="w-4 h-4 animate-spin mr-2" /> {t("Esperando NFC...")}</>
+                  <><Loader2 className="w-4 h-4 animate-spin mr-2" /> {__t("Esperando NFC...")}</>
                 ) : (
-                  <><Nfc className="w-4 h-4 mr-2" /> {t("Grabar en NFC")}</>
+                  <><Nfc className="w-4 h-4 mr-2" /> {__t("Grabar en NFC")}</>
                 )}
               </Button>
 
               <div className="p-3 bg-muted/50 rounded-xl text-xs text-muted-foreground space-y-1">
-                <p className="font-medium text-foreground">{t("Instrucciones:")}</p>
+                <p className="font-medium text-foreground">{__t("Instrucciones:")}</p>
                 <p>1. Selecciona la tarjeta que quieres grabar</p>
                 <p>2. Haz clic en "Grabar en NFC"</p>
                 <p>3. Acerca el tag NFC a la parte trasera del celular</p>
@@ -509,9 +509,9 @@ const ActivateNFCPage = () => {
               <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center mx-auto mb-3">
                 <Link2 className="w-7 h-7 text-white" />
               </div>
-              <CardTitle className="text-center text-base">{t("Link Externo para NFC")}</CardTitle>
+              <CardTitle className="text-center text-base">{__t("Link Externo para NFC")}</CardTitle>
               <CardDescription className="text-center">
-                {t("Genera un link que puedes grabar en cualquier tag NFC usando herramientas externas")}
+                {__t("Genera un link que puedes grabar en cualquier tag NFC usando herramientas externas")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -524,14 +524,14 @@ const ActivateNFCPage = () => {
                 data-testid="generate-link-btn"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Link2 className="w-4 h-4 mr-2" />}
-                {t("Generar Link NFC")}
+                {__t("Generar Link NFC")}
               </Button>
 
               {generatedLink && (
                 <div className="space-y-3 p-4 rounded-xl bg-green-500/5 border border-green-500/20" data-testid="generated-link-section">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-green-500" />
-                    <span className="text-sm font-medium text-green-700">{t("Link generado")}</span>
+                    <span className="text-sm font-medium text-green-700">{__t("Link generado")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -546,13 +546,13 @@ const ActivateNFCPage = () => {
                     </Button>
                   </div>
                   <p className="text-[10px] text-muted-foreground">
-                    {t("Usa este link para grabarlo en tu tag NFC con cualquier app de escritura NFC (NFC Tools, TagWriter, etc.)")}
+                    {__t("Usa este link para grabarlo en tu tag NFC con cualquier app de escritura NFC (NFC Tools, TagWriter, etc.)")}
                   </p>
                 </div>
               )}
 
               <div className="p-3 bg-muted/50 rounded-xl text-xs text-muted-foreground space-y-1">
-                <p className="font-medium text-foreground">{t("Como usar:")}</p>
+                <p className="font-medium text-foreground">{__t("Como usar:")}</p>
                 <p>1. Selecciona tu tarjeta y genera el link</p>
                 <p>2. Copia el link generado</p>
                 <p>3. Abre una app de escritura NFC (NFC Tools, etc.)</p>

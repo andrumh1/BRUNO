@@ -24,7 +24,7 @@ import {
   Crown,
   Lock
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -155,7 +155,7 @@ const CardAnalyticsPage = () => {
           </Button>
           <div className="flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-primary" />
-            <h1 className="font-bold text-lg">{t("Card Analytics")}</h1>
+            <h1 className="font-bold text-lg">{__t("Card Analytics")}</h1>
           </div>
         </div>
       </div>
@@ -166,8 +166,8 @@ const CardAnalyticsPage = () => {
         {overview && (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <StatCard icon={Eye} label={t("Vistas (30d)")} value={overview.total_views} delay={0} />
-              <StatCard icon={Users} label={t("Visitantes unicos")} value={overview.total_unique_visitors} color="text-blue-500" delay={0.1} />
+              <StatCard icon={Eye} label={__t("Vistas (30d)")} value={overview.total_views} delay={0} />
+              <StatCard icon={Users} label={__t("Visitantes unicos")} value={overview.total_unique_visitors} color="text-blue-500" delay={0.1} />
             </div>
 
             {/* Daily chart */}
@@ -177,7 +177,7 @@ const CardAnalyticsPage = () => {
                   <CardContent className="p-4">
                     <div className="flex items-center gap-2 mb-4">
                       <TrendingUp className="w-4 h-4 text-primary" />
-                      <h3 className="font-semibold text-sm">{t("Vistas diarias")}</h3>
+                      <h3 className="font-semibold text-sm">{__t("Vistas diarias")}</h3>
                     </div>
                     <MiniBarChart data={overview.daily_views} />
                   </CardContent>
@@ -195,12 +195,12 @@ const CardAnalyticsPage = () => {
                         <Crown className="w-6 h-6 text-white" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-sm mb-0.5">{t("Desbloquea Analytics Pro")}</h3>
-                        <p className="text-xs text-muted-foreground">{t("Ve quien visita tus tarjetas, desde donde y en que dispositivo. Metricas detalladas por solo")} <span className="font-bold text-amber-600">$4.99/mes</span></p>
+                        <h3 className="font-bold text-sm mb-0.5">{__t("Desbloquea Analytics Pro")}</h3>
+                        <p className="text-xs text-muted-foreground">{__t("Ve quien visita tus tarjetas, desde donde y en que dispositivo. Metricas detalladas por solo")} <span className="font-bold text-amber-600">$4.99/mes</span></p>
                       </div>
                       <Link to="/premium">
                         <Button size="sm" className="rounded-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-lg shadow-amber-500/20 shrink-0" data-testid="upsell-premium-btn">
-                          <Crown className="w-3.5 h-3.5 mr-1.5" /> {t("Pro")}
+                          <Crown className="w-3.5 h-3.5 mr-1.5" /> {__t("Pro")}
                         </Button>
                       </Link>
                     </div>
@@ -210,15 +210,15 @@ const CardAnalyticsPage = () => {
                       <div className="grid grid-cols-3 gap-2 opacity-40 blur-[1px] pointer-events-none select-none">
                         <div className="bg-muted/50 rounded-lg p-2 text-center">
                           <Lock className="w-3 h-3 mx-auto mb-1 text-muted-foreground" />
-                          <p className="text-[9px] text-muted-foreground">{t("Visitantes por dispositivo")}</p>
+                          <p className="text-[9px] text-muted-foreground">{__t("Visitantes por dispositivo")}</p>
                         </div>
                         <div className="bg-muted/50 rounded-lg p-2 text-center">
                           <Lock className="w-3 h-3 mx-auto mb-1 text-muted-foreground" />
-                          <p className="text-[9px] text-muted-foreground">{t("Fuentes de trafico")}</p>
+                          <p className="text-[9px] text-muted-foreground">{__t("Fuentes de trafico")}</p>
                         </div>
                         <div className="bg-muted/50 rounded-lg p-2 text-center">
                           <Lock className="w-3 h-3 mx-auto mb-1 text-muted-foreground" />
-                          <p className="text-[9px] text-muted-foreground">{t("Perfil de visitantes")}</p>
+                          <p className="text-[9px] text-muted-foreground">{__t("Perfil de visitantes")}</p>
                         </div>
                       </div>
                     </div>
@@ -233,14 +233,14 @@ const CardAnalyticsPage = () => {
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-4">
                     <CreditCard className="w-4 h-4 text-primary" />
-                    <h3 className="font-semibold text-sm">{t("Tus tarjetas")}</h3>
+                    <h3 className="font-semibold text-sm">{__t("Tus tarjetas")}</h3>
                   </div>
                   
                   {overview.cards.length === 0 ? (
                     <div className="text-center py-8">
-                      <p className="text-muted-foreground text-sm mb-3">{t("No tienes tarjetas aun")}</p>
+                      <p className="text-muted-foreground text-sm mb-3">{__t("No tienes tarjetas aun")}</p>
                       <Link to="/create-card">
-                        <Button size="sm">{t("Crear tarjeta")}</Button>
+                        <Button size="sm">{__t("Crear tarjeta")}</Button>
                       </Link>
                     </div>
                   ) : (
@@ -302,11 +302,11 @@ const CardAnalyticsPage = () => {
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div className="text-center">
                         <p className="text-2xl font-bold">{cardAnalytics.total_views}</p>
-                        <p className="text-xs text-muted-foreground">{t("Vistas")}</p>
+                        <p className="text-xs text-muted-foreground">{__t("Vistas")}</p>
                       </div>
                       <div className="text-center">
                         <p className="text-2xl font-bold">{cardAnalytics.unique_viewers}</p>
-                        <p className="text-xs text-muted-foreground">{t("Visitantes unicos")}</p>
+                        <p className="text-xs text-muted-foreground">{__t("Visitantes unicos")}</p>
                       </div>
                     </div>
                     
@@ -322,7 +322,7 @@ const CardAnalyticsPage = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center gap-2 mb-3">
                         <Smartphone className="w-4 h-4 text-primary" />
-                        <h3 className="font-semibold text-sm">{t("Dispositivos")}</h3>
+                        <h3 className="font-semibold text-sm">{__t("Dispositivos")}</h3>
                       </div>
                       <div className="space-y-2">
                         {cardAnalytics.device_breakdown.map((d, i) => {
@@ -355,7 +355,7 @@ const CardAnalyticsPage = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center gap-2 mb-3">
                         <Globe className="w-4 h-4 text-primary" />
-                        <h3 className="font-semibold text-sm">{t("Fuentes de trafico")}</h3>
+                        <h3 className="font-semibold text-sm">{__t("Fuentes de trafico")}</h3>
                       </div>
                       <div className="space-y-2">
                         {cardAnalytics.source_breakdown.slice(0, 8).map((s, i) => (
@@ -375,7 +375,7 @@ const CardAnalyticsPage = () => {
                     <CardContent className="p-4">
                       <div className="flex items-center gap-2 mb-3">
                         <Clock className="w-4 h-4 text-primary" />
-                        <h3 className="font-semibold text-sm">{t("Visitantes recientes")}</h3>
+                        <h3 className="font-semibold text-sm">{__t("Visitantes recientes")}</h3>
                       </div>
                       <div className="space-y-2">
                         {cardAnalytics.recent_viewers.map((v, i) => (

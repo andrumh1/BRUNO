@@ -4,7 +4,7 @@ import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { CreditCard, Sparkles, X } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const SNOOZE_MS = 24 * 3600 * 1000;
@@ -48,11 +48,11 @@ export default function CardReminderBanner() {
               <CreditCard className="w-5 h-5" />
             </motion.div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold leading-tight">{t("¿Creamos tu primera tarjeta?")}</p>
-              <p className="text-[11px] text-muted-foreground">{t("Toma menos de 2 minutos y ya podrás compartirla con un toque.")}</p>
+              <p className="text-sm font-semibold leading-tight">{__t("¿Creamos tu primera tarjeta?")}</p>
+              <p className="text-[11px] text-muted-foreground">{__t("Toma menos de 2 minutos y ya podrás compartirla con un toque.")}</p>
             </div>
-            <button onClick={go} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold flex items-center gap-1 active:scale-95 transition-transform shrink-0" data-testid="card-reminder-cta"><Sparkles className="w-3.5 h-3.5" /> {t("Crear")}</button>
-            <button onClick={dismiss} className="p-1.5 rounded-full text-muted-foreground hover:bg-muted shrink-0" aria-label={t("Más tarde")} data-testid="card-reminder-dismiss"><X className="w-4 h-4" /></button>
+            <button onClick={go} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold flex items-center gap-1 active:scale-95 transition-transform shrink-0" data-testid="card-reminder-cta"><Sparkles className="w-3.5 h-3.5" /> {__t("Crear")}</button>
+            <button onClick={dismiss} className="p-1.5 rounded-full text-muted-foreground hover:bg-muted shrink-0" aria-label={__t("Más tarde")} data-testid="card-reminder-dismiss"><X className="w-4 h-4" /></button>
           </div>
         </motion.div>
       )}

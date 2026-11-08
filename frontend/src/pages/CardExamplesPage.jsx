@@ -3,12 +3,12 @@ import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Sparkles, Loader2, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const T = {
-  es: { title: t("Inspírate con ejemplos"), desc: t("Explora tarjetas completas y elige cómo quieres presentarte."), see: "Ver ejemplos", fict: "Ejemplo ficticio", templates: "plantillas", back: "Volver", error: "No se pudieron cargar los ejemplos", retry: "Reintentar" },
-  en: { title: t("Get inspired by examples"), desc: t("Explore complete cards and choose how you want to present yourself."), see: "See examples", fict: "Fictional example", templates: "templates", back: "Back", error: "Examples could not be loaded", retry: "Retry" },
+  es: { title: __t("Inspírate con ejemplos"), desc: __t("Explora tarjetas completas y elige cómo quieres presentarte."), see: "Ver ejemplos", fict: "Ejemplo ficticio", templates: "plantillas", back: "Volver", error: "No se pudieron cargar los ejemplos", retry: "Reintentar" },
+  en: { title: __t("Get inspired by examples"), desc: __t("Explore complete cards and choose how you want to present yourself."), see: "See examples", fict: "Fictional example", templates: "templates", back: "Back", error: "Examples could not be loaded", retry: "Retry" },
 };
 export const exT = (lang) => T[lang] || T.es;
 

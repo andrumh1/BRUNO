@@ -4,16 +4,16 @@ import { socialMediaConfig } from "@/components/SocialLinkButton";
 import { Surface, SectionTitle } from "./Surface";
 import { buttonStyle, buttonSizeClass, rgba } from "@/lib/cardDesign";
 import { useCardT } from "@/lib/cardLabels";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const clean = (s) => (s || "").replace(/[^\d+]/g, "");
 
 export const contactActions = (ciIn) => { const ci = ciIn || {}; return [
   ci.whatsapp && { id: "whatsapp", label: "WhatsApp", href: `https://wa.me/${clean(ci.whatsapp)}`, Icon: MessageCircle },
-  ci.phone && { id: "phone", label: t("Llamar"), href: `tel:${clean(ci.phone)}`, Icon: Phone },
+  ci.phone && { id: "phone", label: __t("Llamar"), href: `tel:${clean(ci.phone)}`, Icon: Phone },
   ci.phone && { id: "sms", label: "SMS", href: `sms:${clean(ci.phone)}`, Icon: MessageSquare },
-  ci.email && { id: "email", label: t("Email"), href: `mailto:${ci.email}`, Icon: Mail },
-  ci.website && { id: "website", label: t("Sitio web"), href: /^https?:/i.test(ci.website) ? ci.website : `https://${ci.website}`, Icon: Globe },
+  ci.email && { id: "email", label: __t("Email"), href: `mailto:${ci.email}`, Icon: Mail },
+  ci.website && { id: "website", label: __t("Sitio web"), href: /^https?:/i.test(ci.website) ? ci.website : `https://${ci.website}`, Icon: Globe },
 ].filter(Boolean); };
 
 export const ActionButton = ({ design, href, label, Icon, primary, full, testId, onClick }) => {

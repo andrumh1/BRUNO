@@ -1,0 +1,501 @@
+#,nombre,tipo,comuna_barrio_area,latitud,longitud,descripcion,fuente,estado_foto
+1,Parque Arví,Parque natural / ecoturístico,Santa Elena (corregimiento),6.281397,-75.502688,"Reserva natural con bosques, senderos y mercado campesino; se llega en Metrocable línea L.",OpenStreetMap / Medellín.Travel | coords: OSM Nominatim,foto propia necesaria
+2,Parque Explora,Museo interactivo de ciencia,Aranjuez — Zona Norte,6.270621,-75.565575,"Centro de ciencia con acuario, vivario y salas interactivas para aprender jugando.",OpenStreetMap / Parque Explora | coords: OSM Nominatim,foto propia necesaria
+3,Jardín Botánico Joaquín Antonio Uribe,Jardín botánico,Aranjuez,6.270833,-75.564167,"Jardín de 13 hectáreas con colecciones de plantas, lagos y el Orquideorama.",OpenStreetMap / Jardín Botánico | coords: Wikidata Q5926838,Wikimedia Commons con crédito
+4,Parque de los Pies Descalzos,Parque urbano,La Candelaria — La Alpujarra,6.244735,-75.576884,"Parque para caminar descalzo sobre arena, agua y pasto, junto a Plaza Mayor.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+5,Plaza Botero,Plaza / museo al aire libre,La Candelaria — Centro,6.251847,-75.568639,Plaza con 23 esculturas monumentales de Fernando Botero frente al Museo de Antioquia.,OpenStreetMap / Medellín.Travel | coords: OSM Nominatim,foto propia necesaria
+6,Museo de Antioquia,Museo de arte,La Candelaria — Centro,6.252408,-75.569145,"Museo con la mayor colección de Botero y arte colombiano, en edificio art déco.",OpenStreetMap / Museo de Antioquia | coords: OSM Nominatim,foto propia necesaria
+7,Pueblito Paisa,Mirador / pueblo réplica,Cerro Nutibara — Belén,6.236186,-75.580280,"Réplica de un pueblo antioqueño en la cima del cerro, con vista de 360 grados.",OpenStreetMap / Medellín.Travel | coords: OSM Nominatim,foto propia necesaria
+8,Cerro Nutibara,Cerro tutelar / mirador,Belén,6.237940,-75.578872,Uno de los siete cerros tutelares; sube a pie al mirador y al Pueblito Paisa.,OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+9,Cerro El Volador,Cerro tutelar / ecoparque,Robledo,6.266340,-75.581230,"El parque urbano más grande de la ciudad, con senderos, bosque y vista panorámica.",OpenStreetMap / Medellín.Travel | coords: OSM Nominatim,foto propia necesaria
+10,Cerro El Picacho — Cristo Rey,Cerro tutelar / mirador,Doce de Octubre,6.303937,-75.590213,Cerro con la imagen de Cristo Rey en la cima y uno de los atardeceres más buscados.,OpenStreetMap / Medellín.Travel | coords: OSM Nominatim (2nd pass),foto propia necesaria
+11,Cerro Pan de Azúcar,Cerro tutelar / senderismo,Villa Hermosa,6.234763,-75.539224,"El cerro tutelar más alto, con senderos y conexión con el Parque Arví.",OpenStreetMap / Medellín.Travel | coords: OSM Nominatim,foto propia necesaria
+12,Cerro La Asomadera (El Salvador),Cerro tutelar / área natural,Buenos Aires,,,Cerro protegido con bosque y miradores sobre el centro-oriente de la ciudad.,OpenStreetMap / Alcaldía de Medellín,foto propia necesaria
+13,Cerro Santo Domingo,Cerro tutelar / mirador,Popular — Santo Domingo,,,"Cerro del nororiente, junto al Parque Biblioteca España y el Metrocable.",OpenStreetMap / Medellín.Travel,foto propia necesaria
+14,Cerro Las Tres Cruces,Cerro tutelar / deporte,Belén — Altavista,6.212481,-75.616306,"Cerro frecuentado para caminar, trotar y ver la ciudad desde el suroccidente.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+15,Comuna 13 — Graffitour,Barrio / arte urbano,San Javier,6.256274,-75.621543,Recorrido de murales y grafitis que cuenta la transformación del barrio.,OpenStreetMap / Medellín.Travel | coords: OSM Nominatim (2nd pass),foto propia necesaria
+16,Escaleras Eléctricas de la Comuna 13,Atracción urbana / transporte,San Javier,,,"Escaleras eléctricas al aire libre, símbolo de movilidad y cambio social.",OpenStreetMap / Medellín.Travel,foto propia necesaria
+17,Parque Lleras,Parque / zona rosa,El Poblado,6.208820,-75.567610,"Parque rodeado de bares y restaurantes, corazón de la vida nocturna del Poblado.",OpenStreetMap / Medellín.Travel | coords: Wikidata Q19385113,foto propia necesaria
+18,Parque El Poblado,Parque barrial,El Poblado,6.210345,-75.570974,"Plaza principal del barrio, punto de encuentro junto a la iglesia de San José.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+19,Provenza,Zona cultural / gastronómica,El Poblado,,,"Calles peatonales con cafés, restaurantes y tiendas de diseño local.",OpenStreetMap / Medellín.Travel,foto propia necesaria
+20,Parque Lineal La Presidenta,Parque lineal,El Poblado,6.207826,-75.570038,"Sendero verde junto a la quebrada, entre El Poblado y el Parque Lleras.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+21,Museo de Arte Moderno de Medellín (MAMM),Museo de arte moderno,El Poblado — Ciudad del Río,6.223705,-75.574074,"Museo de arte contemporáneo en una antigua siderúrgica, con terrazas y cine.",OpenStreetMap / MAMM | coords: OSM Nominatim (2nd pass),foto propia necesaria
+22,Museo El Castillo,Museo / jardines,El Poblado,6.190155,-75.569528,Castillo de estilo gótico con arte decorativo y jardines franceses.,OpenStreetMap / Museo El Castillo | coords: OSM Nominatim,foto propia necesaria
+23,Museo Casa de la Memoria,Museo de memoria,La Candelaria — Boston,6.245920,-75.556556,Espacio de memoria sobre el conflicto armado y la construcción de paz.,OpenStreetMap / Museo Casa de la Memoria | coords: OSM Nominatim,foto propia necesaria
+24,Museo Cementerio San Pedro,Museo / cementerio patrimonial,Aranjuez,6.265875,-75.561405,Cementerio museo con esculturas y tumbas de personajes de la historia local.,OpenStreetMap / Museo Cementerio San Pedro | coords: Wikidata Q6033239,foto propia necesaria
+25,Museo Casa Gardeliana,Museo del tango,Manrique,6.269354,-75.554633,Casa museo dedicada a Carlos Gardel y a la cultura del tango en Manrique.,OpenStreetMap / Casa Gardeliana,foto propia necesaria
+26,Casa Museo Pedro Nel Gómez,Casa museo de arte,Aranjuez,,,"Casa y taller del pintor Pedro Nel Gómez, con murales y obra original.",OpenStreetMap / Casa Museo Pedro Nel Gómez,foto propia necesaria
+27,Casa Museo Otraparte,Casa museo / café cultural,Envigado (Área Metropolitana),6.179313,-75.584018,"Casa del escritor Fernando González, hoy centro cultural con café y jardín.",OpenStreetMap / Casa Museo Otraparte | coords: OSM Nominatim,foto propia necesaria
+28,Planetario de Medellín Jesús Emilio Ramírez,Planetario,Aranjuez — Zona Norte,6.268904,-75.566116,"Planetario junto a Parque Explora, con funciones de astronomía y ciencia.",OpenStreetMap / Parque Explora | coords: OSM Nominatim,foto propia necesaria
+29,Parque Norte,Parque de diversiones,Aranjuez,6.272335,-75.567854,Parque de atracciones junto al Jardín Botánico y Parque Explora.,OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+30,Parque de los Deseos,Parque / ciencia al aire libre,Aranjuez — Universidad,6.268180,-75.566171,"Parque frente a la Universidad de Antioquia, con actividades de ciencia y cultura.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+31,Parque de la Conservación (Zoológico Santa Fe),Parque / zoológico,Guayabal,6.223775,-75.580030,"Parque de conservación de fauna, conocido como el zoológico de Medellín.",OpenStreetMap / Parque de la Conservación | coords: OSM Nominatim,foto propia necesaria
+32,Parque Biblioteca Santo Domingo Savio (España),Parque biblioteca,Popular — Santo Domingo,6.294695,-75.544196,"Biblioteca pública con mirador, junto a la estación Santo Domingo del Metrocable.",OpenStreetMap / Sistema de Bibliotecas de Medellín | coords: OSM Nominatim (2nd pass),foto propia necesaria
+33,Parque Biblioteca León de Greiff (La Ladera),Parque biblioteca,Villa Hermosa,6.251503,-75.554030,"Biblioteca pública en la ladera, con vista al centro y espacios de lectura.",OpenStreetMap / Sistema de Bibliotecas de Medellín | coords: OSM Nominatim,foto propia necesaria
+34,Parque Biblioteca Tomás Carrasquilla (La Quintana),Parque biblioteca,Robledo — La Quintana,6.285347,-75.583550,"Biblioteca pública en Robledo, con parque, salas de estudio y actividades.",OpenStreetMap / Sistema de Bibliotecas de Medellín | coords: OSM Nominatim,foto propia necesaria
+35,Parque Biblioteca San Javier (Presbítero José Luis Arroyave),Parque biblioteca,San Javier,6.254793,-75.613572,"Biblioteca pública de la Comuna 13, con salas, parque y oferta cultural.",OpenStreetMap / Sistema de Bibliotecas de Medellín | coords: OSM Nominatim (2nd pass),foto propia necesaria
+36,Parque Biblioteca Belén,Parque biblioteca,Belén,6.224016,-75.598125,"Biblioteca pública diseñada con jardines de agua, en el barrio Belén.",OpenStreetMap / Sistema de Bibliotecas de Medellín | coords: OSM Nominatim,foto propia necesaria
+37,Parque Biblioteca Doce de Octubre (Gabriel García Márquez),Parque biblioteca,Doce de Octubre,6.304329,-75.577759,"Biblioteca pública del noroccidente, con salas de lectura y parque.",OpenStreetMap / Sistema de Bibliotecas de Medellín | coords: OSM Nominatim (2nd pass),foto propia necesaria
+38,Parque Biblioteca Manuel Mejía Vallejo,Parque biblioteca,Guayabal,6.220391,-75.586147,"Biblioteca pública de Guayabal, con espacios de estudio y encuentro barrial.",OpenStreetMap / Sistema de Bibliotecas de Medellín | coords: OSM Nominatim,foto propia necesaria
+39,Parque Biblioteca Fernando Botero,Parque biblioteca,San Cristóbal (corregimiento),,,"Biblioteca pública del corregimiento de San Cristóbal, con parque y salas.",OpenStreetMap / Sistema de Bibliotecas de Medellín,foto propia necesaria
+40,Parque Biblioteca José Horacio Betancur,Parque biblioteca,San Antonio de Prado (corregimiento),6.176907,-75.654652,"Biblioteca pública de San Antonio de Prado, con parque y oferta cultural.",OpenStreetMap / Sistema de Bibliotecas de Medellín | coords: OSM Nominatim,foto propia necesaria
+41,Biblioteca Pública Piloto,Biblioteca pública,Laureles — Carlos E. Restrepo,6.255439,-75.577513,"Biblioteca emblemática de la ciudad, con salas, archivo y actividades culturales.",OpenStreetMap / Biblioteca Pública Piloto | coords: OSM Nominatim,foto propia necesaria
+42,Catedral Basílica Metropolitana,Iglesia / catedral,La Candelaria — Parque Bolívar,,,"Templo de ladrillo, el más grande de su tipo, frente al Parque Bolívar.",OpenStreetMap / Arquidiócesis de Medellín,foto propia necesaria
+43,Parque Bolívar,Parque,La Candelaria,6.252922,-75.564606,"Parque histórico del centro, frente a la Catedral, con árboles y banca tradicional.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+44,Basílica Nuestra Señora de la Candelaria,Iglesia histórica,La Candelaria — Parque Berrío,,,"El templo más antiguo del centro, parroquia matriz de la ciudad.",OpenStreetMap / Arquidiócesis de Medellín,foto propia necesaria
+45,Parque Berrío,Parque histórico,La Candelaria,6.250015,-75.568136,"Plaza fundacional de Medellín, junto a la Basílica y la estación del metro.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+46,Iglesia de La Veracruz,Iglesia colonial,La Candelaria,6.251260,-75.569610,"Iglesia colonial del siglo XVIII, una de las más antiguas de la ciudad.",OpenStreetMap / Arquidiócesis de Medellín | coords: Wikidata Q5912592,foto propia necesaria
+47,Iglesia de San José,Iglesia,La Candelaria,6.260626,-75.600139,"Templo del centro con órgano histórico y arte religioso, cerca de Ayacucho.",OpenStreetMap / Arquidiócesis de Medellín | coords: OSM Nominatim,foto propia necesaria
+48,Iglesia de San Antonio,Iglesia,La Candelaria,6.244534,-75.569192,Iglesia del centro con la cúpula más grande de Medellín.,OpenStreetMap / Arquidiócesis de Medellín | coords: OSM Nominatim,foto propia necesaria
+49,Iglesia del Sagrado Corazón de Jesús,Iglesia neogótica,Buenos Aires,6.247769,-75.576181,"Templo neogótico, primera edificación religiosa de ese estilo en la ciudad.",OpenStreetMap / Arquidiócesis de Medellín | coords: OSM Nominatim,foto propia necesaria
+50,Iglesia Señor de las Misericordias,Iglesia,Manrique,,,"Templo emblemático de Manrique, referente barrial y patrimonial.",OpenStreetMap / Arquidiócesis de Medellín,foto propia necesaria
+51,Iglesia San José del Poblado,Iglesia,El Poblado,,,"Iglesia principal del parque de El Poblado, de origen colonial.",OpenStreetMap / Arquidiócesis de Medellín,foto propia necesaria
+52,Iglesia de San Ignacio,Iglesia,La Candelaria,6.246090,-75.564131,"Templo junto a la Plazuela San Ignacio, en el centro histórico.",OpenStreetMap / Arquidiócesis de Medellín | coords: OSM Nominatim,foto propia necesaria
+53,Plazuela San Ignacio,Plaza,La Candelaria,6.246203,-75.564515,"Plazuela histórica del centro, rodeada de edificios patrimoniales.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+54,Plaza Cisneros (Parque de las Luces),Plaza,La Candelaria,6.245702,-75.572256,"Plaza con 300 columnas de luz, antigua plaza de mercado de la ciudad.",OpenStreetMap / Alcaldía de Medellín,foto propia necesaria
+55,Parque San Antonio,Parque,La Candelaria,6.245668,-75.568159,"Parque del centro con las esculturas El Pájaro y El Pájaro de la Paz, de Botero.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+56,Parques del Río,Parque lineal junto al río,Laureles — Conquistadores,6.243612,-75.579779,"Parque lineal a orillas del río Medellín, con senderos, jardines y zonas de picnic.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+57,Paseo del Río,Paseo urbano,La Candelaria — La Alpujarra,,,"Paseo junto al río, nodo central de los Alumbrados y de eventos de ciudad.",OpenStreetMap / Alcaldía de Medellín,foto propia necesaria
+58,Plaza Mayor Medellín,Centro de convenciones,La Candelaria — La Alpujarra,6.243673,-75.575349,"Centro de ferias, congresos y exposiciones junto al río Medellín.",OpenStreetMap / Plaza Mayor | coords: OSM Nominatim,foto propia necesaria
+59,Teatro Metropolitano José Gutiérrez Gómez,Teatro,La Candelaria — La Alpujarra,6.243176,-75.577508,"Principal teatro de la ciudad, sede de la Filarmónica y de grandes conciertos.",OpenStreetMap / Teatro Metropolitano | coords: OSM Nominatim,foto propia necesaria
+60,Teatro Pablo Tobón Uribe,Teatro,La Candelaria — La Playa,6.247471,-75.560390,"Teatro tradicional en la avenida La Playa, casa de la Orquesta Sinfónica.",OpenStreetMap / Teatro Pablo Tobón Uribe | coords: OSM Nominatim,foto propia necesaria
+61,Teatro Lido,Teatro,La Candelaria,6.252245,-75.564447,"Teatro histórico del centro, con programación de teatro y música.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+62,Pequeño Teatro,Teatro,La Candelaria — Prado,6.247476,-75.561653,Teatro de entrada libre con programación constante de obras locales.,OpenStreetMap / Pequeño Teatro | coords: OSM Nominatim,foto propia necesaria
+63,Teatro Matacandelas,Teatro,La Candelaria,6.244509,-75.564585,Teatro independiente con obras propias y programación cultural.,OpenStreetMap / Teatro Matacandelas | coords: OSM Nominatim,foto propia necesaria
+64,Teatro Universidad de Medellín,Teatro,Belén — La Mota,6.250772,-75.572779,"Teatro universitario con conciertos, obras y eventos de ciudad.",OpenStreetMap / Universidad de Medellín | coords: OSM Nominatim,foto propia necesaria
+65,Palacio de Bellas Artes,Palacio cultural,La Candelaria,6.248511,-75.561456,"Edificio patrimonial con salas de música, arte y la Sala Beethoven.",OpenStreetMap / Palacio de Bellas Artes | coords: OSM Nominatim,foto propia necesaria
+66,Palacio de la Cultura Rafael Uribe Uribe,Palacio / centro cultural,La Candelaria,6.251695,-75.568056,"Palacio gótico frente a Plaza Botero, sede de exposiciones y cultura.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+67,Palacio Nacional,Edificio patrimonial / centro comercial,La Candelaria,6.249006,-75.570441,"Antiguo palacio de gobierno, hoy centro comercial en el centro histórico.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+68,Edificio Coltejer,Edificio emblemático,La Candelaria,6.250128,-75.566089,"Torre símbolo de la ciudad, con forma de aguja, en el centro de Medellín.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+69,Estación del Ferrocarril de Antioquia,Estación patrimonial,La Candelaria — La Alpujarra,6.244935,-75.572192,"Antigua estación del ferrocarril, hoy espacio cultural junto a La Alpujarra.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+70,Museo del Agua EPM,Museo interactivo,La Candelaria — La Alpujarra,6.245077,-75.576511,"Museo sobre el agua y el medio ambiente, junto al Parque de los Pies Descalzos.",OpenStreetMap / EPM | coords: Wikidata Q3894246,foto propia necesaria
+71,Museo Entomológico y Mariposario Piedras Blancas,Museo / mariposario,Santa Elena,,,"Museo de insectos y mariposas en el Parque Arví, en Santa Elena.",OpenStreetMap / Parque Arví,foto propia necesaria
+72,Museo de Ciudad,Museo,Cerro Nutibara — Belén,6.236101,-75.579902,Museo en la cima del Cerro Nutibara que cuenta la historia urbana de Medellín.,OpenStreetMap / Museo de Ciudad | coords: OSM Nominatim,foto propia necesaria
+73,Estadio Atanasio Girardot,Estadio,Laureles — Estadio,6.2568,-75.590172,"Estadio principal de la ciudad, casa de Atlético Nacional e Independiente Medellín.",OpenStreetMap / Wikipedia,foto propia necesaria
+74,Unidad Deportiva Atanasio Girardot,Complejo deportivo,Laureles — Estadio,6.256818,-75.589428,"Complejo con coliseos, velódromo, piscina y canchas junto al estadio.",OpenStreetMap / INDER Medellín | coords: OSM Nominatim,foto propia necesaria
+75,Unidad Deportiva de Belén,Complejo deportivo,Belén,6.234302,-75.588469,"Complejo deportivo de Belén con piscinas, canchas y pista de atletismo.",OpenStreetMap / INDER Medellín | coords: OSM Nominatim,foto propia necesaria
+76,Aeroparque Juan Pablo II (Gran Parque Medellín),Parque deportivo,Belén — Guayabal,,,Parque recreativo y deportivo en transformación al Gran Parque Medellín.,OpenStreetMap / Alcaldía de Medellín,foto propia necesaria
+77,Parque Juanes de la Paz,Parque,Castilla,6.292370,-75.568794,"Parque del noroccidente con canchas, juegos y zonas verdes.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+78,Parque de La Floresta,Parque barrial,La América — La Floresta,6.256270,-75.601850,"Parque tradicional de La Floresta, punto de encuentro del barrio.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+79,Primer Parque de Laureles,Parque barrial,Laureles,6.245966,-75.593462,"Primer parque de Laureles, rodeado de cafés y calles arboladas.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+80,Segundo Parque de Laureles,Parque barrial,Laureles,6.244996,-75.597081,"Segundo parque de Laureles, con juegos, árboles y vida de barrio.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+81,Parque de Belén,Parque barrial,Belén,6.232477,-75.596672,"Parque principal de Belén, con iglesia, cafés y vida barrial.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+82,Parque de Robledo,Parque barrial,Robledo,6.275734,-75.596150,"Parque principal de Robledo, punto de encuentro del occidente.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+83,Parque de Boston,Parque barrial,La Candelaria — Boston,6.248074,-75.557615,"Parque de Boston, barrio tradicional del centro-oriente.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+84,Parque Obrero,Parque,La Candelaria — Los Ángeles,6.251188,-75.556549,"Parque histórico del barrio Los Ángeles, en el centro.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+85,Parque de Aranjuez (Berlín),Parque barrial,Aranjuez,6.285206,-75.556610,"Parque de Aranjuez, en el norte de la ciudad.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+86,Parque de Campo Valdés,Parque barrial,Manrique — Campo Valdés,,,"Parque de Campo Valdés, en el nororiente de Medellín.",OpenStreetMap / Alcaldía de Medellín,foto propia necesaria
+87,Parque de Villa Hermosa,Parque barrial,Villa Hermosa,6.250672,-75.540073,"Parque principal de Villa Hermosa, en el centro-oriente.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+88,Plazuela de La Veracruz,Plazuela,La Candelaria,,,"Plazuela junto a la iglesia de La Veracruz, en el centro histórico.",OpenStreetMap / Alcaldía de Medellín,foto propia necesaria
+89,Mirador Las Palmas,Mirador,El Poblado — Las Palmas,6.189793,-75.547558,"Mirador en la vía Las Palmas, con vista al Valle de Aburrá.",OpenStreetMap / Medellín.Travel | coords: OSM Nominatim,foto propia necesaria
+90,Mirador de San Félix,Mirador,San Cristóbal (corregimiento),,,"Mirador rural en San Félix, con vista al valle y al occidente.",OpenStreetMap / Alcaldía de Medellín,foto propia necesaria
+91,Sendero Jardín Circunvalar,Sendero,Villa Hermosa — Pan de Azúcar,,,Sendero ecológico que bordea el cerro Pan de Azúcar y conecta con Arví.,OpenStreetMap / Alcaldía de Medellín,foto propia necesaria
+92,Mercado del Río,Mercado gastronómico,El Poblado — Ciudad del Río,6.226079,-75.575442,"Mercado con locales de comida, en la zona de Ciudad del Río.",OpenStreetMap / Mercado del Río | coords: OSM Nominatim,foto propia necesaria
+93,Plaza Minorista José María Villa,Mercado,La Candelaria,6.257631,-75.573456,"Plaza de mercado tradicional, con frutas, flores y productos locales.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+94,Centro Comercial El Tesoro,Centro comercial / mirador,El Poblado,6.197020,-75.559183,"Centro comercial en la ladera, con terraza y vista panorámica de la ciudad.",OpenStreetMap / El Tesoro | coords: OSM Nominatim,foto propia necesaria
+95,Avenida La Playa,Paseo / avenida,La Candelaria,6.247894,-75.561352,"Avenida histórica del centro, con teatros, cafés y comercio.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+96,Avenida Junín,Paseo peatonal,La Candelaria,6.251091,-75.565755,"Paseo peatonal comercial del centro, junto a Plaza Botero y Parque Bolívar.",OpenStreetMap / Alcaldía de Medellín | coords: OSM Nominatim,foto propia necesaria
+97,Tranvía de Ayacucho,Transporte / recorrido urbano,Buenos Aires — La Candelaria,6.242511,-75.556260,Tranvía moderno que sube por Ayacucho hasta el oriente de la ciudad.,OpenStreetMap / Metro de Medellín | coords: OSM Nominatim,foto propia necesaria
+98,Metrocable Línea K (Santo Domingo),Transporte / mirador,Popular — Santo Domingo,,,"Cable aéreo del metro que sube a Santo Domingo, con vista al valle.",OpenStreetMap / Metro de Medellín,foto propia necesaria
+99,Metrocable Línea L (Arví),Transporte / mirador,Santa Elena,,,Cable turístico que conecta Santo Domingo con el Parque Arví.,OpenStreetMap / Metro de Medellín,foto propia necesaria
+100,Metrocable Línea J (San Javier),Transporte / mirador,San Javier,,,Cable aéreo del metro que sube a San Javier y La Aurora.,OpenStreetMap / Metro de Medellín,foto propia necesaria
+101,Plazoleta de las Esculturas,Atracción turística,La Candelaria,6.25224,-75.56823,"Plazoleta del centro con esculturas al aire libre, cerca de Plaza Botero.",OpenStreetMap,foto propia necesaria
+102,Biblioteca Bernardo Arango Macías,Biblioteca,La Estrella,6.15602,-75.64379,"Biblioteca pública de La Estrella, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+103,Biblioteca Binco,Biblioteca,Robledo,6.27909,-75.59335,"Biblioteca pública en Robledo, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+104,Biblioteca Diego Echavarría Misas,Biblioteca,Itagüí,6.17240,-75.61158,"Biblioteca pública de Itagüí, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+105,Biblioteca EPM,Biblioteca,La Candelaria,6.24641,-75.57313,"Biblioteca pública en La Alpujarra, junto a la Plaza de la Libertad, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+106,Biblioteca Pública Municipal Francisco José de Caldas,Biblioteca,Caldas,6.09005,-75.63544,"Biblioteca pública de Caldas, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+107,Biblioteca San Antonio de Prado,Biblioteca,San Antonio de Prado (corregimiento),6.18540,-75.65592,"Biblioteca pública de San Antonio de Prado, con salas de lectura y actividades para el corregimiento.",OpenStreetMap,foto propia necesaria
+108,Biblioteca Santa Elena,Biblioteca,Santa Elena (corregimiento),6.20935,-75.49766,"Biblioteca pública de Santa Elena, con salas de lectura y actividades para el corregimiento.",OpenStreetMap,foto propia necesaria
+109,Casa de la Cultura,Casa de cultura,Caldas,6.09247,-75.63516,"Casa de cultura de Caldas, con talleres, exposiciones y actividades para la comunidad.",OpenStreetMap,foto propia necesaria
+110,Casa de la Cultura Cerro del Ángel,Casa de cultura,Pérez — Bello,6.33648,-75.56109,"Casa de cultura en Bello, en el sector del Cerro del Ángel, con actividades para la comunidad.",OpenStreetMap,foto propia necesaria
+111,Casa de la Cultura Poblado,Casa de cultura,El Poblado,6.19070,-75.57867,"Casa de cultura de El Poblado, con talleres, exposiciones y actividades comunitarias.",OpenStreetMap,foto propia necesaria
+112,Casa de la Cultura San Antonio de Prado,Casa de cultura,San Antonio de Prado (corregimiento),6.18543,-75.65582,"Casa de cultura de San Antonio de Prado, con talleres y actividades para el corregimiento.",OpenStreetMap,foto propia necesaria
+113,Palacio Egipcio,Castillo / Sitio histórico,La Candelaria,6.25574,-75.56149,"Edificio patrimonial del centro, conocido como Palacio Egipcio por su arquitectura de inspiración egipcia de principios del siglo XX.",OpenStreetMap,foto propia necesaria
+114,Fundación Casa Loma,Centro comunitario,Loma Hermosa — San Javier,6.27114,-75.62978,"Centro comunitario en Loma Hermosa — San Javier, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+115,Centro Cultural Caribe,Centro cultural,Santa María — Itagüí,6.17288,-75.60755,"Centro cultural en Itagüí, con programación de arte y actividades comunitarias.",OpenStreetMap,foto propia necesaria
+116,Centro Cultural Moravia,Centro cultural,Aranjuez,6.27637,-75.56458,"Centro cultural en Moravia, con talleres, exposiciones y actividades para la comunidad.",OpenStreetMap,foto propia necesaria
+117,Concha acústica,Centro cultural,Loma Hermosa — San Javier,6.27051,-75.62948,"Concha acústica en Loma Hermosa, escenario al aire libre para conciertos y eventos del barrio.",OpenStreetMap,foto propia necesaria
+118,El Hormiguero,Centro cultural,Itagüí,6.18714,-75.61568,"Centro cultural en Itagüí, con talleres y actividades para la comunidad.",OpenStreetMap,foto propia necesaria
+119,Cerro Montandelo,Cerro / Pico,Altavista (corregimiento),6.22174,-75.65288,"Cerro en Altavista (corregimiento), parte del paisaje montañoso que rodea el Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+120,Cerro Quitasol,Cerro / Pico,Bello,6.38511,-75.56589,"Cerro tutelar de Bello, con senderos y miradores sobre el norte del Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+121,Cerro de La Virgen,Cerro / Pico,Barbosa,6.43786,-75.32864,"Cerro en Barbosa, con vista del norte del Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+122,Cerro de la Cajetilla,Cerro / Pico,Palmitas (corregimiento),6.33470,-75.67650,"Cerro en Palmitas (corregimiento), parte del paisaje montañoso que rodea el Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+123,Cerro del Padre Amaya,Cerro / Pico,San Cristóbal (corregimiento),6.28024,-75.68690,Cerro de San Cristóbal con capilla en la cima y vista del occidente de Medellín.,OpenStreetMap,foto propia necesaria
+124,Peña de Don Félix,Cerro / Pico,San Cristóbal (corregimiento),6.32229,-75.66818,"Peña en San Cristóbal, punto alto con vista del occidente de Medellín.",OpenStreetMap,foto propia necesaria
+125,Cuevas Del Higuerón,Cueva,Envigado,6.12134,-75.56559,"Cuevas naturales en Envigado, formación rocosa en medio del bosque.",OpenStreetMap,foto propia necesaria
+126,Estadio Municipal Luis Fernando Montoya,Estadio,Caldas,6.08935,-75.63236,"Estadio municipal de Caldas, escenario deportivo del municipio.",OpenStreetMap,foto propia necesaria
+127,Aspro,Galería de arte,Envigado,6.15438,-75.53379,"Galería de arte en Envigado, con obras de artistas locales y de la región.",OpenStreetMap,foto propia necesaria
+128,Aura,Galería de arte,Envigado,6.15400,-75.53310,"Galería de arte en Envigado, con obras de artistas locales y de la región.",OpenStreetMap,foto propia necesaria
+129,Capilla Barrio Nuevo,Iglesia,Loma Hermosa — San Javier,6.26699,-75.62902,"Capilla en Loma Hermosa, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+130,Capilla Espíritu Santo,Iglesia,Barbosa,6.43346,-75.37193,"Capilla en Barbosa, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+131,Capilla de la Santa Cruz del Tambo,Iglesia,Popular,6.27743,-75.49622,"Capilla en el Popular, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+132,Catedral Nuestra Señora de las Mercedes,Iglesia,Caldas,6.09177,-75.63638,"Catedral de Caldas, templo principal del municipio frente al parque principal.",OpenStreetMap,foto propia necesaria
+133,Iglesia Santa Elena,Iglesia,Santa Elena (corregimiento),6.21038,-75.49804,"Iglesia principal de Santa Elena, templo del corregimiento en el parque principal.",OpenStreetMap,foto propia necesaria
+134,Parroquia Cristo Rey,Iglesia,Guayabal,6.20756,-75.58715,"Iglesia parroquial en Guayabal, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+135,Parroquia El Inmaculado Corazón de María,Iglesia,Doce de Octubre,6.29278,-75.58317,"Iglesia parroquial en Doce de Octubre, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+136,Parroquia El Santo Cristo,Iglesia,El Rosario — Bello,6.33663,-75.56160,"Iglesia parroquial en Bello, templo de referencia del barrio El Rosario.",OpenStreetMap,foto propia necesaria
+137,Parroquia La Inmaculada Concepción,Iglesia,Caldas,6.09662,-75.63859,"Iglesia parroquial en Caldas, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+138,Parroquia La Santísima Trinidad,Iglesia,Caldas,6.11094,-75.63960,"Iglesia parroquial en Caldas, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+139,Parroquia La Visitación,Iglesia,El Poblado,6.19621,-75.56533,"Iglesia parroquial de El Poblado, templo del barrio La Visitación.",OpenStreetMap,foto propia necesaria
+140,Parroquia Nuestra Señora de la Ternura,Iglesia,Copacabana,6.34148,-75.51736,"Iglesia parroquial en Copacabana, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+141,Parroquia San Vicente Ferrer,Iglesia,Loma Hermosa — San Javier,6.27080,-75.62966,"Iglesia parroquial en Loma Hermosa, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+142,Parroquia San Esteban de Hato Grande,Iglesia,Girardota,6.37983,-75.44667,"Iglesia parroquial de Girardota, en el sector de Hato Grande.",OpenStreetMap,foto propia necesaria
+143,Parroquia Santa Gertrudis,Iglesia,San Mateo — Envigado,6.16981,-75.58696,"Iglesia principal de Envigado, templo histórico del municipio junto al parque principal.",OpenStreetMap,foto propia necesaria
+144,Parroquia de la Sagrada Familia,Iglesia,Girardota,6.39972,-75.43796,"Iglesia parroquial en Girardota, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+145,Parroquia de todos los Santos,Iglesia,San Javier,6.25848,-75.62888,"Iglesia parroquial en San Javier, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+146,Santuario de la Cruz,Iglesia,Copacabana,6.34159,-75.50034,"Santuario en Copacabana, templo de devoción del municipio.",OpenStreetMap,foto propia necesaria
+147,Jardín II Plaza de la Libertad,Jardín,La Candelaria,6.24566,-75.57464,"Jardín en la Plaza de la Libertad, en La Alpujarra, junto a la Biblioteca EPM.",OpenStreetMap,foto propia necesaria
+148,Laguna de Guarne,Lago / Embalse,Manrique,6.27180,-75.52412,"Laguna en las laderas orientales de Medellín, cuerpo de agua en medio del paisaje montañoso.",OpenStreetMap,foto propia necesaria
+149,Laguna del Silencio,Lago / Embalse,La Estrella,6.13232,-75.66885,"Laguna en La Estrella, cuerpo de agua en el sector de Pueblo Viejo.",OpenStreetMap,foto propia necesaria
+150,Buena Vista de Medellín,Mirador,Popular,6.29714,-75.54353,"Mirador en el Popular, con vista panorámica de Medellín.",OpenStreetMap,foto propia necesaria
+151,Mini Cerro Quitasol,Mirador,Bello,6.35150,-75.54475,"Mirador en Bello, junto al Cerro Quitasol, con vista del norte del valle.",OpenStreetMap,foto propia necesaria
+152,Antigua estación del ferrocarril,Monumento,Itagüí,6.16268,-75.62306,"Antigua estación del ferrocarril en Itagüí, edificio histórico del municipio.",OpenStreetMap,foto propia necesaria
+153,Memorial de las ausencias,Monumento,San Javier,6.25435,-75.61500,Memorial en San Javier que recuerda a las víctimas de la violencia en la Comuna 13.,OpenStreetMap,foto propia necesaria
+154,Bloque 15 - Museo Universitario,Museo,Aranjuez,6.26736,-75.56978,"Museo universitario en la Universidad de Antioquia, con colecciones de arte, historia y ciencias naturales.",OpenStreetMap,foto propia necesaria
+155,Casa Museo Marco Fidel Suárez,Museo,Centro — Bello,6.33654,-75.55956,"Casa museo en Bello dedicada al expresidente Marco Fidel Suárez, con objetos y recuerdos de su vida.",OpenStreetMap,foto propia necesaria
+156,Casa Museo Salsipuedes,Museo,Robledo,6.28125,-75.59900,"Casa museo en Robledo, una casa antigua que guarda objetos e historia del barrio.",OpenStreetMap,foto propia necesaria
+157,Museo Casa Consistorial,Museo,La Estrella,6.15778,-75.64284,"Museo en La Estrella, en la antigua casa consistorial, con historia del municipio.",OpenStreetMap,foto propia necesaria
+158,Museo Interactivo EPM,Museo,La Candelaria,6.24471,-75.57668,Museo interactivo en La Alpujarra para aprender de ciencia y tecnología con actividades para todas las edades.,OpenStreetMap,foto propia necesaria
+159,Museo de Bicicletas Clásicas y Antiguas,Museo,Manchester — Bello,6.33391,-75.55501,Museo en Bello con una colección de bicicletas clásicas y antiguas.,OpenStreetMap,foto propia necesaria
+160,Museo Pablo Escobar,Museo,El Poblado,6.21045,-75.55809,Museo privado en El Poblado con objetos y fotografías relacionados con la vida de Pablo Escobar.,OpenStreetMap,foto propia necesaria
+161,12 De Octubre,Parque,Doce de Octubre,6.30109,-75.57905,"Parque principal de la comuna Doce de Octubre, punto de encuentro del noroccidente.",OpenStreetMap,foto propia necesaria
+162,Canal Parque Gabriel García Márquez,Parque,El Poblado,6.21915,-75.57083,"Parque lineal en El Poblado junto a la quebrada, con sendero verde y zonas de descanso.",OpenStreetMap,foto propia necesaria
+163,Cristo Prometeo,Parque,San Javier,6.27739,-75.63510,"Punto de referencia en San Javier, con la escultura del Cristo Prometeo.",OpenStreetMap,foto propia necesaria
+164,La María,Parque,La Estrella,6.14847,-75.64652,"Parque en La Estrella, espacio verde y punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+165,Parque Diego Echavarría Misas,Parque,Barrio Buenos Aires Parte Baja — Barbosa,6.43571,-75.32915,"Parque principal de Barbosa, punto de encuentro del municipio.",OpenStreetMap,foto propia necesaria
+166,Parque Ditaires,Parque,Itagüí,6.16861,-75.62749,"Parque de Itagüí en el sector de Ditaires, con zonas verdes y espacios deportivos.",OpenStreetMap,foto propia necesaria
+167,Parque Ecológico La Romera,Parque,Sabaneta,6.11989,-75.59770,"Reserva natural de Sabaneta con senderos y bosque, uno de los pulmones verdes del sur del valle.",OpenStreetMap,foto propia necesaria
+168,Parque Ecológico El Salado,Parque,Envigado,6.13811,-75.57077,"Ecoparque en Envigado con senderos, quebrada y bosque, para caminar en la naturaleza cerca de la ciudad.",OpenStreetMap,foto propia necesaria
+169,Parque El Paraíso,Parque,Medellín,6.17748,-75.65406,"Parque en Medellín, espacio verde y punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+170,Parque La 37,Parque,El Poblado,6.20734,-75.56688,"Parque barrial en El Poblado, punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+171,Parque Lineal Villa Nueva,Parque,Copacabana,6.34927,-75.51521,"Parque lineal en Copacabana, con sendero y zonas verdes.",OpenStreetMap,foto propia necesaria
+172,Parque Nuestra Señora del Carmen,Parque,Copacabana,6.35001,-75.51299,"Parque barrial en Copacabana, junto a la iglesia de Nuestra Señora del Carmen.",OpenStreetMap,foto propia necesaria
+173,Parque Principal Girardota,Parque,Girardota,6.37751,-75.44612,"Parque principal de Girardota, punto de encuentro del municipio.",OpenStreetMap,foto propia necesaria
+174,Parque de la Virgen de Villanueva,Parque,Copacabana,6.35022,-75.51137,"Parque en Copacabana, junto a la capilla de la Virgen de Villanueva.",OpenStreetMap,foto propia necesaria
+175,Parque de las Esculturas,Parque,Belén,6.23535,-75.58104,"Parque con esculturas al aire libre, un rincón verde para caminar y descansar.",OpenStreetMap,foto propia necesaria
+176,Parque de los Enamorados,Parque,Barrio El Limonar 2 — La Estrella,6.17688,-75.64216,"Parque en La Estrella, espacio verde del municipio.",OpenStreetMap,foto propia necesaria
+177,Parque del Artista,Parque,Itagüí,6.17871,-75.60251,Parque de Itagüí con zonas verdes y espacios para el arte y la cultura.,OpenStreetMap,foto propia necesaria
+178,Zona Deportiva MonteCarlo,Parque,Girardota,6.38078,-75.44826,"Zona deportiva en Girardota, con canchas y espacios para el deporte.",OpenStreetMap,foto propia necesaria
+179,Parque Biblioteca Nuevo Occidente Lusitania,Parque biblioteca,Robledo,6.27959,-75.61894,"Parque biblioteca en Robledo, biblioteca pública con parque y salas de lectura.",OpenStreetMap,foto propia necesaria
+180,Central Mayorista,Plaza de mercado,Itagüí,6.18710,-75.59090,"Central mayorista de Itagüí, el gran mercado de abastos del Valle de Aburrá, con frutas, verduras y productos de la región.",OpenStreetMap,foto propia necesaria
+181,La Placita #2,Plaza de mercado,Popular,6.29119,-75.54352,"Plaza de mercado barrial en el Popular, con frutas, verduras y productos locales.",OpenStreetMap,foto propia necesaria
+182,Mercados Pachacho,Plaza de mercado,Doce de Octubre,6.28674,-75.58127,"Plaza de mercado del noroccidente de Medellín, con frutas, verduras y productos locales.",OpenStreetMap,foto propia necesaria
+183,Plaza de Mercado,Plaza de mercado,Copacabana,6.34719,-75.50972,"Plaza de mercado de Copacabana, con frutas, verduras y productos locales.",OpenStreetMap,foto propia necesaria
+184,Área Protegida Urbana Humedal El Trianon,Reserva natural,El Trianon — Envigado,6.15895,-75.59083,"Humedal urbano protegido en Envigado, espacio natural para observar aves y vegetación.",OpenStreetMap,foto propia necesaria
+185,Área Protegida Urbana Parque Lineal Ambiental La Heliodora,Reserva natural,Gualandayes — Envigado,6.15884,-75.58784,"Parque lineal ambiental en Envigado, corredor verde junto a la quebrada La Heliodora.",OpenStreetMap,foto propia necesaria
+186,Reserva Natural Piamonte,Reserva natural,Bello,6.32644,-75.56587,"Reserva natural en Bello, espacio protegido con senderos y bosque.",OpenStreetMap,foto propia necesaria
+187,La Catedral,Sitio histórico,Envigado,6.11829,-75.58450,"Antigua finca-prisión en las laderas entre Envigado y Sabaneta, hoy un lugar de interés histórico con vista al valle.",OpenStreetMap,foto propia necesaria
+188,Piedra del Gallinazo,Sitio histórico,Popular,6.29473,-75.53683,Sitio de interés histórico en Popular.,OpenStreetMap,foto propia necesaria
+189,Bloque 17 - Teatro Gabriel Obregón Botero,Teatro,Belén,6.23282,-75.61043,"Teatro universitario en Belén, con programación de obras, conciertos y eventos culturales.",OpenStreetMap,foto propia necesaria
+190,Bloque 23 - Teatro Universitario Camilo Torres Restrepo,Teatro,Aranjuez,6.26794,-75.56927,"Teatro universitario en la Universidad de Antioquia, con programación de obras y eventos culturales.",OpenStreetMap,foto propia necesaria
+191,El Abrazo MDE,Teatro,El Poblado,6.21097,-75.57016,Espacio teatral en El Poblado con programación de teatro independiente.,OpenStreetMap,foto propia necesaria
+192,UVA El Encanto,UVA,Doce de Octubre,6.30529,-75.57443,"Unidad de Vida Articulada con zonas verdes, juegos de agua y espacios culturales junto a un tanque de EPM.",OpenStreetMap,foto propia necesaria
+193,UVA La Avanzada,UVA,Popular,6.29505,-75.53827,"Unidad de Vida Articulada en el Popular, espacio público con zonas verdes y actividades para el barrio.",OpenStreetMap,foto propia necesaria
+194,UVA el Poblado,UVA,El Poblado,6.19696,-75.56172,"Unidad de Vida Articulada en El Poblado, con zonas verdes y espacios de encuentro junto a un tanque de EPM.",OpenStreetMap,foto propia necesaria
+195,Bloque 48 - Coliseo José Luis Betancur Chaverra,Unidad deportiva,Robledo,6.27210,-75.58632,"Coliseo universitario en Robledo, escenario deportivo con canchas y graderías.",OpenStreetMap,foto propia necesaria
+196,El Muro Escalada Deportiva,Unidad deportiva,Laureles-Estadio,6.24291,-75.59507,"Muro de escalada en Laureles, espacio deportivo para practicar escalada.",OpenStreetMap,foto propia necesaria
+197,El templo del Fútbol,Unidad deportiva,Envigado,6.18280,-75.58612,"Espacio deportivo en Envigado dedicado al fútbol, con canchas y actividades.",OpenStreetMap,foto propia necesaria
+198,Imperio Equino-Club de Chalanería,Unidad deportiva,Envigado,6.15713,-75.56906,"Club ecuestre en Envigado, espacio para la chalanería y el caballo de paso.",OpenStreetMap,foto propia necesaria
+199,Placa Juan Nepomuceno Morales,Monumento,Robledo,6.27904,-75.63214,"Placa conmemorativa en Robledo, en memoria de Juan Nepomuceno Morales.",OpenStreetMap,foto propia necesaria
+200,Reserva Natural El Romeral,Reserva natural,La Estrella,6.13318,-75.66939,"Reserva natural en La Estrella, espacio protegido con senderos y bosque.",OpenStreetMap,foto propia necesaria
+201,Biblioteca Belalcázar,Biblioteca,Castilla,6.29752,-75.56554,Biblioteca pública con salas de lectura y actividades culturales para la comunidad.,OpenStreetMap,foto propia necesaria
+202,Biblioteca Comfama Caldas,Biblioteca,Caldas,6.09237,-75.63562,"Biblioteca de Comfama en Caldas, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+203,Biblioteca Comfama de Pedregal,Biblioteca,Doce de Octubre,6.30127,-75.57633,"Biblioteca de Comfama en Pedregal, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+204,Biblioteca Comunal San Cristóbal,Biblioteca,San Cristóbal (corregimiento),6.27791,-75.63688,"Biblioteca comunal de San Cristóbal, con salas de lectura y actividades para el corregimiento.",OpenStreetMap,foto propia necesaria
+205,Biblioteca Efe Gómez,Biblioteca,Doce de Octubre,6.30884,-75.57727,Biblioteca pública con salas de lectura y actividades culturales para la comunidad.,OpenStreetMap,foto propia necesaria
+206,Biblioteca Familia La Esperanza,Biblioteca,Doce de Octubre,6.29344,-75.57602,Biblioteca familiar con salas de lectura y actividades culturales para la comunidad.,OpenStreetMap,foto propia necesaria
+207,Biblioteca Popular Kennedy,Biblioteca,Doce de Octubre,6.28748,-75.58266,Biblioteca popular con salas de lectura y actividades culturales para el barrio.,OpenStreetMap,foto propia necesaria
+208,Biblioteca de Palmitas,Biblioteca,Palmitas (corregimiento),6.34291,-75.69004,"Biblioteca pública de Palmitas, con salas de lectura y actividades para el corregimiento.",OpenStreetMap,foto propia necesaria
+209,Un Mundo de Colores,Biblioteca,Itagüí,6.19758,-75.60225,"Biblioteca en Itagüí, con salas de lectura y actividades culturales para los niños.",OpenStreetMap,foto propia necesaria
+210,CDS San Pedro Lovaina,Centro comunitario,Aranjuez,6.26564,-75.55870,"Centro de desarrollo social en Aranjuez, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+211,Centro Comunitario Aures,Centro comunitario,Robledo,6.29040,-75.59136,"Centro comunitario en Robledo, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+212,Centro Comunitario Casa Loma,Centro comunitario,Loma Hermosa — San Javier,6.27128,-75.63057,"Centro comunitario en San Javier, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+213,Centro de Integración Barrial Pradito,Centro comunitario,San Antonio de Prado (corregimiento),6.18339,-75.64142,"Centro de integración barrial en San Antonio de Prado, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+214,Corporación Convivamos,Centro comunitario,Popular,6.28647,-75.54873,"Corporación comunitaria en el Popular, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+215,Fundación Oasis Urbano,Centro comunitario,Aranjuez,6.27791,-75.56593,"Fundación en Aranjuez, espacio comunitario con actividades para la comunidad.",OpenStreetMap,foto propia necesaria
+216,Sede Colectivo Desenfoque,Centro comunitario,Guayabal,6.19868,-75.59042,"Sede del colectivo cultural Desenfoque, espacio de arte y encuentro comunitario.",OpenStreetMap,foto propia necesaria
+217,Telecentro Altavista Los Tanques,Centro comunitario,San Javier,6.25091,-75.63783,"Telecentro en Altavista, punto de acceso público a internet y actividades comunitarias.",OpenStreetMap,foto propia necesaria
+218,Corporación Cultural Estanislao Zuleta,Centro cultural,Laureles-Estadio,6.26261,-75.59576,"Corporación cultural en Laureles, con programación de arte y actividades comunitarias.",OpenStreetMap,foto propia necesaria
+219,Jordy Art Gallery,Centro cultural,San Javier,6.24824,-75.62184,"Galería de arte en San Javier, con obras de artistas locales y de la región.",OpenStreetMap,foto propia necesaria
+220,Teatro al aire libre Pedregal,Centro cultural,Doce de Octubre,6.30252,-75.57155,"Teatro al aire libre en Castilla, escenario para obras y eventos culturales.",OpenStreetMap,foto propia necesaria
+221,Cerro La Meseta,Cerro / Pico,El Carmelo — Bello,6.33399,-75.56929,"Cerro en Bello, parte del paisaje montañoso que rodea el Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+222,Cerro Tutelar,Cerro / Pico,El Trianon — Envigado,6.15472,-75.59233,"Cerro en Envigado, parte del paisaje montañoso que rodea el Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+223,Serranía de las Baldías,Cerro / Pico,San Cristóbal (corregimiento),6.33048,-75.64894,"Serranía en San Cristóbal, cadena montañosa al occidente de Medellín, con senderos y miradores.",OpenStreetMap,foto propia necesaria
+224,Estadio Polideportivo Sur,Estadio,Envigado,6.16454,-75.59912,"Estadio principal de Itagüí, en el Polideportivo Sur, escenario del deporte del municipio.",OpenStreetMap,foto propia necesaria
+225,Exhibición Antiguo Acueducto de Medellín,Galería de arte,La Candelaria,6.25112,-75.56944,"Exhibición en La Candelaria sobre el antiguo acueducto de Medellín, espacio de memoria histórica.",OpenStreetMap,foto propia necesaria
+226,Capilla Las Palmas,Iglesia,Girardota,6.37560,-75.45039,"Capilla en Girardota, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+227,Capilla Mayor del Seminario Mayor de Medellín,Iglesia,Buenos Aires,6.22358,-75.55607,"Capilla del Seminario Mayor de Medellín, en Buenos Aires, templo de la formación sacerdotal.",OpenStreetMap,foto propia necesaria
+228,Iglesia Bautista Cristo Vive,Iglesia,Copacabana,6.34797,-75.50778,"Iglesia bautista en Copacabana, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+229,Iglesia Convento Monjas Pasionistas,Iglesia,Envigado,6.15108,-75.53621,"Iglesia y convento en Envigado, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+230,Iglesia Gozo Santo,Iglesia,El Poblado,6.20989,-75.57267,"Iglesia en El Poblado, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+231,Iglesia La Luz del Mundo Colombia,Iglesia,Copacabana,6.34487,-75.50683,"Iglesia en Copacabana, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+232,Iglesia Pentecostal Unida de Colombia - Cuatro Esquinas,Iglesia,San Javier,6.25079,-75.62871,"Iglesia pentecostal, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+233,Iglesia Pentecostal Unida de Colombia - Eduardo Santos,Iglesia,San Javier,6.25987,-75.62760,"Iglesia en San Javier, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+234,Iglesia Pentecostal Unida de Colombia - San Cristóbal,Iglesia,San Cristóbal (corregimiento),6.27912,-75.63943,"Iglesia pentecostal en San Cristóbal, templo de referencia del corregimiento.",OpenStreetMap,foto propia necesaria
+235,Iglesia Pentecostés Unida Internacional de Colombia,Iglesia,Caldas,6.07881,-75.63512,"Iglesia en Caldas, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+236,Iglesia San Francisco,Iglesia,Itagüí,6.17181,-75.64068,"Iglesia en La Estrella, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+237,Iglesia San Juan de la Tasajera,Iglesia,Barrio San Juan — Copacabana,6.35572,-75.49549,"Iglesia en Copacabana, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+238,Iglesia San Lucas,Iglesia,El Poblado,6.18086,-75.56552,"Iglesia en Envigado, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+239,Iglesia de San Benito,Iglesia,La Candelaria,6.25419,-75.57363,"Iglesia en La Candelaria, templo histórico del centro de Medellín.",OpenStreetMap,foto propia necesaria
+240,Parroquia El Porvenir,Iglesia,Itagüí,6.19387,-75.59929,"Iglesia parroquial en Itagüí, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+241,Parroquia Episcopal San Lucas,Iglesia,Laureles-Estadio,6.26835,-75.59534,"Iglesia episcopal en Robledo, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+242,Parroquia Jesús María y José,Iglesia,Belén,6.22045,-75.60888,"Iglesia parroquial, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+243,Parroquia Jesús Misericordioso,Iglesia,Bello,6.34689,-75.54508,"Iglesia parroquial en Bello, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+244,Parroquia La Preciosa Sangre,Iglesia,Pérez — Bello,6.33459,-75.56272,"Iglesia parroquial en Bello, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+245,Parroquia La Transfiguración del Señor,Iglesia,Caldas,6.08488,-75.63293,"Iglesia parroquial en Caldas, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+246,Parroquia Nuestra Señora de la Esperanza,Iglesia,Robledo,6.28553,-75.58755,"Iglesia parroquial en Robledo, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+247,Parroquia San Cayetano,Iglesia,Aranjuez,6.28227,-75.56159,"Iglesia parroquial en Santa Cruz, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+248,Parroquia San José de la Montaña,Iglesia,Caldas,6.09426,-75.62850,"Iglesia parroquial en Caldas, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+249,Parroquia Santa María Goretti,Iglesia,Bellavista — Bello,6.34646,-75.56661,"Iglesia parroquial en Bello, templo de referencia del barrio.",OpenStreetMap,foto propia necesaria
+250,Parroquia Santa María de Los Dolores,Iglesia,El Poblado,6.20911,-75.57456,"Iglesia parroquial en El Poblado, templo de referencia del sector.",OpenStreetMap,foto propia necesaria
+251,Parroquia de Santa Teresa de Calcuta,Iglesia,Itagüí,6.16114,-75.62876,"Iglesia parroquial en La Estrella, templo de referencia del municipio.",OpenStreetMap,foto propia necesaria
+252,Jardines Biblioteca San Javier,Jardín,San Javier,6.25489,-75.61343,"Jardines de la Biblioteca San Javier, espacio verde con plantas y senderos.",OpenStreetMap,foto propia necesaria
+253,Laguna Encantada,Lago / Embalse,Itagüí,6.16858,-75.64115,"Laguna en Itagüí, cuerpo de agua en medio del paisaje montañoso.",OpenStreetMap,foto propia necesaria
+254,Represa La García,Lago / Embalse,Bello,6.36482,-75.60479,"Embalse en Bello, cuerpo de agua rodeado de montañas al norte del Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+255,Memorial para la No Violencia en Antioquía,Monumento,La Candelaria,6.24482,-75.57296,Memorial en La Alpujarra que recuerda a las víctimas de la violencia en Antioquia.,OpenStreetMap,foto propia necesaria
+256,Monumento al Obrero,Monumento,Itagüí,6.17195,-75.61171,"Monumento en Itagüí dedicado al trabajador, punto de referencia del municipio.",OpenStreetMap,foto propia necesaria
+257,El Jordán,Museo,Robledo,6.27489,-75.59534,"Casa museo en Robledo, espacio de historia y cultura del barrio.",OpenStreetMap,foto propia necesaria
+258,La Casa de las Piedritas,Museo,La Paz — Envigado,6.16308,-75.58276,"Casa museo en Envigado, con objetos e historia de la familia y el municipio.",OpenStreetMap,foto propia necesaria
+259,Museo Comunitario GAV,Museo,Santa María — Itagüí,6.17646,-75.61300,"Museo comunitario en Itagüí, con historia y objetos de la comunidad.",OpenStreetMap,foto propia necesaria
+260,Museo de Geociencias,Museo,Robledo,6.27498,-75.59119,"Museo de la Universidad Nacional en Robledo, con colecciones de minerales, rocas y fósiles.",OpenStreetMap,foto propia necesaria
+261,Arenero Playa Tiki,Parque,Belén,6.23262,-75.58830,"Cancha de arena en Belén, espacio deportivo y recreativo del barrio.",OpenStreetMap,foto propia necesaria
+262,Centro del Buen Vivir,Parque,El Poblado,6.21236,-75.57731,"Centro comunitario en El Poblado, espacio de encuentro y bienestar para la comunidad.",OpenStreetMap,foto propia necesaria
+263,Ecomirador Cerro El Picacho,Parque,Mirador del Doce — Doce de Octubre,6.30395,-75.59025,"Mirador en el cerro El Picacho, en Doce de Octubre, con vista panorámica del norte de Medellín.",OpenStreetMap,foto propia necesaria
+264,Jardines Públicos Barrio Palmar de Serramonte,Parque,Bello,6.32726,-75.57169,"Jardines públicos en Bello, espacio verde del barrio Palmar de Serramonte.",OpenStreetMap,foto propia necesaria
+265,La Piedra de La Ayua,Parque,Sebastiana — Envigado,6.16658,-75.58082,"Formación rocosa en Envigado, punto de referencia natural del sector.",OpenStreetMap,foto propia necesaria
+266,Las Aliadas,Parque,San Isidro — Sabaneta,6.15476,-75.61367,"Parque en Sabaneta, espacio verde y punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+267,Parque Amarillo,Parque,Bello,6.34359,-75.54043,"Parque barrial en Bello, punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+268,Parque Andalucía,Parque,Andalucía — Bello,6.33966,-75.56029,"Parque barrial en Bello, punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+269,Parque Ecológico El Pomal,Parque,Itagüí,6.16879,-75.64135,Ecoparque en La Estrella con senderos y bosque.,OpenStreetMap,foto propia necesaria
+270,Parque El Carrusel,Parque,Caldas,6.08978,-75.63676,"Parque en Caldas, espacio verde y punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+271,Parque El Romeral,Parque,La Estrella,6.15548,-75.64498,"Parque en La Estrella, espacio verde del municipio.",OpenStreetMap,foto propia necesaria
+272,Parque Hábitat del Sur,Parque,Caldas,6.08045,-75.63506,"Parque en Caldas, espacio verde y punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+273,Parque Infantil Los León,Parque,Bello,6.32725,-75.57142,"Parque infantil en Bello, con juegos y zonas verdes para los niños del barrio.",OpenStreetMap,foto propia necesaria
+274,Parque La Estrella,Parque,La Estrella,6.15761,-75.64342,"Parque principal de La Estrella, punto de encuentro del municipio.",OpenStreetMap,foto propia necesaria
+275,Parque Lineal Ciudad del Río,Parque,El Poblado,6.22193,-75.57316,"Parque lineal en El Poblado junto a la quebrada, con sendero verde y zonas de descanso.",OpenStreetMap,foto propia necesaria
+276,Parque Natural Oviedo,Parque,El Poblado,6.19842,-75.57474,"Parque natural en El Poblado, espacio verde cerca del centro comercial Oviedo.",OpenStreetMap,foto propia necesaria
+277,Parque Pinar del Río,Parque,El Poblado,6.21581,-75.57185,"Parque en El Poblado, espacio verde y punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+278,Parque Pitriza,Parque,La Estrella,6.15621,-75.63635,"Parque en La Estrella, espacio verde y punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+279,Parque de Bellavista,Parque,Caldas,6.10151,-75.63742,"Parque en Caldas, espacio verde y punto de encuentro del sector.",OpenStreetMap,foto propia necesaria
+280,Parque de la bailarina Isabel Cristina Restrepo Cárdenas,Parque,El Poblado,6.21001,-75.57442,Parque en El Poblado que honra a la bailarina Isabel Cristina Restrepo Cárdenas.,OpenStreetMap,foto propia necesaria
+281,Mercado La 30,Plaza de mercado,Manrique,6.26557,-75.54305,"Mercado barrial en Manrique, con frutas, verduras y productos locales.",OpenStreetMap,foto propia necesaria
+282,El Morro Santander,Reserva natural,Doce de Octubre,6.30510,-75.57194,"Reserva natural en Castilla, cerro protegido con senderos y bosque.",OpenStreetMap,foto propia necesaria
+283,Sitio Arqueológico El Cacique,Sitio histórico,Altavista (corregimiento),6.19633,-75.61824,"Sitio arqueológico en Itagüí, vestigio de las culturas prehispánicas del Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+284,Antiguo Teatro de Copacabana,Teatro,Copacabana,6.34685,-75.50797,"Antiguo teatro de Copacabana, escenario histórico del municipio.",OpenStreetMap,foto propia necesaria
+285,Ateneo Porfirio Barba Jacob,Teatro,La Candelaria,6.24419,-75.56339,"Teatro y centro cultural histórico del centro de Medellín, con programación de teatro, música y cine.",OpenStreetMap,foto propia necesaria
+286,Casa Teatro El Poblado,Teatro,El Poblado,6.18805,-75.58067,Espacio teatral en Envigado con programación de teatro independiente.,OpenStreetMap,foto propia necesaria
+287,Teatro Benedikta Zur Nieden,Teatro,La Estrella,6.15918,-75.64724,Teatro en La Estrella con programación de obras y eventos culturales.,OpenStreetMap,foto propia necesaria
+288,Teatro Caribe,Teatro,Santa María — Itagüí,6.17282,-75.60745,Teatro de Itagüí con programación de obras y eventos culturales.,OpenStreetMap,foto propia necesaria
+289,Teatro Escena Trece,Teatro,Barrio Las Canoas — Copacabana,6.34941,-75.50549,Espacio teatral en Copacabana con programación de teatro independiente.,OpenStreetMap,foto propia necesaria
+290,Teatro al Aire Libre La Media Torta,Teatro,Barrio El Limonar 2 — La Estrella,6.17535,-75.64296,"Teatro al aire libre en La Estrella, escenario para obras y eventos culturales.",OpenStreetMap,foto propia necesaria
+291,UVA La Libertad,UVA,Villa Hermosa,6.24140,-75.54066,"Unidad de Vida Articulada en Villa Hermosa, espacio público con zonas verdes y actividades culturales.",OpenStreetMap,foto propia necesaria
+292,UVA de la Cordialidad,UVA,Popular,6.29877,-75.54630,"Unidad de Vida Articulada en el Popular, espacio público con zonas verdes y actividades para el barrio.",OpenStreetMap,foto propia necesaria
+293,UVA de la Esperanza,UVA,Popular,6.28708,-75.54493,Unidad de Vida Articulada con zonas verdes y espacios culturales para el barrio.,OpenStreetMap,foto propia necesaria
+294,Alejandro Echavarria,Unidad deportiva,Buenos Aires,6.23422,-75.54206,"Unidad deportiva en Buenos Aires, con canchas y espacios para el deporte.",OpenStreetMap,foto propia necesaria
+295,Bloque 1 - Coliseo,Unidad deportiva,Belén,6.23068,-75.61031,"Coliseo universitario en Belén, escenario deportivo con canchas y graderías.",OpenStreetMap,foto propia necesaria
+296,"Centro Ambiental, Cultural y Deportivo María Auxiliadora",Unidad deportiva,Las Lomitas — Sabaneta,6.15628,-75.60509,"Centro ambiental, cultural y deportivo en Sabaneta, con actividades para la comunidad.",OpenStreetMap,foto propia necesaria
+297,Piscina Municipal,Unidad deportiva,Caldas,6.08983,-75.63311,"Piscina municipal de Caldas, espacio deportivo y recreativo del municipio.",OpenStreetMap,foto propia necesaria
+298,Placa Deportiva Vicente Cadavid Montoya,Unidad deportiva,Parte del Barrio la Asuncion y Guadalajara — Copacabana,6.34672,-75.51309,"Placa deportiva en Copacabana, con canchas y espacios para el deporte.",OpenStreetMap,foto propia necesaria
+299,Placa Deportiva Kennedy,Unidad deportiva,Doce de Octubre,6.28959,-75.58170,Placa deportiva con canchas y espacios para el deporte del barrio.,OpenStreetMap,foto propia necesaria
+300,Unidad Deportiva de San Cristóbal,Unidad deportiva,San Cristóbal (corregimiento),6.28064,-75.63526,"Unidad deportiva en San Cristóbal, con canchas y espacios para el deporte.",OpenStreetMap,foto propia necesaria
+301,Mirador del faro,Mirador,Llanaditas,6.25415,-75.54006,"Mirador del sector El Faro, en Villa Hermosa, con vista sobre Medellín.",OpenStreetMap,foto propia necesaria
+302,Casa Patrimonial Golondrinas,Museo,Llanaditas,6.25732,-75.53770,"Casa patrimonial en Villa Hermosa, espacio de memoria y cultura del sector.",OpenStreetMap,foto propia necesaria
+303,Auditorio Parque Biblioteca Belén,Teatro,San Bernardo,6.22380,-75.59803,"Auditorio del Parque Biblioteca Belén, escenario cultural del occidente de Medellín.",OpenStreetMap,foto propia necesaria
+304,Centro comunitario Somos por Naturaleza,Centro comunitario,Versalles Numero 2,6.26493,-75.53906,"Centro comunitario en Manrique, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+305,Arte Alto,Galería,Envigado — El Peñasco,6.15276,-75.53856,"Galería de arte de Envigado — El Peñasco, espacio para la creación y la exhibición artística.",OpenStreetMap,foto propia necesaria
+306,Parque Olaya Herrera,Parque,Santa Fé,6.21993,-75.58573,"Parque del barrio Santa Fe, junto al aeropuerto Olaya Herrera, con zonas verdes y espacio vecinal.",OpenStreetMap,foto propia necesaria
+307,Iglesia Bíblica Bautista,Iglesia,Bello — Barrio Nuevo,6.31217,-75.57135,"Iglesia de Bello — Barrio Nuevo, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+308,Museo de Arte Moderno de Medellín,Museo,El Poblado,6.22367,-75.57405,"Museo de arte moderno y contemporáneo en Ciudad del Río, El Poblado, con exposiciones, cine y actividades culturales.",OpenStreetMap,foto propia necesaria
+309,Escuela de Arte,Centro cultural,Caldas — Parque de la Locería,6.09129,-75.63853,"Escuela de arte en Caldas, espacio de formación artística para el municipio.",OpenStreetMap,foto propia necesaria
+310,Iglesia Cristiana Interamericana Vida Abundante,Iglesia,La Palma,6.22657,-75.59922,"Iglesia de La Palma, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+311,Estadio Ditaires,Estadio,Itagüí,6.16916,-75.62686,"Estadio de Itagüí, escenario deportivo y de eventos del municipio.",OpenStreetMap,foto propia necesaria
+312,Cápsula del tiempo Aurora,Sitio turístico,La Aguacatala,6.20006,-75.57896,"Cápsula del tiempo en El Poblado, memoria guardada para el futuro.",OpenStreetMap,foto propia necesaria
+313,Casa Museo Francisco Antonio Zea,Museo,San Benito,6.25196,-75.57164,"Museo de San Benito, espacio de memoria y cultura abierto al público.",OpenStreetMap,foto propia necesaria
+314,Parque de la Vida,Parque,Cuarta Brigada,6.26511,-75.58923,"Parque público de Cuarta Brigada, con zonas verdes y espacio para el encuentro vecinal.",OpenStreetMap,foto propia necesaria
+315,Parque Santa María de los Ángeles,Parque,Santa María de Los Ángeles,6.18801,-75.58033,"Parque del barrio Santa María de Los Ángeles, en El Poblado, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+316,Mirador del río,Mirador,Filo Verde — Autopista Bello - El Hatillo,6.40670,-75.41962,"Mirador junto a la autopista en Barbosa, con vista sobre el norte del Valle de Aburrá.",OpenStreetMap,foto propia necesaria
+317,Monumento al Trabajo,Sitio histórico,Nueva Villa de Aburrá,6.23657,-75.60317,"Monumento al trabajo en Belén, homenaje a los trabajadores de la ciudad.",OpenStreetMap,foto propia necesaria
+318,Parque del Viento,Parque,Plaza de Ferias,6.29932,-75.56654,"Parque en Castilla, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+319,Mirador de Loreto,Mirador,La Asomadera Numero 2,6.22236,-75.56067,"Mirador en Loreto, Buenos Aires, con vista sobre el oriente de Medellín.",OpenStreetMap,foto propia necesaria
+320,Iglesia Pentecostal Unida de Colombia — Buenos Aires,Iglesia,El Vergel,6.23524,-75.54822,"Iglesia de El Vergel, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+321,Mirador plazoleta 13 de noviembre,Mirador,El Pinal,6.24835,-75.54330,"Mirador en la plazoleta 13 de Noviembre, Villa Hermosa, con vista sobre Medellín.",OpenStreetMap,foto propia necesaria
+322,Mirador el faro,Mirador,Llanaditas,6.25473,-75.53985,"Mirador del sector El Faro, en Villa Hermosa, con vista sobre Medellín.",OpenStreetMap,foto propia necesaria
+323,Parque infantil el pacifico,Parque,Llanaditas,6.24961,-75.53833,"Parque infantil en Llanaditas, Villa Hermosa, con juegos para los niños del sector.",OpenStreetMap,foto propia necesaria
+324,Sitio con potencial arqueológico,Sitio histórico,Mirador del Doce,6.30399,-75.59006,"Sitio con potencial arqueológico, de interés para la memoria prehispánica de la región.",OpenStreetMap,foto propia necesaria
+325,Coliseo de Gimnasia Jorge Hugo Giraldo,Unidad deportiva,Plaza de Banderas,6.25605,-75.58876,"Espacio deportivo de Plaza de Banderas, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+326,Parque del Ajedrez,Parque,Santa Mónica,6.24838,-75.61574,"Parque del barrio Santa Mónica, en La América, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+327,Torre de luz,Escultura,Ciudad Universitaria,6.26852,-75.56964,"Escultura en el espacio público de Ciudad Universitaria, parte del arte urbano de la ciudad.",OpenStreetMap,foto propia necesaria
+328,Iglesia de Jesucristo de Los Santos de Los Últimos Días Belén,Iglesia,Rosales,6.23435,-75.59012,"Iglesia de Rosales, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+329,Mujer de Fernando Botero,Escultura,La Candelaria,6.25127,-75.56918,"Escultura de Fernando Botero en el centro de Medellín, parte del arte público de la ciudad.",OpenStreetMap,foto propia necesaria
+330,Parroquia Barichara,Iglesia,San Antonio de Prado,6.17480,-75.65271,"Iglesia de San Antonio de Prado, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+331,Largo Viaje Del Vientre Al Corazón Del Fuego,Escultura,La Candelaria,6.24801,-75.56630,"Escultura en el centro de Medellín, parte del arte público de la ciudad.",OpenStreetMap,foto propia necesaria
+332,Escultura Reto,Sitio histórico,Itagüí — Plaza parque del artista,6.17778,-75.60321,"Escultura en Medellín, parte del arte público de la ciudad.",OpenStreetMap,foto propia necesaria
+333,Parque El Salado,Sitio turístico,Envigado,6.13837,-75.56888,"Parque ecoturístico de Envigado, zona verde con senderos y espacios de recreación.",OpenStreetMap,foto propia necesaria
+334,Manicomio De Muñecos,Teatro,Nueva Villa de Aburrá,6.23760,-75.60566,"Teatro de títeres en Laureles, espacio para el teatro de muñecos y la familia.",OpenStreetMap,foto propia necesaria
+335,Acción Impro,Teatro,Astorga,6.21043,-75.57216,"Teatro de improvisación en El Poblado, escenario de comedia e improvisación.",OpenStreetMap,foto propia necesaria
+336,Graffiti Wall,Mural / Arte urbano,La Esperanza Numero 2,6.29282,-75.54153,"Mural de arte urbano en La Esperanza Numero 2, parte del paisaje cultural de la ciudad.",OpenStreetMap,foto propia necesaria
+337,Biblioteca Comfenalco centro occidental,Biblioteca,El Salado,6.25343,-75.62470,"Biblioteca de Comfenalco en San Javier, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+338,Bloque 17 - Auditorio,Teatro,Circunvalar Ciudad Universitaria,6.26697,-75.56736,"Teatro de Circunvalar Ciudad Universitaria, espacio para las artes escénicas y la cultura.",OpenStreetMap,foto propia necesaria
+339,Galería de Ayacuchos,Galería,Guayaquil,6.25068,-75.57236,"Galería de arte de Guayaquil, espacio para la creación y la exhibición artística.",OpenStreetMap,foto propia necesaria
+340,Parque de las Iguanas o Parque de Tejelo,Parque,Boyacá,6.30536,-75.56719,"Parque del barrio Boyacá, en Castilla, conocido por las iguanas que viven en sus árboles.",OpenStreetMap,foto propia necesaria
+341,Parque de San Antonio,Parque,La Colina,6.20149,-75.59062,"Parque del barrio La Colina, en Guayabal, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+342,Iglesia Pentecostal Unida De Colombia - La Milagrosa,Iglesia,Gerona,6.23514,-75.55717,"Iglesia de Gerona, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+343,Centro de la Familia Alcaldía de Medellín — Atención a la Comunidad,Centro comunitario,San Martín de Porres,6.29193,-75.58304,"Centro de atención a la familia en Doce de Octubre, con servicios para la comunidad.",OpenStreetMap,foto propia necesaria
+344,Parque Principal Simón Bolívar,Parque,Barbosa — Barrio El Portón,6.43701,-75.33135,"Parque público de Barbosa — Barrio El Portón, con zonas verdes y espacio para el encuentro vecinal.",OpenStreetMap,foto propia necesaria
+345,Cancha Barcelona,Unidad deportiva,Itagüí,6.16940,-75.63352,"Espacio deportivo de Itagüí, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+346,Escultura Esfera Pública,Escultura,La Candelaria,6.24840,-75.56749,"Escultura en el centro de Medellín, parte del arte público de la ciudad.",OpenStreetMap,foto propia necesaria
+347,Parque La Castellana,Parque,La Castellana,6.24125,-75.60317,"Parque del barrio La Castellana, en Laureles, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+348,Unidad Deportiva Belén,Unidad deportiva,Fátima,6.23426,-75.58860,"Unidad deportiva de Belén, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+349,Parque Aranjuez,Parque,Berlin,6.28517,-75.55634,"Parque del barrio Aranjuez, punto de encuentro del nororiente de Medellín.",OpenStreetMap,foto propia necesaria
+350,Casa Comunitaria Casa Mestiza,Centro comunitario,Escaleras de acceso al barrio Altos de la Torre,6.25587,-75.53817,"Casa comunitaria en Villa Hermosa, espacio de encuentro para el barrio.",OpenStreetMap,foto propia necesaria
+351,Virgen de la Candelaria,Mirador,Villa Hermosa,6.24726,-75.53513,"Imagen de la Virgen en Villa Hermosa, lugar de devoción y mirador del sector.",OpenStreetMap,foto propia necesaria
+352,Parque Barrios de Jesús,Parque,Las Playas,6.22252,-75.59653,"Parque del barrio Barrios de Jesús, en Belén, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+353,Parque Lineal Francisco Antonio Zea,Parque,Alfonso López,6.28495,-75.57500,"Parque lineal en Castilla, corredor verde para caminar y encontrarse.",OpenStreetMap,foto propia necesaria
+354,Aleksandr Pushkin (1799–1837),Escultura,Ciudad Universitaria,6.26703,-75.57070,Busto del poeta Aleksandr Pushkin en la Ciudad Universitaria.,OpenStreetMap,foto propia necesaria
+355,La Pascacia,Galería,Bomboná Numero 1,6.24492,-75.56502,"Galería de arte de Bomboná Numero 1, espacio para la creación y la exhibición artística.",OpenStreetMap,foto propia necesaria
+356,Mirador de la Paloma,Mirador,Santa Elena,6.21290,-75.53181,Mirador con vista sobre Medellín y el Valle de Aburrá.,OpenStreetMap,foto propia necesaria
+357,Parroquia San Germán,Iglesia,San Germán,6.26739,-75.58571,"Iglesia de San Germán, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+358,La Amante,Teatro,Bomboná Numero 1,6.24565,-75.56308,"Teatro en el centro de Medellín, espacio íntimo para las artes escénicas.",OpenStreetMap,foto propia necesaria
+359,Casa de la Cultura Pedregal,Centro cultural,Pedregal,6.30047,-75.57415,"Casa de la cultura en Pedregal, Doce de Octubre, espacio de encuentro para el barrio.",OpenStreetMap,foto propia necesaria
+360,Casa Gardeliana,Museo,El Pomar,6.26951,-75.55462,"Casa museo dedicada a Carlos Gardel en Manrique, con objetos y memoria del tango en Medellín.",OpenStreetMap,foto propia necesaria
+361,Parque Suramericana,Parque,Suramericana,6.25386,-75.57963,"Parque del barrio Suramericana, en Laureles, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+362,Teatro Envigado,Teatro,Envigado — La Paz,6.16998,-75.58870,"Teatro de Envigado, escenario cultural del municipio.",OpenStreetMap,foto propia necesaria
+363,Iglesia Pentecostal Unida de Colombia - Belén Fátima,Iglesia,Laureles - Estadio,6.23968,-75.58882,"Iglesia de Laureles - Estadio, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+364,Iglesia Pentecostal Unida de Colombia - El Poblado,Iglesia,El Poblado,6.20406,-75.57099,"Iglesia de El Poblado, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+365,Junta de Acción Comunal Bellavista,Centro comunitario,Bellavista,6.27086,-75.63519,"Junta de acción comunal de Bellavista, espacio de organización vecinal.",OpenStreetMap,foto propia necesaria
+366,Virgen 68,Sitio histórico,Florencia,6.31061,-75.56763,"Imagen de la Virgen en Castilla, lugar de devoción del barrio.",OpenStreetMap,foto propia necesaria
+367,Auditorio Hemerio Pérez,Teatro,Corazón de Jesús,6.24614,-75.57860,"Auditorio en el centro de Medellín, escenario para eventos académicos y culturales.",OpenStreetMap,foto propia necesaria
+368,Casa de la Lectura Infantil - Casa Barrientos,Museo,La Candelaria,6.24884,-75.56434,"Casa de lectura infantil en el centro, espacio para que los niños se acerquen a los libros.",OpenStreetMap,foto propia necesaria
+369,Alto El Silencio,Cerro / Pico,La Estrella — La Manguala,6.17519,-75.68651,"Cerro del Área Metropolitana, referente geográfico y mirador natural.",OpenStreetMap,foto propia necesaria
+370,Ecoparque Golondrinas,Parque,Llanaditas,6.25679,-75.53884,"Ecoparque en Villa Hermosa, zona verde y espacio de encuentro del sector Golondrinas.",OpenStreetMap,foto propia necesaria
+371,Casa de la Cultura Ávila,Centro cultural,Loreto,6.23386,-75.55685,"Casa de la cultura en Loreto, Buenos Aires, espacio de encuentro para el barrio.",OpenStreetMap,foto propia necesaria
+372,Casa Cultural Comunes,Centro comunitario,Prado,6.25683,-75.56242,"Casa cultural en Prado, centro de Medellín, espacio de encuentro y creación.",OpenStreetMap,foto propia necesaria
+373,Centro Cultural Facultad de Artes U de A,Centro cultural,Bulevar Carlos E. Restrepo,6.25643,-75.57867,"Centro cultural de Bulevar Carlos E. Restrepo, espacio de encuentro para las actividades culturales.",OpenStreetMap,foto propia necesaria
+374,Casa de la Cultura Los Colores,Centro cultural,Los Colores,6.26508,-75.59158,"Casa de la cultura en Los Colores, Laureles, espacio de encuentro para el barrio.",OpenStreetMap,foto propia necesaria
+375,Junta de Acción Comunal La Divisa,Centro comunitario,San Javier,6.26809,-75.61419,"Junta de acción comunal de La Divisa, en San Javier, espacio de organización vecinal.",OpenStreetMap,foto propia necesaria
+376,Parroquia La Resurrección,Iglesia,Las Playas,6.22058,-75.59493,"Iglesia de Las Playas, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+377,Elemental Teatro,Teatro,Las Palmas,6.24261,-75.56385,"Teatro en el centro de Medellín, espacio para las artes escénicas.",OpenStreetMap,foto propia necesaria
+378,Placa Deportiva El Pacífico,Unidad deportiva,Llanaditas,6.24951,-75.53861,"Espacio deportivo de Llanaditas, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+379,Corporación Biblioteca Raíces de La Raza,Biblioteca,Las Brisas,6.30770,-75.56446,"Biblioteca comunitaria en Castilla, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+380,Auditorio Luis Antonio Restrepo Arango,Teatro,La Candelaria,6.25077,-75.57278,"Auditorio de la Universidad Autónoma Latinoamericana, en el centro, para actos académicos y culturales.",OpenStreetMap,foto propia necesaria
+381,Parque San Clemente,Parque,Los Colores,6.26622,-75.59251,"Parque del barrio Los Colores, en Laureles, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+382,Centro Cultural Nueva Villa de Aburrá,Centro comunitario,Nueva Villa de Aburrá,6.23699,-75.60589,"Centro cultural en Belén, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+383,Montaña de la PAZ,Sitio turístico,La Cruz,6.27240,-75.53561,"Montaña en Manrique, espacio natural y mirador del sector.",OpenStreetMap,foto propia necesaria
+384,Parque Jardinera de Mascotas,Parque,Jardines de Betsabé,6.23634,-75.58576,"Parque para mascotas en Belén, espacio para pasear perros y encontrarse.",OpenStreetMap,foto propia necesaria
+385,Iglesia La Luz del Mundo,Iglesia,La Pradera,6.26429,-75.61581,"Iglesia de La Pradera, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+386,Estadio Cincuentenario,Estadio,Ciudad Universitaria,6.27046,-75.56713,"Estadio del barrio Aranjuez, escenario deportivo para la comunidad del nororiente.",OpenStreetMap,foto propia necesaria
+387,Casa Tres Patios,Museo,Prado,6.26062,-75.56224,"Casa de arte contemporáneo en Prado, centro de Medellín, con residencias y exposiciones.",OpenStreetMap,foto propia necesaria
+388,Iglesia del Sagrado Corazón,Iglesia,Corazón de Jesús,6.24777,-75.57618,"Iglesia de Corazón de Jesús, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+389,El Águila Descalza,Teatro,Los Ángeles,6.25498,-75.56057,"Teatro de El Águila Descalza en el centro, compañía emblemática del humor y el teatro paisa.",OpenStreetMap,foto propia necesaria
+390,Parque Esquina,Parque,San Joaquín,6.24365,-75.58687,"Parque en San Joaquín, Laureles, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+391,Mirador de la Asomadera,Mirador,Plan de los Foronda,6.24657,-75.62444,Mirador con vista sobre Medellín y el Valle de Aburrá.,OpenStreetMap,foto propia necesaria
+392,Salón Social El Ávila,Centro cultural,Loreto,6.23336,-75.55723,"Salón social en Loreto, Buenos Aires, espacio de encuentro vecinal.",OpenStreetMap,foto propia necesaria
+393,Coliseo del Inder,Unidad deportiva,Manrique Central Numero1,6.26801,-75.55460,"Espacio deportivo de Manrique Central Numero1, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+394,Salón Comunal Altos de la Cruz,Centro comunitario,La Cruz,6.27110,-75.53777,"Salón comunal de Altos de la Cruz, en Manrique, espacio de encuentro vecinal.",OpenStreetMap,foto propia necesaria
+395,A Carlos Gardel,Sitio histórico,Campo Amor,6.21810,-75.58684,"Monumento a Carlos Gardel en Guayabal, homenaje al zorzal criollo en Medellín.",OpenStreetMap,foto propia necesaria
+396,Iglesia Pentecostal Unida de Colombia - Las Granjas,Iglesia,Santa Ines,6.27880,-75.54885,"Iglesia de Santa Ines, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+397,Parroquia Sagrado Corazón Jesús Señorial,Iglesia,Envigado,6.15985,-75.59792,"Iglesia de Envigado, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+398,Las Cometas,Mirador,Envigado — Uribe Angel,6.17079,-75.57806,Mirador con vista sobre Medellín y el Valle de Aburrá.,OpenStreetMap,foto propia necesaria
+399,Centro de Desarrollo Social Villa Laura,Centro cultural,Plan de los Foronda,6.24633,-75.61956,"Centro de desarrollo social en San Javier, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+400,Cancha Sintética San Nicolás,Unidad deportiva,Moscú Numero1,6.28896,-75.55553,"Espacio deportivo de Moscú Numero1, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+401,Escuela Red de Música,Centro cultural,Santa María de Los Ángeles,6.19068,-75.57861,"Escuela de música de la Red de Escuelas de Música de Medellín, en El Poblado.",OpenStreetMap,foto propia necesaria
+402,Parque Calasanz,Parque,Calasanz Parte Alta,6.26490,-75.60090,"Parque del barrio Calasanz, en La América, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+403,Parque de La Cruz,Parque,El Diamante,6.28691,-75.58440,"Parque del barrio El Diamante, en Robledo, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+404,Parroquia Santa Clara de Asís,Iglesia,Bello — La Cabañita,6.31360,-75.55934,"Iglesia de Bello — La Cabañita, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+405,Iglesia Pentecostal Unida de Colombia - Picacho,Iglesia,El Progreso,6.30396,-75.58262,"Iglesia de El Progreso, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+406,Teatro Polichinela,Teatro,Vía Privada de Entrada,6.21659,-75.48823,"Teatro de Vía Privada de Entrada, espacio para las artes escénicas y la cultura.",OpenStreetMap,foto propia necesaria
+407,Buen Comienzo Centro Infantil Ser y Hacer Altos de la Torre,Centro comunitario,Llanaditas,6.25082,-75.54004,"Centro infantil Buen Comienzo en Villa Hermosa, atención a la primera infancia del sector.",OpenStreetMap,foto propia necesaria
+408,El Chelista,Escultura,Ciudad Universitaria,6.26785,-75.57034,"Escultura en la Ciudad Universitaria, parte del arte público del campus.",OpenStreetMap,foto propia necesaria
+409,Museo y Jardines El Castillo,Museo,El Castillo,6.19036,-75.56966,"Museo en un castillo de estilo medieval en El Poblado, rodeado de jardines franceses.",OpenStreetMap,foto propia necesaria
+410,Biblioteca Juan Zuleta Ferrer,Biblioteca,Brasilia,6.27406,-75.55831,"Biblioteca pública en Aranjuez, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+411,Casa Finca San José,Sitio histórico,Itagüí,6.18697,-75.60242,"Casa finca patrimonial, referente de la arquitectura rural antioqueña.",OpenStreetMap,foto propia necesaria
+412,Parque El Calvario,Parque,Campo Valdés Numero1,6.27120,-75.55785,"Parque del barrio Campo Valdés, en Aranjuez, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+413,Teatro El Trueque,Teatro,Boston,6.24698,-75.55976,"Teatro en Boston, centro de Medellín, espacio para las artes escénicas.",OpenStreetMap,foto propia necesaria
+414,Biblioteca Santa Ana,Biblioteca,Bello — Rincón Santo,6.32952,-75.56266,Biblioteca pública con salas de lectura y actividades culturales para la comunidad.,OpenStreetMap,foto propia necesaria
+415,Mirador de la Comuna 13,Mirador,Escalatores Electricas de Comuna 13,6.24798,-75.62208,"Mirador junto a las escaleras eléctricas de la Comuna 13, con vista sobre el occidente de Medellín.",OpenStreetMap,foto propia necesaria
+416,Lido,Teatro,Villa Nueva,6.25224,-75.56445,"Teatro Lido en el centro de Medellín, escenario histórico de la ciudad.",OpenStreetMap,foto propia necesaria
+417,Biblioteca Popular Hierba Mala,Biblioteca,Trece de Noviembre,6.24912,-75.53789,"Biblioteca popular en Villa Hermosa, con salas de lectura para el barrio.",OpenStreetMap,foto propia necesaria
+418,Biblioteca Pública La Floresta,Biblioteca,La Floresta,6.25662,-75.60243,"Biblioteca pública del barrio La Floresta, con salas de lectura para la comunidad.",OpenStreetMap,foto propia necesaria
+419,Mirador el Morro,Mirador,Villa Hermosa,6.25354,-75.53786,"Mirador en Villa Hermosa, con vista sobre Medellín.",OpenStreetMap,foto propia necesaria
+420,Biblioteca Central UPB,Biblioteca,Bolivariana,6.24240,-75.59035,"Biblioteca de la Universidad Pontificia Bolivariana en Laureles, abierta a la comunidad universitaria.",OpenStreetMap,foto propia necesaria
+421,Mirador Altos de Oriente 2,Mirador,Bello — Altos 1,6.30132,-75.53043,Mirador con vista sobre Medellín y el Valle de Aburrá.,OpenStreetMap,foto propia necesaria
+422,Terraza Fabricato,Mirador,La Candelaria,6.24968,-75.56668,"Terraza mirador en el centro de Medellín, con vista sobre la ciudad.",OpenStreetMap,foto propia necesaria
+423,Biblioteca Marco Fidel Suárez,Biblioteca,Bello — Centro,6.33639,-75.55997,Biblioteca pública con salas de lectura y actividades culturales para la comunidad.,OpenStreetMap,foto propia necesaria
+424,Museo Etnográfico Madre Laura,Museo,Belencito,6.24607,-75.61687,"Museo sobre la vida y obra de la Madre Laura en Belencito, con piezas etnográficas de las comunidades que acompañó.",OpenStreetMap,foto propia necesaria
+425,Casa de Integración Social y Cultural de Laureles,Centro cultural,Lorena,6.24651,-75.59679,"Casa de integración social y cultural en Laureles, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+426,Maestro Luis Uribe Bueno,Sitio histórico,San Joaquín,6.24452,-75.58478,"Monumento al maestro Luis Uribe Bueno en Laureles, homenaje a la música antioqueña.",OpenStreetMap,foto propia necesaria
+427,Piedras Trocha la Granja,Sitio histórico,Esfuerzos de Paz,6.24024,-75.53539,"Piedras de la trocha en La Granja, testimonio de los caminos antiguos.",OpenStreetMap,foto propia necesaria
+428,Corporación Picacho con Futuro,Centro comunitario,Progreso Numero 2,6.30836,-75.58215,"Corporación comunitaria en Doce de Octubre, espacio de encuentro para el barrio.",OpenStreetMap,foto propia necesaria
+429,Biblioteca Pública Piloto de Medellín para América Latina - Sede Carlos E. Restrepo,Biblioteca,Carlos E. Restrepo,6.25544,-75.57751,"Sede de la Biblioteca Pública Piloto en el barrio Carlos E. Restrepo, con salas de lectura y programación cultural.",OpenStreetMap,foto propia necesaria
+430,Estatua al Deportista de Copacabana,Escultura,Copacabana — El Cabuyal,6.34484,-75.51672,"Escultura en el espacio público de Copacabana — El Cabuyal, parte del arte urbano de la ciudad.",OpenStreetMap,foto propia necesaria
+431,Placa deportiva Sector Miranda,Unidad deportiva,Itagüí,6.17678,-75.61343,"Espacio deportivo de Itagüí, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+432,Polideportivo Barrio La Unión – Zea,Unidad deportiva,Francisco Antonio Zea,6.28605,-75.57249,"Espacio deportivo de Francisco Antonio Zea, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+433,Casa de la Cultura Las Estancias,Centro cultural,Villa Tina,6.23413,-75.53888,"Casa de la cultura en Villa Hermosa, espacio de encuentro para el barrio.",OpenStreetMap,foto propia necesaria
+434,Mirador el cristo,Mirador,San Javier,6.26934,-75.61376,"Mirador en San Javier, con vista sobre el occidente de Medellín.",OpenStreetMap,foto propia necesaria
+435,Biblioteca Pública Comfenalco Castilla,Biblioteca,Francisco Antonio Zea,6.28987,-75.57029,"Biblioteca de Comfenalco en Castilla, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+436,Museo de la Vida,Museo,La Candelaria,6.25137,-75.56732,"Museo en el centro de Medellín, en el Edificio Antioquia, dedicado a la historia de la vida y la salud.",OpenStreetMap,foto propia necesaria
+437,Parque de Envigado,Parque,Envigado — La Paz,6.17012,-75.58742,"Parque principal de Envigado, corazón del municipio, rodeado de comercio y vida cultural.",OpenStreetMap,foto propia necesaria
+438,Mirador El Cubo,Mirador,Plazoleta Colegio,6.29812,-75.53851,"Mirador en Santo Domingo Savio, con vista sobre el nororiente de Medellín.",OpenStreetMap,foto propia necesaria
+439,Casa de la Cultura La Barquerena,Centro cultural,Sabaneta — San Isidro,6.15040,-75.61302,"Casa de la cultura en Villa Tina, Villa Hermosa, espacio de encuentro para el barrio.",OpenStreetMap,foto propia necesaria
+440,Planetario de Medellín,Museo,Ciudad Universitaria,6.26900,-75.56612,"Planetario y centro de ciencia en la Zona Norte, junto al Parque Explora, con funciones de astronomía para todo público.",OpenStreetMap,foto propia necesaria
+441,Parque de la 72A,Parque,Granada,6.23245,-75.59314,"Parque del barrio Granada, en Belén, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+442,Mirador - Pinares de Oriente,Mirador,Entrada a mirador - Pinares de Oriente,6.24315,-75.53808,Mirador con vista sobre Medellín y el Valle de Aburrá.,OpenStreetMap,foto propia necesaria
+443,Herbario JAUM,Museo,Ciclorruta Jardin Botanico,6.26920,-75.56301,"Herbario de la Universidad de Antioquia, colección científica de plantas de la región.",OpenStreetMap,foto propia necesaria
+444,Teatro al Aire Libre Talita Cumi,Teatro,San José La Cima Numero 1,6.28470,-75.54403,"Teatro al aire libre en Manrique, escenario comunitario de las artes escénicas.",OpenStreetMap,foto propia necesaria
+445,Iglesia Santa María del Camino,Iglesia,Santo Domingo Savio Numero 2,6.29928,-75.54193,"Iglesia de Santo Domingo Savio Numero 2, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+446,Biblioteca Pública Santa Elena,Biblioteca,Vía Santa Elena,6.20931,-75.49757,"Biblioteca pública de Santa Elena, con salas de lectura para el corregimiento.",OpenStreetMap,foto propia necesaria
+447,Parque Cementerio San Lorenzo,Parque,Las Palmas,6.24101,-75.56622,"Parque en el antiguo cementerio San Lorenzo, en el centro, espacio de memoria y encuentro.",OpenStreetMap,foto propia necesaria
+448,Parroquia del Emmanuel,Iglesia,Bello — Riachuelos,6.33625,-75.57093,"Iglesia de Bello — Riachuelos, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+449,Xiloteca,Museo,Autopista Sur,6.26341,-75.57388,"Colección de maderas de la Universidad Nacional en Robledo, muestra de especies forestales del país.",OpenStreetMap,foto propia necesaria
+450,Museo Etnográfico Miguel Ángel Builes,Museo,Ferrini,6.26746,-75.59715,"Museo etnográfico en La América, con colecciones de las misiones y culturas de Antioquia.",OpenStreetMap,foto propia necesaria
+451,Casa roja,Centro comunitario,Pajarito,6.28285,-75.60807,"Centro comunitario de Pajarito, espacio de encuentro para la comunidad.",OpenStreetMap,foto propia necesaria
+452,Parque Madera,Parque,Bello — La Florida,6.31457,-75.55639,"Parque del barrio La Florida, en Bello, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+453,Auditorio Ciro Mendia,Teatro,Caldas — Cabecera Municipal de Caldas,6.09240,-75.63518,"Auditorio en Caldas, escenario para eventos culturales del municipio.",OpenStreetMap,foto propia necesaria
+454,Pueblo Paisa,Mirador,Acceso al Cerro Nutibara,6.23770,-75.58126,"Réplica de un pueblo antioqueño en la cima del Cerro El Volador, mirador tradicional sobre Medellín.",OpenStreetMap,foto propia necesaria
+455,Mirador La Torre,Mirador,Llanaditas,6.25205,-75.53828,Mirador con vista sobre Medellín y el Valle de Aburrá.,OpenStreetMap,foto propia necesaria
+456,Mirador El Plan,Mirador,Bello — El Carmelo,6.33416,-75.56873,Mirador con vista sobre Medellín y el Valle de Aburrá.,OpenStreetMap,foto propia necesaria
+457,Mirador (Bajo) — Pinares de Oriente,Mirador,Camino de la vida,6.24437,-75.53942,"Mirador en Pinares de Oriente, Villa Hermosa, con vista sobre el oriente de Medellín.",OpenStreetMap,foto propia necesaria
+458,Carlos Vieco,Teatro,Acceso Pueblito Paisa,6.23698,-75.57946,"Teatro al aire libre en el Cerro El Volador, escenario histórico de conciertos y eventos de la ciudad.",OpenStreetMap,foto propia necesaria
+459,Fractal Teatro,Teatro,Los Ángeles,6.24991,-75.56022,"Teatro en el centro de Medellín, espacio para las artes escénicas.",OpenStreetMap,foto propia necesaria
+460,Auditorio Comfama,Teatro,Bermejal - Los Alamos,6.28224,-75.56311,"Auditorio de Comfama, escenario para conciertos, conferencias y eventos culturales.",OpenStreetMap,foto propia necesaria
+461,Parque Boston,Parque,El Poblado,6.20897,-75.56786,"Parque público de El Poblado, con zonas verdes y espacio para el encuentro vecinal.",OpenStreetMap,foto propia necesaria
+462,Parque Carlos E. Restrepo,Parque,Carlos E. Restrepo,6.25544,-75.57888,"Parque del barrio Carlos E. Restrepo, en Laureles, espacio verde de encuentro vecinal.",OpenStreetMap,foto propia necesaria
+463,Parque La Milagrosa,Parque,La Milagrosa,6.23557,-75.55521,"Parque del barrio La Milagrosa, en Buenos Aires, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+464,Parque Florencia,Parque,Tejelo,6.30797,-75.57054,"Parque del barrio Florencia, en Castilla, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+465,Parque Fátima,Parque,Fátima,6.23673,-75.58371,"Parque del barrio Fátima, en Belén, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+466,Parque Guadalupe (Manrique),Parque,La Salle,6.28690,-75.54949,"Parque del barrio Guadalupe, en Manrique, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+467,Parque La Colina,Parque,San Bernardo,6.22362,-75.59341,"Parque del barrio La Colina, en Guayabal, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+468,Parque Biblioteca León de Greiff,Biblioteca,La Ladera,6.25148,-75.55395,"Parque biblioteca en La Ladera, con salas de lectura, auditorio y espacios culturales para la comunidad.",OpenStreetMap,foto propia necesaria
+469,Parque Biblioteca Gabriel García Márquez (Doce de Octubre),Biblioteca,Santander,6.30432,-75.57775,"Parque biblioteca en Doce de Octubre, con salas de lectura y actividades culturales para el barrio.",OpenStreetMap,foto propia necesaria
+470,Biblioteca Pública Municipal de Sabaneta,Biblioteca,Sabaneta — Cañaveralejo,6.14964,-75.61896,"Biblioteca pública de Sabaneta, con salas de lectura y actividades culturales para el municipio.",OpenStreetMap,foto propia necesaria
+471,Biblioteca Luis Echavarría Villegas,Biblioteca,La Aguacatala,6.20112,-75.57843,"Biblioteca de la Universidad EAFIT en La Aguacatala, El Poblado, con salas de lectura y actividades culturales.",OpenStreetMap,foto propia necesaria
+472,Iglesia Bautista Prado Centro,Iglesia,Jesús Nazareno,6.25824,-75.56610,"Iglesia de Jesús Nazareno, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+473,Capilla San Felipe Neri Bello Horizonte,Iglesia,#77CC-65,6.28267,-75.58969,"Iglesia de #77CC-65, lugar de culto y encuentro de la comunidad.",OpenStreetMap,foto propia necesaria
+474,Coliseo Cubierto Iván de Bedout,Unidad deportiva,Ciclorruta La 70,6.25638,-75.58794,"Coliseo de la Unidad Deportiva Atanasio Girardot, escenario de baloncesto y eventos deportivos.",OpenStreetMap,foto propia necesaria
+475,Coliseo Balonmano,Unidad deportiva,Florida Nueva,6.25439,-75.58890,"Coliseo de la Unidad Deportiva Atanasio Girardot, dedicado al balonmano y al deporte formativo.",OpenStreetMap,foto propia necesaria
+476,Polideportivo Itagüí,Unidad deportiva,Itagüí — Autopista Sur,6.16981,-75.60503,"Polideportivo de Itagüí, con canchas y espacios para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+477,Polideportivo La Estrella,Unidad deportiva,La Estrella,6.15925,-75.64537,"Polideportivo de La Estrella, con canchas y espacios para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+478,Unidad Deportiva La López,Unidad deportiva,Manrique Central Numero 2,6.26177,-75.55434,"Espacio deportivo de Manrique Central Numero 2, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+479,Piscina Los Alcázares,Unidad deportiva,Los Alcázares,6.25976,-75.60604,"Espacio deportivo de Los Alcázares, con canchas e instalaciones para el deporte y la recreación.",OpenStreetMap,foto propia necesaria
+480,Paraninfo de la UdeA,Sitio histórico,Bomboná Numero 1,6.24635,-75.56402,"Edificio histórico de la Universidad de Antioquia en el centro, sede de actos académicos y culturales.",OpenStreetMap,foto propia necesaria
+481,Cristo del Picacho,Sitio histórico,Antiguo camino - El triunfo,6.30409,-75.58839,"Monumento del Cristo en el Cerro El Picacho, mirador emblemático del norte de Medellín.",OpenStreetMap,foto propia necesaria
+482,Monumento a la Raza,Escultura,Centro Administrativo La Alpujarra,6.24439,-75.57338,"Escultura monumental en el centro de Medellín, obra emblemática del arte público de la ciudad.",OpenStreetMap,foto propia necesaria
+483,Pájaro de la Paz,Escultura,Colón,6.24555,-75.56798,"Escultura de Fernando Botero en Medellín, símbolo de paz en el espacio público.",OpenStreetMap,foto propia necesaria
+484,Alto de la Sierra,Cerro / Pico,Medellín,6.31678,-75.69256,"Cerro del Área Metropolitana, referente geográfico y mirador natural.",OpenStreetMap,foto propia necesaria
+485,Alto La Palma,Cerro / Pico,Envigado — El Escudero,6.16667,-75.56667,"Cerro del Área Metropolitana, referente geográfico y mirador natural.",OpenStreetMap,foto propia necesaria
+486,Alto El Chagualo,Cerro / Pico,Envigado,6.16667,-75.51667,"Cerro del Área Metropolitana, referente geográfico y mirador natural.",OpenStreetMap,foto propia necesaria
+487,Alto Las Cruces,Cerro / Pico,Medellín,6.20459,-75.70423,"Cerro del Área Metropolitana, referente geográfico y mirador natural.",OpenStreetMap,foto propia necesaria
+488,Casa Kolacho,Centro comunitario,San Javier Numero 2,6.25771,-75.61586,"Casa cultural de la Comuna 13, en San Javier, espacio de hip hop y memoria del barrio.",OpenStreetMap,foto propia necesaria
+489,Casa de la Música,Centro comunitario,Sevilla,6.26798,-75.56613,"Casa de la música en Sevilla, espacio de formación y encuentro musical.",OpenStreetMap,foto propia necesaria
+490,Auditorio Máximum,Teatro,Itagüí,6.16669,-75.63099,"Auditorio en Itagüí, escenario para eventos culturales del municipio.",OpenStreetMap,foto propia necesaria
+491,La Fanfarria (Títeres),Teatro,La América,6.24919,-75.60486,"Teatro de títeres en La América, espacio para el teatro de muñecos.",OpenStreetMap,foto propia necesaria
+492,Teatriados,Teatro,Prado,6.25781,-75.56250,"Teatro en Prado, centro de Medellín, espacio para las artes escénicas.",OpenStreetMap,foto propia necesaria
+493,Mirador Sector 4 Parte Alta La Honda,Mirador,Versalles Numero 2,6.26331,-75.53663,Mirador con vista sobre Medellín y el Valle de Aburrá.,OpenStreetMap,foto propia necesaria
+494,Parque El Diamante,Parque,El Diamante,6.28502,-75.58690,"Parque del barrio El Diamante, en Robledo, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+495,Parque La Batea,Parque,Aures Numero 2,6.29048,-75.59073,"Parque del barrio Aures, en Robledo, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+496,Parque La 84,Parque,La Castellana,6.23749,-75.60767,"Parque del barrio La Castellana, en Laureles, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+497,Parque El Emperador,Parque,Florida Nueva,6.25074,-75.59479,"Parque del barrio Florida Nueva, en Laureles, espacio vecinal con zonas verdes.",OpenStreetMap,foto propia necesaria
+498,Biblioteca La Toscana,Biblioteca,Toscana,6.30428,-75.55818,"Biblioteca del barrio Toscana, en Castilla, con salas de lectura para la comunidad.",OpenStreetMap,foto propia necesaria
+499,Biblioteca Las Brisas,Biblioteca,Florencia,6.31136,-75.56489,Biblioteca pública con salas de lectura y actividades culturales para la comunidad.,OpenStreetMap,foto propia necesaria
+500,Biblioteca Popular Tejelo,Biblioteca,Tejelo,6.30543,-75.56777,"Biblioteca popular del barrio Tejelo, en Castilla, con salas de lectura para la comunidad.",OpenStreetMap,foto propia necesaria

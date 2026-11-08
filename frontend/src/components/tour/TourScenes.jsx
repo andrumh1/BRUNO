@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Camera, Check, CreditCard, Globe, Instagram, Link2, Mail, Nfc, Palette, Phone, QrCode, User, Wifi } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const spring = { type: "spring", stiffness: 260, damping: 22 };
 const loop = (delay = 0, duration = 3.2) => ({ repeat: Infinity, repeatDelay: 0.8, duration, delay, ease: "easeInOut" });
@@ -15,7 +15,7 @@ export const WelcomeScene = () => (
     ))}
     <motion.div className="relative w-28 h-[76px] rounded-2xl shadow-2xl bg-gradient-to-br from-primary to-orange-400 text-white p-3 flex flex-col justify-between"
       initial={{ rotateY: -30, y: 20, opacity: 0 }} animate={{ rotateY: 0, y: 0, opacity: 1 }} transition={spring}>
-      <div className="flex justify-between items-start"><span className="text-[9px] font-black tracking-widest">{t("BRUNO")}</span><Nfc className="w-3.5 h-3.5 opacity-80" /></div>
+      <div className="flex justify-between items-start"><span className="text-[9px] font-black tracking-widest">{__t("BRUNO")}</span><Nfc className="w-3.5 h-3.5 opacity-80" /></div>
       <div><div className="h-1.5 w-14 rounded bg-white/80 mb-1" /><div className="h-1 w-9 rounded bg-white/50" /></div>
     </motion.div>
     <motion.img src="/mascots/bruno-dog.webp" alt="" className="absolute -bottom-1 right-6 w-16 h-16 object-contain drop-shadow-xl" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...spring, delay: 0.3 }} />
@@ -40,7 +40,7 @@ export const ProfileScene = () => (
         </div>
       ))}
       <motion.div className="h-7 rounded-lg bg-primary text-white text-[11px] font-semibold flex items-center justify-center gap-1" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 }}>
-        <Check className="w-3.5 h-3.5" /> {t("Guardar perfil")}
+        <Check className="w-3.5 h-3.5" /> {__t("Guardar perfil")}
       </motion.div>
     </div>
   </div>
@@ -63,7 +63,7 @@ export const CardBuildScene = () => (
           <motion.span key={i} className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...spring, delay: 1.6 + i * 0.15 }}><I className="w-3.5 h-3.5" /></motion.span>
         ))}
       </div>
-      <motion.span className="absolute right-3 bottom-3 text-[9px] font-black tracking-widest text-primary" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2 }}>{t("BRUNO")}</motion.span>
+      <motion.span className="absolute right-3 bottom-3 text-[9px] font-black tracking-widest text-primary" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2 }}>{__t("BRUNO")}</motion.span>
     </motion.div>
     <motion.div className="absolute -right-1 top-2 w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-lg" animate={{ y: [0, -6, 0] }} transition={loop(0, 2)}><CreditCard className="w-4 h-4" /></motion.div>
   </div>
@@ -97,7 +97,7 @@ const PhoneShape = ({ label, children, className = "" }) => (
 export const ShareScene = () => (
   <div className="relative h-44 flex items-center justify-center gap-2 pb-4">
     <motion.div animate={{ x: [0, 14, 14, 0] }} transition={loop(0, 3)}>
-      <PhoneShape label={t("Android")}>
+      <PhoneShape label={__t("Android")}>
         <motion.div className="w-9 h-6 rounded-md bg-gradient-to-br from-primary to-orange-400" animate={{ opacity: [1, 1, 0.2, 1] }} transition={loop(0, 3)} />
       </PhoneShape>
     </motion.div>

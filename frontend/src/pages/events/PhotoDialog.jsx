@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { JoinBrunoNudge } from "@/components/bruno/JoinBrunoNudge";
 import { SMART_API, auth, errText } from "@/pages/events/eventsApi";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const social = {
   get: (eid, pid, tk) => axios.get(`${SMART_API}/events/${eid}/photos/${pid}/social`, auth(tk)).then((r) => r.data),
@@ -36,7 +36,7 @@ export const PhotoDialog = ({ eventId, photo, onClose, benefits }) => {
   const v = data?.viewer || {};
   return createPortal(
     <div className="fixed inset-0 z-[10002] bg-black/90 flex flex-col" role="dialog" aria-modal="true" data-testid="photo-dialog">
-      <button type="button" onClick={onClose} className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center" style={{ marginTop: "var(--safe-top, 0px)" }} aria-label={t("Cerrar")} data-testid="photo-dialog-close"><X className="w-5 h-5" /></button>
+      <button type="button" onClick={onClose} className="absolute top-3 right-3 z-10 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center" style={{ marginTop: "var(--safe-top, 0px)" }} aria-label={__t("Cerrar")} data-testid="photo-dialog-close"><X className="w-5 h-5" /></button>
       <div className="flex-1 min-h-0 flex items-center justify-center p-3"><img src={photo.url} alt={photo.caption || ""} className="max-h-full max-w-full object-contain rounded-xl" /></div>
       <div className="bg-background rounded-t-3xl p-4 max-h-[48vh] flex flex-col gap-3" style={{ paddingBottom: "calc(var(--safe-bottom, 0px) + 16px)" }}>
         <div className="flex items-center gap-3">
@@ -45,17 +45,17 @@ export const PhotoDialog = ({ eventId, photo, onClose, benefits }) => {
         </div>
         {nudge && !user && <JoinBrunoNudge reason="Inicia sesión para reaccionar y comentar" benefits={benefits} />}
         <ul className="flex-1 min-h-0 overflow-y-auto space-y-2" data-testid="photo-comments">
-          {!data ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : data.comments.length === 0 ? <li className="text-xs text-muted-foreground text-center py-2" data-testid="photo-comments-empty">{t("Sé el primero en comentar")}</li> : data.comments.map((c) => (
+          {!data ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : data.comments.length === 0 ? <li className="text-xs text-muted-foreground text-center py-2" data-testid="photo-comments-empty">{__t("Sé el primero en comentar")}</li> : data.comments.map((c) => (
             <li key={c.id} className={`text-sm flex items-start gap-2 ${c.hidden ? "opacity-50" : ""}`} data-testid={`comment-${c.id}`}>
               <div className="flex-1 min-w-0"><span className="font-semibold mr-1.5">{c.name}</span><span className="break-words">{c.text}</span>{c.hidden && <span className="ml-1 text-[10px] uppercase text-amber-700">oculto</span>}</div>
-              {v.is_owner && <button type="button" onClick={() => hide(c)} className="p-1 text-muted-foreground" aria-label={c.hidden ? t("Mostrar") : t("Ocultar")} data-testid={`comment-hide-${c.id}`}>{c.hidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>}
-              {c.user_id === v.id && <button type="button" onClick={() => del(c)} className="p-1 text-destructive" aria-label={t("Borrar")} data-testid={`comment-delete-${c.id}`}><Trash2 className="w-4 h-4" /></button>}
+              {v.is_owner && <button type="button" onClick={() => hide(c)} className="p-1 text-muted-foreground" aria-label={c.hidden ? __t("Mostrar") : __t("Ocultar")} data-testid={`comment-hide-${c.id}`}>{c.hidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}</button>}
+              {c.user_id === v.id && <button type="button" onClick={() => del(c)} className="p-1 text-destructive" aria-label={__t("Borrar")} data-testid={`comment-delete-${c.id}`}><Trash2 className="w-4 h-4" /></button>}
             </li>
           ))}
         </ul>
         <div className="flex gap-2">
-          <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={user ? t("Escribe un comentario…") : t("Inicia sesión para comentar")} onFocus={() => !user && setNudge(true)} maxLength={300} data-testid="photo-comment-input" />
-          <Button onClick={send} disabled={busy || !text.trim()} className="rounded-full" aria-label={t("Enviar")} data-testid="photo-comment-send"><Send className="w-4 h-4" /></Button>
+          <Input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={user ? __t("Escribe un comentario…") : __t("Inicia sesión para comentar")} onFocus={() => !user && setNudge(true)} maxLength={300} data-testid="photo-comment-input" />
+          <Button onClick={send} disabled={busy || !text.trim()} className="rounded-full" aria-label={__t("Enviar")} data-testid="photo-comment-send"><Send className="w-4 h-4" /></Button>
         </div>
       </div>
     </div>,

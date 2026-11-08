@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Shield, FileText, AlertTriangle, Trash2, CheckCircle } from "lucide-react";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const PrivacyPolicyPage = () => {
   const navigate = useNavigate();
@@ -18,7 +18,7 @@ const PrivacyPolicyPage = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <Shield className="w-5 h-5 text-primary" />
-          <h1 className="text-xl font-bold">{t("Política de Privacidad")}</h1>
+          <h1 className="text-xl font-bold">{__t("Política de Privacidad")}</h1>
         </div>
       </div>
 
@@ -26,14 +26,14 @@ const PrivacyPolicyPage = () => {
         <div className="prose prose-sm max-w-none">
           {/* Last Updated */}
           <p className="text-sm text-muted-foreground mb-6">
-            {t("Última actualización: 26 de Febrero, 2026")}
+            {__t("Última actualización: 26 de Febrero, 2026")}
           </p>
 
           {/* Introduction */}
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <Shield className="w-5 h-5 text-primary" />
-              {t("Introducción")}
+              {__t("Introducción")}
             </h2>
             <p className="text-muted-foreground leading-relaxed">
               En BRUNO, nos comprometemos a proteger tu privacidad y la seguridad de tus datos personales. 
@@ -48,20 +48,20 @@ const PrivacyPolicyPage = () => {
             
             <h3 className="text-lg font-semibold mb-2">1.1 Información que nos proporcionas:</h3>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2 mb-4">
-              <li>{t("Datos de registro (nombre, email, contraseña)")}</li>
-              <li>{t("Información de perfil (foto, biografía, ubicación, sitio web)")}</li>
-              <li>{t("Contenido que publicas (posts, fotos, videos, historias)")}</li>
-              <li>{t("Información de tarjetas profesionales")}</li>
-              <li>{t("Mensajes y comunicaciones")}</li>
-              <li>{t("Información de pago (procesada por terceros seguros)")}</li>
+              <li>{__t("Datos de registro (nombre, email, contraseña)")}</li>
+              <li>{__t("Información de perfil (foto, biografía, ubicación, sitio web)")}</li>
+              <li>{__t("Contenido que publicas (posts, fotos, videos, historias)")}</li>
+              <li>{__t("Información de tarjetas profesionales")}</li>
+              <li>{__t("Mensajes y comunicaciones")}</li>
+              <li>{__t("Información de pago (procesada por terceros seguros)")}</li>
             </ul>
 
             <h3 className="text-lg font-semibold mb-2">1.2 Información recopilada automáticamente:</h3>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li>{t("Datos de uso y navegación")}</li>
-              <li>{t("Información del dispositivo")}</li>
-              <li>{t("Dirección IP y ubicación aproximada")}</li>
-              <li>{t("Cookies y tecnologías similares")}</li>
+              <li>{__t("Datos de uso y navegación")}</li>
+              <li>{__t("Información del dispositivo")}</li>
+              <li>{__t("Dirección IP y ubicación aproximada")}</li>
+              <li>{__t("Cookies y tecnologías similares")}</li>
             </ul>
           </section>
 
@@ -69,13 +69,13 @@ const PrivacyPolicyPage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">2. Cómo Usamos tu Información</h2>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li>{t("Proporcionar y mejorar nuestros servicios")}</li>
-              <li>{t("Personalizar tu experiencia")}</li>
-              <li>{t("Facilitar conexiones profesionales")}</li>
-              <li>{t("Procesar transacciones")}</li>
-              <li>{t("Enviar notificaciones relevantes")}</li>
-              <li>{t("Garantizar la seguridad de la plataforma")}</li>
-              <li>{t("Cumplir con obligaciones legales")}</li>
+              <li>{__t("Proporcionar y mejorar nuestros servicios")}</li>
+              <li>{__t("Personalizar tu experiencia")}</li>
+              <li>{__t("Facilitar conexiones profesionales")}</li>
+              <li>{__t("Procesar transacciones")}</li>
+              <li>{__t("Enviar notificaciones relevantes")}</li>
+              <li>{__t("Garantizar la seguridad de la plataforma")}</li>
+              <li>{__t("Cumplir con obligaciones legales")}</li>
             </ul>
           </section>
 
@@ -83,13 +83,13 @@ const PrivacyPolicyPage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">3. Compartir Información</h2>
             <p className="text-muted-foreground mb-4">
-              {t("No vendemos tu información personal. Podemos compartir datos con:")}
+              {__t("No vendemos tu información personal. Podemos compartir datos con:")}
             </p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li>{t("Otros usuarios (según tu configuración de privacidad)")}</li>
-              <li>{t("Proveedores de servicios (hosting, analytics, pagos)")}</li>
-              <li>{t("Autoridades legales (cuando sea requerido por ley)")}</li>
-              <li>{t("En caso de fusión o adquisición empresarial")}</li>
+              <li>{__t("Otros usuarios (según tu configuración de privacidad)")}</li>
+              <li>{__t("Proveedores de servicios (hosting, analytics, pagos)")}</li>
+              <li>{__t("Autoridades legales (cuando sea requerido por ley)")}</li>
+              <li>{__t("En caso de fusión o adquisición empresarial")}</li>
             </ul>
           </section>
 
@@ -97,15 +97,15 @@ const PrivacyPolicyPage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">4. Tus Derechos</h2>
             <p className="text-muted-foreground mb-4">
-              {t("Tienes derecho a:")}
+              {__t("Tienes derecho a:")}
             </p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li><strong>{t("Acceso:")}</strong> {t("Solicitar una copia de tus datos")}</li>
-              <li><strong>{t("Rectificación:")}</strong> {t("Corregir datos inexactos")}</li>
-              <li><strong>{t("Eliminación:")}</strong> {t("Solicitar la eliminación de tu cuenta y datos")}</li>
-              <li><strong>{t("Portabilidad:")}</strong> {t("Exportar tus datos en formato común")}</li>
-              <li><strong>{t("Oposición:")}</strong> {t("Oponerte al procesamiento de tus datos")}</li>
-              <li><strong>{t("Limitación:")}</strong> {t("Restringir el uso de tus datos")}</li>
+              <li><strong>{__t("Acceso:")}</strong> {__t("Solicitar una copia de tus datos")}</li>
+              <li><strong>{__t("Rectificación:")}</strong> {__t("Corregir datos inexactos")}</li>
+              <li><strong>{__t("Eliminación:")}</strong> {__t("Solicitar la eliminación de tu cuenta y datos")}</li>
+              <li><strong>{__t("Portabilidad:")}</strong> {__t("Exportar tus datos en formato común")}</li>
+              <li><strong>{__t("Oposición:")}</strong> {__t("Oponerte al procesamiento de tus datos")}</li>
+              <li><strong>{__t("Limitación:")}</strong> {__t("Restringir el uso de tus datos")}</li>
             </ul>
           </section>
 
@@ -124,13 +124,13 @@ const PrivacyPolicyPage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">6. Seguridad</h2>
             <p className="text-muted-foreground">
-              {t("Implementamos medidas de seguridad técnicas y organizativas para proteger tus datos, incluyendo:")}
+              {__t("Implementamos medidas de seguridad técnicas y organizativas para proteger tus datos, incluyendo:")}
             </p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2 mt-2">
-              <li>{t("Encriptación de datos en tránsito y en reposo")}</li>
-              <li>{t("Autenticación segura")}</li>
-              <li>{t("Monitoreo de seguridad continuo")}</li>
-              <li>{t("Control de acceso estricto")}</li>
+              <li>{__t("Encriptación de datos en tránsito y en reposo")}</li>
+              <li>{__t("Autenticación segura")}</li>
+              <li>{__t("Monitoreo de seguridad continuo")}</li>
+              <li>{__t("Control de acceso estricto")}</li>
             </ul>
           </section>
 
@@ -167,11 +167,11 @@ const PrivacyPolicyPage = () => {
           <section className="mb-8 p-6 bg-card rounded-2xl border">
             <h2 className="text-xl font-bold mb-4">10. Contacto</h2>
             <p className="text-muted-foreground mb-4">
-              {t("Para preguntas sobre esta política o ejercer tus derechos:")}
+              {__t("Para preguntas sobre esta política o ejercer tus derechos:")}
             </p>
             <ul className="text-muted-foreground space-y-2">
-              <li><strong>{t("Email:")}</strong> privacy@bruno.app</li>
-              <li><strong>{t("Formulario:")}</strong> <a href="/contact" className="text-primary hover:underline">{t("Página de Contacto")}</a></li>
+              <li><strong>{__t("Email:")}</strong> privacy@bruno.app</li>
+              <li><strong>{__t("Formulario:")}</strong> <a href="/contact" className="text-primary hover:underline">{__t("Página de Contacto")}</a></li>
             </ul>
           </section>
 
@@ -179,7 +179,7 @@ const PrivacyPolicyPage = () => {
           <section className="p-6 bg-primary/5 rounded-2xl border border-primary/20">
             <h3 className="font-bold mb-2 flex items-center gap-2">
               <CheckCircle className="w-5 h-5 text-primary" />
-              {t("Cumplimiento Legal")}
+              {__t("Cumplimiento Legal")}
             </h3>
             <p className="text-sm text-muted-foreground">
               Esta política cumple con el Reglamento General de Protección de Datos (GDPR), 

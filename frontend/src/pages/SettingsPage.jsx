@@ -233,7 +233,7 @@ const SettingsPage = () => {
                 <h2 className="font-bold">{__t("Notificaciones")}</h2>
               </div>
               <div className="divide-y">
-                <Toggle label={t("Likes")} value={prefs.notifications.likes} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, likes: v } })} />
+                <Toggle label={__t("Likes")} value={prefs.notifications.likes} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, likes: v } })} />
                 <Toggle label={__t("Comentarios")} value={prefs.notifications.comments} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, comments: v } })} />
                 <Toggle label={__t("Seguidores nuevos")} value={prefs.notifications.follows} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, follows: v } })} />
                 <Toggle label={__t("Mensajes")} value={prefs.notifications.messages} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, messages: v } })} />
@@ -374,7 +374,7 @@ const SettingsPage = () => {
                   </div>
                   <div className="mt-3 rounded-2xl border border-border/60 bg-background/60 backdrop-blur-xl p-3 flex items-center gap-3" data-testid="accent-preview">
                     <span className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-semibold grid place-items-center shadow-md shadow-primary/25">{__t("Botón")}</span>
-                    <span className="h-9 px-3 rounded-full bg-primary/10 text-primary text-xs font-semibold grid place-items-center">{t("Chip")}</span>
+                    <span className="h-9 px-3 rounded-full bg-primary/10 text-primary text-xs font-semibold grid place-items-center">{__t("Chip")}</span>
                     <span className="flex-1 h-2 rounded-full bg-muted overflow-hidden"><span className="block h-full w-2/3 rounded-full bg-primary" /></span>
                     <span className="w-9 h-9 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-300 grid place-items-center"><Palette className="w-4 h-4" /></span>
                   </div>
@@ -418,7 +418,7 @@ const SettingsPage = () => {
                 <div className="py-3" data-testid="setting-language">
                   <span className="text-sm block mb-2">{__t("Idioma")}</span>
                   <div className="flex gap-2">
-                    {[["es", t("Español")], ["en", t("English")]].map(([opt, name]) => (
+                    {[["es", __t("Español")], ["en", __t("English")]].map(([opt, name]) => (
                       <button
                         key={opt}
                         onClick={() => setLanguage(opt)}
@@ -466,7 +466,7 @@ const SettingsPage = () => {
                     <Languages className="w-5 h-5 shrink-0" />
                     <div className="flex-1"><p className="text-sm font-medium">{__t("Traducir contenido a")}</p><p className="text-[11px] text-muted-foreground">{__t("Solo para mensajes, posts y comentarios de otros. Por defecto, el idioma de la interfaz.")}</p></div>
                     <select value={translateLang} onChange={(e) => saveTranslateLang(e.target.value)} className="h-9 rounded-lg bg-muted px-2 text-sm outline-none" data-testid="translate-language-select">
-                      {[["auto", t("Igual que la interfaz")], ["es", t("Español")], ["en", t("English")], ["pt", t("Português")], ["fr", t("Français")], ["de", t("Deutsch")], ["it", t("Italiano")], ["zh", "中文"], ["ja", "日本語"], ["ar", "العربية"], ["ru", "Русский"], ["ko", "한국어"], ["hi", "हिन्दी"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      {[["auto", __t("Igual que la interfaz")], ["es", __t("Español")], ["en", __t("English")], ["pt", __t("Português")], ["fr", __t("Français")], ["de", __t("Deutsch")], ["it", __t("Italiano")], ["zh", "中文"], ["ja", "日本語"], ["ar", "العربية"], ["ru", "Русский"], ["ko", "한국어"], ["hi", "हिन्दी"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </div>
                   <OptionRow icon={Lock} label={__t("Cambiar contraseña")} onClick={() => navigate("/change-password")} />

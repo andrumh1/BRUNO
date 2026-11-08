@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { CouponsPanel } from "@/components/money/CouponsPanel";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const KIND = { live_ticket: "Entrada a live", gift: "Regalo", marketplace: "Venta Marketplace", piup: "PIUP", promotion: "Promoción" };
@@ -31,9 +31,9 @@ export default function MyEarningsPage() {
   const [busy, setBusy] = useState("");
   const headers = { Authorization: `Bearer ${token}` };
 
-  const load = () => axios.get(`${API}/money/earnings`, { headers }).then((r) => setData(r.data)).catch(() => brunoToast.error(t("No se pudieron cargar tus ingresos")));
+  const load = () => axios.get(`${API}/money/earnings`, { headers }).then((r) => setData(r.data)).catch(() => brunoToast.error(__t("No se pudieron cargar tus ingresos")));
   useEffect(() => { if (token) load(); /* eslint-disable-next-line */ }, [token]);
-  useEffect(() => { if (params.get("connect") === "return") brunoToast.success(t("Datos de cobro enviados a Stripe"), { description: "Revisaremos los requisitos pendientes automáticamente." }); }, [params]);
+  useEffect(() => { if (params.get("connect") === "return") brunoToast.success(__t("Datos de cobro enviados a Stripe"), { description: "Revisaremos los requisitos pendientes automáticamente." }); }, [params]);
 
   const onboard = async () => {
     setBusy("onboard");
@@ -43,7 +43,7 @@ export default function MyEarningsPage() {
   const dashboard = async () => { try { const r = await axios.post(`${API}/money/connect/dashboard`, {}, { headers }); window.open(r.data.url, "_blank"); } catch (e) { brunoToast.error(detailMsg(e) || "No disponible"); } };
   const payout = async (cur) => {
     setBusy("payout");
-    try { const r = await axios.post(`${API}/money/payout`, { currency: cur }, { headers }); brunoToast.success(t("Retiro solicitado"), { description: `${fmtMoney(r.data.amount_minor / 100, cur)} en camino a tu banco` }); load(); }
+    try { const r = await axios.post(`${API}/money/payout`, { currency: cur }, { headers }); brunoToast.success(__t("Retiro solicitado"), { description: `${fmtMoney(r.data.amount_minor / 100, cur)} en camino a tu banco` }); load(); }
     catch (e) { brunoToast.error(detailMsg(e) || "No se pudo solicitar el retiro"); }
     finally { setBusy(""); }
   };
@@ -57,12 +57,12 @@ export default function MyEarningsPage() {
   return (
     <div className="min-h-screen bg-background" data-testid="earnings-page">
       <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-b border-border/60" style={{ paddingTop: "var(--safe-top)" }}>
-        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="earnings-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{t("Mis ingresos")}</h1><div className="ml-auto"><Button variant="outline" size="sm" className="rounded-full" onClick={csv} data-testid="earnings-csv-btn"><Download className="w-4 h-4 mr-1" /> CSV</Button></div></div>
+        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="earnings-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Mis ingresos")}</h1><div className="ml-auto"><Button variant="outline" size="sm" className="rounded-full" onClick={csv} data-testid="earnings-csv-btn"><Download className="w-4 h-4 mr-1" /> CSV</Button></div></div>
       </header>
       <div className="max-w-3xl mx-auto px-4 pt-4 space-y-5">
         <section className="rounded-3xl border border-border/60 p-4 space-y-3" data-testid="earnings-account" data-connected={acct.connected ? "1" : "0"}>
           <div className="flex items-center gap-3"><div className={`w-11 h-11 rounded-2xl grid place-items-center ${acct.payouts_enabled ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}><Landmark className="w-5 h-5" /></div>
-            <div className="min-w-0 flex-1"><p className="font-semibold text-sm">{t("Cuenta de cobros (Stripe)")}</p>
+            <div className="min-w-0 flex-1"><p className="font-semibold text-sm">{__t("Cuenta de cobros (Stripe)")}</p>
               <p className="text-xs text-muted-foreground" data-testid="earnings-account-status">{!acct.connected ? "Sin conectar: necesitas una cuenta para recibir entradas, regalos y ventas." : acct.error ? "No se pudo consultar Stripe" : acct.payouts_enabled ? `Activa · ${acct.country} · pagos en ${(acct.currency || "").toUpperCase()}` : "Alta incompleta: Stripe necesita más datos antes de pagarte."}</p></div></div>
           {!acct.connected && (
             <div className="flex gap-2 items-center">
@@ -71,13 +71,13 @@ export default function MyEarningsPage() {
             </div>
           )}
           {acct.connected && (acct.requirements_due || []).length > 0 && <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-500/10 rounded-xl p-2.5" data-testid="earnings-requirements"><AlertTriangle className="w-4 h-4 shrink-0" /><span>Requisitos pendientes: {acct.requirements_due.join(", ")}</span></div>}
-          {acct.connected && <div className="flex gap-2"><Button variant="outline" size="sm" className="rounded-full" onClick={onboard} data-testid="earnings-continue-onboarding">{t("Completar datos")}</Button><Button variant="ghost" size="sm" className="rounded-full" onClick={dashboard} data-testid="earnings-stripe-dashboard"><ExternalLink className="w-4 h-4 mr-1" /> {t("Panel Stripe")}</Button></div>}
+          {acct.connected && <div className="flex gap-2"><Button variant="outline" size="sm" className="rounded-full" onClick={onboard} data-testid="earnings-continue-onboarding">{__t("Completar datos")}</Button><Button variant="ghost" size="sm" className="rounded-full" onClick={dashboard} data-testid="earnings-stripe-dashboard"><ExternalLink className="w-4 h-4 mr-1" /> {__t("Panel Stripe")}</Button></div>}
         </section>
 
         <section className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <Money label={t("Disponible para retirar")} map={data.balances?.available} testId="bal-available" tone="bg-emerald-500/5 border-emerald-500/30" />
-          <Money label={t("Pendiente (Stripe)")} map={data.balances?.pending} testId="bal-pending" />
-          <Money label={t("Pagado al banco")} map={data.paid_out} testId="bal-paid" />
+          <Money label={__t("Disponible para retirar")} map={data.balances?.available} testId="bal-available" tone="bg-emerald-500/5 border-emerald-500/30" />
+          <Money label={__t("Pendiente (Stripe)")} map={data.balances?.pending} testId="bal-pending" />
+          <Money label={__t("Pagado al banco")} map={data.paid_out} testId="bal-paid" />
         </section>
         {availableEntries.length > 0 && acct.payouts_enabled && <div className="flex gap-2 flex-wrap">{availableEntries.map(([cur, v]) => <Button key={cur} className="rounded-full" onClick={() => payout(cur)} disabled={busy === "payout"} data-testid={`payout-btn-${cur}`}><Wallet className="w-4 h-4 mr-1.5" /> Retirar {fmtMoney(v, cur)}</Button>)}</div>}
         <p className="text-[11px] text-muted-foreground">Las ganancias acumuladas no son saldo retirable: solo puedes retirar el saldo disponible que Stripe ya liberó. {data.notes?.processor_fees}.</p>
@@ -92,8 +92,8 @@ export default function MyEarningsPage() {
         ))}
 
         <section data-testid="earnings-rows">
-          <h2 className="text-sm font-bold mb-2">{t("Detalle por operación")}</h2>
-          {data.rows.length === 0 && <p className="text-sm text-muted-foreground">{t("Aún no tienes ingresos. Cuando vendas entradas, recibas regalos o vendas en el Marketplace aparecerán aquí.")}</p>}
+          <h2 className="text-sm font-bold mb-2">{__t("Detalle por operación")}</h2>
+          {data.rows.length === 0 && <p className="text-sm text-muted-foreground">{__t("Aún no tienes ingresos. Cuando vendas entradas, recibas regalos o vendas en el Marketplace aparecerán aquí.")}</p>}
           <div className="space-y-2">
             {data.rows.map((r) => (
               <div key={r.id} className="rounded-2xl border border-border/60 p-3 text-sm flex items-center gap-3" data-testid={`row-${r.id}`}>
@@ -104,7 +104,7 @@ export default function MyEarningsPage() {
           </div>
         </section>
 
-        {data.payouts?.length > 0 && <section data-testid="earnings-payouts"><h2 className="text-sm font-bold mb-2">{t("Retiros")}</h2>{data.payouts.map((p) => <div key={p.id} className="flex items-center justify-between text-sm py-2 border-b border-border/40"><span className="flex items-center gap-2">{p.status === "paid" ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Loader2 className="w-4 h-4 text-muted-foreground" />}{new Date(p.created_at).toLocaleDateString("es")} · {p.status}{p.failure ? ` · ${p.failure}` : ""}</span><span className="font-semibold">{fmtMoney(p.amount_minor / 100, p.currency)}</span></div>)}</section>}
+        {data.payouts?.length > 0 && <section data-testid="earnings-payouts"><h2 className="text-sm font-bold mb-2">{__t("Retiros")}</h2>{data.payouts.map((p) => <div key={p.id} className="flex items-center justify-between text-sm py-2 border-b border-border/40"><span className="flex items-center gap-2">{p.status === "paid" ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Loader2 className="w-4 h-4 text-muted-foreground" />}{new Date(p.created_at).toLocaleDateString("es")} · {p.status}{p.failure ? ` · ${p.failure}` : ""}</span><span className="font-semibold">{fmtMoney(p.amount_minor / 100, p.currency)}</span></div>)}</section>}
         <CouponsPanel token={token} />
         <div style={{ height: "var(--content-bottom)" }} />
       </div>

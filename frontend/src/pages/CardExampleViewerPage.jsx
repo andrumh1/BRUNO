@@ -7,7 +7,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { PRESETS } from "@/lib/cardDesign";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const T = {
@@ -43,7 +43,7 @@ export default function CardExampleViewerPage() {
   const publicUrl = useMemo(() => `${window.location.origin}/c/example-${type}?template=${card?.example_preset || template || ""}&lang=${language}`, [type, card, template, language]);
   const share = async () => {
     if (navigator.share) { try { await navigator.share({ title: card?.title, url: publicUrl }); return; } catch { /* cancelled */ } }
-    try { await navigator.clipboard.writeText(publicUrl); setCopied(true); brunoToast.success(t.copied); setTimeout(() => setCopied(false), 2000); } catch { brunoToast.error(t("No se pudo copiar")); }
+    try { await navigator.clipboard.writeText(publicUrl); setCopied(true); brunoToast.success(t.copied); setTimeout(() => setCopied(false), 2000); } catch { brunoToast.error(__t("No se pudo copiar")); }
   };
   const showQr = () => { setQr("loading"); axios.get(`${API}/cards/example-${type}/qr`, { params: { template: card?.example_preset, lang: language } }).then((r) => setQr(r.data.qr_code)).catch(() => setQr(null)); };
   const applyTemplate = () => {
@@ -60,7 +60,7 @@ export default function CardExampleViewerPage() {
         <div className="max-w-3xl mx-auto h-14 px-3 flex items-center gap-2">
           <button onClick={() => navigate("/cards/examples")} className="w-10 h-10 rounded-full grid place-items-center hover:bg-foreground/[0.06]" aria-label={t.back} data-testid="example-back"><ArrowLeft className="w-5 h-5" /></button>
           <div className="min-w-0 flex-1"><p className="text-sm font-bold truncate" data-testid="example-type-name">{card?.type_name || "…"}</p><p className="text-[11px] text-muted-foreground truncate" data-testid="example-preset-name">{card?.preset_name}</p></div>
-          <button onClick={() => setLanguage(language === "es" ? "en" : "es")} className="h-9 px-2.5 rounded-full bg-foreground/[0.06] text-xs font-semibold inline-flex items-center gap-1" aria-label={t("Idioma / Language")} data-testid="example-lang-toggle"><Languages className="w-3.5 h-3.5" />{language.toUpperCase()}</button>
+          <button onClick={() => setLanguage(language === "es" ? "en" : "es")} className="h-9 px-2.5 rounded-full bg-foreground/[0.06] text-xs font-semibold inline-flex items-center gap-1" aria-label={__t("Idioma / Language")} data-testid="example-lang-toggle"><Languages className="w-3.5 h-3.5" />{language.toUpperCase()}</button>
           <button onClick={showQr} className="w-9 h-9 rounded-full bg-foreground/[0.06] grid place-items-center" aria-label={t.qr} data-testid="example-qr-btn"><QrCode className="w-4 h-4" /></button>
           <button onClick={share} className="w-9 h-9 rounded-full bg-foreground/[0.06] grid place-items-center" aria-label={t.share} data-testid="example-share-btn">{copied ? <Check className="w-4 h-4 text-emerald-500" /> : navigator.share ? <Share2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}</button>
           <button onClick={() => navigate("/cards/examples")} className="w-9 h-9 rounded-full bg-foreground/[0.06] grid place-items-center" aria-label={t.close} data-testid="example-close"><X className="w-4 h-4" /></button>
@@ -68,13 +68,13 @@ export default function CardExampleViewerPage() {
       </header>
       <main className="max-w-[560px] mx-auto px-3 pt-4">
         {!card ? <div className="py-20 grid place-items-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-          : <div className="transition-opacity duration-200" key={`${card.example_preset}-${language}`} data-testid="example-card-wrap"><CardRenderer data={card} design={card.card_design} cardId={card.id} onChat={() => setDemo({ label: t("Chat"), href: "chat" })} /></div>}
+          : <div className="transition-opacity duration-200" key={`${card.example_preset}-${language}`} data-testid="example-card-wrap"><CardRenderer data={card} design={card.card_design} cardId={card.id} onChat={() => setDemo({ label: __t("Chat"), href: "chat" })} /></div>}
       </main>
 
       <div className="fixed inset-x-0 z-30 bruno-glass border-t border-border/40 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ bottom: "calc(var(--nav-reserve, 64px) + 8px)", transform: barOpen ? "translateY(0)" : "translateY(calc(100% - 34px))" }} data-testid="example-template-bar" data-open={barOpen ? "1" : "0"}>
         <button
           className="w-full h-[34px] flex flex-col items-center justify-center gap-1 touch-none select-none cursor-grab active:cursor-grabbing"
-          aria-label={barOpen ? (language === "en" ? t("Hide templates") : t("Ocultar plantillas")) : (language === "en" ? t("Show templates") : t("Mostrar plantillas"))}
+          aria-label={barOpen ? (language === "en" ? __t("Hide templates") : __t("Ocultar plantillas")) : (language === "en" ? __t("Show templates") : __t("Mostrar plantillas"))}
           aria-expanded={barOpen}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); onDragStart(e.clientY); }}
           onPointerMove={(e) => { if (e.buttons || e.pointerType === "touch") onDragMove(e.clientY); }}
@@ -83,7 +83,7 @@ export default function CardExampleViewerPage() {
           data-testid="example-bar-handle"
         >
           <span className="w-10 h-1.5 rounded-full bg-foreground/30" />
-          <span className="text-[10px] text-muted-foreground leading-none">{barOpen ? (language === "en" ? t("Swipe down to see the full card") : t("Desliza abajo para ver la tarjeta completa")) : `${t.templates} · ${t.use}`}</span>
+          <span className="text-[10px] text-muted-foreground leading-none">{barOpen ? (language === "en" ? __t("Swipe down to see the full card") : __t("Desliza abajo para ver la tarjeta completa")) : `${t.templates} · ${t.use}`}</span>
         </button>
         <div className="max-w-3xl mx-auto px-3 pb-2 space-y-2">
           <div className="flex gap-2 overflow-x-auto scrollbar-hide" role="tablist" aria-label={t.templates}>

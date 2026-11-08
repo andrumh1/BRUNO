@@ -6,11 +6,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const TABS = [["pending", t("Pendientes")], ["reviewing", t("En revisión")], ["resolved", t("Resueltos")], ["dismissed", t("Descartados")], ["all", t("Todos")]];
-const TYPE = { live: "Live", post: "Publicación", user: "Usuario", comment: "Comentario", product: "Producto", message: t("Mensaje") };
+const TABS = [["pending", __t("Pendientes")], ["reviewing", __t("En revisión")], ["resolved", __t("Resueltos")], ["dismissed", __t("Descartados")], ["all", __t("Todos")]];
+const TYPE = { live: "Live", post: "Publicación", user: "Usuario", comment: "Comentario", product: "Producto", message: __t("Mensaje") };
 
 const ReportCard = ({ r, onAction, onStopLive, busy }) => (
   <div className="rounded-2xl border border-border/60 p-3 text-sm space-y-2" data-testid={`report-${r.id}`}>
@@ -25,17 +25,17 @@ const ReportCard = ({ r, onAction, onStopLive, busy }) => (
         {r.target?.kind === "user" && <p className="text-xs mt-1 rounded-lg bg-foreground/[0.05] px-2 py-1">Usuario: {r.target.name} {r.target.is_active === false ? "· suspendido" : ""}</p>}
         {!r.target && <p className="text-[11px] text-muted-foreground mt-1">Contenido no encontrado (id {r.content_id})</p>}
         {(r.target_user_id || r.target?.host_id || r.target?.user_id || (r.content_type === "user" && r.content_id)) && (
-          <Link to={`/admin/users/${r.target_user_id || r.target?.host_id || r.target?.user_id || r.content_id}/moderation`} className="inline-flex items-center gap-1 text-[11px] text-primary font-semibold mt-1" data-testid={`report-user-history-${r.id}`}><History className="w-3 h-3" />{t("Historial de moderación del usuario")}</Link>
+          <Link to={`/admin/users/${r.target_user_id || r.target?.host_id || r.target?.user_id || r.content_id}/moderation`} className="inline-flex items-center gap-1 text-[11px] text-primary font-semibold mt-1" data-testid={`report-user-history-${r.id}`}><History className="w-3 h-3" />{__t("Historial de moderación del usuario")}</Link>
         )}
       </div>
     </div>
     {["pending", "reviewing"].includes(r.status) && (
       <div className="flex flex-wrap gap-1.5">
-        {r.target?.kind === "live" && r.target.can_stop && <Button size="sm" className="rounded-full h-9 bg-red-600 hover:bg-red-700" disabled={busy} onClick={() => onStopLive(r)} data-testid={`report-stop-live-${r.id}`}><Radio className="w-4 h-4 mr-1" /> {t("Detener live")}</Button>}
-        <Button size="sm" variant="outline" className="rounded-full h-9" disabled={busy} onClick={() => onAction(r, "warn_user")} data-testid={`report-warn-${r.id}`}><AlertTriangle className="w-4 h-4 mr-1" /> {t("Advertir")}</Button>
-        {r.content_type !== "user" && <Button size="sm" variant="outline" className="rounded-full h-9" disabled={busy} onClick={() => onAction(r, "remove_content")} data-testid={`report-remove-${r.id}`}><EyeOff className="w-4 h-4 mr-1" /> {t("Quitar contenido")}</Button>}
-        <Button size="sm" variant="outline" className="rounded-full h-9 text-destructive" disabled={busy} onClick={() => onAction(r, "suspend_user")} data-testid={`report-suspend-${r.id}`}><UserX className="w-4 h-4 mr-1" /> {t("Suspender")}</Button>
-        <Button size="sm" variant="ghost" className="rounded-full h-9" disabled={busy} onClick={() => onAction(r, "dismiss")} data-testid={`report-dismiss-${r.id}`}><CheckCircle2 className="w-4 h-4 mr-1" /> {t("Descartar")}</Button>
+        {r.target?.kind === "live" && r.target.can_stop && <Button size="sm" className="rounded-full h-9 bg-red-600 hover:bg-red-700" disabled={busy} onClick={() => onStopLive(r)} data-testid={`report-stop-live-${r.id}`}><Radio className="w-4 h-4 mr-1" /> {__t("Detener live")}</Button>}
+        <Button size="sm" variant="outline" className="rounded-full h-9" disabled={busy} onClick={() => onAction(r, "warn_user")} data-testid={`report-warn-${r.id}`}><AlertTriangle className="w-4 h-4 mr-1" /> {__t("Advertir")}</Button>
+        {r.content_type !== "user" && <Button size="sm" variant="outline" className="rounded-full h-9" disabled={busy} onClick={() => onAction(r, "remove_content")} data-testid={`report-remove-${r.id}`}><EyeOff className="w-4 h-4 mr-1" /> {__t("Quitar contenido")}</Button>}
+        <Button size="sm" variant="outline" className="rounded-full h-9 text-destructive" disabled={busy} onClick={() => onAction(r, "suspend_user")} data-testid={`report-suspend-${r.id}`}><UserX className="w-4 h-4 mr-1" /> {__t("Suspender")}</Button>
+        <Button size="sm" variant="ghost" className="rounded-full h-9" disabled={busy} onClick={() => onAction(r, "dismiss")} data-testid={`report-dismiss-${r.id}`}><CheckCircle2 className="w-4 h-4 mr-1" /> {__t("Descartar")}</Button>
       </div>
     )}
   </div>
@@ -55,27 +55,27 @@ export default function AdminReportsPage() {
 
   const act = async (r, action) => {
     setBusy(true);
-    try { await axios.put(`${API}/admin/reports/${r.id}`, null, { params: { action }, headers }); brunoToast.success(t("Reporte actualizado")); load(); }
+    try { await axios.put(`${API}/admin/reports/${r.id}`, null, { params: { action }, headers }); brunoToast.success(__t("Reporte actualizado")); load(); }
     catch (e) { brunoToast.error(detailMsg(e) || "No se pudo aplicar la acción"); }
     finally { setBusy(false); }
   };
   const stopLive = async (r) => {
     setBusy(true);
-    try { await axios.post(`${API}/admin/lives/${r.target.id}/stop`, null, { params: { report_id: r.id, reason: `Reporte: ${r.reason}` }, headers }); brunoToast.success(t("Live detenido y reporte resuelto")); load(); }
+    try { await axios.post(`${API}/admin/lives/${r.target.id}/stop`, null, { params: { report_id: r.id, reason: `Reporte: ${r.reason}` }, headers }); brunoToast.success(__t("Live detenido y reporte resuelto")); load(); }
     catch (e) { brunoToast.error(detailMsg(e) || "No se pudo detener el live"); }
     finally { setBusy(false); }
   };
 
-  if (forbidden) return <div className="min-h-screen grid place-items-center p-6 text-center" data-testid="admin-reports-forbidden"><div><Ban className="w-10 h-10 mx-auto text-destructive" /><p className="font-bold mt-2">{t("Solo administración")}</p><Button className="rounded-full mt-4" onClick={() => navigate(-1)}>{t("Volver")}</Button></div></div>;
+  if (forbidden) return <div className="min-h-screen grid place-items-center p-6 text-center" data-testid="admin-reports-forbidden"><div><Ban className="w-10 h-10 mx-auto text-destructive" /><p className="font-bold mt-2">{__t("Solo administración")}</p><Button className="rounded-full mt-4" onClick={() => navigate(-1)}>{__t("Volver")}</Button></div></div>;
   return (
     <div className="min-h-screen bg-background" data-testid="admin-reports-page">
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur-xl border-b border-border/40" style={{ paddingTop: "var(--safe-top, 0px)" }}>
-        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="admin-reports-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold flex-1">{t("Reportes y moderación")}</h1><Link to="/admin/users" className="h-9 px-3 rounded-full bg-foreground/[0.06] text-xs font-semibold inline-flex items-center gap-1" data-testid="admin-reports-history-link"><History className="w-3.5 h-3.5" />{t("Historial")}</Link></div>
+        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="admin-reports-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold flex-1">{__t("Reportes y moderación")}</h1><Link to="/admin/users" className="h-9 px-3 rounded-full bg-foreground/[0.06] text-xs font-semibold inline-flex items-center gap-1" data-testid="admin-reports-history-link"><History className="w-3.5 h-3.5" />{__t("Historial")}</Link></div>
         <div className="flex gap-1.5 px-3 pb-2 overflow-x-auto no-scrollbar">{TABS.map(([id, label]) => <button key={id} onClick={() => setTab(id)} className={`shrink-0 h-8 px-3 rounded-full text-xs font-semibold ${tab === id ? "bg-primary text-white" : "bg-foreground/[0.06]"}`} data-testid={`admin-reports-tab-${id}`}>{label}</button>)}</div>
       </div>
       <div className="max-w-2xl mx-auto p-4 space-y-3">
         {list === null ? <div className="grid place-items-center py-16"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-          : list.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="admin-reports-empty">{t("No hay reportes en esta lista.")}</p>
+          : list.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="admin-reports-empty">{__t("No hay reportes en esta lista.")}</p>
           : list.map((r) => <ReportCard key={r.id} r={r} onAction={act} onStopLive={stopLive} busy={busy} />)}
         <div style={{ height: "var(--content-bottom)" }} />
       </div>

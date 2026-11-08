@@ -3,7 +3,7 @@ import { MessageCircle } from "lucide-react";
 import BrunoLogo from "@/components/bruno/BrunoLogo";
 import { SocialBlock } from "./ActionBlocks";
 import { FONT_FAMILIES, rgba, contrastText, coverFocus, coverImage } from "@/lib/cardDesign";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 // Sizes are driven by the card's own width (narrow < 600px), not the viewport, so previews and thumbnails match phones.
 const HERO_H = { md: [300, 380], lg: [380, 460], xl: [460, 560] };
@@ -31,7 +31,7 @@ const Title = ({ data, design, narrow, className = "" }) => {
 };
 
 const Chat = ({ onChat, design, className = "" }) => onChat ? (
-  <button onClick={onChat} className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 hover:scale-105 transition-transform shadow-lg ${className}`} style={{ backgroundColor: design.colors.accent, color: contrastText(design.colors.accent) }} title={t("Mensaje")} data-testid="card-chat-btn"><MessageCircle className="w-5 h-5" /></button>
+  <button onClick={onChat} className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 hover:scale-105 transition-transform shadow-lg ${className}`} style={{ backgroundColor: design.colors.accent, color: contrastText(design.colors.accent) }} title={__t("Mensaje")} data-testid="card-chat-btn"><MessageCircle className="w-5 h-5" /></button>
 ) : null;
 
 // GLAMOUR / SPOTLIGHT — edge-to-edge cover, fade into the card colour, name + alias over the photo.
@@ -83,7 +83,7 @@ export const EditorialHeader = ({ data, design, onChat, pad, narrow }) => {
     <div className={`relative grid items-end ${narrow ? "gap-5" : "grid-cols-[minmax(0,44%)_1fr] gap-7"}`} style={{ padding: pad, paddingBottom: 0 }} data-testid="card-editorial">
       <div className="relative w-full aspect-[3/4] overflow-hidden" style={{ borderRadius: Math.max(2, design.layout.radius - 4), boxShadow: "0 30px 60px -30px rgba(0,0,0,0.55)" }}>
         {img ? <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" style={coverFocus(design)} data-testid="card-cover-photo" /> : <FallbackCover design={design} />}
-        <span className="absolute left-3 top-3 text-[9px] font-bold uppercase tracking-[0.3em] px-2 py-1" style={{ backgroundColor: rgba(design.background.color, 0.85), color: t }}>{t("Portfolio")}</span>
+        <span className="absolute left-3 top-3 text-[9px] font-bold uppercase tracking-[0.3em] px-2 py-1" style={{ backgroundColor: rgba(design.background.color, 0.85), color: t }}>{__t("Portfolio")}</span>
       </div>
       <div className={`min-w-0 ${narrow ? "" : "pb-2"}`}>
         {specialty && <p className="text-[11px] uppercase tracking-[0.3em] opacity-70 mb-3" data-testid="card-specialty">{specialty}</p>}

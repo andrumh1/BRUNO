@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { PhoneMissed, Phone, Video, User } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -22,7 +22,7 @@ export default function MissedCallsToday({ token }) {
       <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-3">
         <div className="flex items-center gap-2 mb-2">
           <PhoneMissed className="w-4 h-4 text-red-500" />
-          <h2 className="text-sm font-semibold">{t("Llamadas perdidas hoy")}</h2>
+          <h2 className="text-sm font-semibold">{__t("Llamadas perdidas hoy")}</h2>
           <span className="ml-auto text-xs text-muted-foreground" data-testid="missed-calls-count">{calls.length}</span>
         </div>
         <div className="space-y-1.5">
@@ -33,7 +33,7 @@ export default function MissedCallsToday({ token }) {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{c.caller.name}</p>
-                <p className="text-[11px] text-muted-foreground">{c.call_type === "video" ? t("Videollamada") : t("Llamada")} {c.status === "declined" ? "rechazada" : "perdida"} · {fmt(c.created_at)}</p>
+                <p className="text-[11px] text-muted-foreground">{c.call_type === "video" ? __t("Videollamada") : __t("Llamada")} {c.status === "declined" ? "rechazada" : "perdida"} · {fmt(c.created_at)}</p>
               </div>
               <button onClick={() => navigate(`/chat/${c.chat_id}?call=${c.call_type}`)} className="h-9 px-3 rounded-full bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 active:scale-95 transition-transform" data-testid={`missed-call-redial-${c.id}`}>
                 {c.call_type === "video" ? <Video className="w-3.5 h-3.5" /> : <Phone className="w-3.5 h-3.5" />} Devolver

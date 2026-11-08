@@ -12,7 +12,7 @@ import {
   X,
   RefreshCw
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
   const canvasRef = useRef(null);
@@ -247,7 +247,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
       <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center">
         <div className="bg-card rounded-2xl p-8 text-center">
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-muted-foreground">{t("Cargando editor...")}</p>
+          <p className="text-muted-foreground">{__t("Cargando editor...")}</p>
         </div>
       </div>
     );
@@ -258,11 +258,11 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
       <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border">
-          <h3 className="text-lg font-semibold">{t("Editar Imagen")}</h3>
+          <h3 className="text-lg font-semibold">{__t("Editar Imagen")}</h3>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={handleReset}>
               <RefreshCw className="w-4 h-4 mr-1" />
-              {t("Reset")}
+              {__t("Reset")}
             </Button>
             <Button variant="ghost" size="icon" onClick={onCancel}>
               <X className="w-5 h-5" />
@@ -299,13 +299,13 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
               }}
             >
               <Crop className="w-4 h-4 mr-1" />
-              {t("Recortar")}
+              {__t("Recortar")}
             </Button>
             
             {isCropping && cropStart && cropEnd && (
               <Button size="sm" onClick={applyCrop}>
                 <Check className="w-4 h-4 mr-1" />
-                {t("Aplicar Recorte")}
+                {__t("Aplicar Recorte")}
               </Button>
             )}
             
@@ -333,7 +333,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
               onClick={() => setFlipH(!flipH)}
             >
               <FlipHorizontal className="w-4 h-4 mr-1" />
-              {t("Voltear H")}
+              {__t("Voltear H")}
             </Button>
             
             <Button
@@ -342,7 +342,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
               onClick={() => setFlipV(!flipV)}
             >
               <FlipVertical className="w-4 h-4 mr-1" />
-              {t("Voltear V")}
+              {__t("Voltear V")}
             </Button>
           </div>
 
@@ -352,7 +352,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <Sun className="w-4 h-4" />
-                  <span>{t("Brillo")}</span>
+                  <span>{__t("Brillo")}</span>
                 </div>
                 <span className="font-medium">{brightness}%</span>
               </div>
@@ -371,7 +371,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <Contrast className="w-4 h-4" />
-                  <span>{t("Contraste")}</span>
+                  <span>{__t("Contraste")}</span>
                 </div>
                 <span className="font-medium">{contrast}%</span>
               </div>
@@ -390,11 +390,11 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
           {/* Botones de acción */}
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={onCancel}>
-              {t("Cancelar")}
+              {__t("Cancelar")}
             </Button>
             <Button className="flex-1" onClick={handleSave}>
               <Check className="w-4 h-4 mr-2" />
-              {t("Guardar")}
+              {__t("Guardar")}
             </Button>
           </div>
         </div>

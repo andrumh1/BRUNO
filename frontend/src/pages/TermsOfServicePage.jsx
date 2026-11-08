@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, FileText, AlertTriangle, Ban, CheckCircle, Shield } from "lucide-react";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const TermsOfServicePage = () => {
   const navigate = useNavigate();
@@ -17,7 +17,7 @@ const TermsOfServicePage = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <FileText className="w-5 h-5 text-primary" />
-          <h1 className="text-xl font-bold">{t("Términos de Servicio")}</h1>
+          <h1 className="text-xl font-bold">{__t("Términos de Servicio")}</h1>
         </div>
       </div>
 
@@ -25,7 +25,7 @@ const TermsOfServicePage = () => {
         <div className="prose prose-sm max-w-none">
           {/* Last Updated */}
           <p className="text-sm text-muted-foreground mb-6">
-            {t("Última actualización: 26 de Febrero, 2026")}
+            {__t("Última actualización: 26 de Febrero, 2026")}
           </p>
 
           {/* Introduction */}
@@ -41,14 +41,14 @@ const TermsOfServicePage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">2. Descripción del Servicio</h2>
             <p className="text-muted-foreground mb-4">
-              {t("BRUNO es una red social profesional que permite a los usuarios:")}
+              {__t("BRUNO es una red social profesional que permite a los usuarios:")}
             </p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li>{t("Crear y compartir tarjetas profesionales digitales")}</li>
-              <li>{t("Publicar contenido (posts, fotos, videos, historias)")}</li>
-              <li>{t("Conectar con otros profesionales")}</li>
-              <li>{t("Acceder a un marketplace de productos y servicios")}</li>
-              <li>{t("Utilizar herramientas de análisis y promoción")}</li>
+              <li>{__t("Crear y compartir tarjetas profesionales digitales")}</li>
+              <li>{__t("Publicar contenido (posts, fotos, videos, historias)")}</li>
+              <li>{__t("Conectar con otros profesionales")}</li>
+              <li>{__t("Acceder a un marketplace de productos y servicios")}</li>
+              <li>{__t("Utilizar herramientas de análisis y promoción")}</li>
             </ul>
           </section>
 
@@ -56,11 +56,11 @@ const TermsOfServicePage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">3. Cuentas de Usuario</h2>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li>{t("Debes tener al menos 13 años para crear una cuenta")}</li>
-              <li>{t("Debes proporcionar información precisa y actualizada")}</li>
-              <li>{t("Eres responsable de mantener la seguridad de tu cuenta")}</li>
-              <li>{t("Una persona o entidad solo puede mantener una cuenta")}</li>
-              <li>{t("Nos reservamos el derecho de suspender cuentas que violen estos términos")}</li>
+              <li>{__t("Debes tener al menos 13 años para crear una cuenta")}</li>
+              <li>{__t("Debes proporcionar información precisa y actualizada")}</li>
+              <li>{__t("Eres responsable de mantener la seguridad de tu cuenta")}</li>
+              <li>{__t("Una persona o entidad solo puede mantener una cuenta")}</li>
+              <li>{__t("Nos reservamos el derecho de suspender cuentas que violen estos términos")}</li>
             </ul>
           </section>
 
@@ -71,19 +71,19 @@ const TermsOfServicePage = () => {
               4. Política de Contenido Prohibido
             </h2>
             <p className="text-muted-foreground mb-4">
-              {t("Está estrictamente prohibido publicar contenido que:")}
+              {__t("Está estrictamente prohibido publicar contenido que:")}
             </p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li><strong>{t("Violencia:")}</strong> {t("Promueva, glorifique o incite a la violencia")}</li>
-              <li><strong>{t("Odio:")}</strong> {t("Contenga discurso de odio basado en raza, etnia, religión, género, orientación sexual o discapacidad")}</li>
-              <li><strong>{t("Acoso:")}</strong> Acose, intimide o amenace a otros usuarios</li>
-              <li><strong>{t("Contenido sexual:")}</strong> {t("Material sexualmente explícito, pornografía o explotación")}</li>
-              <li><strong>{t("Menores:")}</strong> {t("Cualquier contenido que involucre o explote a menores")}</li>
-              <li><strong>{t("Desinformación:")}</strong> {t("Información falsa que pueda causar daño")}</li>
-              <li><strong>{t("Spam:")}</strong> {t("Contenido repetitivo, engañoso o promocional no solicitado")}</li>
-              <li><strong>{t("Ilegal:")}</strong> {t("Actividades ilegales, venta de sustancias controladas o bienes robados")}</li>
-              <li><strong>{t("Propiedad intelectual:")}</strong> {t("Material que infrinja derechos de autor o marcas registradas")}</li>
-              <li><strong>{t("Suplantación:")}</strong> {t("Hacerse pasar por otra persona u organización")}</li>
+              <li><strong>{__t("Violencia:")}</strong> {__t("Promueva, glorifique o incite a la violencia")}</li>
+              <li><strong>{__t("Odio:")}</strong> {__t("Contenga discurso de odio basado en raza, etnia, religión, género, orientación sexual o discapacidad")}</li>
+              <li><strong>{__t("Acoso:")}</strong> Acose, intimide o amenace a otros usuarios</li>
+              <li><strong>{__t("Contenido sexual:")}</strong> {__t("Material sexualmente explícito, pornografía o explotación")}</li>
+              <li><strong>{__t("Menores:")}</strong> {__t("Cualquier contenido que involucre o explote a menores")}</li>
+              <li><strong>{__t("Desinformación:")}</strong> {__t("Información falsa que pueda causar daño")}</li>
+              <li><strong>{__t("Spam:")}</strong> {__t("Contenido repetitivo, engañoso o promocional no solicitado")}</li>
+              <li><strong>{__t("Ilegal:")}</strong> {__t("Actividades ilegales, venta de sustancias controladas o bienes robados")}</li>
+              <li><strong>{__t("Propiedad intelectual:")}</strong> {__t("Material que infrinja derechos de autor o marcas registradas")}</li>
+              <li><strong>{__t("Suplantación:")}</strong> {__t("Hacerse pasar por otra persona u organización")}</li>
             </ul>
           </section>
 
@@ -94,14 +94,14 @@ const TermsOfServicePage = () => {
               5. Moderación y Consecuencias
             </h2>
             <p className="text-muted-foreground mb-4">
-              {t("BRUNO se reserva el derecho de:")}
+              {__t("BRUNO se reserva el derecho de:")}
             </p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li>{t("Eliminar contenido que viole estas políticas sin previo aviso")}</li>
-              <li>{t("Emitir advertencias a usuarios")}</li>
-              <li>{t("Suspender temporalmente cuentas")}</li>
-              <li>{t("Eliminar permanentemente cuentas en casos graves o reincidentes")}</li>
-              <li>{t("Reportar actividades ilegales a las autoridades competentes")}</li>
+              <li>{__t("Eliminar contenido que viole estas políticas sin previo aviso")}</li>
+              <li>{__t("Emitir advertencias a usuarios")}</li>
+              <li>{__t("Suspender temporalmente cuentas")}</li>
+              <li>{__t("Eliminar permanentemente cuentas en casos graves o reincidentes")}</li>
+              <li>{__t("Reportar actividades ilegales a las autoridades competentes")}</li>
             </ul>
           </section>
 
@@ -109,12 +109,12 @@ const TermsOfServicePage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">6. Propiedad Intelectual</h2>
             <p className="text-muted-foreground mb-4">
-              <strong>{t("Tu contenido:")}</strong> Mantienes la propiedad de todo el contenido que publicas. 
+              <strong>{__t("Tu contenido:")}</strong> Mantienes la propiedad de todo el contenido que publicas. 
               Al publicar, nos otorgas una licencia mundial, no exclusiva, libre de regalías para usar, 
               mostrar y distribuir tu contenido en la Plataforma.
             </p>
             <p className="text-muted-foreground">
-              <strong>{t("Nuestra propiedad:")}</strong> {t("BRUNO, su logo, diseño y tecnología son propiedad de Octopus Vision Company (OVC) y están protegidos por leyes de propiedad intelectual.")}
+              <strong>{__t("Nuestra propiedad:")}</strong> {__t("BRUNO, su logo, diseño y tecnología son propiedad de Octopus Vision Company (OVC) y están protegidos por leyes de propiedad intelectual.")}
             </p>
           </section>
 
@@ -122,10 +122,10 @@ const TermsOfServicePage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">7. Suscripciones y Pagos</h2>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li>{t("Las suscripciones se renuevan automáticamente")}</li>
-              <li>{t("Puedes cancelar en cualquier momento desde tu perfil")}</li>
-              <li>{t("Los reembolsos se procesarán según la política de la tienda de aplicaciones correspondiente")}</li>
-              <li>{t("Los precios pueden cambiar con previo aviso")}</li>
+              <li>{__t("Las suscripciones se renuevan automáticamente")}</li>
+              <li>{__t("Puedes cancelar en cualquier momento desde tu perfil")}</li>
+              <li>{__t("Los reembolsos se procesarán según la política de la tienda de aplicaciones correspondiente")}</li>
+              <li>{__t("Los precios pueden cambiar con previo aviso")}</li>
             </ul>
           </section>
 
@@ -152,10 +152,10 @@ const TermsOfServicePage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">10. Terminación</h2>
             <p className="text-muted-foreground mb-4">
-              {t("Puedes eliminar tu cuenta en cualquier momento desde la configuración de tu perfil.")}
+              {__t("Puedes eliminar tu cuenta en cualquier momento desde la configuración de tu perfil.")}
             </p>
             <p className="text-muted-foreground">
-              {t("Nos reservamos el derecho de suspender o eliminar tu cuenta si violas estos términos, con o sin previo aviso.")}
+              {__t("Nos reservamos el derecho de suspender o eliminar tu cuenta si violas estos términos, con o sin previo aviso.")}
             </p>
           </section>
 
@@ -173,7 +173,7 @@ const TermsOfServicePage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">12. Ley Aplicable</h2>
             <p className="text-muted-foreground">
-              {t("Estos términos se rigen por las leyes aplicables en tu jurisdicción. Cualquier disputa se resolverá en los tribunales competentes.")}
+              {__t("Estos términos se rigen por las leyes aplicables en tu jurisdicción. Cualquier disputa se resolverá en los tribunales competentes.")}
             </p>
           </section>
 
@@ -181,11 +181,11 @@ const TermsOfServicePage = () => {
           <section className="p-6 bg-card rounded-2xl border">
             <h2 className="text-xl font-bold mb-4">13. Contacto</h2>
             <p className="text-muted-foreground mb-4">
-              {t("Para preguntas sobre estos términos:")}
+              {__t("Para preguntas sobre estos términos:")}
             </p>
             <ul className="text-muted-foreground space-y-2">
-              <li><strong>{t("Email:")}</strong> legal@bruno.app</li>
-              <li><strong>{t("Formulario:")}</strong> <a href="/contact" className="text-primary hover:underline">{t("Página de Contacto")}</a></li>
+              <li><strong>{__t("Email:")}</strong> legal@bruno.app</li>
+              <li><strong>{__t("Formulario:")}</strong> <a href="/contact" className="text-primary hover:underline">{__t("Página de Contacto")}</a></li>
             </ul>
           </section>
 
@@ -194,9 +194,9 @@ const TermsOfServicePage = () => {
             <div className="flex items-start gap-3">
               <CheckCircle className="w-6 h-6 text-primary flex-shrink-0 mt-0.5" />
               <div>
-                <h3 className="font-bold mb-2">{t("Aceptación")}</h3>
+                <h3 className="font-bold mb-2">{__t("Aceptación")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  {t("Al crear una cuenta o usar BRUNO, confirmas que has leído, entendido y aceptas estar sujeto a estos Términos de Servicio y nuestra Política de Privacidad.")}
+                  {__t("Al crear una cuenta o usar BRUNO, confirmas que has leído, entendido y aceptas estar sujeto a estos Términos de Servicio y nuestra Política de Privacidad.")}
                 </p>
               </div>
             </div>

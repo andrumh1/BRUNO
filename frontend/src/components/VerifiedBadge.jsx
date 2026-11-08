@@ -1,6 +1,6 @@
 import React from "react";
 import { Star, Crown, Shield, CheckCircle } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 /**
  * VerifiedBadge Component
@@ -29,7 +29,7 @@ const TIERS = {
     gradient: "from-yellow-400 to-amber-500"
   },
   business: {
-    label: t("BUSINESS"),
+    label: __t("BUSINESS"),
     icon: Crown,
     color: "text-purple-500",
     bgColor: "bg-purple-500/10",
@@ -187,20 +187,20 @@ export const TierSelector = ({ currentTier, onSelect }) => {
   const tiers = [
     {
       id: "free",
-      name: t("Free"),
+      name: __t("Free"),
       price: "$0",
       features: ["1 tarjeta digital", "QR básico", "Perfil público"]
     },
     {
       id: "pro",
-      name: t("Pro"),
+      name: __t("Pro"),
       price: "$9.99/mes",
       features: ["5 tarjetas", "Badge verificado ⭐", "NFC activado", "Analytics", "Sin marca de agua"],
       popular: true
     },
     {
       id: "business",
-      name: t("Business"),
+      name: __t("Business"),
       price: "$29.99/mes",
       features: ["Tarjetas ilimitadas", "Badge verificado 👑", "Equipo de 10", "API access", "Soporte prioritario"]
     }
@@ -226,7 +226,7 @@ export const TierSelector = ({ currentTier, onSelect }) => {
           >
             {tier.popular && (
               <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-yellow-500 text-white text-xs font-bold rounded-full">
-                {t("POPULAR")}
+                {__t("POPULAR")}
               </div>
             )}
             
@@ -250,7 +250,7 @@ export const TierSelector = ({ currentTier, onSelect }) => {
             
             {isSelected && (
               <div className="mt-4 text-center text-sm font-medium text-primary">
-                {t("Plan actual")}
+                {__t("Plan actual")}
               </div>
             )}
           </div>

@@ -1925,3 +1925,9 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 ## 2026-06 — Ajustes HIVE (preview, NO publicado) ✅ 6/6 tests (tests/test_iteration128_hive.py) + popup verificado en navegador
 - Cliente hive: PKCE público, first_party (sin consentimiento), redirect exactas hivemsn.com + preview, post-logout hivemsn.com/login, webhook chat hivemsn.com/api/ovc/inbound, back-channel logout (logout_token RS256 + X-Bruno-Signature HMAC). prompt=none, response_mode=web_message (popup se cierra solo). Endpoint `/delivered`. Banderas SSO_ENABLED y HIVE_CHAT_SYNC_ENABLED en false en .env.
 - Contra hivemsn.com real: backchannel responde 400 (HIVE valida contra brunocard.com, donde el SSO aún no está publicado/activado).
+
+## 2026-06 — "is not a function" (c/i/_/t) + siembra 1.000 lugares (preview, NO publicado) ✅ tests/test_iteration129_seed_tshadow.py
+- Causa raíz: el wrap masivo i18n añadió `t("…")` en archivos con un `t` local no-función (objeto de diccionario, color, etc.) → "t is not a function" (minificado c/i/_). Fix: en todo archivo que importa de LanguageContext, el import pasa a `t as __t` y las llamadas literal `t("…")` → `__t("…")` (106 archivos). Test guardián añadido.
+- Verificado preview claro/oscuro sin errores: /c/{id}, /cards/new, /cards/examples + empresarial/personal/mascotas/servicios, detalle desde lista del mapa.
+- Siembra: `POST /api/admin/cards/seed-places` (admin, idempotente por título+país, CSVs en backend/data/). Preview (owner newtest@bruno.com): run1 creadas 1000 / existían 0 / borradores 22 (USA 2, COL 20) / fallidas 0; run2 creadas 0 / existían 1000. Diseño cream glass, sin fotos, sin coordenadas inventadas; pins visibles (Bozeman 42, Medellín 200).
+- Producción: ejecutar el endpoint con `owner_email: bruno@brunocard.com` (cuenta no existe en preview) tras publicar.

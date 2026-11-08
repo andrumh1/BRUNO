@@ -13,19 +13,19 @@ import {
   Music,
   Link
 } from "lucide-react";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 // Mapeo de tipos de redes sociales a iconos y colores
 export const socialMediaConfig = {
   instagram: {
     icon: Instagram,
     color: "#E4405F",
-    label: t("Instagram")
+    label: __t("Instagram")
   },
   facebook: {
     icon: Facebook,
     color: "#1877F2",
-    label: t("Facebook")
+    label: __t("Facebook")
   },
   linkedin: {
     icon: Linkedin,
@@ -35,7 +35,7 @@ export const socialMediaConfig = {
   twitter: {
     icon: Twitter,
     color: "#1DA1F2",
-    label: t("Twitter / X")
+    label: __t("Twitter / X")
   },
   tiktok: {
     icon: Music,
@@ -55,27 +55,27 @@ export const socialMediaConfig = {
   email: {
     icon: Mail,
     color: "#EA4335",
-    label: t("Email")
+    label: __t("Email")
   },
   phone: {
     icon: Phone,
     color: "#34A853",
-    label: t("Teléfono")
+    label: __t("Teléfono")
   },
   website: {
     icon: Globe,
     color: "#FF6A00",
-    label: t("Sitio Web")
+    label: __t("Sitio Web")
   },
   location: {
     icon: MapPin,
     color: "#FBBC04",
-    label: t("Ubicación")
+    label: __t("Ubicación")
   },
   custom: {
     icon: Link,
     color: "#6B7280",
-    label: t("Enlace")
+    label: __t("Enlace")
   }
 };
 

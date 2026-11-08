@@ -2,7 +2,7 @@ import React from "react";
 import { Palette, AlignCenter, AlignLeft } from "lucide-react";
 import { ensureTextStyleFonts } from "@/lib/fonts";
 import { TEXT_BGS, TEXT_FONTS, TEXT_EMOJIS, bgById, fontById, bgGradient } from "@/lib/textStyles";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 // Background + font + alignment + emoji sticker picker with live preview for text-only posts.
 export default function TextStylePicker({ value, onChange, text }) {
@@ -20,23 +20,23 @@ export default function TextStylePicker({ value, onChange, text }) {
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground flex-1">{t("Alineación")}</p>
+        <p className="text-[11px] uppercase tracking-wider text-muted-foreground flex-1">{__t("Alineación")}</p>
         <div className="inline-flex rounded-full bg-muted p-0.5">
-          <button type="button" onClick={() => onChange({ ...value, align: "center" })} className={`w-9 h-8 rounded-full grid place-items-center ${align === "center" ? "bg-background shadow text-foreground" : "text-muted-foreground"}`} aria-label={t("Centrado")} data-testid="text-align-center"><AlignCenter className="w-4 h-4" /></button>
-          <button type="button" onClick={() => onChange({ ...value, align: "left" })} className={`w-9 h-8 rounded-full grid place-items-center ${align === "left" ? "bg-background shadow text-foreground" : "text-muted-foreground"}`} aria-label={t("Izquierda")} data-testid="text-align-left"><AlignLeft className="w-4 h-4" /></button>
+          <button type="button" onClick={() => onChange({ ...value, align: "center" })} className={`w-9 h-8 rounded-full grid place-items-center ${align === "center" ? "bg-background shadow text-foreground" : "text-muted-foreground"}`} aria-label={__t("Centrado")} data-testid="text-align-center"><AlignCenter className="w-4 h-4" /></button>
+          <button type="button" onClick={() => onChange({ ...value, align: "left" })} className={`w-9 h-8 rounded-full grid place-items-center ${align === "left" ? "bg-background shadow text-foreground" : "text-muted-foreground"}`} aria-label={__t("Izquierda")} data-testid="text-align-left"><AlignLeft className="w-4 h-4" /></button>
         </div>
       </div>
       <div>
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5">{t("Pegatina")}</p>
+        <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5">{__t("Pegatina")}</p>
         <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1">
-          <button type="button" onClick={() => onChange({ ...value, emoji: null })} className={`h-9 px-3 rounded-full shrink-0 text-xs border ${!emoji ? "bg-foreground text-background border-foreground" : "border-border/60"}`} data-testid="text-emoji-none">{t("Sin")}</button>
+          <button type="button" onClick={() => onChange({ ...value, emoji: null })} className={`h-9 px-3 rounded-full shrink-0 text-xs border ${!emoji ? "bg-foreground text-background border-foreground" : "border-border/60"}`} data-testid="text-emoji-none">{__t("Sin")}</button>
           {TEXT_EMOJIS.map((e) => (
             <button key={e} type="button" onClick={() => onChange({ ...value, emoji: e })} className={`w-9 h-9 rounded-full shrink-0 text-lg grid place-items-center border transition-transform active:scale-90 ${emoji === e ? "bg-primary/15 border-primary scale-105" : "border-border/60"}`} data-testid={`text-emoji-${e.codePointAt(0).toString(16)}`}>{e}</button>
           ))}
         </div>
       </div>
       <div>
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1"><Palette className="w-3 h-3" /> {t("Fondo")}</p>
+        <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1"><Palette className="w-3 h-3" /> {__t("Fondo")}</p>
         <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1">
           {TEXT_BGS.map((b) => (
             <button key={b.id} type="button" onClick={() => onChange({ ...value, bg: b.id })} aria-label={b.label} title={b.label}
@@ -46,7 +46,7 @@ export default function TextStylePicker({ value, onChange, text }) {
         </div>
       </div>
       <div>
-        <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5">{t("Tipografía")}</p>
+        <p className="text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5">{__t("Tipografía")}</p>
         <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1">
           {TEXT_FONTS.map((f) => (
             <button key={f.id} type="button" onClick={() => onChange({ ...value, font: f.id })}

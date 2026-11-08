@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CurriculumFields } from "@/components/CurriculumFields";
 import ProfileSpecificFields from "@/components/ProfileSpecificFields";
 import { Section, TextField, Choice } from "./controls";
-import { t } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const EMPTY = {
   experience: { company: "", position: "", startDate: "", endDate: "", current: false, description: "" },
@@ -25,27 +25,27 @@ const ListEditor = ({ label, items = [], onChange, testId }) => (
         <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => onChange(items.filter((_, j) => j !== i))}><Trash2 className="w-3.5 h-3.5 text-destructive" /></Button>
       </div>
     ))}
-    <Button type="button" variant="outline" size="sm" className="rounded-full h-7 text-xs" onClick={() => onChange([...items, ""])} data-testid={`${testId}-add`}><Plus className="w-3 h-3 mr-1" />{t("Agregar")}</Button>
+    <Button type="button" variant="outline" size="sm" className="rounded-full h-7 text-xs" onClick={() => onChange([...items, ""])} data-testid={`${testId}-add`}><Plus className="w-3 h-3 mr-1" />{__t("Agregar")}</Button>
   </div>
 );
 
 const JobFields = ({ jd, setJD }) => (
-  <Section title={t("Detalles de la oferta / solicitud")} testId="section-job">
+  <Section title={__t("Detalles de la oferta / solicitud")} testId="section-job">
     <div className="grid grid-cols-3 gap-3">
-      <TextField label={t("Salario mín.")} value={jd.salary_min} onChange={(v) => setJD({ salary_min: v })} placeholder="1200" testId="job-salary-min" />
-      <TextField label={t("Salario máx.")} value={jd.salary_max} onChange={(v) => setJD({ salary_max: v })} placeholder="1800" testId="job-salary-max" />
-      <TextField label={t("Moneda")} value={jd.salary_currency} onChange={(v) => setJD({ salary_currency: v })} placeholder="USD" testId="job-currency" />
+      <TextField label={__t("Salario mín.")} value={jd.salary_min} onChange={(v) => setJD({ salary_min: v })} placeholder="1200" testId="job-salary-min" />
+      <TextField label={__t("Salario máx.")} value={jd.salary_max} onChange={(v) => setJD({ salary_max: v })} placeholder="1800" testId="job-salary-max" />
+      <TextField label={__t("Moneda")} value={jd.salary_currency} onChange={(v) => setJD({ salary_currency: v })} placeholder="USD" testId="job-currency" />
     </div>
-    <Choice label={t("Contrato")} value={jd.contract_type} onChange={(v) => setJD({ contract_type: v })} testId="job-contract" options={[{ value: "full-time", label: t("Tiempo completo") }, { value: "part-time", label: t("Medio tiempo") }, { value: "freelance", label: t("Freelance") }, { value: "temporary", label: t("Temporal") }]} />
-    <Choice label={t("Modalidad")} value={jd.remote_option} onChange={(v) => setJD({ remote_option: v })} testId="job-remote" options={[{ value: "remote", label: t("Remoto") }, { value: "hybrid", label: t("Híbrido") }, { value: "on-site", label: t("Presencial") }]} />
+    <Choice label={__t("Contrato")} value={jd.contract_type} onChange={(v) => setJD({ contract_type: v })} testId="job-contract" options={[{ value: "full-time", label: __t("Tiempo completo") }, { value: "part-time", label: __t("Medio tiempo") }, { value: "freelance", label: __t("Freelance") }, { value: "temporary", label: __t("Temporal") }]} />
+    <Choice label={__t("Modalidad")} value={jd.remote_option} onChange={(v) => setJD({ remote_option: v })} testId="job-remote" options={[{ value: "remote", label: __t("Remoto") }, { value: "hybrid", label: __t("Híbrido") }, { value: "on-site", label: __t("Presencial") }]} />
     <div className="grid grid-cols-3 gap-3">
-      <TextField label={t("Experiencia")} value={jd.experience_required} onChange={(v) => setJD({ experience_required: v })} placeholder="2 años" testId="job-exp" />
-      <TextField label={t("Vacantes")} type="number" value={jd.vacancies} onChange={(v) => setJD({ vacancies: Number(v) || 1 })} testId="job-vacancies" />
-      <TextField label={t("Fecha límite")} type="date" value={jd.application_deadline} onChange={(v) => setJD({ application_deadline: v })} testId="job-deadline" />
+      <TextField label={__t("Experiencia")} value={jd.experience_required} onChange={(v) => setJD({ experience_required: v })} placeholder="2 años" testId="job-exp" />
+      <TextField label={__t("Vacantes")} type="number" value={jd.vacancies} onChange={(v) => setJD({ vacancies: Number(v) || 1 })} testId="job-vacancies" />
+      <TextField label={__t("Fecha límite")} type="date" value={jd.application_deadline} onChange={(v) => setJD({ application_deadline: v })} testId="job-deadline" />
     </div>
-    <Choice label={t("Urgencia")} value={jd.urgency} onChange={(v) => setJD({ urgency: v })} testId="job-urgency" options={[{ value: "low", label: t("Baja") }, { value: "normal", label: t("Normal") }, { value: "urgent", label: t("Urgente") }]} />
-    <ListEditor label={t("Requisitos")} items={jd.requirements} onChange={(v) => setJD({ requirements: v })} testId="job-req" />
-    <ListEditor label={t("Beneficios")} items={jd.benefits} onChange={(v) => setJD({ benefits: v })} testId="job-benefit" />
+    <Choice label={__t("Urgencia")} value={jd.urgency} onChange={(v) => setJD({ urgency: v })} testId="job-urgency" options={[{ value: "low", label: __t("Baja") }, { value: "normal", label: __t("Normal") }, { value: "urgent", label: __t("Urgente") }]} />
+    <ListEditor label={__t("Requisitos")} items={jd.requirements} onChange={(v) => setJD({ requirements: v })} testId="job-req" />
+    <ListEditor label={__t("Beneficios")} items={jd.benefits} onChange={(v) => setJD({ benefits: v })} testId="job-benefit" />
   </Section>
 );
 
