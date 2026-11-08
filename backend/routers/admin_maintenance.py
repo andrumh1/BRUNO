@@ -260,7 +260,10 @@ async def seed_place_cards(body: SeedPlacesBody, current_user: User = Depends(ge
                     r = _seed_row(row, country, region)
                     if not r:
                         continue
-                    exists = await db.cards.find_one({"user_id": owner["id"], "card_type": "lugares", "title": r["name"], "seed_country": country}, {"_id": 0, "id": 1})
+                    exists = await db.cards.find_one(
+                        {"user_id": owner["id"], "card_type": "lugares", "title": r["name"],
+                         "$or": [{"seed_country": country}, {"seed_country": {"$exists": False}}]},
+                        {"_id": 0, "id": 1})
                     if exists:
                         stats["existing"] += 1
                         continue
