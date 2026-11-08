@@ -8,13 +8,14 @@ Iteration 20: Compliance Features Tests
 import pytest
 import requests
 import os
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL').rstrip('/')
 
 # Test credentials
 TEST_USER = {
     "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-    "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+    "password": TEST_PASSWORD
 }
 
 class TestComplianceAPIs:
@@ -192,7 +193,7 @@ class TestComplianceAPIs:
     def test_delete_account_wrong_confirmation(self):
         """Test delete account with wrong confirmation text"""
         delete_data = {
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!"),
+            "password": TEST_PASSWORD,
             "confirm_text": "wrong text"
         }
         
@@ -233,7 +234,7 @@ class TestDeleteAccountWithoutAuth:
         session.headers.update({"Content-Type": "application/json"})
         
         delete_data = {
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!"),
+            "password": TEST_PASSWORD,
             "confirm_text": "ELIMINAR MI CUENTA"
         }
         

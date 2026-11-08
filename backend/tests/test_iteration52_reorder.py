@@ -8,12 +8,13 @@ Tests:
 import pytest
 import requests
 import os
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
 # Test credentials from environment/conftest
 TEST_EMAIL = os.getenv("TEST_USER_EMAIL", "newtest@bruno.com")
-TEST_PASSWORD = os.getenv("TEST_USER_PASSWORD", "Test1234!")
+TEST_PASSWORD = TEST_PASSWORD
 
 
 class TestCardReorder:

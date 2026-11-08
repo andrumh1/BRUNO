@@ -10,12 +10,13 @@ import pytest
 import requests
 import os
 import uuid
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
 # Test credentials from main agent
 TEST_EMAIL = os.getenv("TEST_USER_EMAIL", "newtest@bruno.com")
-TEST_PASSWORD = os.getenv("TEST_USER_PASSWORD", "Test1234!")
+TEST_PASSWORD = TEST_PASSWORD
 TEST_CARD_ID = "d16c2745-e082-4b22-84f8-749beb5e33fd"
 
 

@@ -7,7 +7,7 @@ import logging
 import os
 import secrets
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import timedelta
 from html import escape
 from typing import Optional
 from urllib.parse import urlencode
@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from models.user import User
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
-from routers.bruno_service import OFFERS, RECIPIENT, STAFF_ROLES, _clean, _now, _signed_url, is_staff
+from services.bruno_common import OFFERS, RECIPIENT, _clean, _now, _origin_ok, _signed_url, is_staff
 
 logger = logging.getLogger("bruno.orders")
 router = APIRouter(prefix="/bruno-service", tags=["bruno-service"])
@@ -321,7 +321,6 @@ async def order_public(order_id: str):
 
 @router.post("/orders/{order_id}/checkout")
 async def checkout(order_id: str, request: Request):
-    from routers.bruno_service import _origin_ok
     if not _origin_ok(request):
         raise _err("Origen no permitido.", "Origin not allowed.", 403)
     o = await _get_order(order_id)

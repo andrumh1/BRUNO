@@ -4,6 +4,7 @@ import os
 import uuid
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
 API = f"{BASE_URL}/api/bruno-service"
@@ -88,7 +89,7 @@ def _token(email, pwd):
 
 
 def test_list_requests_non_admin_403():
-    t = _token("newtest@bruno.com", "Test1234!")
+    t = _token("newtest@bruno.com", TEST_PASSWORD)
     r = requests.get(f"{API}/requests", headers={"Authorization": f"Bearer {t}"})
     print("newtest list status", r.status_code)
     assert r.status_code in (200, 403)

@@ -20,12 +20,13 @@ import time
 import pytest
 import requests
 from pymongo import MongoClient
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE}/api"
 
 HOST = ("testb@brunoqa.com", "Prueba1234!")
-VIEWER = ("viewer2@bruno.com", "Test1234!")
+VIEWER = ("viewer2@bruno.com", TEST_PASSWORD)
 ADMIN = ("testc@brunoqa.com", "Prueba1234!")
 
 MONGO = MongoClient(os.environ.get("MONGO_URL", "mongodb://localhost:27017"))

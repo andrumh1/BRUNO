@@ -14,12 +14,13 @@ import uuid
 
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
 API = f"{BASE_URL}/api"
 
 TEST_EMAIL = "newtest@bruno.com"
-TEST_PASSWORD = "Test1234!"
+TEST_PASSWORD = TEST_PASSWORD
 
 
 def _login(email=TEST_EMAIL, password=TEST_PASSWORD):

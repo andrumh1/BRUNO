@@ -16,12 +16,13 @@ import json
 import base64
 import requests
 import pytest
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE}/api"
 
-HOST = {"email": "newtest@bruno.com", "password": "Test1234!"}
-VIEWER = {"email": "viewer2@bruno.com", "password": "Test1234!"}
+HOST = {"email": "newtest@bruno.com", "password": TEST_PASSWORD}
+VIEWER = {"email": "viewer2@bruno.com", "password": TEST_PASSWORD}
 VIEWER_ID = "3636b29b-ae7d-49c4-8a1e-2312500d0eeb"
 
 

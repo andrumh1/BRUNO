@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from typing import Optional, List
 
 import stripe
-from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -24,6 +24,7 @@ from utils.security import get_current_user
 from utils.database import db
 from utils.email import send_email, receipt_html, sale_html
 from models.user import User
+from services.financial import DEFAULT_FEES, CREDIT_PACKS, is_admin, get_fees, credit_wallet  # noqa: F401
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/money", tags=["money"])
@@ -31,7 +32,6 @@ router = APIRouter(prefix="/api/money", tags=["money"])
 stripe.api_key = os.environ.get("STRIPE_SECRET_KEY") or os.environ.get("STRIPE_API_KEY")
 WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 
-DEFAULT_FEES = {"live_ticket_pct": 15.0, "gift_pct": 20.0, "marketplace_pct": 5.0}
 # Kinds whose revenue is BRUNO's own (no creator share, no commission split)
 PLATFORM_KINDS = {"piup", "promotion", "credits"}
 CREATOR_KINDS = {"live_ticket": "live_ticket_pct", "gift": "gift_pct", "marketplace": "marketplace_pct"}
@@ -52,8 +52,6 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
-def is_admin(user: User) -> bool:
-    return getattr(user, "role", None) in ("admin", "superadmin") or getattr(user, "is_admin", False)
 
 
 def to_minor(amount: float, currency: str) -> int:
@@ -71,9 +69,6 @@ def _stripe_unavailable(e: Exception) -> HTTPException:
     return HTTPException(status_code=502, detail={"code": "stripe_error", "message": msg[:300]})
 
 
-async def get_fees() -> dict:
-    doc = await db.money_settings.find_one({"key": "fees"}, {"_id": 0})
-    return {**DEFAULT_FEES, **{k: v for k, v in (doc or {}).items() if k in DEFAULT_FEES}}
 
 
 # ───────────────────────── config / admin fees ─────────────────────────
@@ -219,7 +214,6 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
             raise HTTPException(status_code=400, detail="Este pedido PIUP ya está pagado")
         return {"name": f"PIUP · {o.get('product_name') or o.get('design') or 'Tarjeta NFC'}", "unit_minor": to_minor(float(o.get("total_price") or o.get("total") or o.get("price") or 0), cur), "currency": cur, "seller_id": None, "meta": {"piup_order_id": o["id"]}, "shipping_minor": 0}
     if k == "credits":
-        from routers.credits import CREDIT_PACKS
         pk = CREDIT_PACKS.get(body.option or "")
         if not pk:
             raise HTTPException(status_code=404, detail="Paquete de créditos no válido")
@@ -463,7 +457,6 @@ async def _fulfil(entry: dict):
     elif k == "marketplace_order":
         await _fulfil_marketplace_order(entry)
     elif k == "credits":
-        from routers.credits import credit_wallet
         await credit_wallet(entry["buyer_id"], int(m.get("credits_minor") or entry["subtotal_minor"]) * int(entry.get("quantity") or 1), entry["id"], entry["name"])
     elif k == "promotion":
         from datetime import timedelta

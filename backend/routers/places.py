@@ -120,7 +120,7 @@ async def _google_nearby(lat, lng, q, category, radius_m, limit, key):
         logger.warning("google places %s %s", r.status_code, r.text[:200])
         raise HTTPException(status_code=502, detail="Google Places no respondió")
     items = []
-    today = __import__("datetime").datetime.now().weekday()  # 0 = lunes, igual que weekdayDescriptions
+    today = datetime.now().weekday()  # 0 = lunes, igual que weekdayDescriptions
     for p in r.json().get("places", []):
         loc = p.get("location") or {}
         wk = (p.get("regularOpeningHours") or {}).get("weekdayDescriptions") or []

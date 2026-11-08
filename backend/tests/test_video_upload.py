@@ -12,12 +12,13 @@ import os
 import time
 import requests
 import pytest
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE}/api"
 
-AUTHOR = ("newtest@bruno.com", "Test1234!")
-VIEWER = ("viewer2@bruno.com", "Test1234!")
+AUTHOR = ("newtest@bruno.com", TEST_PASSWORD)
+VIEWER = ("viewer2@bruno.com", TEST_PASSWORD)
 
 MID = "/tmp/mid.mp4"      # 43MB
 SAMPLE = "/tmp/sample.mp4"  # 43MB (copy)

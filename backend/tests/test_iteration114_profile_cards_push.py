@@ -13,12 +13,13 @@ from datetime import datetime, timezone, timedelta
 import pytest
 import requests
 from pymongo import MongoClient
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
-NEWTEST = ("newtest@bruno.com", "Test1234!")
-VIEWER2 = ("viewer2@bruno.com", "Test1234!")
+NEWTEST = ("newtest@bruno.com", TEST_PASSWORD)
+VIEWER2 = ("viewer2@bruno.com", TEST_PASSWORD)
 
 MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.environ.get("DB_NAME", "test_database")
@@ -293,7 +294,7 @@ class TestPasswordResetRevocation:
                 "user_id": uid, "token_hash": h2, "created_at": datetime.now(timezone.utc).isoformat(),
                 "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=60)).isoformat(), "used": False,
             })
-            rr = requests.post(f"{API}/auth/reset-password", json={"token": raw2, "new_password": "Test1234!"}, timeout=20)
+            rr = requests.post(f"{API}/auth/reset-password", json={"token": raw2, "new_password": TEST_PASSWORD}, timeout=20)
             assert rr.status_code == 200, f"RESTORE FAILED: {rr.status_code} {rr.text[:200]}"
             # Verify login works
             check = requests.post(f"{API}/auth/login", json={"email": VIEWER2[0], "password": VIEWER2[1], "platform": "web"}, timeout=20)

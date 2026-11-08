@@ -3,6 +3,7 @@ import os
 import uuid
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/")
 if not BASE_URL:
@@ -28,12 +29,12 @@ def admin():
 
 @pytest.fixture(scope="module")
 def prod():
-    return _login("viewer3@bruno.com", "Test1234!")
+    return _login("viewer3@bruno.com", TEST_PASSWORD)
 
 
 @pytest.fixture(scope="module")
 def client():
-    return _login("newtest@bruno.com", "Test1234!")
+    return _login("newtest@bruno.com", TEST_PASSWORD)
 
 
 # --- roles ---

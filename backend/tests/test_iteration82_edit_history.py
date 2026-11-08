@@ -4,12 +4,13 @@ import uuid
 import time
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/")
 API = f"{BASE_URL}/api"
 
-NEWTEST = {"email": "newtest@bruno.com", "password": "Test1234!"}
-VIEWER2 = {"email": "viewer2@bruno.com", "password": "Test1234!"}
+NEWTEST = {"email": "newtest@bruno.com", "password": TEST_PASSWORD}
+VIEWER2 = {"email": "viewer2@bruno.com", "password": TEST_PASSWORD}
 NEWTEST_ID = "b6a3059d-3c5c-4ffd-9fc2-b8dff4a420b9"
 TEXT_POST_ID = "27bd9e2f-ae16-49db-bc33-34ab1befe4c8"
 MEDIA_POST_ID = "fe1ab84f-4951-424f-8c0b-3cd6dcf50c89"

@@ -4,12 +4,13 @@ import time
 import uuid
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE}/api"
 
-NEWTEST = {"email": "newtest@bruno.com", "password": "Test1234!"}
-VIEWER2 = {"email": "viewer2@bruno.com", "password": "Test1234!"}
+NEWTEST = {"email": "newtest@bruno.com", "password": TEST_PASSWORD}
+VIEWER2 = {"email": "viewer2@bruno.com", "password": TEST_PASSWORD}
 
 
 def _login(creds):

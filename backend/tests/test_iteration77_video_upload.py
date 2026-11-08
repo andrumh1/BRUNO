@@ -14,12 +14,13 @@ import os
 import time
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://premium-launch-13.preview.emergentagent.com').rstrip('/')
 
 AUTHOR_EMAIL = "newtest@bruno.com"
 VIEWER_EMAIL = "viewer2@bruno.com"
-PASSWORD = "Test1234!"
+PASSWORD = TEST_PASSWORD
 
 MID_MP4 = "/tmp/mid.mp4"
 SAMPLE_MP4 = "/tmp/sample.mp4"

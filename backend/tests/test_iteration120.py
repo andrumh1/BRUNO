@@ -2,6 +2,7 @@
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 SERIES_ID = "6ff8761f-215b-423d-a934-d0bd9a017824"
@@ -16,12 +17,12 @@ def _login(email, pw):
 
 @pytest.fixture(scope="module")
 def owner_tok():
-    return _login("newtest@bruno.com", "Test1234!")
+    return _login("newtest@bruno.com", TEST_PASSWORD)
 
 
 @pytest.fixture(scope="module")
 def viewer_tok():
-    return _login("viewer2@bruno.com", "Test1234!")
+    return _login("viewer2@bruno.com", TEST_PASSWORD)
 
 
 def _auth(tok):

@@ -3,11 +3,12 @@ import os
 import re
 import requests
 import pytest
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE}/api"
 EMAIL = "newtest@bruno.com"
-PASS = "Test1234!"
+PASS = TEST_PASSWORD
 
 EXPECTED_TYPES = {"personal", "empresarial", "negocio", "servicios", "lugares", "guardian",
                   "curriculum", "mascotas", "oferta_trabajo", "busqueda_personal", "solicitud_servicio"}

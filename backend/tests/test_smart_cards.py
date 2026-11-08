@@ -3,13 +3,14 @@ import base64
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
 API = f"{BASE_URL}/api/smart"
 ADMIN = ("testc@brunoqa.com", "Prueba1234!")
-ORG = ("newtest@bruno.com", "Test1234!")
-GUEST = ("viewer3@bruno.com", "Test1234!")
-GUEST2 = ("viewer2@bruno.com", "Test1234!")
+ORG = ("newtest@bruno.com", TEST_PASSWORD)
+GUEST = ("viewer3@bruno.com", TEST_PASSWORD)
+GUEST2 = ("viewer2@bruno.com", TEST_PASSWORD)
 ORG_CARD = "d16c2745-e082-4b22-84f8-749beb5e33fd"
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 STATE = {}

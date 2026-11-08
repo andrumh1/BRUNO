@@ -7,12 +7,13 @@ Backend tests for BRUNO iteration 80:
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL').rstrip('/')
 API = f"{BASE_URL}/api"
 
-NEWTEST = {"email": "newtest@bruno.com", "password": "Test1234!"}
-VIEWER2 = {"email": "viewer2@bruno.com", "password": "Test1234!"}
+NEWTEST = {"email": "newtest@bruno.com", "password": TEST_PASSWORD}
+VIEWER2 = {"email": "viewer2@bruno.com", "password": TEST_PASSWORD}
 CHAT_ID = "fe8ed855-bf15-488f-bf20-5034b11b5f69"
 REEL_POST_ID = "27bd9e2f-ae16-49db-bc33-34ab1befe4c8"
 

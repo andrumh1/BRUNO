@@ -6,12 +6,13 @@ Iteration 79: Likes list + text_style features
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
-NEWTEST = {"email": "newtest@bruno.com", "password": "Test1234!"}
-VIEWER2 = {"email": "viewer2@bruno.com", "password": "Test1234!"}
+NEWTEST = {"email": "newtest@bruno.com", "password": TEST_PASSWORD}
+VIEWER2 = {"email": "viewer2@bruno.com", "password": TEST_PASSWORD}
 
 STYLED_POST_ID = "eefc6ba6-499a-41a0-82be-eca32f4b64f3"
 CAROUSEL_POST_ID = "0ded4d5f-867d-4e1a-aafb-c8ffecfd30ac"

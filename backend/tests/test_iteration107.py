@@ -9,6 +9,7 @@ import os
 import time
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 def _get_base():
     url = os.environ.get("REACT_APP_BACKEND_URL", "").strip()
@@ -30,8 +31,8 @@ API = f"{BASE_URL}/api"
 LONG_ID_1 = "12b28791-edff-4be8-875d-f23742f6b758"
 LONG_ID_2 = "bdce489a-6f05-46b3-93c4-a0e70360bd64"
 
-OWNER = {"email": "newtest@bruno.com", "password": "Test1234!"}
-VIEWER = {"email": "viewer2@bruno.com", "password": "Test1234!"}
+OWNER = {"email": "newtest@bruno.com", "password": TEST_PASSWORD}
+VIEWER = {"email": "viewer2@bruno.com", "password": TEST_PASSWORD}
 
 
 def _login(creds):

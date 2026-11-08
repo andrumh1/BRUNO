@@ -2,6 +2,7 @@
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
 POST_ID = "7de92257-1b73-41ce-98bc-77ab2a2fe8be"
@@ -9,7 +10,7 @@ POST_ID = "7de92257-1b73-41ce-98bc-77ab2a2fe8be"
 
 @pytest.fixture(scope="module")
 def token():
-    r = requests.post(f"{BASE_URL}/api/auth/login", json={"email": "newtest@bruno.com", "password": "Test1234!"})
+    r = requests.post(f"{BASE_URL}/api/auth/login", json={"email": "newtest@bruno.com", "password": TEST_PASSWORD})
     if r.status_code != 200:
         pytest.skip(f"login failed {r.status_code}")
     d = r.json()

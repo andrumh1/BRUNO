@@ -3,6 +3,7 @@ import os
 import re
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 def _base():
     v = os.environ.get("REACT_APP_BACKEND_URL")
@@ -25,10 +26,10 @@ def login(email, pw):
 @pytest.fixture(scope="module")
 def H():
     return {
-        "adv": login("viewer3@bruno.com", "Test1234!"),
+        "adv": login("viewer3@bruno.com", TEST_PASSWORD),
         "admin": login("testc@brunoqa.com", "Prueba1234!"),
-        "cli": login("newtest@bruno.com", "Test1234!"),
-        "other": login("viewer2@bruno.com", "Test1234!"),
+        "cli": login("newtest@bruno.com", TEST_PASSWORD),
+        "other": login("viewer2@bruno.com", TEST_PASSWORD),
     }
 
 

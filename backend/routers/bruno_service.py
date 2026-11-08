@@ -7,10 +7,8 @@ import os
 import re
 import time
 import uuid
-from datetime import datetime, timezone
 from html import escape
 from typing import List, Optional
-from urllib.parse import urlparse
 
 import cloudinary
 import cloudinary.uploader
@@ -21,24 +19,20 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Resp
 from models.user import User
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
+from services.bruno_common import OFFERS, RECIPIENT, STAFF_ROLES, ALLOWED_HOSTS, _clean, _now, _origin_ok, _signed_url, is_staff  # noqa: F401
 
 logger = logging.getLogger("bruno.service")
 router = APIRouter(prefix="/bruno-service", tags=["bruno-service"])
 
-RECIPIENT = "bruno@brunocard.com"
-OFFERS = {"CO": {"currency": "COP", "amount": 30000, "label": "COP $30.000"}, "US": {"currency": "USD", "amount": 30, "label": "US$30"}}
 TYPES = {"Personal", "Negocio / empresa", "Currículum", "Guardián", "Mascota"}
 DOC_TYPES = {"application/pdf": "pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx"}
 IMG_TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 MAX_FILE, MAX_TOTAL = 5 * 1024 * 1024, 20 * 1024 * 1024
 LIMITS = {"documents": 2, "logo": 1, "gallery": 8}
 MAGIC = {"pdf": (b"%PDF",), "docx": (b"PK\x03\x04",), "jpg": (b"\xff\xd8\xff",), "png": (b"\x89PNG",), "webp": (b"RIFF",)}
-ALLOWED_HOSTS = {"brunocard.com", "www.brunocard.com", "localhost"}
 _rate: dict = {}
 
 
-def _now():
-    return datetime.now(timezone.utc)
 
 
 # ---------- país aproximado desde la infraestructura (nunca un header libre del navegador) ----------
@@ -54,13 +48,6 @@ async def locale(request: Request, response: Response):
 
 
 # ---------- utilidades ----------
-def _origin_ok(request: Request) -> bool:
-    origin = request.headers.get("origin") or request.headers.get("referer")
-    if not origin:
-        return False
-    host = (urlparse(origin).hostname or "").lower()
-    req_host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(":")[0].lower()
-    return host in ALLOWED_HOSTS or (req_host and host == req_host) or host.endswith(".emergentagent.com") or host.endswith(".emergent.host")
 
 
 def _client_ip(request: Request) -> str:
@@ -78,8 +65,6 @@ def _rate_hit(key: str):
     _rate.setdefault(key, []).append(time.time())
 
 
-def _clean(v: Optional[str], n: int) -> str:
-    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", (v or "")).strip()[:n]
 
 
 async def _read_files(files: List[UploadFile], field: str, allowed: dict, total: List[int]) -> list:
@@ -110,8 +95,6 @@ def _store_private(req_id: str, item: dict) -> dict:
     return {"field": item["field"], "name": item["name"], "mime": item["mime"], "size": item["size"], "public_id": res["public_id"], "resource_type": rtype, "format": res.get("format") or item["ext"]}
 
 
-def _signed_url(f: dict, expires_s: int = 900) -> str:
-    return cloudinary.utils.private_download_url(f["public_id"], f.get("format") or "", resource_type=f["resource_type"], type="private", expires_at=int(time.time()) + expires_s, attachment=True)
 
 
 # ---------- correo (destinatario fijo en servidor) ----------
@@ -217,11 +200,8 @@ async def create_request(request: Request, requestId: str = Form(...), type: str
 
 
 # ---------- administración (acceso privado) ----------
-STAFF_ROLES = ("admin", "superadmin", "super_admin", "produccion")
 
 
-def is_staff(user) -> bool:
-    return bool(user) and (getattr(user, "role", None) in STAFF_ROLES or getattr(user, "is_admin", False))
 
 
 def _admin(user: User):

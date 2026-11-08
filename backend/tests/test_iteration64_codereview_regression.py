@@ -4,12 +4,13 @@ Verifies core endpoints touched by the edited frontend pages still respond 200.
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
 EMAIL = os.environ.get("TEST_USER_EMAIL", "newtest@bruno.com")
-PASSWORD = os.environ.get("TEST_USER_PASSWORD", "Test1234!")
+PASSWORD = TEST_PASSWORD
 
 CARD_ID = "d16c2745-e082-4b22-84f8-749beb5e33fd"
 USER_ID = "b6a3059d-3c5c-4ffd-9fc2-b8dff4a420b9"

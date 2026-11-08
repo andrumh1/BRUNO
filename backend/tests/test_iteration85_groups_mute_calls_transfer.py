@@ -5,16 +5,17 @@ import uuid
 import pytest
 import requests
 from datetime import datetime, timezone
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
 MAIN_EMAIL = "newtest@bruno.com"
-MAIN_PASS = "Test1234!"
+MAIN_PASS = TEST_PASSWORD
 V2_EMAIL = "viewer2@bruno.com"
 V3_EMAIL = "viewer3@bruno.com"
 V4_EMAIL = "viewer4@bruno.com"
-V_PASS = "Test1234!"
+V_PASS = TEST_PASSWORD
 OWNED_CARD_ID = "d16c2745-e082-4b22-84f8-749beb5e33fd"
 
 

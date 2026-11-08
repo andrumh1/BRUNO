@@ -4,12 +4,13 @@ Run: cd /app/backend && python3 tests/test_coupons_receipts.py
 import asyncio, json, os, sys, uuid
 import httpx
 from dotenv import load_dotenv
+from _creds import TEST_PASSWORD  # noqa: E402
 
 load_dotenv("/app/backend/.env")
 API = open("/app/frontend/.env").read().split("REACT_APP_BACKEND_URL=")[1].splitlines()[0].strip() + "/api"
 
-SELLER = ("newtest@bruno.com", "Test1234!")
-BUYER = ("viewer2@bruno.com", "Test1234!")
+SELLER = ("newtest@bruno.com", TEST_PASSWORD)
+BUYER = ("viewer2@bruno.com", TEST_PASSWORD)
 BUYER_DELIVERED = ("delivered+brunoqa@resend.dev", "Prueba1234!")
 OTHER = ("testb@brunoqa.com", "Prueba1234!")
 PRODUCT_ID = "4334a391-d035-463c-b8cc-3e18e88aa833"

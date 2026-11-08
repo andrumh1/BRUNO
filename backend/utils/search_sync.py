@@ -435,7 +435,7 @@ async def full_sync(batch: int = 300) -> dict:
     await eng.upsert(buf)
 
     async for sr in db.series.find({}, {"_id": 0}):
-        from routers.series import _index_series
+        from utils.series_index import index_series as _index_series
         await _index_series(sr); live_keys.add(f"series:{sr['id']}")
 
     await index_hashtags()

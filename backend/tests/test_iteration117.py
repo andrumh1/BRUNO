@@ -4,11 +4,12 @@ import time
 import asyncio
 import requests
 import pytest
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/")
 API = f"{BASE_URL}/api"
 
-USER = {"email": "newtest@bruno.com", "password": "Test1234!"}
+USER = {"email": "newtest@bruno.com", "password": TEST_PASSWORD}
 ADMIN = {"email": "testc@brunoqa.com", "password": "Prueba1234!"}
 
 

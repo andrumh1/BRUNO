@@ -13,6 +13,7 @@ import pytest
 import requests
 import os
 import uuid
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
@@ -23,7 +24,7 @@ class TestAuth:
         """Test login with valid credentials"""
         response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+            "password": TEST_PASSWORD
         })
         assert response.status_code == 200, f"Login failed: {response.text}"
         data = response.json()
@@ -51,7 +52,7 @@ class TestNFCMyCards:
         """Get authentication token"""
         response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+            "password": TEST_PASSWORD
         })
         if response.status_code == 200:
             return response.json().get("access_token")
@@ -118,7 +119,7 @@ class TestNFCDirectRedirect:
         # Login first
         login_response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+            "password": TEST_PASSWORD
         })
         token = login_response.json().get("access_token")
         
@@ -178,7 +179,7 @@ class TestNFCResolve:
         # Login first
         login_response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+            "password": TEST_PASSWORD
         })
         token = login_response.json().get("access_token")
         
@@ -232,7 +233,7 @@ class TestNFCActivate:
         """Get authentication token"""
         response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+            "password": TEST_PASSWORD
         })
         if response.status_code == 200:
             return response.json().get("access_token")
@@ -294,7 +295,7 @@ class TestNFCUpdateCard:
         """Get authentication token"""
         response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+            "password": TEST_PASSWORD
         })
         if response.status_code == 200:
             return response.json().get("access_token")
@@ -345,7 +346,7 @@ class TestCardsEndpoint:
         """Get authentication token"""
         response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+            "password": TEST_PASSWORD
         })
         if response.status_code == 200:
             return response.json().get("access_token")

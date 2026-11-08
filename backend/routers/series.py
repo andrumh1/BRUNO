@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from models.user import User
 from utils.database import db
+from utils.series_index import index_series as _index_series
 from utils.security import get_current_user, get_current_user_optional
 
 router = APIRouter(tags=["series"])
@@ -72,12 +73,6 @@ async def _series_out(s: dict, viewer_id: Optional[str]) -> dict:
             "featured": featured, "watched_count": watched, "resume": resume, "followers_count": followers, "is_following": is_following}
 
 
-def _index_series(s: dict):
-    from utils.search_sync import get_engine
-    from utils.search_text import normalize, tokens
-    doc = {"key": f"series:{s['id']}", "kind": "series", "ref_id": s["id"], "owner_id": s["user_id"], "title": s.get("title") or "", "title_norm": normalize(s.get("title")), "body_norm": normalize(s.get("description")),
-           "tokens": tokens(f"{s.get('title') or ''} {s.get('description') or ''}"), "created_at": s.get("created_at") or _now(), "popularity": len(s.get("video_ids") or []) * 2, "meta": {"count": len(s.get("video_ids") or []), "cover": s.get("cover_url")}}
-    return get_engine().upsert([doc])
 
 
 class SeriesBody(BaseModel):

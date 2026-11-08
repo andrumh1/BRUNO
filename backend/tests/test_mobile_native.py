@@ -18,6 +18,7 @@ import uuid
 
 import requests
 from cryptography.hazmat.primitives.asymmetric import ed25519
+from _creds import TEST_PASSWORD  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ENV_PATH = os.path.join(ROOT, "frontend", ".env")
@@ -29,7 +30,7 @@ with open(ENV_PATH, "r", encoding="utf-8") as f:
             break
 
 EMAIL = os.environ.get("TEST_USER_EMAIL", "newtest@bruno.com")
-PASSWORD = os.environ.get("TEST_USER_PASSWORD", "Test1234!")
+PASSWORD = TEST_PASSWORD
 DEVICE_ID = f"test-device-{uuid.uuid4()}"
 
 PASS = []

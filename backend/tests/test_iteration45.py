@@ -5,6 +5,7 @@ Tests the AI chat endpoint with action buttons and cards_context
 import pytest
 import requests
 import os
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://premium-launch-13.preview.emergentagent.com')
 
@@ -20,7 +21,7 @@ class TestAIChat:
         # Login to get token
         login_response = requests.post(
             f"{self.base_url}/api/auth/login",
-            json={"email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"), "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")}
+            json={"email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"), "password": TEST_PASSWORD}
         )
         if login_response.status_code == 200:
             self.token = login_response.json().get("access_token")
@@ -116,7 +117,7 @@ class TestChatEndpoints:
         # Login to get token
         login_response = requests.post(
             f"{self.base_url}/api/auth/login",
-            json={"email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"), "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")}
+            json={"email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"), "password": TEST_PASSWORD}
         )
         if login_response.status_code == 200:
             self.token = login_response.json().get("access_token")

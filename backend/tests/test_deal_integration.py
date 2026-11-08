@@ -16,12 +16,13 @@ import os
 import uuid
 import hashlib
 import hmac
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
 # Test credentials
 TEST_EMAIL = os.getenv("TEST_USER_EMAIL", "newtest@bruno.com")
-TEST_PASSWORD = os.getenv("TEST_USER_PASSWORD", "Test1234!")
+TEST_PASSWORD = TEST_PASSWORD
 TEST_DEAL_PRODUCT_ID = "4334a391-d035-463c-b8cc-3e18e88aa833"
 
 

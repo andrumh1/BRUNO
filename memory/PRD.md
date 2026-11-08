@@ -1905,3 +1905,9 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - `frontend/src/lib/filterCompositor.js`: canvas compositor (video + filtro CSS + overlay AR de face-api) → `captureStream` → MediaRecorder. Antes los filtros de color/belleza/AR solo se veían en el visor y no quedaban en el video/foto.
 - `BrunoCameraPage`: grabación usa el compositor cuando hay filtros activos (cambiar filtro durante la grabación se aplica en vivo), foto hornea el filtro de color + AR, badge `camera-live-filter-badge`, en modo nativo con filtros usa el pipeline web. Verificado en preview: píxeles del video grabado reflejan el filtro "Drama".
 - No probado: detección facial con rostro real en dispositivo (misma ruta de overlay ya existente).
+
+## 2026-06 — Code review aplicado (backend)
+- Imports circulares rotos: `services/bruno_common.py` (bruno_service ↔ bruno_orders), `utils/series_index.py` (series ↔ search_sync), `services/financial.py` (credits ↔ money). Re-exports mantenidos (`routers.money.is_admin`, etc.).
+- `routers/places.py`: `__import__("datetime")` → import estático.
+- Tests: 100 archivos sin contraseña literal; `tests/_creds.py` lee `TEST_USER_PASSWORD` o `/app/memory/test_credentials.md`. 37 tests de regresión en verde.
+- Descartados con justificación: `is None/is False` en utils/security.py (idioma correcto, no literales); `random` en posts_feed (barajado determinista del feed, no criptográfico); "50 variables indefinidas" (ruff F821 limpio); refactors de complejidad en pagos/IA (riesgo sin beneficio funcional).

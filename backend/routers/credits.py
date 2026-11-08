@@ -1,7 +1,6 @@
 """Créditos BRUNO (saldo del espectador, USD en centavos) + catálogo de regalos con comisión y precio congelados por operación."""
 import logging
 import uuid
-from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -10,12 +9,11 @@ from pydantic import BaseModel, Field
 from utils.security import get_current_user
 from utils.database import db
 from models.user import User
+from services.financial import CREDIT_PACKS, now_iso, is_admin, get_fees, wallet_of, credit_wallet  # noqa: F401
 
 router = APIRouter(prefix="/api/credits", tags=["credits"])
 logger = logging.getLogger(__name__)
-now_iso = lambda: datetime.now(timezone.utc).isoformat()
 
-CREDIT_PACKS = {"c5": {"usd": 500, "name": "5 USD en créditos"}, "c10": {"usd": 1000, "name": "10 USD en créditos"}, "c20": {"usd": 2000, "name": "20 USD en créditos"}, "c50": {"usd": 5000, "name": "50 USD en créditos"}}
 DEFAULT_GIFTS = [
     ("heart", "Corazón BRUNO", "❤️", 50), ("rose", "Rosa", "🌹", 100), ("clap", "Aplausos", "👏", 200), ("coffee", "Café", "☕", 300), ("star", "Estrella", "⭐", 500),
     ("butterfly", "Mariposa", "🦋", 800), ("fire", "Fuego", "🔥", 1000), ("crown", "Corona", "👑", 1500), ("diamond", "Diamante", "💎", 2500), ("rocket", "Cohete", "🚀", 5000), ("octopus", "Pulpo Dorado", "🐙", 10000),
@@ -28,26 +26,9 @@ async def ensure_gift_catalog():
 
 
 async def _gift_fee_pct() -> float:
-    from routers.money import get_fees as _fees
-    return float((await _fees()).get("gift_pct", 20.0))
+    return float((await get_fees()).get("gift_pct", 20.0))
 
 
-async def wallet_of(user_id: str) -> dict:
-    w = await db.credit_wallets.find_one({"user_id": user_id}, {"_id": 0})
-    if not w:
-        w = {"user_id": user_id, "balance_minor": 0, "currency": "usd", "created_at": now_iso()}
-        await db.credit_wallets.update_one({"user_id": user_id}, {"$setOnInsert": w}, upsert=True)
-    return w
-
-
-async def credit_wallet(user_id: str, amount_minor: int, ledger_id: str, note: str) -> bool:
-    """Abono idempotente (una compra verificada = un movimiento)."""
-    if await db.credit_movements.find_one({"ledger_id": ledger_id, "kind": "purchase"}, {"_id": 0, "id": 1}):
-        return False
-    await wallet_of(user_id)
-    await db.credit_wallets.update_one({"user_id": user_id}, {"$inc": {"balance_minor": int(amount_minor)}, "$set": {"updated_at": now_iso()}})
-    await db.credit_movements.insert_one({"id": str(uuid.uuid4()), "user_id": user_id, "kind": "purchase", "amount_minor": int(amount_minor), "currency": "usd", "ledger_id": ledger_id, "note": note, "created_at": now_iso()})
-    return True
 
 
 @router.get("/packs")
@@ -128,7 +109,6 @@ class GiftPatch(BaseModel):
 
 @router.get("/admin/gifts")
 async def admin_gifts(current_user: User = Depends(get_current_user)):
-    from routers.money import is_admin
     if not is_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administración")
     await ensure_gift_catalog()
@@ -137,7 +117,6 @@ async def admin_gifts(current_user: User = Depends(get_current_user)):
 
 @router.patch("/admin/gifts/{gift_id}")
 async def admin_patch_gift(gift_id: str, body: GiftPatch, current_user: User = Depends(get_current_user)):
-    from routers.money import is_admin
     if not is_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administración")
     changes = {k: v for k, v in body.model_dump().items() if v is not None and k != "price"}

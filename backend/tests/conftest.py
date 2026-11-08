@@ -1,5 +1,6 @@
 import os
 import pytest
+from _creds import TEST_PASSWORD  # noqa: E402
 
 @pytest.fixture
 def api_url():
@@ -11,7 +12,7 @@ def test_credentials():
     """Get test user credentials from environment"""
     return {
         "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-        "password": os.getenv("TEST_USER_PASSWORD", "Test1234!"),
+        "password": TEST_PASSWORD,
     }
 
 @pytest.fixture

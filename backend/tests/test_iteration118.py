@@ -2,10 +2,11 @@
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 EMAIL = "newtest@bruno.com"
-PASSWORD = "Test1234!"
+PASSWORD = TEST_PASSWORD
 
 
 @pytest.fixture(scope="module")

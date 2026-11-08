@@ -4,13 +4,14 @@ import time
 import requests
 import pytest
 from datetime import datetime, timezone, timedelta
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 CHAT_ID = "fe8ed855-bf15-488f-bf20-5034b11b5f69"
 NEWTEST_ID = "b6a3059d-3c5c-4ffd-9fc2-b8dff4a420b9"
 
-def _login(email, password="Test1234!"):
+def _login(email, password=TEST_PASSWORD):
     r = requests.post(f"{API}/auth/login", json={"email": email, "password": password}, timeout=15)
     assert r.status_code == 200, f"login failed: {r.status_code} {r.text}"
     return r.json()["access_token"]

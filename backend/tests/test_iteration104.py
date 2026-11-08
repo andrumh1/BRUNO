@@ -9,11 +9,12 @@
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
-SELLER = ("newtest@bruno.com", "Test1234!")
+SELLER = ("newtest@bruno.com", TEST_PASSWORD)
 BUYER_REAL = ("delivered+brunoqa@resend.dev", "Prueba1234!")
 BUYER_QA_A = ("testa@brunoqa.com", "Prueba1234!")
 PUBLIC_COUPON_ID = "d97a66b9-da42-460e-882d-f2d4ba42a63c"

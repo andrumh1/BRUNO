@@ -8,11 +8,12 @@ from datetime import datetime, timezone, timedelta
 import pytest
 import requests
 from pymongo import MongoClient
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = (os.environ.get("REACT_APP_BACKEND_URL") or open("/app/frontend/.env").read().split("REACT_APP_BACKEND_URL=")[1].split("\n")[0].strip()).rstrip("/")
 API = f"{BASE_URL}/api"
 EMAIL = "newtest@bruno.com"
-PWD = "Test1234!"
+PWD = TEST_PASSWORD
 NEW_PWD = "Nueva1234!"
 
 MONGO_URL = "mongodb://localhost:27017"

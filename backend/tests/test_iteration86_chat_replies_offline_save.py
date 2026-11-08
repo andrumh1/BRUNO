@@ -15,6 +15,7 @@ import asyncio
 import pytest
 import requests
 import websockets
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -23,9 +24,9 @@ WS_URL_BASE = BASE_URL.replace("https://", "wss://").replace("http://", "ws://")
 GROUP_ID = "655d23d2-b133-4188-a95c-bd8a777c04f4"
 CARD_ID = "d16c2745-e082-4b22-84f8-749beb5e33fd"
 
-OWNER = ("newtest@bruno.com", "Test1234!")
-VIEWER2 = ("viewer2@bruno.com", "Test1234!")
-VIEWER3 = ("viewer3@bruno.com", "Test1234!")
+OWNER = ("newtest@bruno.com", TEST_PASSWORD)
+VIEWER2 = ("viewer2@bruno.com", TEST_PASSWORD)
+VIEWER3 = ("viewer3@bruno.com", TEST_PASSWORD)
 
 
 def _login(email, password):

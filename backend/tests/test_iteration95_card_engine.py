@@ -11,12 +11,13 @@ Tests cover:
 import os
 import requests
 import pytest
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE}/api"
 
 EMAIL = "newtest@bruno.com"
-PASSWORD = "Test1234!"
+PASSWORD = TEST_PASSWORD
 
 LEGACY_IDS = [
     "1069a0ba-a17d-472a-9930-17ba837b86ac",  # full_banner_bubble -> modern

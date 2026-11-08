@@ -3,6 +3,7 @@ import os
 import time
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -10,9 +11,9 @@ API = f"{BASE_URL}/api"
 GROUP_ID = "655d23d2-b133-4188-a95c-bd8a777c04f4"
 
 CREDS = {
-    "admin": ("newtest@bruno.com", "Test1234!"),
-    "member": ("viewer2@bruno.com", "Test1234!"),
-    "outsider": ("viewer3@bruno.com", "Test1234!"),
+    "admin": ("newtest@bruno.com", TEST_PASSWORD),
+    "member": ("viewer2@bruno.com", TEST_PASSWORD),
+    "outsider": ("viewer3@bruno.com", TEST_PASSWORD),
 }
 
 

@@ -2,10 +2,11 @@
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ["REACT_APP_BACKEND_URL"].rstrip("/") + "/api"
-NEWTEST = ("newtest@bruno.com", "Test1234!")
-VIEWER2 = ("viewer2@bruno.com", "Test1234!")
+NEWTEST = ("newtest@bruno.com", TEST_PASSWORD)
+VIEWER2 = ("viewer2@bruno.com", TEST_PASSWORD)
 
 
 def _login(email, password):

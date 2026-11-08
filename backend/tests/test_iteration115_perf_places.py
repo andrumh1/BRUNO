@@ -7,6 +7,7 @@ import pytest
 import requests
 
 from pathlib import Path
+from _creds import TEST_PASSWORD  # noqa: E402
 if "REACT_APP_BACKEND_URL" not in os.environ:
     for line in Path("/app/frontend/.env").read_text().splitlines():
         if line.startswith("REACT_APP_BACKEND_URL="):
@@ -17,7 +18,7 @@ BACKEND_INTERNAL = "http://localhost:8001"
 API = f"{BASE}/api"
 
 ADMIN = ("testc@brunoqa.com", "Prueba1234!")
-USER = ("newtest@bruno.com", "Test1234!")
+USER = ("newtest@bruno.com", TEST_PASSWORD)
 
 
 def _login(email, password):

@@ -15,13 +15,14 @@ import uuid
 import pytest
 import requests
 import websockets
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL").rstrip("/")
 API = f"{BASE_URL}/api"
 WS_BASE = BASE_URL.replace("https://", "wss://").replace("http://", "ws://")
 
 TEST_EMAIL = "newtest@bruno.com"
-TEST_PASSWORD = "Test1234!"
+TEST_PASSWORD = TEST_PASSWORD
 
 
 # ---------- helpers ----------
@@ -34,7 +35,7 @@ def _login(email=TEST_EMAIL, password=TEST_PASSWORD):
 def _register_second_user():
     """Register a fresh second user for viewer tests. Returns (email, password, token)."""
     email = f"TEST_viewer_{uuid.uuid4().hex[:8]}@bruno.com"
-    password = "Test1234!"
+    password = TEST_PASSWORD
     r = requests.post(
         f"{API}/auth/register",
         json={"email": email, "password": password, "name": "TEST Viewer"},

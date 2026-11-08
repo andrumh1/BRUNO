@@ -16,10 +16,11 @@ import uuid
 import struct
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
-PRIMARY = ("newtest@bruno.com", "Test1234!")
+PRIMARY = ("newtest@bruno.com", TEST_PASSWORD)
 
 
 # ---------- fixtures ----------
@@ -46,7 +47,7 @@ def primary_user(primary_headers):
 @pytest.fixture(scope="session")
 def secondary_token():
     email = f"TEST_p60_{uuid.uuid4().hex[:8]}@bruno.com"
-    payload = {"email": email, "password": "Test1234!", "name": "P60 Sec",
+    payload = {"email": email, "password": TEST_PASSWORD, "name": "P60 Sec",
                "username": f"p60_{uuid.uuid4().hex[:6]}"}
     r = requests.post(f"{API}/auth/register", json=payload, timeout=20)
     if r.status_code not in (200, 201):

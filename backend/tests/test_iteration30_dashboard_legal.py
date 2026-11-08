@@ -8,6 +8,7 @@ Testing:
 import pytest
 import requests
 import os
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
 
@@ -72,7 +73,7 @@ class TestCardsAuth:
         """Get auth token"""
         response = requests.post(f"{BASE_URL}/api/auth/login", json={
             "email": os.getenv("TEST_USER_EMAIL", "newtest@bruno.com"),
-            "password": os.getenv("TEST_USER_PASSWORD", "Test1234!")
+            "password": TEST_PASSWORD
         })
         if response.status_code == 200:
             return response.json().get('access_token')

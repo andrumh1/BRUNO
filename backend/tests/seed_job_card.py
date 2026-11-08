@@ -4,11 +4,12 @@ import os
 import sys
 import requests
 from dotenv import dotenv_values
+from _creds import TEST_PASSWORD  # noqa: E402
 
 env = dotenv_values("/app/frontend/.env")
 BASE = (os.environ.get("REACT_APP_BACKEND_URL") or env.get("REACT_APP_BACKEND_URL")).rstrip("/")
 EMAIL = "newtest@bruno.com"
-PASSWORD = "Test1234!"
+PASSWORD = TEST_PASSWORD
 
 s = requests.Session()
 r = s.post(f"{BASE}/api/auth/login", json={"email": EMAIL, "password": PASSWORD})

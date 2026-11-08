@@ -3,6 +3,7 @@ import os
 import time
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -22,12 +23,12 @@ def _login(email, password):
 
 @pytest.fixture(scope="module")
 def owner_token():
-    return _login("newtest@bruno.com", "Test1234!")
+    return _login("newtest@bruno.com", TEST_PASSWORD)
 
 
 @pytest.fixture(scope="module")
 def viewer_token():
-    return _login("viewer2@bruno.com", "Test1234!")
+    return _login("viewer2@bruno.com", TEST_PASSWORD)
 
 
 @pytest.fixture(scope="module")

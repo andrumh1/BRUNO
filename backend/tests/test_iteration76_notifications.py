@@ -14,13 +14,14 @@ import os
 import time
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE}/api"
 
 HOST_EMAIL = "newtest@bruno.com"
 VIEWER_EMAIL = "viewer2@bruno.com"
-PASSWORD = "Test1234!"
+PASSWORD = TEST_PASSWORD
 
 # A known video post by newtest per review request
 NEWTEST_VIDEO_POST = "5d8c719e-3e47-44fc-ad46-a7b17b2629ed"

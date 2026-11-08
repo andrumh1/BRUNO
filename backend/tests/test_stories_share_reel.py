@@ -4,10 +4,11 @@ import os
 import time
 import requests
 import pytest
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 EMAIL = "newtest@bruno.com"
-PASSWORD = "Test1234!"
+PASSWORD = TEST_PASSWORD
 REEL_ID = "1fc7dc64-48ae-49ef-9afb-85f1619951f0"
 
 

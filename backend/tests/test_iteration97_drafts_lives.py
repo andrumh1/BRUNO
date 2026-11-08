@@ -10,13 +10,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE_URL}/api"
 
 HOST_EMAIL = "newtest@bruno.com"
 VIEWER_EMAIL = "viewer2@bruno.com"
-PASSWORD = "Test1234!"
+PASSWORD = TEST_PASSWORD
 
 
 def _login(email: str, password: str) -> str:

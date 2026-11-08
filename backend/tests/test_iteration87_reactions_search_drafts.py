@@ -9,14 +9,15 @@ import uuid
 import time
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "").rstrip("/")
 API = f"{BASE_URL}/api"
 
 GROUP_ID = "655d23d2-b133-4188-a95c-bd8a777c04f4"
-OWNER = ("newtest@bruno.com", "Test1234!")
-VIEWER2 = ("viewer2@bruno.com", "Test1234!")
-VIEWER3 = ("viewer3@bruno.com", "Test1234!")
+OWNER = ("newtest@bruno.com", TEST_PASSWORD)
+VIEWER2 = ("viewer2@bruno.com", TEST_PASSWORD)
+VIEWER3 = ("viewer3@bruno.com", TEST_PASSWORD)
 
 
 def _login(email, password):

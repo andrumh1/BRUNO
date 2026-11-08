@@ -2,11 +2,12 @@
 import os
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://premium-launch-13.preview.emergentagent.com').rstrip('/')
 
 USER_EMAIL = "newtest@bruno.com"
-USER_PASS = "Test1234!"
+USER_PASS = TEST_PASSWORD
 ADMIN_EMAIL = "testc@brunoqa.com"
 ADMIN_PASS = "Prueba1234!"
 PIUP_WIFI = "piup-wifi-clave"

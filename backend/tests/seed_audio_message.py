@@ -3,12 +3,13 @@ BrunoAudioWaveform component can be exercised in the UI. Prints chat id."""
 import os
 import requests
 from dotenv import dotenv_values
+from _creds import TEST_PASSWORD  # noqa: E402
 
 env = dotenv_values("/app/frontend/.env")
 BASE = (os.environ.get("REACT_APP_BACKEND_URL") or env.get("REACT_APP_BACKEND_URL")).rstrip("/")
 
 s = requests.Session()
-r = s.post(f"{BASE}/api/auth/login", json={"email": "newtest@bruno.com", "password": "Test1234!"})
+r = s.post(f"{BASE}/api/auth/login", json={"email": "newtest@bruno.com", "password": TEST_PASSWORD})
 r.raise_for_status()
 token = r.json().get("access_token") or r.json().get("token")
 s.headers.update({"Authorization": f"Bearer {token}"})

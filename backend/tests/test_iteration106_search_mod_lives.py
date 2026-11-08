@@ -4,6 +4,7 @@ import os
 import time
 import pytest
 import requests
+from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ.get("REACT_APP_BACKEND_URL", "https://premium-launch-13.preview.emergentagent.com").rstrip("/")
 API = f"{BASE}/api"
@@ -21,11 +22,11 @@ def login(email, password):
 @pytest.fixture(scope="session")
 def users():
     return {
-        "newtest": login("newtest@bruno.com", "Test1234!"),
+        "newtest": login("newtest@bruno.com", TEST_PASSWORD),
         "admin": login("testc@brunoqa.com", "Prueba1234!"),
         "host": login("testb@brunoqa.com", "Prueba1234!"),
-        "viewer2": login("viewer2@bruno.com", "Test1234!"),
-        "viewer4": login("viewer4@bruno.com", "Test1234!"),
+        "viewer2": login("viewer2@bruno.com", TEST_PASSWORD),
+        "viewer4": login("viewer4@bruno.com", TEST_PASSWORD),
     }
 
 
@@ -226,8 +227,8 @@ class TestLivesDelegatedMods:
     @pytest.fixture(scope="class")
     def live_ctx(self):
         host_tok, host_id = login("testb@brunoqa.com", "Prueba1234!")
-        v2_tok, v2_id = login("viewer2@bruno.com", "Test1234!")
-        v4_tok, v4_id = login("viewer4@bruno.com", "Test1234!")
+        v2_tok, v2_id = login("viewer2@bruno.com", TEST_PASSWORD)
+        v4_tok, v4_id = login("viewer4@bruno.com", TEST_PASSWORD)
         # create live
         r = requests.post(f"{API}/lives", json={"title": "QA iter106 mods", "is_private": False}, headers=auth(host_tok), timeout=20)
         assert r.status_code == 200, r.text[:200]

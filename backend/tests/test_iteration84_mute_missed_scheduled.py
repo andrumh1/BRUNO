@@ -3,6 +3,7 @@ import os
 import time
 import requests
 import pytest
+from _creds import TEST_PASSWORD  # noqa: E402
 
 def _read_env(key, path):
     for ln in open(path):
@@ -14,7 +15,7 @@ BASE = (os.environ.get("REACT_APP_BACKEND_URL") or _read_env("REACT_APP_BACKEND_
 CHAT_ID = "fe8ed855-bf15-488f-bf20-5034b11b5f69"
 NEWTEST_EMAIL = "newtest@bruno.com"
 VIEWER2_EMAIL = "viewer2@bruno.com"
-PWD = "Test1234!"
+PWD = TEST_PASSWORD
 CRON = os.environ.get("WEBHOOK_CRON_SECRET") or open("/app/backend/.env").read().split("WEBHOOK_CRON_SECRET=")[1].split()[0]
 
 

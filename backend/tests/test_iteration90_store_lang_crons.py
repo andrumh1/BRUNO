@@ -13,11 +13,12 @@ if not BASE_URL:
 
 # Read cron secret from backend .env
 from dotenv import dotenv_values as _dv
+from _creds import TEST_PASSWORD  # noqa: E402
 _be = _dv("/app/backend/.env")
 CRON_SECRET = _be.get("WEBHOOK_CRON_SECRET") or os.environ.get("WEBHOOK_CRON_SECRET")
 
-NEWTEST = {"email": "newtest@bruno.com", "password": "Test1234!"}
-VIEWER2 = {"email": "viewer2@bruno.com", "password": "Test1234!"}
+NEWTEST = {"email": "newtest@bruno.com", "password": TEST_PASSWORD}
+VIEWER2 = {"email": "viewer2@bruno.com", "password": TEST_PASSWORD}
 GROUP_ID = "655d23d2-b133-4188-a95c-bd8a777c04f4"
 
 
