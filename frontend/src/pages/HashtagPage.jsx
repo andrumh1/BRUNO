@@ -1,3 +1,4 @@
+import { t as __t } from "@/contexts/LanguageContext";
 import React, { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -50,7 +51,7 @@ const HashtagPage = () => {
             </div>
             <div>
               <h1 className="font-bold text-base" data-testid="hashtag-title">#{tag}</h1>
-              <p className="text-xs text-muted-foreground">{posts.length} publicaciones</p>
+              <p className="text-xs text-muted-foreground">{posts.length} {__t("publicaciones")}</p>
             </div>
           </div>
         </div>
@@ -78,7 +79,7 @@ const HashtagPage = () => {
           <div className="text-center py-16">
             <Hash className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
             <h2 className="text-lg font-bold mb-1">{t("Sin resultados")}</h2>
-            <p className="text-muted-foreground text-sm">No hay publicaciones con #{tag}</p>
+            <p className="text-muted-foreground text-sm">{__t("No hay publicaciones con")} #{tag}</p>
           </div>
         ) : (
           <div className="space-y-4">

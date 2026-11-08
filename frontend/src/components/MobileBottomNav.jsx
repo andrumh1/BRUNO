@@ -167,7 +167,7 @@ const MobileBottomNav = () => {
                   onClick={go}
                   className="relative flex items-center justify-center h-11 w-full min-w-[40px] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 transition-transform duration-200 active:scale-90"
                   data-testid={`nav-${item.id}`}
-                  aria-label={item.isCreate ? 'Crear' : item.label}
+                  aria-label={__t(item.isCreate ? 'Crear' : item.label)}
                   aria-current={active ? 'page' : undefined}
                   title={item.isCreate ? 'Crear' : item.label}
                 >

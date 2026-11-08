@@ -23,9 +23,9 @@ export default function CameraGallerySheet({ open, onClose, onPhone, onPickBruno
   }, [open, tab, items, token, userId]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[135] bg-black/50 backdrop-blur-sm flex items-end" onClick={onClose} data-testid="camera-gallery-sheet">
+    <div className="fixed inset-0 z-[10000] bg-black/50 backdrop-blur-sm flex items-end" onClick={onClose} data-testid="camera-gallery-sheet">
       <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", damping: 26, stiffness: 260 }}
-        className="w-full rounded-t-[28px] bg-[#2a2a2a]/90 backdrop-blur-2xl border-t border-white/15 text-white p-4" style={{ paddingBottom: "calc(var(--safe-bottom, 0px) + 16px)", maxHeight: "70vh" }} onClick={(e) => e.stopPropagation()}>
+        className="w-full rounded-t-[28px] bg-[#2a2a2a]/90 backdrop-blur-2xl border-t border-white/15 text-white p-4" style={{ paddingBottom: "calc(max(var(--nav-reserve, 0px), var(--safe-bottom, 0px)) + 16px)", maxHeight: "80vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto w-10 h-1 rounded-full bg-white/30 mb-3" />
         <div className="flex items-center justify-between mb-3">
           <div className={`flex p-1 rounded-full ${glass}`} role="tablist">

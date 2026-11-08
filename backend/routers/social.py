@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from typing import Optional, List
 from datetime import datetime, timezone, timedelta
 from jose import jwt
+import re
 import uuid
 import os
 from utils.notification_realtime import emit_notification_ws
@@ -471,7 +472,7 @@ async def get_trending_tags(limit: int = 10):
 async def get_posts_by_tag(tag: str, skip: int = 0, limit: int = 20, current_user: dict = Depends(_get_user_optional)):
     """Get posts by hashtag"""
     posts = await db.posts.find(
-        {"hashtags": {"$regex": f"^{tag}$", "$options": "i"}, "is_deleted": {"$ne": True}},
+        {"$or": [{"hashtags": {"$regex": f"^#?{re.escape(tag.lstrip('#'))}$", "$options": "i"}}, {"content": {"$regex": f"#{re.escape(tag.lstrip('#'))}(?![\\w])", "$options": "i"}}], "is_deleted": {"$ne": True}},
         {"_id": 0}
     ).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
 

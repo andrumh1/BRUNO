@@ -1,0 +1,61 @@
+{
+  "summary": "Tested iteration-126 delivery at 390x844/360x740/1024x800, plus backend search/translate. Working: profile tabs are icons-only at 390 and labeled at 1024, sticky at top=56 and clickable; Reels is the default tab on own and other profiles; ?tab=posts works; the Viewer Dos action buttons fit at 390 and 360 with no horizontal overflow; Continue-watching cards are 72px with play, progress, time and remove; people search works for partial, exact and accent-insensitive queries; hashtag search works with and without #; the Spanish<->English switch in Settings works; camera viewfinder is full-screen 390x844 with gradient bottom controls; swipe-up opens the 2-tab gallery sheet; picking from BRUNO goes straight to preview; picking one file from the phone or the gallery button auto-confirms into preview; reels sound toggle and right rail work; no ErrorBoundary or 'is not defined' errors on map/chat/marketplace/settings/series/notifications/card. Bugs: (1) the hashtag page /hashtag/testsound shows 0 posts while search reports 3; (2) cached /api/ai/translate results come back wrapped in \"\"\"...\"\"\"; (3) the bottom nav covers the camera gallery sheet's phone button; (4) many English-mode strings are still in Spanish.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/social/hashtag/{tag}", "issue": "Only queries posts.hashtags. index_hashtags (search_sync.py) also takes tags from content via regex, so search shows '#testsound · 3 publicaciones' but the hashtag page returns []. Search -> hashtag result -> empty 'No results' page.", "priority": "HIGH"},
+      {"endpoint": "POST /api/ai/translate", "issue": "Cached path returns the text still wrapped in the prompt's triple quotes. The quotes are only stripped after the DB write on the fresh path, so the stored value and every later cached response look like '\"\"\"TEST_sound reel 1 #testsound\"\"\"'. Visible in the reel Translate UI. The cached path also omits same_language.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/social/hashtag/{tag}", "issue": "Unescaped regex: /social/hashtag/.* returns all posts (20) and /social/hashtag/( returns 500. Use re.escape."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CameraGallerySheet on /camera", "issue": "mobile-bottom-nav sits on top of the sheet: z-[9999], because cameraOpen comes from the useBrunoCamera overlay context and is false on the /camera route. A tap on camera-gallery-phone-open hits nav-create (elementFromPoint), and Playwright's normal click times out. The sheet is also taller than the viewport (button bottom 867 > 844), and the last row of the BRUNO grid sits under the nav.", "selector": "[data-testid=camera-gallery-phone-open]", "priority": "HIGH"},
+      {"component": "SearchPage suggestions", "issue": "search-suggestions never shows: onType sets the suggestions and then calls run() right away, which moves status off 'typing'. The panel only renders when status === 'typing'.", "selector": "[data-testid=search-suggestions]", "priority": "MEDIUM"},
+      {"component": "Reels caption", "issue": "The 'Ver completo · 10:00' pill overlaps the Duo/Stitch author line, and the translated-caption box has very low contrast (light grey on grey).", "selector": "[data-testid^=translate-reel-]", "priority": "LOW"},
+      {"component": "Camera preview (image)", "issue": "An image preview has no data-testid; only the video has camera-preview-video.", "selector": "camera preview img", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Search -> hashtag -> HashtagPage", "issue": "The hashtag result opens /hashtag/testsound showing '0 publicaciones / No results' (see the backend issue above).", "affected_selectors": ["[data-testid=search-result-hashtag-testsound]"]}
+    ],
+    "design_issues": [
+      {"screen": "English mode - untranslated strings", "issues": [
+        "SearchPage: GROUP_LABEL constants (Personas, Empresas, Publicaciones, Tarjetas, Tienda, Comentarios), filter chips (Todo, Publicaciones, Personas...), 'Sin resultados para “{q}”', 'Revisa la ortografía...', 'Incluye coincidencias parecidas:', '{n} resultados', 'Resume lo que encontraste sobre ... citando las fuentes'",
+        "SearchResultItem: 'me gusta · comentarios', '{n} publicaciones'. HashtagPage: '0 publicaciones', 'No hay publicaciones con #tag'",
+        "Profile: 'Se unió en febrero de 2026' (own) and 'Joined septiembre de 2026' (other user; the month is formatted with an es locale), '1 guardadas'",
+        "Settings: 'Bloquear con Face ID o huella', 'Disponible en la app de BRUNO para iPhone y Android', Appearance value 'Oscuro'",
+        "Camera: 'Borradores (2)', gallery sheet 'Abrir galería del teléfono' / 'Fotos y videos guardados en tu dispositivo', preview 'Recortar', 'Portada · automática', 'Pie de foto...', the notice 'Este navegador no puede reproducir la vista previa...'; the trim labels are mistranslated as 'Home'/'End' (should be 'Start'/'End')",
+        "Reels: 'Ver completo · 10:00'. Card page: 'CONEXIONES', '· Tarjetas digitales del futuro'",
+        "MobileBottomNav aria-label and title are not passed through t(): Tienda, Mapa, Crear, Buscar, Notificaciones, Perfil",
+        "No raw translation keys (e.g. curriculum.experience) were found"
+      ]},
+      {"screen": "Spanish mode", "issues": ["Missing accents: 'Configuracion', 'Cambiar contrasena', 'Publico'"]},
+      {"screen": "Marketplace 390", "issues": ["Header title truncated to 'Marketpla' next to 'My products'"]},
+      {"screen": "Reels Continue-watching overlay", "issues": ["Shows two identical '@Test User 0:05 / 0:13' cards (duplicate entry)"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iteration126_search_translate.py", "/app/test_reports/pytest/iteration126.xml"],
+  "action_items": [
+    "Fix /api/social/hashtag/{tag}: match {'$or': [{'hashtags': tag (case-insensitive)}, {'content': {'$regex': '#'+re.escape(tag)+'\\b', '$options': 'i'}}]} so it agrees with index_hashtags, and escape the tag",
+    "Fix translate_text: strip the wrapping quotes before saving to db.translations and also on the cache-hit path; clean the existing bad cache docs or bump the cache key",
+    "Hide the MobileBottomNav (or drop its z-index below z-[135]) on the /camera route; add safe-area bottom padding so CameraGallerySheet fits within 844px",
+    "Search suggestions: don't hide them when run() starts, or render them independently of status",
+    "Translate the remaining Spanish strings listed in design_issues, wrap module constants (GROUP_LABEL, filter labels) in t() at render time, format the join month with the UI locale, and correct 'Home' to 'Start' for trim",
+    "Minor: fix the overlap of the 'Ver completo' pill and the low contrast of the translated caption; add a data-testid to the camera image preview; fix the Marketplace header truncation at 390; dedupe Continue-watching entries"
+  ],
+  "critical_code_review_comments": [
+    "backend/routers/social.py get_posts_by_tag: raw f-string regex from the user (injection/500) and N+1 queries (user, profile, like and bookmark per post)",
+    "chat_ai.py translate_text: strip('\"') also removes quotes that legitimately start or end the text; handle the delimiter more robustly (e.g. strip only matching triple quotes)",
+    "MobileBottomNav: cameraOpen only reflects the overlay camera context, not the /camera route",
+    "LanguageProfileSync: the server preference overrides localStorage, so setting localStorage bruno_language alone does not switch the language (expected, but the review request suggested it)"
+  ],
+  "updated_files": ["/app/backend/tests/test_iteration126_search_translate.py"],
+  "success_rate": {"backend": "77% (10/13; 3 new regression tests fail on real bugs)", "frontend": "~85% (core flows pass; nav overlay on the camera sheet, hashtag page empty, i18n gaps)"},
+  "test_credentials": "newtest@bruno.com / Test1234! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None. Language was switched to es and then restored to en (the original server preference). No likes, saves or follows were toggled. Translation cache entries were added by /api/ai/translate calls.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Headless Chromium: unmuted autoplay is blocked and the app falls back to muted after a few seconds; after that, reel-sound-toggle toggles correctly. H.264 BRUNO videos show the 'cannot preview' notice (no proprietary codecs) — expected in headless. The swipe-up was done with CDP Input.dispatchTouchEvent (touchStart 500 -> touchMove 380 -> touchEnd). Settings language: open 'Appearance'/'Apariencia', then language-option-es/en (the nav may intercept, so use a JS click). Rerun: REACT_APP_BACKEND_URL=... pytest tests/test_iteration126_search_translate.py -p no:xdist",
+  "rca of the issue": "Hashtag page empty: index_hashtags derives tags from posts.content (regex #word), but get_posts_by_tag only filters on posts.hashtags, and these reels have an empty hashtags array. Translate quotes: the prompt wraps the input in \"\"\"...\"\"\"; the LLM echoes them; the raw value is saved to db.translations before .strip('\"') runs, and the cache-hit branch returns the raw stored value. Nav over the camera sheet: MobileBottomNav uses z-[9999] unless useBrunoCamera().isOpen, which stays false on the /camera page route, while the sheet is z-[135]."
+}

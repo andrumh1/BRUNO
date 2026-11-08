@@ -51,7 +51,9 @@ async def translate_text(body: TranslateIn, current_user: User = Depends(get_cur
     key = hashlib.sha1(f"{target}:{text}".encode()).hexdigest()
     cached = await db.translations.find_one({"key": key}, {"_id": 0})
     if cached:
-        return {"translated": cached["translated"], "detected": cached.get("detected"), "target": target, "cached": True}
+        tr = re.sub(r'^"""|"""$', "", (cached["translated"] or "").strip()).strip()
+        det = cached.get("detected")
+        return {"translated": tr, "detected": det, "target": target, "cached": True, "same_language": bool(det and det[:2] == target[:2])}
     lang = LANG_NAMES.get(target, target)
     out = await _llm(
         "Eres un traductor. Devuelve SOLO el texto traducido, sin comillas ni explicaciones. Conserva emojis, menciones (@nombre), enlaces y saltos de línea. NUNCA traduzcas ni alteres los hashtags (#palabra), nombres de usuario ni marcas: cópialos exactamente igual. "
@@ -60,7 +62,8 @@ async def translate_text(body: TranslateIn, current_user: User = Depends(get_cur
         f"Idioma destino: {lang}.\nTexto original:\n\"\"\"{text}\"\"\"")
     lines = out.split("\n", 1)
     detected = lines[0].strip().lower()[:5] if len(lines) > 1 and len(lines[0].strip()) <= 5 else None
-    translated = lines[1].strip() if detected else out
+    translated = (lines[1].strip() if detected else out).strip().strip('"').strip()
+    translated = re.sub(r'^"""|"""$', "", translated).strip()
     src_tags = re.findall(r"#[\w\u00C0-\u024F]+", text)
     out_tags = re.findall(r"#[\w\u00C0-\u024F]+", translated)
     if src_tags and src_tags != out_tags:

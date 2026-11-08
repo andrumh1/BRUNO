@@ -107,7 +107,7 @@ export default function HighlightsSection({ userId, isOwner = false, userName = 
           {__t("Historias destacadas")}
         </h3>
         {isOwner && hasCollections && (
-          <span className="text-[10px] text-muted-foreground">{data.total_items} guardadas</span>
+          <span className="text-[10px] text-muted-foreground">{data.total_items} {__t("guardadas")}</span>
         )}
       </div>
 

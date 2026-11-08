@@ -213,7 +213,7 @@ const SettingsPage = () => {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <BrunoHeaderMark />
-          <h1 className="font-bold">{__t("Configuracion")}</h1>
+          <h1 className="font-bold">{__t("Configuración")}</h1>
           {saving && <Loader2 className="w-4 h-4 animate-spin text-primary ml-auto" />}
         </div>
       </header>
@@ -275,7 +275,7 @@ const SettingsPage = () => {
                         onClick={() => savePrefs({ privacy: { ...prefs.privacy, profile_visibility: opt } })}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${prefs.privacy.profile_visibility === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                       >
-                        {opt === "public" ? "Publico" : opt === "followers" ? __t("Seguidores") : __t("Privado")}
+                        {opt === "public" ? __t("Público") : opt === "followers" ? __t("Seguidores") : __t("Privado")}
                       </button>
                     ))}
                   </div>
@@ -305,7 +305,7 @@ const SettingsPage = () => {
                         onClick={() => savePrefs({ content: { ...prefs.content, default_post_visibility: opt } })}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${prefs.content.default_post_visibility === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                       >
-                        {opt === "public" ? "Publico" : opt === "followers" ? __t("Seguidores") : __t("Privado")}
+                        {opt === "public" ? __t("Público") : opt === "followers" ? __t("Seguidores") : __t("Privado")}
                       </button>
                     ))}
                   </div>
@@ -454,7 +454,7 @@ const SettingsPage = () => {
                       {[["auto", t("Igual que la interfaz")], ["es", t("Español")], ["en", t("English")], ["pt", t("Português")], ["fr", t("Français")], ["de", t("Deutsch")], ["it", t("Italiano")], ["zh", "中文"], ["ja", "日本語"], ["ar", "العربية"], ["ru", "Русский"], ["ko", "한국어"], ["hi", "हिन्दी"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </div>
-                  <OptionRow icon={Lock} label={__t("Cambiar contrasena")} onClick={() => navigate("/change-password")} />
+                  <OptionRow icon={Lock} label={__t("Cambiar contraseña")} onClick={() => navigate("/change-password")} />
                   {isNative() && <OptionRow icon={Users} label={__t("Cuentas")} value="Cambiar o añadir" onClick={() => setShowAccounts(true)} />}
                   <OptionRow icon={CalendarDays} label={__t("Mis tarjetas de evento")} onClick={() => navigate("/events")} />
                   <BiometricRow />

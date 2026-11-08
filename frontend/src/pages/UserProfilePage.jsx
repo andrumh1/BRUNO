@@ -37,7 +37,7 @@ import { useNavScroll } from "@/contexts/NavScrollContext";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import SeriesHighlights from "@/components/series/SeriesHighlights";
 import ProfileTabs from "@/components/profile/ProfileTabs";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -188,7 +188,7 @@ const UserProfilePage = () => {
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+    return new Date(dateString).toLocaleDateString(getLanguage() === "en" ? "en-US" : "es-ES", { month: "long", year: "numeric" });
   };
 
   if (loading) {

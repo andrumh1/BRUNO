@@ -43,7 +43,7 @@ export function useSearch({ token, userId }) {
   }, [token]);
   useEffect(() => { loadHome(); }, [loadHome]);
 
-  const run = useCallback(async (query, t = type, s = sort, pg = 0, append = false) => {
+  const run = useCallback(async (query, t = type, s = sort, pg = 0, append = false, keepTyping = false) => {
     const text = (query || "").trim();
     if (!text) { setStatus("idle"); setResult(null); setItems([]); return; }
     if (abortRef.current) abortRef.current.abort();
@@ -64,7 +64,7 @@ export function useSearch({ token, userId }) {
       }
       setPage(pg);
       const empty = t === "all" ? !(data.groups || []).length : !nextItems.length;
-      setStatus(empty ? "empty" : "results");
+      setStatus(empty ? "empty" : keepTyping ? "typing" : "results");
       setError("");
       persist({ q: text, type: t, sort: s, result: data, items: nextItems, page: pg, hasMore: !!data.has_more });
       if (pg === 0 && token) axios.get(`${API}/search/history`, { headers }).then((h) => setHistory(h.data)).catch(() => {});
@@ -85,7 +85,7 @@ export function useSearch({ token, userId }) {
     setStatus("typing");
     debounceRef.current = setTimeout(async () => {
       try { const r = await axios.get(`${API}/search/suggest`, { params: { q: text }, headers }); setSuggestions(r.data || []); } catch { setSuggestions([]); }
-      run(text, type, sort, 0);
+      run(text, type, sort, 0, false, true);
     }, 380);
   };
 

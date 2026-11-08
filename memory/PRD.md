@@ -1887,3 +1887,12 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - `plugins/visual-edits/babel-metadata-plugin.js`: no envuelve hijos de `<video>/<audio>/<picture>` (en preview los `<source>` quedaban dentro de un `<span>` y ningún video cargaba — solo dev).
 - Reels de prueba con video real (newtest): 7de92257-1b73-41ce-98bc-77ab2a2fe8be, 6cffcfbd-bb35-4b61-9d9d-9a9d48a5c8db, 86bedd32-d5a3-4fdc-83ca-42c21284b0d2.
 - Pendiente: Android físico (no disponible aquí). Flaky LOW: tras scroll repetido al final del feed un reel quedó inactivo/pausado (1/2 veces); no reproducido tras los cambios.
+
+## 2026-06 — Optimización integral (preview, NO publicado) ✅ verificado con testing agent (iteration_126)
+- i18n: dictionary en.json ampliado 1236 → ~2920 claves (traducción IA en lote + wrap `t()` masivo). Pantallas principales verificadas en EN. `getLanguage()` usado para locales de fecha en perfiles.
+- Traducción IA de posts/reels (`/api/ai/translate`): preserva hashtags, @menciones, URLs; botón Traducir en captions de Reels.
+- Buscador: indexación inmediata usuarios/hashtags, búsqueda sin acentos, `/api/social/hashtag/{tag}` busca en array+contenido con regex escapado. Verificado `#testsound` → 3 posts.
+- Perfiles: `ProfileTabs` compartido (sticky, iconos+texto ↔ solo iconos según ancho real); Reels pestaña por defecto; Continue Watching compacto (-25%).
+- Cámara: visor a pantalla completa, controles glass superpuestos (sin franjas negras), swipe-up abre `CameraGallerySheet` (galería teléfono + galería BRUNO), selección de 1 archivo auto-confirma.
+- Sombreado superior en Reels aligerado.
+- PENDIENTE / NO verificado: captura nativa con plugin Capacitor (requiere integration_expert + build Android/iOS), pruebas en dispositivo real, capturas del usuario para otros sombreados, migración de 3 tarjetas en producción (bloqueada por credenciales admin).

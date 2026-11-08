@@ -33,7 +33,7 @@ const TranslateButton = ({ text, tone = "muted", className = "", compact = false
   return (
     <div className={className} data-no-dbltap>
       {state === "shown" && result && (
-        <p className={`mt-1 text-xs leading-snug rounded-lg px-2 py-1.5 ${tone === "own" ? "bg-white/10" : "bg-primary/5"}`} data-testid={`${testId}-result`}>
+        <p className={`mt-1 text-xs leading-snug rounded-lg px-2 py-1.5 ${tone === "own" ? "bg-black/55 text-white" : "bg-primary/5"}`} data-testid={`${testId}-result`}>
           {result.same_language ? <span className="italic opacity-80">{__t("Ya está en tu idioma")}</span> : result.translated}
         </p>
       )}

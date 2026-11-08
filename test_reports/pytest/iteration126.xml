@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="13" time="6.987" timestamp="2026-11-08T04:56:35.626424+00:00" hostname="agent-env-fbec3dde-5c57-40bf-9a8a-afc0f3c51e3f"><testcase classname="tests.test_iteration126_search_translate" name="test_people_search_finds_viewer[viewer dos]" time="1.358" /><testcase classname="tests.test_iteration126_search_translate" name="test_people_search_finds_viewer[viewerdos]" time="0.133" /><testcase classname="tests.test_iteration126_search_translate" name="test_people_search_finds_viewer[viewer_dos]" time="0.158" /><testcase classname="tests.test_iteration126_search_translate" name="test_people_search_accent_insensitive" time="0.157" /><testcase classname="tests.test_iteration126_search_translate" name="test_hashtag_search[testsound]" time="0.146" /><testcase classname="tests.test_iteration126_search_translate" name="test_hashtag_search[#TestSound]" time="0.151" /><testcase classname="tests.test_iteration126_search_translate" name="test_hashtag_search_prefix_multiple" time="0.143" /><testcase classname="tests.test_iteration126_search_translate" name="test_suggest" time="0.151" /><testcase classname="tests.test_iteration126_search_translate" name="test_translate_preserves_tokens" time="0.915" /><testcase classname="tests.test_iteration126_search_translate" name="test_translate_reel_caption" time="0.159" /><testcase classname="tests.test_iteration126_search_translate" name="test_translate_cached_has_no_wrapping_quotes" time="1.174"><failure message="AssertionError: cached translation leaks prompt delimiters: '&quot;&quot;&quot;TEST_sound reel 1 #testsound&quot;&quot;&quot;'&#10;assert not True&#10; +  where True = &lt;built-in method startswith of str object at 0xfe658fc534b0&gt;('&quot;')&#10; +    where &lt;built-in method startswith of str object at 0xfe658fc534b0&gt; = '&quot;&quot;&quot;TEST_sound reel 1 #testsound&quot;&quot;&quot;'.startswith">token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJuZXd0ZXN0QGJydW5vLmNvbSIsInVpZCI6ImI2YTMwNTlkLTNjNWMtNGZmZC05ZmMyLWI4...XQiOjE3OTQxMTM3OTgsImp0aSI6IjFkMmMyNmRlYjJkMDRjZGE5MjAxYTNiZjg3MjA2MjFkIn0.AaHN8Zhz5nR4K4_wSxjPsInQJs0ppfX3xHIXIeXYX-c'
+
+    def test_translate_cached_has_no_wrapping_quotes(token):
+        h = {"Authorization": f"Bearer {token}"}
+        body = {"text": "TEST_sound reel 1 #testsound", "target": "en"}
+        requests.post(f"{BASE_URL}/api/ai/translate", json=body, headers=h, timeout=60)
+        r = requests.post(f"{BASE_URL}/api/ai/translate", json=body, headers=h, timeout=60)
+        tr = r.json()["translated"]
+&gt;       assert not tr.startswith('"'), f"cached translation leaks prompt delimiters: {tr!r}"
+E       AssertionError: cached translation leaks prompt delimiters: '"""TEST_sound reel 1 #testsound"""'
+E       assert not True
+E        +  where True = &lt;built-in method startswith of str object at 0xfe658fc534b0&gt;('"')
+E        +    where &lt;built-in method startswith of str object at 0xfe658fc534b0&gt; = '"""TEST_sound reel 1 #testsound"""'.startswith
+
+tests/test_iteration126_search_translate.py:98: AssertionError</failure></testcase><testcase classname="tests.test_iteration126_search_translate" name="test_hashtag_page_matches_search_index" time="0.315"><failure message="AssertionError: search index counts #testsound (from content) but /social/hashtag/testsound returns []&#10;assert 0 &gt; 0&#10; +  where 0 = len([])">def test_hashtag_page_matches_search_index():
+        s = requests.get(f"{BASE_URL}/api/search", params={"type": "hashtags", "q": "testsound"}).json()
+        assert "testsound" in str(s).lower()
+        posts = requests.get(f"{BASE_URL}/api/social/hashtag/testsound").json()
+&gt;       assert len(posts) &gt; 0, "search index counts #testsound (from content) but /social/hashtag/testsound returns []"
+E       AssertionError: search index counts #testsound (from content) but /social/hashtag/testsound returns []
+E       assert 0 &gt; 0
+E        +  where 0 = len([])
+
+tests/test_iteration126_search_translate.py:105: AssertionError</failure></testcase><testcase classname="tests.test_iteration126_search_translate" name="test_hashtag_endpoint_regex_safe" time="1.935"><failure message="assert 500 &lt; 500&#10; +  where 500 = &lt;Response [500]&gt;.status_code">def test_hashtag_endpoint_regex_safe():
+        r = requests.get(f"{BASE_URL}/api/social/hashtag/(")
+&gt;       assert r.status_code &lt; 500
+E       assert 500 &lt; 500
+E        +  where 500 = &lt;Response [500]&gt;.status_code
+
+tests/test_iteration126_search_translate.py:110: AssertionError</failure></testcase></testsuite></testsuites>

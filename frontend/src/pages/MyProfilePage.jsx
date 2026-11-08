@@ -75,7 +75,7 @@ import {
   LayoutGrid,
   ArrowUpDown,
   Heart, ImageDown , Receipt, ListVideo } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -583,7 +583,7 @@ const MyProfilePage = () => {
               )}
               <span className="flex items-center gap-1">
                 <Calendar className="w-4 h-4" />
-                Se unió en {new Date(user.created_at).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+                {__t("Se unió en")} {new Date(user.created_at).toLocaleDateString(getLanguage() === "en" ? "en-US" : "es-ES", { month: 'long', year: 'numeric' })}
               </span>
             </div>
           </div>

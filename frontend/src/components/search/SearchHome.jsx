@@ -51,7 +51,7 @@ export function AskBrunoCard({ q, asking, answer, onAsk, onOpenSource, onSpeak, 
       {!answer ? (
         <button onClick={onAsk} disabled={asking} className="w-full flex items-center gap-2 text-left" data-testid="search-ask-btn">
           <div className="w-9 h-9 rounded-full bg-primary/15 grid place-items-center shrink-0">{asking ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Sparkles className="w-4 h-4 text-primary" />}</div>
-          <div className="min-w-0"><p className="text-sm font-semibold">{__t("Preguntar a BRUNO IA")}</p><p className="text-xs text-muted-foreground truncate">Resume lo que encontraste sobre “{q}” citando las fuentes</p></div>
+          <div className="min-w-0"><p className="text-sm font-semibold">{__t("Preguntar a BRUNO IA")}</p><p className="text-xs text-muted-foreground truncate">{__t("Resume lo que encontraste sobre")} “{q}” {__t("citando las fuentes")}</p></div>
         </button>
       ) : (
         <div className="space-y-2">

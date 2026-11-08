@@ -856,7 +856,7 @@ const BrunoCameraPage = () => {
         ) : (
           <div className="absolute inset-0">
             {capturedMedia.type === "photo" ? (
-              <img src={capturedMedia.data} alt="Captured" className="w-full h-full object-cover" style={getFilterStyle()} />
+              <img src={capturedMedia.data} alt="Captured" className="w-full h-full object-cover" style={getFilterStyle()} data-testid="camera-preview-image" />
             ) : (
               <video src={capturedMedia.data} controls loop autoPlay playsInline className="w-full h-full object-cover" style={getFilterStyle()} onError={() => setPreviewError(PREVIEW_UNAVAILABLE_MSG)} onLoadedData={() => setPreviewError(null)} data-testid="camera-preview-video" />
             )}
@@ -1123,7 +1123,7 @@ const BrunoCameraPage = () => {
       <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/75 via-black/35 to-transparent pt-6" style={{ paddingBottom: "calc(max(var(--nav-reserve, 0px), var(--safe-bottom, 0px)) + 10px)" }} data-testid="camera-bottom-controls">
         {!capturedMedia ? (
           <>
-            {draftCount > 0 && <div className="px-3 pt-2"><button onClick={() => setDraftsOpen(true)} className="h-8 px-3 rounded-full bg-white/15 text-white text-xs font-semibold" data-testid="camera-drafts-btn">Borradores ({draftCount})</button></div>}
+            {draftCount > 0 && <div className="px-3 pt-2"><button onClick={() => setDraftsOpen(true)} className="h-8 px-3 rounded-full bg-white/15 text-white text-xs font-semibold" data-testid="camera-drafts-btn">{t("Borradores")} ({draftCount})</button></div>}
             {/* Filter strip (live mode) - horizontal scroll */}
             {!activePanel && (
               <div className="px-2 pt-2">

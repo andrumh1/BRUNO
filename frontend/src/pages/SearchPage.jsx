@@ -90,7 +90,7 @@ export default function SearchPage() {
           </form>
           <div className="flex gap-1.5 overflow-x-auto scrollbar-hide mt-2 -mx-3 px-3" data-testid="search-filters">
             {FILTERS.filter(([k]) => k !== "ai" || token).map(([k, label]) => (
-              <button key={k} onClick={() => s.changeType(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors ${s.type === k ? "bg-primary text-white border-primary" : "bg-card/50 border-border/40 text-foreground/80 hover:bg-foreground/[0.05]"}`} data-testid={`search-filter-${k}`}>{label}</button>
+              <button key={k} onClick={() => s.changeType(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors ${s.type === k ? "bg-primary text-white border-primary" : "bg-card/50 border-border/40 text-foreground/80 hover:bg-foreground/[0.05]"}`} data-testid={`search-filter-${k}`}>{__t(label)}</button>
             ))}
           </div>
         </div>
@@ -133,13 +133,13 @@ export default function SearchPage() {
 
         {(s.status === "results" || (s.status === "typing" && s.result)) && (
           <>
-            {s.result?.fuzzy_terms?.length > 0 && <p className="text-xs text-muted-foreground" data-testid="search-fuzzy-hint">Incluye coincidencias parecidas: {s.result.fuzzy_terms.slice(0, 4).join(", ")}</p>}
+            {s.result?.fuzzy_terms?.length > 0 && <p className="text-xs text-muted-foreground" data-testid="search-fuzzy-hint">{__t("Incluye coincidencias parecidas:")} {s.result.fuzzy_terms.slice(0, 4).join(", ")}</p>}
             {token && <AskBrunoCard q={s.q} asking={asking} answer={answer} onAsk={ask} onOpenSource={(src) => { if (src.url) { onOpen(); navigate(src.url); } }} onSpeak={(t) => voice.speak(t)} speaking={voice.speaking} />}
 
             {s.type === "all" && (s.result?.groups || []).map((g) => (
               <section key={g.kind} data-testid={`search-group-${g.kind}`}>
                 <div className="flex items-center justify-between mb-1.5 px-1">
-                  <h2 className="text-sm font-semibold">{GROUP_LABEL[g.kind] || g.kind} <span className="text-muted-foreground font-normal">· {g.total}</span></h2>
+                  <h2 className="text-sm font-semibold">{__t(GROUP_LABEL[g.kind] || g.kind)} <span className="text-muted-foreground font-normal">· {g.total}</span></h2>
                   {g.has_more && <button onClick={() => s.changeType(GROUP_FILTER[g.kind])} className="text-xs text-primary font-semibold inline-flex items-center" data-testid={`search-group-more-${g.kind}`}>{__t("Ver todos")}<ChevronRight className="w-3.5 h-3.5" /></button>}
                 </div>
                 <div className="space-y-1.5">{g.items.map((it) => <SearchResultItem key={`${it.kind}-${it.id}`} item={it} onOpen={onOpen} onFollow={follow} />)}</div>
