@@ -11,13 +11,18 @@ from pydantic import BaseModel
 
 from models.user import User
 from utils.database import db
-from utils.sso_webhooks import emit as webhook_emit, verify_signature, webhook_secret
+from utils.sso_webhooks import emit as webhook_emit, verify_signature, webhook_secret, chat_sync_enabled
 from routers.sso import need_scope, sso_user, rate_limit, require_enabled
 from routers import posts_feed as pf
 from routers import chat_groups as cg
 
 logger = logging.getLogger("bruno.sso.chat")
-router = APIRouter(prefix="/sso", tags=["sso-chat"])
+def require_chat_sync():
+    if not chat_sync_enabled():
+        raise HTTPException(status_code=404, detail="Sincronización de chat con HIVE no habilitada")
+
+
+router = APIRouter(prefix="/sso", tags=["sso-chat"], dependencies=[Depends(require_chat_sync)])
 
 
 def _iso():
@@ -112,6 +117,16 @@ async def mark_read(chat_id: str, user: User = Depends(sso_user), _=Depends(need
     others = [p for p in chat["participants"] if p != user.id]
     await ws.broadcast_to_users({"type": "messages_read", "chat_id": chat_id, "read_by": user.id}, others)
     await webhook_emit("message.read", chat["participants"], {"chat_id": chat_id, "read_by": user.id, "at": _iso()})
+    return {"ok": True}
+
+
+@router.post("/chat/conversations/{chat_id}/delivered")
+async def mark_delivered(chat_id: str, message_ids: List[str], user: User = Depends(sso_user), _=Depends(need_scope("chat:write"))):
+    chat = await db.chats.find_one({"id": chat_id, "participants": user.id}, {"_id": 0, "participants": 1})
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found")
+    await db.messages.update_many({"id": {"$in": message_ids[:200]}, "chat_id": chat_id, "sender_id": {"$ne": user.id}}, {"$addToSet": {"delivered_to": user.id}})
+    await webhook_emit("message.delivered", chat["participants"], {"chat_id": chat_id, "message_ids": message_ids[:200], "delivered_to": user.id, "at": _iso()})
     return {"ok": True}
 
 

@@ -23,6 +23,13 @@ def enabled() -> bool:
     return os.environ.get("SSO_ENABLED", "false").lower() in ("1", "true", "yes")
 
 
+def chat_sync_enabled() -> bool:
+    return enabled() and os.environ.get("HIVE_CHAT_SYNC_ENABLED", "false").lower() in ("1", "true", "yes")
+
+
+CHAT_EVENTS = ("message.created", "message.updated", "message.deleted", "message.read", "message.delivered", "conversation.created", "call.incoming")
+
+
 def webhook_secret(client_id: str) -> Optional[str]:
     return os.environ.get(f"SSO_WEBHOOK_SECRET_{client_id.upper().replace('-', '_')}")
 
@@ -61,7 +68,7 @@ async def _targets(user_ids: Iterable[str]) -> list:
 
 
 async def emit(event: str, user_ids: Iterable[str], data: dict, idempotency_key: Optional[str] = None) -> None:
-    if not enabled():
+    if not enabled() or (event in CHAT_EVENTS and not chat_sync_enabled()):
         return
     try:
         targets = await _targets(user_ids)

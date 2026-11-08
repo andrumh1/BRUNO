@@ -1921,3 +1921,7 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Frontend: `/sso/authorize` (SsoAuthorizePage, consentimiento BRUNO ES/EN, frame-busting), Configuración › Apps conectadas (`components/settings/ConnectedApps.jsx`).
 - Clientes: hive (activo, redirect preview por env `SSO_HIVE_REDIRECT_URIS`), deal/meow/octopus/workops/brunolito inactivos.
 - Docs: `/app/memory/SSO_HIVE.md`. Env nuevas en backend/.env (clave RSA generada; copiar a producción como secreto).
+
+## 2026-06 — Ajustes HIVE (preview, NO publicado) ✅ 6/6 tests (tests/test_iteration128_hive.py) + popup verificado en navegador
+- Cliente hive: PKCE público, first_party (sin consentimiento), redirect exactas hivemsn.com + preview, post-logout hivemsn.com/login, webhook chat hivemsn.com/api/ovc/inbound, back-channel logout (logout_token RS256 + X-Bruno-Signature HMAC). prompt=none, response_mode=web_message (popup se cierra solo). Endpoint `/delivered`. Banderas SSO_ENABLED y HIVE_CHAT_SYNC_ENABLED en false en .env.
+- Contra hivemsn.com real: backchannel responde 400 (HIVE valida contra brunocard.com, donde el SSO aún no está publicado/activado).

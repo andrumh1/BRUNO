@@ -20,7 +20,7 @@ import utils.security as _sec
 from models.user import User
 from utils.database import db
 from utils import sso_keys
-from utils.sso_webhooks import emit as webhook_emit, enabled as sso_enabled
+from utils.sso_webhooks import emit as webhook_emit, enabled as sso_enabled, chat_sync_enabled, webhook_secret, signature as hmac_signature
 from utils.security import get_current_user, get_current_user_optional
 
 logger = logging.getLogger("bruno.sso")
@@ -157,7 +157,7 @@ async def authorize_redirect(request: Request):
 
 @router.get("/authorize/prepare")
 async def authorize_prepare(request: Request, client_id: str, redirect_uri: str, state: str, code_challenge: str, code_challenge_method: str = "S256",
-                            scope: str = "openid profile", nonce: Optional[str] = None, prompt: Optional[str] = None, response_type: str = "code",
+                            scope: str = "openid profile", nonce: Optional[str] = None, prompt: Optional[str] = None, response_type: str = "code", response_mode: str = "query",
                             user: Optional[User] = Depends(get_current_user_optional), credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
     require_enabled()
     rate_limit(request, "authorize", 60)
@@ -167,6 +167,8 @@ async def authorize_prepare(request: Request, client_id: str, redirect_uri: str,
         raise HTTPException(status_code=400, detail={"error": "invalid_request", "error_description": "Se requiere response_type=code y PKCE S256"})
     if not state or len(state) > 512:
         raise HTTPException(status_code=400, detail={"error": "invalid_request", "error_description": "state requerido"})
+    if response_mode not in ("query", "web_message"):
+        raise HTTPException(status_code=400, detail={"error": "invalid_request", "error_description": "response_mode debe ser query o web_message"})
     scopes = _scopes(client, scope)
     if not user:
         if prompt == "none":
@@ -175,14 +177,15 @@ async def authorize_prepare(request: Request, client_id: str, redirect_uri: str,
     rid, csrf = str(uuid.uuid4()), secrets.token_urlsafe(24)
     bruno_payload = _sec.decode_token(_sec.token_from_request(request, credentials) or "") or {}
     await db.sso_authz_requests.insert_one({"id": rid, "csrf_hash": _sha(csrf), "user_id": user.id, "client_id": client_id, "redirect_uri": redirect_uri, "state": state,
-                                            "code_challenge": code_challenge, "scope": " ".join(scopes), "nonce": nonce, "bruno_fam": bruno_payload.get("fam"),
+                                            "code_challenge": code_challenge, "scope": " ".join(scopes), "nonce": nonce, "bruno_fam": bruno_payload.get("fam"), "response_mode": response_mode,
                                             "expires_at": _now() + timedelta(minutes=10), "created_at": _iso()})
     consent = await db.sso_consents.find_one({"user_id": user.id, "client_id": client_id, "revoked_at": None}, {"_id": 0})
-    auto = bool(consent and client.get("allow_silent", True) and set(scopes) <= set(consent.get("scopes") or []) and prompt != "consent")
+    auto = bool(client.get("first_party")) or bool(consent and client.get("allow_silent", True) and set(scopes) <= set(consent.get("scopes") or []) and prompt != "consent")
     if prompt == "none" and not auto:
         return {"redirect": f"{redirect_uri}?{urlencode({'error': 'consent_required', 'state': state})}"}
     info = await _userinfo(user.id, ["profile"])
-    return {"rid": rid, "csrf": csrf, "auto_approve": auto, "client": {"client_id": client_id, "name": client["name"], "logo_url": client.get("logo_url")},
+    return {"rid": rid, "csrf": csrf, "auto_approve": auto, "response_mode": response_mode, "redirect_origin": f"{urlparse(redirect_uri).scheme}://{urlparse(redirect_uri).netloc}",
+            "client": {"client_id": client_id, "name": client["name"], "logo_url": client.get("logo_url"), "first_party": bool(client.get("first_party"))},
             "scopes": [{"id": s, "label": SCOPES[s]} for s in scopes], "user": {"id": user.id, "name": info.get("name"), "handle": info.get("handle"), "picture": info.get("picture")}}
 
 
@@ -203,7 +206,8 @@ async def authorize_approve(body: ApproveBody, request: Request, user: User = De
     _check_redirect(client, req["redirect_uri"])
     if not body.approved:
         await _audit("consent_denied", user.id, client["client_id"], request)
-        return {"redirect": f"{req['redirect_uri']}?{urlencode({'error': 'access_denied', 'state': req['state']})}"}
+        return {"redirect": f"{req['redirect_uri']}?{urlencode({'error': 'access_denied', 'state': req['state']})}", "response_mode": req.get("response_mode", "query"),
+                "response": {"error": "access_denied", "state": req["state"]}, "redirect_origin": f"{urlparse(req['redirect_uri']).scheme}://{urlparse(req['redirect_uri']).netloc}"}
     scopes = req["scope"].split()
     sid = str(uuid.uuid4())
     code = secrets.token_urlsafe(48)
@@ -216,7 +220,8 @@ async def authorize_approve(body: ApproveBody, request: Request, user: User = De
     await db.sso_consents.update_one({"user_id": user.id, "client_id": client["client_id"], "revoked_at": None},
                                      {"$set": {"scopes": merged, "last_used_at": _iso()}, "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": _iso(), "revoked_at": None}}, upsert=True)
     await _audit("consent_granted" if not prev else "sso_login", user.id, client["client_id"], request, {"scopes": scopes})
-    return {"redirect": f"{req['redirect_uri']}?{urlencode({'code': code, 'state': req['state']})}"}
+    return {"redirect": f"{req['redirect_uri']}?{urlencode({'code': code, 'state': req['state']})}", "response_mode": req.get("response_mode", "query"),
+            "response": {"code": code, "state": req["state"]}, "redirect_origin": f"{urlparse(req['redirect_uri']).scheme}://{urlparse(req['redirect_uri']).netloc}"}
 
 
 # ---------------------------------------------------------------- token
@@ -400,6 +405,37 @@ async def handle_claim_me(body: HandleBody, request: Request, user: User = Depen
 
 
 # ---------------------------------------------------------------- logout único
+async def backchannel_logout(user_id: str, sids: list, iss: Optional[str] = None) -> list:
+    """OIDC Back-Channel Logout: POST logout_token (JWT RS256) a cada cliente; además cabecera HMAC X-Bruno-Signature si hay secreto."""
+    import httpx  # noqa: PLC0415
+    iss = iss or f"{(os.environ.get('SSO_PUBLIC_BASE') or 'https://brunocard.com').rstrip('/')}/api/sso"
+    results = []
+    sessions = [x async for x in db.sso_sessions.find({"sid": {"$in": sids}}, {"_id": 0, "sid": 1, "client_id": 1})]
+    for sess in sessions:
+        client = await db.sso_clients.find_one({"client_id": sess["client_id"], "active": True, "backchannel_logout_uri": {"$nin": [None, ""]}}, {"_id": 0})
+        if not client:
+            continue
+        now = int(time.time())
+        logout_token = sso_keys.sign({"iss": iss, "sub": user_id, "aud": client["client_id"], "iat": now, "exp": now + 120, "jti": str(uuid.uuid4()), "sid": sess["sid"],
+                                      "events": {"http://schemas.openid.net/event/backchannel-logout": {}}}, typ="logout+jwt")
+        body = urlencode({"logout_token": logout_token}).encode()
+        headers = {"Content-Type": "application/x-www-form-urlencoded", "X-Bruno-Event": "session.logout"}
+        secret = webhook_secret(client["client_id"])
+        if secret:
+            headers["X-Bruno-Signature"] = hmac_signature(secret, now, body)
+        status, err = None, None
+        try:
+            async with httpx.AsyncClient(timeout=8) as cl:
+                r = await cl.post(client["backchannel_logout_uri"], content=body, headers=headers)
+            status = r.status_code
+        except Exception as e:
+            err = str(e)[:200]
+        await db.sso_webhook_deliveries.insert_one({"id": str(uuid.uuid4()), "client_id": client["client_id"], "event": "backchannel_logout", "sid": sess["sid"], "url": client["backchannel_logout_uri"],
+                                                   "status": "delivered" if status and 200 <= status < 300 else "failed", "last_status": status, "last_error": err, "attempts": 1, "created_at": _iso()})
+        results.append({"client_id": client["client_id"], "sid": sess["sid"], "status": status, "error": err})
+    return results
+
+
 async def end_sso_sessions(user_id: str, bruno_fam: Optional[str] = None, reason: str = "logout") -> list:
     q = {"user_id": user_id, "active": True}
     if bruno_fam:
@@ -411,6 +447,7 @@ async def end_sso_sessions(user_id: str, bruno_fam: Optional[str] = None, reason
     if sids:
         await db.sso_sessions.update_many({"sid": {"$in": sids}}, {"$set": {"active": False, "ended_at": _iso(), "reason": reason}})
         await db.sso_refresh.update_many({"family_id": {"$in": sids}, "revoked_at": None}, {"$set": {"revoked_at": _iso(), "reason": reason}})
+        await backchannel_logout(user_id, sids)
         await webhook_emit("session.logout", [user_id], {"user_id": user_id, "sids": sids, "reason": reason})
     return sids
 
@@ -486,7 +523,7 @@ async def logout_all_apps(request: Request, user: User = Depends(get_current_use
 
 # ---------------------------------------------------------------- admin: clientes y claves
 CLIENT_TEMPLATES = [
-    {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True},
+    {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True, "first_party": True},
     {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "handle"], "active": False},
     {"client_id": "meow", "name": "MEOW", "scopes": ["openid", "profile", "email", "handle"], "active": False},
     {"client_id": "octopus", "name": "Octopus", "scopes": ["openid", "profile", "email", "handle"], "active": False},
@@ -496,23 +533,30 @@ CLIENT_TEMPLATES = [
 
 
 async def seed_clients() -> None:
-    hive_uris = [u.strip() for u in (os.environ.get("SSO_HIVE_REDIRECT_URIS") or "").split(",") if u.strip()]
+    """Crea/actualiza las apps cliente. Las listas de URIs vienen de env (lista blanca EXACTA: reemplaza, no suma)."""
+    def _csv(name):
+        return [u.strip() for u in (os.environ.get(name) or "").split(",") if u.strip()]
     for t in CLIENT_TEMPLATES:
-        doc = {**t, "allow_silent": True, "confidential": False}
-        env_uris = [u.strip() for u in (os.environ.get(f"SSO_{t['client_id'].upper()}_REDIRECT_URIS") or "").split(",") if u.strip()] or (hive_uris if t["client_id"] == "hive" else [])
-        env_hook = os.environ.get(f"SSO_{t['client_id'].upper()}_WEBHOOK_URL")
+        cid = t["client_id"].upper()
+        redirect = _csv(f"SSO_{cid}_REDIRECT_URIS")
+        post_logout = _csv(f"SSO_{cid}_POST_LOGOUT_URIS")
+        webhook = os.environ.get(f"SSO_{cid}_WEBHOOK_URL")
+        backchannel = os.environ.get(f"SSO_{cid}_BACKCHANNEL_LOGOUT_URL")
         existing = await db.sso_clients.find_one({"client_id": t["client_id"]}, {"_id": 0})
         if not existing:
-            await db.sso_clients.insert_one({**doc, "redirect_uris": env_uris, "post_logout_redirect_uris": env_uris, "webhook_url": env_hook or None, "created_at": _iso()})
-        else:
-            upd = {}
-            if env_uris:
-                upd["redirect_uris"] = sorted(set(existing.get("redirect_uris") or []) | set(env_uris))
-                upd["post_logout_redirect_uris"] = sorted(set(existing.get("post_logout_redirect_uris") or []) | set(env_uris))
-            if env_hook is not None and env_hook != "":
-                upd["webhook_url"] = env_hook
-            if upd:
-                await db.sso_clients.update_one({"client_id": t["client_id"]}, {"$set": upd})
+            await db.sso_clients.insert_one({**t, "allow_silent": True, "confidential": False, "first_party": bool(t.get("first_party")), "redirect_uris": redirect,
+                                             "post_logout_redirect_uris": post_logout or redirect, "webhook_url": webhook or None, "backchannel_logout_uri": backchannel or None, "created_at": _iso()})
+            continue
+        upd = {"first_party": bool(t.get("first_party")) or bool(existing.get("first_party"))}
+        if redirect:
+            upd["redirect_uris"] = redirect
+        if post_logout:
+            upd["post_logout_redirect_uris"] = post_logout
+        if webhook is not None:
+            upd["webhook_url"] = webhook or None
+        if backchannel is not None:
+            upd["backchannel_logout_uri"] = backchannel or None
+        await db.sso_clients.update_one({"client_id": t["client_id"]}, {"$set": upd})
 
 
 async def ensure_indexes() -> None:
@@ -539,6 +583,8 @@ class ClientBody(BaseModel):
     homepage: Optional[str] = None
     webhook_url: Optional[str] = None
     frontchannel_logout_uri: Optional[str] = None
+    backchannel_logout_uri: Optional[str] = None
+    first_party: bool = False
 
 
 class ClientPatch(BaseModel):
@@ -553,6 +599,8 @@ class ClientPatch(BaseModel):
     homepage: Optional[str] = None
     webhook_url: Optional[str] = None
     frontchannel_logout_uri: Optional[str] = None
+    backchannel_logout_uri: Optional[str] = None
+    first_party: Optional[bool] = None
 
 
 def _valid_uris(uris: list):
@@ -614,3 +662,20 @@ async def admin_audit(limit: int = 100, user: User = Depends(get_current_user)):
     if not _is_admin(user):
         raise HTTPException(status_code=403, detail="Admin only")
     return {"items": [a async for a in db.sso_audit.find({}, {"_id": 0}).sort("created_at", -1).limit(min(limit, 500))]}
+
+
+@router.post("/admin/clients/{client_id}/test-backchannel")
+async def admin_test_backchannel(client_id: str, request: Request, user: User = Depends(get_current_user)):
+    """Envía un logout_token de prueba (sid ficticio) al backchannel_logout_uri del cliente y devuelve el resultado HTTP."""
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin only")
+    client = await _client(client_id, active_only=False)
+    if not client.get("backchannel_logout_uri"):
+        raise HTTPException(status_code=400, detail="El cliente no tiene backchannel_logout_uri")
+    sid = f"test-{uuid.uuid4()}"
+    await db.sso_sessions.insert_one({"sid": sid, "user_id": user.id, "client_id": client_id, "active": False, "test": True, "created_at": _iso()})
+    try:
+        res = await backchannel_logout(user.id, [sid], issuer(request))
+    finally:
+        await db.sso_sessions.delete_one({"sid": sid})
+    return {"results": res}

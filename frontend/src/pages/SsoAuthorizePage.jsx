@@ -35,7 +35,7 @@ export default function SsoAuthorizePage() {
           return;
         }
         const { data } = await axios.get(`${API}/sso/authorize/prepare`, { params, headers: { Authorization: `Bearer ${token}` } });
-        if (data.redirect) { window.location.replace(data.redirect); return; }
+        if (data.redirect) { finish({ redirect: data.redirect, response_mode: params.response_mode, redirect_origin: data.redirect_origin, response: Object.fromEntries(new URL(data.redirect).searchParams) }); return; }
         if (data.needs_login) { navigate(`/login?next=${encodeURIComponent(`/sso/authorize${query}`)}`, { replace: true }); return; }
         if (data.auto_approve) { await approve(data, true); return; }
         setState({ phase: "consent", data, error: null });
@@ -48,11 +48,26 @@ export default function SsoAuthorizePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, user]);
 
+  /* Entrega el resultado a la app: popup (web_message → postMessage al opener y cierre) o redirección clásica. */
+  const finish = (r) => {
+    const origin = r.redirect_origin || (r.redirect ? new URL(r.redirect).origin : null);
+    const isPopup = !!window.opener && window.opener !== window;
+    if (r.response_mode === "web_message" && isPopup && origin) {
+      try {
+        window.opener.postMessage({ type: "authorization_response", source: "bruno-id", response: r.response || {} }, origin);
+        setState({ phase: "done", data: null, error: null });
+        setTimeout(() => window.close(), 150);
+        return;
+      } catch { /* fall through to redirect */ }
+    }
+    if (r.redirect) window.location.replace(r.redirect);
+  };
+
   const approve = async (data, approved) => {
     setState((s) => ({ ...s, phase: "submitting" }));
     try {
       const res = await axios.post(`${API}/sso/authorize/approve`, { rid: data.rid, csrf: data.csrf, approved }, { headers: { Authorization: `Bearer ${token}` } });
-      window.location.replace(res.data.redirect);
+      finish(res.data);
     } catch (e) {
       const d = e?.response?.data?.detail;
       setState({ phase: "error", error: (d && (d.error_description || d.error)) || __t("La solicitud caducó. Vuelve a intentarlo desde la app.") });
@@ -72,6 +87,14 @@ export default function SsoAuthorizePage() {
           <div className="flex flex-col items-center gap-3 py-8 text-muted-foreground" data-testid="sso-loading">
             <Loader2 className="w-6 h-6 animate-spin text-primary" />
             <p className="text-sm">{state.phase === "submitting" ? __t("Conectando con la app…") : __t("Verificando tu sesión…")}</p>
+          </div>
+        )}
+
+        {state.phase === "done" && (
+          <div className="flex flex-col items-center gap-3 py-8 text-muted-foreground" data-testid="sso-done">
+            <ShieldCheck className="w-7 h-7 text-primary" />
+            <p className="text-sm">{__t("Listo, ya puedes volver a la app.")}</p>
+            <Button variant="outline" className="rounded-full" onClick={() => window.close()} data-testid="sso-close-btn">{__t("Cerrar ventana")}</Button>
           </div>
         )}
 

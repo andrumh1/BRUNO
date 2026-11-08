@@ -2957,5 +2957,7 @@
   "Revocar": "Revoke",
   "Cerrar sesión en todas las apps": "Sign out of all apps",
   "Bloquear con": "Lock with",
-  "Face ID o huella": "Face ID or fingerprint"
+  "Face ID o huella": "Face ID or fingerprint",
+  "Listo, ya puedes volver a la app.": "Done, you can go back to the app.",
+  "Cerrar ventana": "Close window"
 }
