@@ -115,18 +115,18 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
       setScanning(true);
       rafRef.current = requestAnimationFrame(scanLoop);
     } catch (e) {
-      setError("No pudimos acceder a la camara. Permite el acceso o pega el codigo manualmente.");
+      setError(__t("No pudimos acceder a la camara. Permite el acceso o pega el codigo manualmente."));
     }
   }, [scanLoop]);
 
   const activate = async () => {
     const nfc_id = scannedId || manualId.trim();
     if (!nfc_id) {
-      brunoToast.error("Escanea el QR o pega el codigo del PIUP");
+      brunoToast.error(__t("Escanea el QR o pega el codigo del PIUP"));
       return;
     }
     if (!selectedCardId) {
-      brunoToast.error("Elige a que tarjeta vincular el PIUP");
+      brunoToast.error(__t("Elige a que tarjeta vincular el PIUP"));
       return;
     }
     setSubmitting(true);
@@ -205,7 +205,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
               </Button>
               <p className="absolute bottom-3 left-0 right-0 text-center text-xs text-white/80 flex items-center justify-center gap-1.5">
                 <ScanLine className="w-3.5 h-3.5" />
-                Apunta al QR del producto fisico
+                {__t("Apunta al QR del producto fisico")}
               </p>
             </>
           )}
@@ -245,7 +245,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
 
         {tags.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground text-center">
-            Crea primero una tarjeta para asignarle un PIUP.
+            {__t("Crea primero una tarjeta para asignarle un PIUP.")}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" data-testid="piup-activate-card-picker">
@@ -318,7 +318,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
           )}
         </Button>
         <p className="text-[11px] text-muted-foreground mt-2 text-center">
-          El QR y el chip NFC quedan sincronizados — ambos redirigen a la misma tarjeta.
+          {__t("El QR y el chip NFC quedan sincronizados — ambos redirigen a la misma tarjeta.")}
         </p>
       </section>
     </div>

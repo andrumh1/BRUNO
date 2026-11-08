@@ -270,7 +270,7 @@ export default function MapPinClaimModal({ initialCenter, onClose, onClaimed }) 
                 )}
               </Button>
               <p className="text-[10px] text-muted-foreground mt-2 text-center">
-                Tu pin aparecera al instante con el icono de la categoria y los colores BRUNO.
+                {__t("Tu pin aparecera al instante con el icono de la categoria y los colores BRUNO.")}
               </p>
             </>
           )}

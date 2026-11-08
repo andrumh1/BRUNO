@@ -46,11 +46,11 @@ const BG_GRADIENTS = [
 ];
 
 const FONT_FAMILIES = [
-  { name: "Sans", value: "system-ui, sans-serif" },
-  { name: "Serif", value: "Georgia, serif" },
-  { name: "Mono", value: "monospace" },
-  { name: "Cursive", value: "'Segoe Script', cursive" },
-  { name: "Impact", value: "Impact, sans-serif" },
+  { name: __t("Sans"), value: "system-ui, sans-serif" },
+  { name: __t("Serif"), value: "Georgia, serif" },
+  { name: __t("Mono"), value: "monospace" },
+  { name: __t("Cursive"), value: "'Segoe Script', cursive" },
+  { name: __t("Impact"), value: "Impact, sans-serif" },
 ];
 
 const TEXT_COLORS = ["#FFFFFF", "#000000", "#FF6A00", "#3B82F6", "#10B981", "#EF4444", "#F59E0B", "#8B5CF6", "#EC4899", "#06B6D4"];
@@ -375,7 +375,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
         <div className="flex items-center gap-1">
           {[
             { id: "text", icon: Type, label: __t("Texto") },
-            { id: "sticker", icon: Sticker, label: "Sticker" },
+            { id: "sticker", icon: Sticker, label: __t("Sticker") },
             { id: "bg", icon: Palette, label: __t("Fondo") },
             { id: "poll", icon: BarChart3, label: __t("Encuesta") },
           ].map((tool) => (
@@ -450,7 +450,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
                 <Camera className="w-8 h-8" />
               </div>
               <span className="text-sm">{__t("Toca para agregar foto o video")}</span>
-              <span className="text-xs text-white/40">O usa las herramientas de arriba para crear</span>
+              <span className="text-xs text-white/40">{__t("O usa las herramientas de arriba para crear")}</span>
             </button>
           </div>
         )}
@@ -585,7 +585,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
             className="bg-black/90 backdrop-blur-xl border-t border-white/10 p-4"
             data-testid="story-sticker-panel"
           >
-            <p className="text-white/60 text-xs font-medium mb-2 uppercase tracking-wider">Stickers</p>
+            <p className="text-white/60 text-xs font-medium mb-2 uppercase tracking-wider">{__t("Stickers")}</p>
             <div className="grid grid-cols-8 gap-2">
               {Object.keys(STICKER_SVG).map((id) => (
                 <button
@@ -664,7 +664,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
             ))}
             {pollOptions.length < 4 && (
               <Button variant="outline" size="sm" className="w-full border-white/20 text-white" onClick={() => setPollOptions([...pollOptions, ""])}>
-                <Plus className="w-3.5 h-3.5 mr-1" /> Agregar opcion
+                <Plus className="w-3.5 h-3.5 mr-1" /> {__t("Agregar opcion")}
               </Button>
             )}
           </motion.div>

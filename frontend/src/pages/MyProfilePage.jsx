@@ -26,6 +26,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useTour } from "@/components/WelcomeTour";
 import DndSettings from "@/components/DndSettings";
 import ContinueWatchingRow from "@/components/reels/ContinueWatchingRow";
+import ProfileTabs from "@/components/profile/ProfileTabs";
 import SeriesHighlights from "@/components/series/SeriesHighlights";
 import axios from "axios";
 import { 
@@ -424,7 +425,7 @@ const MyProfilePage = () => {
               <Link to="/analytics" onClick={() => setShowSettings(false)}>
                 <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                   <TrendingUp className="w-5 h-5 text-green-500" />
-                  <span className="flex-1 text-left">Analytics</span>
+                  <span className="flex-1 text-left">{__t("Analytics")}</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </button>
               </Link>
@@ -432,7 +433,7 @@ const MyProfilePage = () => {
               <Link to="/nfc-manager" onClick={() => setShowSettings(false)}>
                 <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                   <CreditCard className="w-5 h-5 text-indigo-500" />
-                  <span className="flex-1 text-left">NFC Manager</span>
+                  <span className="flex-1 text-left">{__t("NFC Manager")}</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </button>
               </Link>
@@ -510,7 +511,7 @@ const MyProfilePage = () => {
             <div className="flex justify-around mb-4">
               <div className="text-center">
                 <p className="text-xl font-bold">{posts.length}</p>
-                <p className="text-xs text-muted-foreground">Posts</p>
+                <p className="text-xs text-muted-foreground">{__t("Posts")}</p>
               </div>
               <button className="text-center hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("followers")} data-testid="my-followers-count">
                 <p className="text-xl font-bold">{profile?.followers_count || 0}</p>
@@ -522,7 +523,7 @@ const MyProfilePage = () => {
               </button>
               <button className="text-center hover:opacity-70 transition-opacity" onClick={() => setShowLikes(true)} data-testid="my-likes-count">
                 <p className="text-xl font-bold text-orange-500">{likesCount}</p>
-                <p className="text-xs text-muted-foreground">Likes</p>
+                <p className="text-xs text-muted-foreground">{__t("Likes")}</p>
               </button>
             </div>
           </div>
@@ -603,7 +604,7 @@ const MyProfilePage = () => {
               variant="outline" 
               size="icon"
               onClick={() => navigate("/nfc/manage")}
-              title="NFC PIUP Manager"
+              title={__t("NFC PIUP Manager")}
               data-testid="nfc-manager-btn"
             >
               <CreditCard className="w-4 h-4" />
@@ -642,65 +643,14 @@ const MyProfilePage = () => {
       <SeriesHighlights userId={user?.id} token={token} />
 
       {/* Tabs */}
-      <div className="border-b sticky top-14 bg-background z-20">
-        <div className="flex">
-          <button
-            onClick={() => setActiveTab("posts")}
-            className={`flex-1 py-3 flex items-center justify-center gap-2 border-b-2 transition-colors ${
-              activeTab === "posts" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-            }`}
-          >
-            <Grid3X3 className="w-5 h-5" />
-            <span className="text-sm font-medium">Posts</span>
-          </button>
-          <button
-            onClick={() => setActiveTab("reels")}
-            className={`flex-1 py-3 flex items-center justify-center gap-2 border-b-2 transition-colors ${
-              activeTab === "reels" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-            }`}
-          >
-            <Film className="w-5 h-5" />
-            <span className="text-sm font-medium">Reels</span>
-          </button>
-          <button
-            onClick={() => setActiveTab("cards")}
-            className={`flex-1 py-3 flex items-center justify-center gap-2 border-b-2 transition-colors ${
-              activeTab === "cards" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-            }`}
-          >
-            <CreditCard className="w-5 h-5" />
-            <span className="text-sm font-medium">{__t("Tarjetas")}</span>
-          </button>
-          <button
-            onClick={() => setActiveTab("saved")}
-            className={`flex-1 py-3 flex items-center justify-center gap-2 border-b-2 transition-colors ${
-              activeTab === "saved" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-            }`}
-          >
-            <Bookmark className="w-5 h-5" />
-            <span className="text-sm font-medium hidden sm:inline">{__t("Guardados")}</span>
-          </button>
-          <button
-            onClick={() => setActiveTab("albums")}
-            className={`flex-1 py-3 flex items-center justify-center gap-2 border-b-2 transition-colors ${
-              activeTab === "albums" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-            }`}
-          >
-            <FolderOpen className="w-5 h-5" />
-            <span className="text-sm font-medium hidden sm:inline">Albums</span>
-          </button>
-          <button
-            onClick={() => setActiveTab("series")}
-            className={`flex-1 py-3 flex items-center justify-center gap-2 border-b-2 transition-colors ${
-              activeTab === "series" ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-            }`}
-            data-testid="tab-series"
-          >
-            <ListVideo className="w-5 h-5" />
-            <span className="text-sm font-medium hidden sm:inline">{__t("Series")}</span>
-          </button>
-        </div>
-      </div>
+      <ProfileTabs active={activeTab} onChange={setActiveTab} tabs={[
+        { id: "posts", icon: Grid3X3, label: __t("Posts") },
+        { id: "reels", icon: Film, label: __t("Reels") },
+        { id: "cards", icon: CreditCard, label: __t("Tarjetas") },
+        { id: "saved", icon: Bookmark, label: __t("Guardados") },
+        { id: "albums", icon: FolderOpen, label: __t("Álbumes") },
+        { id: "series", icon: ListVideo, label: __t("Series") },
+      ]} />
 
       {/* Tab Content */}
       <div className="p-4 relative" data-testid="profile-tab-content">
@@ -921,7 +871,7 @@ const MyProfilePage = () => {
                       <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           <span className="flex items-center gap-0.5"><Eye className="w-2.5 h-2.5" />{card.views || 0}</span>
-                          <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? "Pub" : "Priv"}</span>
+                          <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? __t("Pub") : __t("Priv")}</span>
                         </div>
                         <div className="flex gap-1">
                           <button onClick={(e) => { e.stopPropagation(); navigate(`/cards/${card.id}/edit`); }} className="p-1 rounded hover:bg-muted" data-testid={`edit-card-${card.id}`}>
@@ -967,7 +917,7 @@ const MyProfilePage = () => {
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           <span className="capitalize">{card.card_type}</span>
                           <span><Eye className="w-2.5 h-2.5 inline" /> {card.views || 0}</span>
-                          <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? "Pub" : "Priv"}</span>
+                          <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? __t("Pub") : __t("Priv")}</span>
                         </div>
                       </div>
                     </div>
@@ -998,7 +948,7 @@ const MyProfilePage = () => {
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           <span className="capitalize">{card.card_type}</span>
                           <span><Eye className="w-2.5 h-2.5 inline" /> {card.views || 0}</span>
-                          <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? "Pub" : "Priv"}</span>
+                          <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? __t("Pub") : __t("Priv")}</span>
                         </div>
                       </div>
                       <div className="flex gap-1 flex-shrink-0">
@@ -1059,7 +1009,7 @@ const MyProfilePage = () => {
                   <span className="text-white/80 text-[10px]">{myLikedCount} publicaci{myLikedCount === 1 ? "ón" : "ones"}</span>
                 </div>
                 <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-full bg-white/30 backdrop-blur-sm">
-                  <span className="text-[9px] font-bold text-white tracking-wider">AUTO</span>
+                  <span className="text-[9px] font-bold text-white tracking-wider">{__t("AUTO")}</span>
                 </div>
               </button>
 

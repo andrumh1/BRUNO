@@ -341,11 +341,11 @@ const NewProductPage = () => {
               onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
               className="w-full p-2 rounded-lg bg-muted border-0"
             >
-              <option value="USD">USD - Dólar</option>
-              <option value="EUR">EUR - Euro</option>
-              <option value="MXN">MXN - Peso MX</option>
-              <option value="COP">COP - Peso CO</option>
-              <option value="ARS">ARS - Peso AR</option>
+              <option value="USD">{__t("USD - Dólar")}</option>
+              <option value="EUR">{__t("EUR - Euro")}</option>
+              <option value="MXN">{__t("MXN - Peso MX")}</option>
+              <option value="COP">{__t("COP - Peso CO")}</option>
+              <option value="ARS">{__t("ARS - Peso AR")}</option>
             </select>
           </div>
         </div>
@@ -537,13 +537,13 @@ const NewProductPage = () => {
             </button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Habilita la compra directa a través de DEAL. Los clientes podrán pagar desde la app.
+            {__t("Habilita la compra directa a través de DEAL. Los clientes podrán pagar desde la app.")}
           </p>
           
           {formData.deal_enabled && (
             <div className="space-y-3 pt-2 border-t border-emerald-200">
               <div>
-                <label className="text-xs font-medium mb-1 block">Partner ID <span className="text-muted-foreground">(opcional)</span></label>
+                <label className="text-xs font-medium mb-1 block">{__t("Partner ID")} <span className="text-muted-foreground">(opcional)</span></label>
                 <Input
                   value={formData.deal_partner_id}
                   onChange={(e) => setFormData({ ...formData, deal_partner_id: e.target.value })}
@@ -557,7 +557,7 @@ const NewProductPage = () => {
                 <Input
                   value={formData.deal_referral_code}
                   onChange={(e) => setFormData({ ...formData, deal_referral_code: e.target.value })}
-                  placeholder="Ej: BRUNO2026"
+                  placeholder={__t("Ej: BRUNO2026")}
                   className="h-9 text-sm"
                   data-testid="deal-referral-code-input"
                 />
@@ -573,7 +573,7 @@ const NewProductPage = () => {
           ) : (
             <Package className="w-5 h-5 mr-2" />
           )}
-          Publicar Producto
+          {__t("Publicar Producto")}
         </Button>
       </form>
     </div>

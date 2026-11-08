@@ -156,7 +156,7 @@ export default function BrunoAudioWaveform({ url, mp3Url, isOwn = false, testId 
         <div
           className="flex items-end gap-[2px] h-7 cursor-pointer"
           role="slider"
-          aria-label="Waveform"
+          aria-label={__t("Waveform")}
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             const x = e.clientX - rect.left;

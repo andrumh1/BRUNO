@@ -109,7 +109,7 @@ export default function MapPage() {
               onClick={() => navigate(-1)}
               className="w-10 h-10 rounded-full bg-background/90 backdrop-blur-md shadow flex items-center justify-center"
               data-testid="map-back-btn"
-              aria-label="Back"
+              aria-label={__t("Back")}
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -132,7 +132,7 @@ export default function MapPage() {
                 showPiupLayer ? "bg-primary text-white" : "bg-background/90 text-foreground"
               }`}
               data-testid="map-toggle-piup-layer"
-              aria-label="Toggle PIUP layer"
+              aria-label={__t("Toggle PIUP layer")}
               title={showPiupLayer ? __t("Ocultar PIUP") : __t("Mostrar PIUP")}
             >
               <Layers className="w-5 h-5" />
@@ -188,7 +188,7 @@ export default function MapPage() {
             }}
             className="w-12 h-12 rounded-full bg-background/95 backdrop-blur-md shadow-lg flex items-center justify-center hover:bg-muted"
             data-testid="map-recenter-btn"
-            aria-label="Recenter"
+            aria-label={__t("Recenter")}
           >
             <Crosshair className="w-5 h-5" />
           </button>
@@ -385,7 +385,7 @@ function NoApiKeyFallback() {
               Para activar el mapa hibrido con calles, hospitales y POIs reales,
               configura tu API key en{" "}
               <code className="px-1 py-0.5 rounded bg-background">
-                REACT_APP_GOOGLE_MAPS_API_KEY
+                {__t("REACT_APP_GOOGLE_MAPS_API_KEY")}
               </code>
               . Habilita Maps JavaScript API + Places API en Google Cloud Console.
             </p>
@@ -393,8 +393,7 @@ function NoApiKeyFallback() {
         </div>
 
         <div className="mt-4 text-xs text-muted-foreground leading-relaxed">
-          Mientras tanto, la barra de burbujas PIUP/Stories que veras abajo ya
-          esta operativa — lista para tu nuevo mapa cuando agregues la key.
+          {__t("Mientras tanto, la barra de burbujas PIUP/Stories que veras abajo ya esta operativa — lista para tu nuevo mapa cuando agregues la key.")}
         </div>
       </div>
 

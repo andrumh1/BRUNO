@@ -367,7 +367,7 @@ const ProductDetailPage = () => {
                 <span className="font-medium">{dealOrderResult.product_name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Total</span>
+                <span className="text-muted-foreground">{__t("Total")}</span>
                 <span className="font-bold text-primary">${dealOrderResult.price?.toLocaleString()} {dealOrderResult.currency}</span>
               </div>
               <div className="flex justify-between">

@@ -36,7 +36,7 @@ const MuteMenu = ({ chatId, token, muted, mutedUntil, onChange, autoTranslate = 
       const r = await axios.post(`${API}/chats/${chatId}/mute`, { duration }, { headers: { Authorization: `Bearer ${token}` } });
       onChange?.(r.data);
       if (r.data.muted) {
-        brunoToast.success(duration === "forever" ? "Chat silenciado" : formatMutedUntil(r.data.muted_until), { description: "Sin avisos ni llamadas de este chat. Se reactiva solo." });
+        brunoToast.success(duration === "forever" ? "Chat silenciado" : formatMutedUntil(r.data.muted_until), { description: __t("Sin avisos ni llamadas de este chat. Se reactiva solo.") });
       } else brunoToast.success(__t("Chat con sonido"));
       setOpen(false);
     } catch (_) { brunoToast.error(__t("No se pudo cambiar")); } finally { setBusy(null); }
@@ -44,7 +44,7 @@ const MuteMenu = ({ chatId, token, muted, mutedUntil, onChange, autoTranslate = 
 
   return (
     <div className="relative">
-      <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${muted ? "text-amber-500 bg-amber-500/10" : "hover:bg-muted"}`} onClick={() => setOpen((o) => !o)} aria-label={muted ? "Opciones de silencio" : "Silenciar chat"} data-testid="chat-mute-btn">
+      <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${muted ? "text-amber-500 bg-amber-500/10" : "hover:bg-muted"}`} onClick={() => setOpen((o) => !o)} aria-label={muted ? __t("Opciones de silencio") : __t("Silenciar chat")} data-testid="chat-mute-btn">
         {muted ? <BellOff className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
       </Button>
       <AnimatePresence>

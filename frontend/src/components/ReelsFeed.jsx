@@ -164,7 +164,7 @@ const ReelItem = ({ reel, isActive, onLike, onComment, onShare, onSave }) => {
           <div className="p-2 text-white">
             <Share2 className="w-8 h-8" />
           </div>
-          <span className="text-white text-xs font-medium">Share</span>
+          <span className="text-white text-xs font-medium">{__t("Share")}</span>
         </button>
 
         {/* Save */}

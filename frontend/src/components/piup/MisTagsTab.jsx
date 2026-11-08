@@ -33,7 +33,7 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
           <Nfc className="w-9 h-9 text-muted-foreground/60" />
         </div>
         <h3 className="text-lg font-semibold mb-1">{__t("Aun no tienes tarjetas")}</h3>
-        <p className="text-sm text-muted-foreground mb-5">Crea tu primera tarjeta Bruno para poder vincularle un PIUP.</p>
+        <p className="text-sm text-muted-foreground mb-5">{__t("Crea tu primera tarjeta Bruno para poder vincularle un PIUP.")}</p>
         <Button onClick={() => navigate("/cards/new")} data-testid="piup-create-card-btn">
           {__t("Crear tarjeta")}
         </Button>
@@ -187,8 +187,8 @@ export default function MisTagsTab({ tagsData, loading, onGoToStore, onGoToActiv
             <QrCode className="w-5 h-5 text-primary" />
           </div>
           <div className="flex-1">
-            <h4 className="text-sm font-semibold">Tienes un PIUP fisico nuevo?</h4>
-            <p className="text-xs text-muted-foreground">Activalo escaneando su QR</p>
+            <h4 className="text-sm font-semibold">{__t("Tienes un PIUP fisico nuevo?")}</h4>
+            <p className="text-xs text-muted-foreground">{__t("Activalo escaneando su QR")}</p>
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground" />
         </button>

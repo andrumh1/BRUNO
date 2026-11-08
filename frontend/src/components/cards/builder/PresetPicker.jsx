@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import CardRenderer from "@/components/cards/CardRenderer";
 import { DEFAULT_DESIGN, PRESETS, SAMPLE_DATA, SHOWCASE_SAMPLE, applyPreset } from "@/lib/cardDesign";
+import { t } from "@/contexts/LanguageContext";
 
 // Renders a real card at 390px and scales it to fit its container (true WYSIWYG thumbnails).
 export const ScaledPreview = ({ data, design, width = 390, className = "" }) => {
@@ -45,14 +46,14 @@ const PresetPicker = ({ value, onPick, data, compact = false }) => {
     <div data-testid="preset-picker">
       {!compact && (
         <div className="mb-4">
-          <h2 className="text-base md:text-lg font-bold">Comienza con un estilo</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Elige un estilo inicial o comienza desde cero. Podrás personalizarlo completamente después.</p>
+          <h2 className="text-base md:text-lg font-bold">{t("Comienza con un estilo")}</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">{t("Elige un estilo inicial o comienza desde cero. Podrás personalizarlo completamente después.")}</p>
         </div>
       )}
       <div className={grid}>{classic.map(tile)}</div>
       <div className={`${compact ? "mt-3 mb-1.5" : "mt-6 mb-3"}`} data-testid="preset-showcase-heading">
-        <h3 className={`${compact ? "text-xs" : "text-sm"} font-bold`}>Glamour y presentación personal</h3>
-        {!compact && <p className="text-xs text-muted-foreground mt-0.5">Para modelos, fotógrafos, creadores, fitness y marcas personales. La fotografía es la protagonista.</p>}
+        <h3 className={`${compact ? "text-xs" : "text-sm"} font-bold`}>{t("Glamour y presentación personal")}</h3>
+        {!compact && <p className="text-xs text-muted-foreground mt-0.5">{t("Para modelos, fotógrafos, creadores, fitness y marcas personales. La fotografía es la protagonista.")}</p>}
       </div>
       <div className={grid}>{showcase.map(tile)}</div>
     </div>

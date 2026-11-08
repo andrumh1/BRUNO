@@ -17,6 +17,7 @@ import {
 import ExpandableCard from "@/components/bruno/ExpandableCard";
 import BrunoModal from "@/components/bruno/BrunoModal";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const Section = ({ title, subtitle, children }) => (
   <section className="mb-12">
@@ -87,16 +88,15 @@ export default function BrunoUIKitPage() {
             />
             <div>
               <h1 className="text-2xl sm:text-4xl font-extrabold text-zinc-900 dark:text-zinc-50 tracking-tight">
-                BRUNO UI Kit
+                {t("BRUNO UI Kit")}
               </h1>
               <p className="text-sm text-orange-500 font-semibold flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4" /> Dynamic feedback & cards
+                <Sparkles className="h-4 w-4" /> {t("Dynamic feedback & cards")}
               </p>
             </div>
           </motion.div>
           <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-2xl">
-            Sistema de componentes dinámicos: tarjetas expandibles, toasts y modales
-            con animaciones fluidas y la identidad visual de Bruno.
+            {t("Sistema de componentes dinámicos: tarjetas expandibles, toasts y modales con animaciones fluidas y la identidad visual de Bruno.")}
           </p>
         </div>
       </div>
@@ -104,8 +104,8 @@ export default function BrunoUIKitPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
         {/* 1. Expandable Cards */}
         <Section
-          title="Tarjetas dinámicas"
-          subtitle="Toca cualquier tarjeta para expandirla. Layout animado, alturas fluidas."
+          title={t("Tarjetas dinámicas")}
+          subtitle={t("Toca cualquier tarjeta para expandirla. Layout animado, alturas fluidas.")}
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ExpandableCard
@@ -114,10 +114,10 @@ export default function BrunoUIKitPage() {
               summary={
                 <div>
                   <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                    Bruno García
+                    {t("Bruno García")}
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Founder · BRUNO.app
+                    {t("Founder · BRUNO.app")}
                   </p>
                 </div>
               }
@@ -133,7 +133,7 @@ export default function BrunoUIKitPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-orange-500" />
-                    <span>Madrid, España</span>
+                    <span>{t("Madrid, España")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Globe className="h-4 w-4 text-orange-500" />
@@ -145,17 +145,17 @@ export default function BrunoUIKitPage() {
                       testId="follow-btn"
                       onClick={() =>
                         brunoToast.follow("Ahora sigues a Bruno", {
-                          description: "Recibirás sus novedades en tu feed.",
+                          description: t("Recibirás sus novedades en tu feed."),
                         })
                       }
                     >
-                      Seguir
+                      {t("Seguir")}
                     </DemoButton>
                     <DemoButton
                       variant="outline"
-                      onClick={() => brunoToast.info("Mensaje enviado")}
+                      onClick={() => brunoToast.info(t("Mensaje enviado"))}
                     >
-                      Mensaje
+                      {t("Mensaje")}
                     </DemoButton>
                   </div>
                 </div>
@@ -178,9 +178,7 @@ export default function BrunoUIKitPage() {
               details={
                 <div className="space-y-3 mt-3">
                   <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                    Aprende a construir tu marca personal con tarjetas digitales,
-                    QR dinámicos y NFC. Incluye 12 lecciones grabadas y plantillas
-                    listas para usar.
+                    {t("Aprende a construir tu marca personal con tarjetas digitales, QR dinámicos y NFC. Incluye 12 lecciones grabadas y plantillas listas para usar.")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {["NFC", "QR", "Stripe", "DEAL"].map((tag) => (
@@ -206,7 +204,7 @@ export default function BrunoUIKitPage() {
                       )
                     }
                   >
-                    Comprar vía DEAL
+                    {t("Comprar vía DEAL")}
                   </DemoButton>
                 </div>
               }
@@ -216,8 +214,8 @@ export default function BrunoUIKitPage() {
 
         {/* 2. Toasts */}
         <Section
-          title="Letreros informativos (Toasts)"
-          subtitle="Cada toast lleva el logo de Bruno, una barra de marca y animación fluida."
+          title={t("Letreros informativos (Toasts)")}
+          subtitle={t("Cada toast lleva el logo de Bruno, una barra de marca y animación fluida.")}
         >
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <DemoButton
@@ -225,73 +223,73 @@ export default function BrunoUIKitPage() {
               testId="toast-publish"
               onClick={() =>
                 brunoToast.publish("Tu tarjeta está en vivo", {
-                  description: "Compártela con tu QR o NFC para empezar.",
+                  description: t("Compártela con tu QR o NFC para empezar."),
                 })
               }
             >
-              <Send className="inline h-4 w-4 mr-1.5" /> Publicar
+              <Send className="inline h-4 w-4 mr-1.5" /> {t("Publicar")}
             </DemoButton>
             <DemoButton
               testId="toast-follow"
               onClick={() =>
                 brunoToast.follow("Siguiendo a María López", {
-                  description: "Verás sus posts y stories.",
-                  action: { label: "Deshacer", onClick: () => brunoToast.info("Deshecho") },
+                  description: t("Verás sus posts y stories."),
+                  action: { label: t("Deshacer"), onClick: () => brunoToast.info(t("Deshecho")) },
                 })
               }
             >
-              <UserPlus className="inline h-4 w-4 mr-1.5" /> Seguir
+              <UserPlus className="inline h-4 w-4 mr-1.5" /> {t("Seguir")}
             </DemoButton>
             <DemoButton
               variant="outline"
               testId="toast-discard"
               onClick={() =>
                 brunoToast.discard("Borrador descartado", {
-                  description: "Puedes restaurarlo en los próximos 5 segundos.",
-                  action: { label: "Restaurar", onClick: () => brunoToast.success("Restaurado") },
+                  description: t("Puedes restaurarlo en los próximos 5 segundos."),
+                  action: { label: t("Restaurar"), onClick: () => brunoToast.success(t("Restaurado")) },
                 })
               }
             >
-              <Trash2 className="inline h-4 w-4 mr-1.5" /> Descartar
+              <Trash2 className="inline h-4 w-4 mr-1.5" /> {t("Descartar")}
             </DemoButton>
             <DemoButton
               testId="toast-like"
               onClick={() => brunoToast.like("Te gusta este post")}
             >
-              <Heart className="inline h-4 w-4 mr-1.5" /> Like
+              <Heart className="inline h-4 w-4 mr-1.5" /> {t("Like")}
             </DemoButton>
             <DemoButton
               variant="outline"
               testId="toast-success"
-              onClick={() => brunoToast.success("Tarjeta guardada")}
+              onClick={() => brunoToast.success(t("Tarjeta guardada"))}
             >
-              <CheckCircle2 className="inline h-4 w-4 mr-1.5" /> Éxito
+              <CheckCircle2 className="inline h-4 w-4 mr-1.5" /> {t("Éxito")}
             </DemoButton>
             <DemoButton
               variant="outline"
               testId="toast-error"
               onClick={() =>
-                brunoToast.error("No se pudo guardar", {
-                  description: "Comprueba tu conexión e intenta de nuevo.",
+                brunoToast.error(t("No se pudo guardar"), {
+                  description: t("Comprueba tu conexión e intenta de nuevo."),
                 })
               }
             >
-              <AlertTriangle className="inline h-4 w-4 mr-1.5" /> Error
+              <AlertTriangle className="inline h-4 w-4 mr-1.5" /> {t("Error")}
             </DemoButton>
             <DemoButton
               variant="outline"
               testId="toast-loading"
               onClick={() => {
                 const id = brunoToast.loading("Subiendo foto...", {
-                  description: "Esto puede tardar unos segundos.",
+                  description: t("Esto puede tardar unos segundos."),
                 });
                 setTimeout(() => {
                   brunoToast.dismiss(id);
-                  brunoToast.success("Foto subida");
+                  brunoToast.success(t("Foto subida"));
                 }, 2000);
               }}
             >
-              <Sparkles className="inline h-4 w-4 mr-1.5" /> Cargando
+              <Sparkles className="inline h-4 w-4 mr-1.5" /> {t("Cargando")}
             </DemoButton>
             <DemoButton
               variant="outline"
@@ -309,15 +307,15 @@ export default function BrunoUIKitPage() {
                 ).catch(() => {})
               }
             >
-              <Sparkles className="inline h-4 w-4 mr-1.5" /> Promise
+              <Sparkles className="inline h-4 w-4 mr-1.5" /> {t("Promise")}
             </DemoButton>
           </div>
         </Section>
 
         {/* 3. Modals */}
         <Section
-          title="Modales de feedback"
-          subtitle="Modales con logo, animación spring y altura dinámica."
+          title={t("Modales de feedback")}
+          subtitle={t("Modales con logo, animación spring y altura dinámica.")}
         >
           <div className="flex flex-wrap gap-3">
             <DemoButton
@@ -325,27 +323,27 @@ export default function BrunoUIKitPage() {
               testId="modal-publish-btn"
               onClick={() => setPublishOpen(true)}
             >
-              <Send className="inline h-4 w-4 mr-1.5" /> Publicar tarjeta
+              <Send className="inline h-4 w-4 mr-1.5" /> {t("Publicar tarjeta")}
             </DemoButton>
             <DemoButton
               variant="outline"
               testId="modal-discard-btn"
               onClick={() => setDiscardOpen(true)}
             >
-              <Trash2 className="inline h-4 w-4 mr-1.5" /> Descartar
+              <Trash2 className="inline h-4 w-4 mr-1.5" /> {t("Descartar")}
             </DemoButton>
             <DemoButton
               testId="modal-confirm-btn"
               onClick={() => setConfirmOpen(true)}
             >
-              Confirmar acción
+              {t("Confirmar acción")}
             </DemoButton>
             <DemoButton
               variant="danger"
               testId="modal-danger-btn"
               onClick={() => setDangerOpen(true)}
             >
-              Eliminar cuenta
+              {t("Eliminar cuenta")}
             </DemoButton>
             <DemoButton
               variant="outline"
@@ -355,7 +353,7 @@ export default function BrunoUIKitPage() {
                 setDynamicOpen(true);
               }}
             >
-              Modal dinámico
+              {t("Modal dinámico")}
             </DemoButton>
           </div>
         </Section>
@@ -366,18 +364,18 @@ export default function BrunoUIKitPage() {
         open={publishOpen}
         onClose={() => setPublishOpen(false)}
         variant="publish"
-        title="Publicar tarjeta"
-        description="Tu tarjeta será visible en tu perfil público y compartible vía QR / NFC."
+        title={t("Publicar tarjeta")}
+        description={t("Tu tarjeta será visible en tu perfil público y compartible vía QR / NFC.")}
         primaryAction={{
-          label: "Publicar ahora",
+          label: t("Publicar ahora"),
           onClick: () => {
             setPublishOpen(false);
             brunoToast.publish("Tarjeta publicada", {
-              description: "Ya puedes compartirla con el mundo.",
+              description: t("Ya puedes compartirla con el mundo."),
             });
           },
         }}
-        secondaryAction={{ label: "Cancelar", onClick: () => setPublishOpen(false) }}
+        secondaryAction={{ label: t("Cancelar"), onClick: () => setPublishOpen(false) }}
         testId="modal-publish"
       />
 
@@ -385,16 +383,16 @@ export default function BrunoUIKitPage() {
         open={discardOpen}
         onClose={() => setDiscardOpen(false)}
         variant="discard"
-        title="Descartar cambios"
-        description="Perderás los cambios no guardados. ¿Continuar?"
+        title={t("Descartar cambios")}
+        description={t("Perderás los cambios no guardados. ¿Continuar?")}
         primaryAction={{
-          label: "Descartar",
+          label: t("Descartar"),
           onClick: () => {
             setDiscardOpen(false);
             brunoToast.discard("Cambios descartados");
           },
         }}
-        secondaryAction={{ label: "Seguir editando", onClick: () => setDiscardOpen(false) }}
+        secondaryAction={{ label: t("Seguir editando"), onClick: () => setDiscardOpen(false) }}
         testId="modal-discard"
       />
 
@@ -402,16 +400,16 @@ export default function BrunoUIKitPage() {
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         variant="confirm"
-        title="Confirmar acción"
-        description="Esta acción no se puede deshacer. ¿Estás seguro?"
+        title={t("Confirmar acción")}
+        description={t("Esta acción no se puede deshacer. ¿Estás seguro?")}
         primaryAction={{
-          label: "Sí, continuar",
+          label: t("Sí, continuar"),
           onClick: () => {
             setConfirmOpen(false);
-            brunoToast.success("Acción completada");
+            brunoToast.success(t("Acción completada"));
           },
         }}
-        secondaryAction={{ label: "Cancelar", onClick: () => setConfirmOpen(false) }}
+        secondaryAction={{ label: t("Cancelar"), onClick: () => setConfirmOpen(false) }}
         testId="modal-confirm"
       />
 
@@ -419,16 +417,16 @@ export default function BrunoUIKitPage() {
         open={dangerOpen}
         onClose={() => setDangerOpen(false)}
         variant="danger"
-        title="Eliminar cuenta"
-        description="Esta acción es permanente. Se borrarán tus tarjetas, posts, productos y comisiones DEAL."
+        title={t("Eliminar cuenta")}
+        description={t("Esta acción es permanente. Se borrarán tus tarjetas, posts, productos y comisiones DEAL.")}
         primaryAction={{
-          label: "Eliminar definitivamente",
+          label: t("Eliminar definitivamente"),
           onClick: () => {
             setDangerOpen(false);
-            brunoToast.error("Cuenta marcada para eliminación");
+            brunoToast.error(t("Cuenta marcada para eliminación"));
           },
         }}
-        secondaryAction={{ label: "Cancelar", onClick: () => setDangerOpen(false) }}
+        secondaryAction={{ label: t("Cancelar"), onClick: () => setDangerOpen(false) }}
         testId="modal-danger"
       />
 
@@ -436,26 +434,26 @@ export default function BrunoUIKitPage() {
         open={dynamicOpen}
         onClose={() => setDynamicOpen(false)}
         variant="info"
-        title="Contenido dinámico"
-        description="El modal expande su altura suavemente al agregar contenido."
+        title={t("Contenido dinámico")}
+        description={t("El modal expande su altura suavemente al agregar contenido.")}
         primaryAction={{
-          label: extra ? "Ocultar detalles" : "Mostrar más",
+          label: extra ? t("Ocultar detalles") : t("Mostrar más"),
           onClick: () => setExtra((v) => !v),
         }}
-        secondaryAction={{ label: "Cerrar", onClick: () => setDynamicOpen(false) }}
+        secondaryAction={{ label: t("Cerrar"), onClick: () => setDynamicOpen(false) }}
         testId="modal-dynamic"
       >
         {extra && (
           <div className="space-y-2 rounded-xl bg-orange-50 dark:bg-orange-500/5 p-3 border border-orange-200/60 dark:border-orange-500/20">
             <p className="text-sm text-zinc-700 dark:text-zinc-300">
-              <strong>Tip:</strong> usa <code>layout</code> de framer-motion para que el modal
+              <strong>{t("Tip:")}</strong> usa <code>layout</code> de framer-motion para que el modal
               se reajuste automáticamente al cambiar su contenido.
             </p>
             <ul className="text-xs text-zinc-600 dark:text-zinc-400 list-disc ml-5 space-y-1">
-              <li>Spring animations</li>
-              <li>Backdrop blur</li>
-              <li>Scroll lock + Escape close</li>
-              <li>Branded header con logo</li>
+              <li>{t("Spring animations")}</li>
+              <li>{t("Backdrop blur")}</li>
+              <li>{t("Scroll lock + Escape close")}</li>
+              <li>{t("Branded header con logo")}</li>
             </ul>
           </div>
         )}

@@ -114,7 +114,7 @@ const LivesListPage = () => {
                 </div>
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full border-2 border-background animate-pulse" />
               </div>
-              <h1 className="text-xl font-bold">BRUNO Live</h1>
+              <h1 className="text-xl font-bold">{__t("BRUNO Live")}</h1>
             </div>
             <div className="flex-1" />
             <Button 
@@ -277,7 +277,7 @@ const LiveCard = ({ live, onClick }) => {
         {/* Live badge */}
         <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 bg-red-500 rounded-full">
           <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
-          <span className="text-white text-[10px] font-bold">LIVE</span>
+          <span className="text-white text-[10px] font-bold">{__t("LIVE")}</span>
         </div>
         
         {/* Viewers */}

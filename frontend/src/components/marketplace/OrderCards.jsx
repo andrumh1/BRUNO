@@ -57,7 +57,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
       {["paid", "processing"].includes(order.status) && (
         <div className="flex items-center gap-1.5">
           {order.delivery_mode === "ship" && <Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder={__t("Nº de guía (opcional)")} className="h-8 w-40 text-xs" data-testid={`order-tracking-${order.id}`} />}
-          <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("shipped", { tracking_number: tracking || null })} data-testid={`order-shipped-${order.id}`}><Truck className="w-3.5 h-3.5 mr-1" /> {order.delivery_mode === "ship" ? "Enviado" : "Entregando"}</Button>
+          <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("shipped", { tracking_number: tracking || null })} data-testid={`order-shipped-${order.id}`}><Truck className="w-3.5 h-3.5 mr-1" /> {order.delivery_mode === "ship" ? __t("Enviado") : __t("Entregando")}</Button>
         </div>
       )}
       {order.status === "shipped" && <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-delivered-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {__t("Entregado")}</Button>}
@@ -97,7 +97,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
       <Timeline history={order.history} statuses={statuses} />
       <div className="flex flex-wrap items-center gap-2">
         {sellerActions}{buyerActions}
-        {other?.id && <Button size="sm" variant="ghost" className="rounded-full h-8" onClick={openChat} data-testid={`order-chat-${order.id}`}><MessageCircle className="w-3.5 h-3.5 mr-1" /> Chat</Button>}
+        {other?.id && <Button size="sm" variant="ghost" className="rounded-full h-8" onClick={openChat} data-testid={`order-chat-${order.id}`}><MessageCircle className="w-3.5 h-3.5 mr-1" /> {__t("Chat")}</Button>}
         {busy && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
       </div>
     </div>

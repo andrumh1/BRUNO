@@ -62,10 +62,10 @@ const CallsHistory = ({ token }) => {
   };
   const statusLabel = (c) => {
     if (c.dnd) return "Perdida (No molestar)";
-    if (c.missed) return c.status === "declined" ? "Rechazada" : "Perdida";
+    if (c.missed) return c.status === "declined" ? __t("Rechazada") : __t("Perdida");
     if (c.status === "declined") return "No contestaron";
     if (c.status === "missed") return "Sin respuesta";
-    return `${c.direction === "outgoing" ? "Saliente" : "Entrante"}${c.duration ? ` · ${c.duration}` : ""}`;
+    return `${c.direction === "outgoing" ? __t("Saliente") : __t("Entrante")}${c.duration ? ` · ${c.duration}` : ""}`;
   };
 
   return (
@@ -92,7 +92,7 @@ const CallsHistory = ({ token }) => {
         ) : calls.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center px-6">
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-3"><Phone className="w-7 h-7 text-primary" /></div>
-            <p className="text-sm text-muted-foreground">{filter === "missed" ? "No tienes llamadas perdidas" : "Aún no hay llamadas"}</p>
+            <p className="text-sm text-muted-foreground">{filter === "missed" ? __t("No tienes llamadas perdidas") : __t("Aún no hay llamadas")}</p>
           </div>
         ) : calls.map((c, i) => (
           <motion.div key={c.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3) }}

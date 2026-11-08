@@ -11,6 +11,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Play, Volume2, VolumeX } from "lucide-react";
 import { getMutedPref, setMutedPref, onSoundUnlock } from "@/lib/soundPref";
+import { t } from "@/contexts/LanguageContext";
 
 export default function FeedVideo({ media }) {
   const videoRef = useRef(null);
@@ -105,12 +106,12 @@ export default function FeedVideo({ media }) {
       )}
 
       <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
-        {blocked && !muted && <span className="h-8 px-2.5 rounded-full bg-black/60 text-white text-[11px] font-semibold grid place-items-center" data-testid="feed-video-sound-hint">Toca para activar el sonido</span>}
+        {blocked && !muted && <span className="h-8 px-2.5 rounded-full bg-black/60 text-white text-[11px] font-semibold grid place-items-center" data-testid="feed-video-sound-hint">{t("Toca para activar el sonido")}</span>}
         <button
           onClick={(e) => { e.stopPropagation(); if (blocked && !muted) { handleTap(e); return; } setMuted((m) => !m); }}
           className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-sm grid place-items-center"
           data-testid="feed-video-mute"
-          aria-label={showMutedIcon ? "Activar sonido" : "Silenciar"} aria-pressed={muted}
+          aria-label={showMutedIcon ? t("Activar sonido") : t("Silenciar")} aria-pressed={muted}
         >
           {showMutedIcon ? <VolumeX className="w-4 h-4 text-white" /> : <Volume2 className="w-4 h-4 text-white" />}
         </button>

@@ -2,6 +2,7 @@ import React from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Globe } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const LanguageSwitcher = ({ variant = "default", showLabel = false }) => {
   const { language, toggleLanguage } = useLanguage();
@@ -11,7 +12,7 @@ const LanguageSwitcher = ({ variant = "default", showLabel = false }) => {
       <button
         onClick={toggleLanguage}
         className="px-2 py-1 text-xs font-medium rounded-md bg-muted hover:bg-muted/80 transition-colors"
-        title={language === "es" ? "Switch to English" : "Cambiar a Español"}
+        title={language === "es" ? t("Switch to English") : t("Cambiar a Español")}
       >
         {language === "es" ? "EN" : "ES"}
       </button>
@@ -24,7 +25,7 @@ const LanguageSwitcher = ({ variant = "default", showLabel = false }) => {
         variant="ghost"
         size="icon"
         onClick={toggleLanguage}
-        title={language === "es" ? "Switch to English" : "Cambiar a Español"}
+        title={language === "es" ? t("Switch to English") : t("Cambiar a Español")}
       >
         <Globe className="w-5 h-5" />
         <span className="sr-only">{language === "es" ? "EN" : "ES"}</span>
@@ -41,7 +42,7 @@ const LanguageSwitcher = ({ variant = "default", showLabel = false }) => {
     >
       <Globe className="w-4 h-4" />
       {showLabel ? (
-        <span>{language === "es" ? "English" : "Español"}</span>
+        <span>{language === "es" ? t("English") : t("Español")}</span>
       ) : (
         <span className="font-medium">{language === "es" ? "EN" : "ES"}</span>
       )}

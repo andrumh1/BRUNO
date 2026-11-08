@@ -16,7 +16,7 @@ export function SearchHome({ history, trending, onPick, onRemove, onToggle, logg
               <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><span>{__t("Guardar")}</span><Switch checked={history.enabled} onCheckedChange={onToggle} data-testid="search-history-toggle" /></label>
             </div>
           </div>
-          {!history.enabled ? <p className="text-xs text-muted-foreground">El historial está desactivado: tus búsquedas no se guardan.</p>
+          {!history.enabled ? <p className="text-xs text-muted-foreground">{__t("El historial está desactivado: tus búsquedas no se guardan.")}</p>
             : history.items.length === 0 ? <p className="text-xs text-muted-foreground">{__t("Aún no has buscado nada.")}</p>
               : (
                 <ul className="space-y-1">
@@ -56,8 +56,8 @@ export function AskBrunoCard({ q, asking, answer, onAsk, onOpenSource, onSpeak, 
       ) : (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] uppercase tracking-wide text-primary font-semibold flex items-center gap-1"><Sparkles className="w-3 h-3" />Respuesta generada por BRUNO IA · no es una publicación</p>
-            {onSpeak && <button onClick={() => onSpeak(answer.answer)} className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[11px] font-semibold ${speaking ? "bg-primary text-white" : "bg-card/70 border border-border/40"}`} aria-label={speaking ? "Detener lectura" : "Escuchar resumen"} data-testid="search-ask-speak">{speaking ? <Square className="w-3 h-3" /> : <Volume2 className="w-3.5 h-3.5" />}{speaking ? __t("Detener") : __t("Escuchar")}</button>}
+            <p className="text-[11px] uppercase tracking-wide text-primary font-semibold flex items-center gap-1"><Sparkles className="w-3 h-3" />{__t("Respuesta generada por BRUNO IA · no es una publicación")}</p>
+            {onSpeak && <button onClick={() => onSpeak(answer.answer)} className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 h-7 text-[11px] font-semibold ${speaking ? "bg-primary text-white" : "bg-card/70 border border-border/40"}`} aria-label={speaking ? __t("Detener lectura") : __t("Escuchar resumen")} data-testid="search-ask-speak">{speaking ? <Square className="w-3 h-3" /> : <Volume2 className="w-3.5 h-3.5" />}{speaking ? __t("Detener") : __t("Escuchar")}</button>}
           </div>
           <p className="text-sm whitespace-pre-wrap" data-testid="search-ask-answer">{answer.answer}</p>
           {answer.sources?.length > 0 && (

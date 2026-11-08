@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { MapPin, Navigation, Search, X } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const LocationSelector = ({ location, onChange }) => {
   const [showModal, setShowModal] = useState(false);
@@ -120,7 +121,7 @@ const LocationSelector = ({ location, onChange }) => {
                     variant="outline"
                     onClick={openInMaps}
                   >
-                    Ver en Mapa
+                    {t("Ver en Mapa")}
                   </Button>
                   <Button
                     type="button"
@@ -129,7 +130,7 @@ const LocationSelector = ({ location, onChange }) => {
                     onClick={handleRemoveLocation}
                   >
                     <X className="w-4 h-4 mr-1" />
-                    Quitar
+                    {t("Quitar")}
                   </Button>
                 </div>
               </div>
@@ -144,7 +145,7 @@ const LocationSelector = ({ location, onChange }) => {
           className="w-full"
         >
           <MapPin className="w-4 h-4 mr-2" />
-          Agregar Ubicación
+          {t("Agregar Ubicación")}
         </Button>
       )}
 
@@ -154,7 +155,7 @@ const LocationSelector = ({ location, onChange }) => {
           <Card className="w-full max-w-md">
             <CardContent className="pt-6 space-y-4">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold">Agregar Ubicación</h3>
+                <h3 className="text-lg font-semibold">{t("Agregar Ubicación")}</h3>
                 <button
                   onClick={() => setShowModal(false)}
                   className="text-muted-foreground hover:text-foreground"
@@ -171,7 +172,7 @@ const LocationSelector = ({ location, onChange }) => {
                 className="w-full"
               >
                 <Navigation className="w-4 h-4 mr-2" />
-                {loading ? "Obteniendo ubicación..." : "Usar Mi Ubicación Actual"}
+                {loading ? t("Obteniendo ubicación...") : t("Usar Mi Ubicación Actual")}
               </Button>
 
               <div className="relative">
@@ -179,7 +180,7 @@ const LocationSelector = ({ location, onChange }) => {
                   <span className="w-full border-t" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">O buscar dirección</span>
+                  <span className="bg-card px-2 text-muted-foreground">{t("O buscar dirección")}</span>
                 </div>
               </div>
 
@@ -188,7 +189,7 @@ const LocationSelector = ({ location, onChange }) => {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    placeholder="Ej: Calle Principal 123, Ciudad"
+                    placeholder={t("Ej: Calle Principal 123, Ciudad")}
                     value={searchAddress}
                     onChange={(e) => setSearchAddress(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleSearchAddress()}
@@ -202,7 +203,7 @@ const LocationSelector = ({ location, onChange }) => {
                   disabled={loading || !searchAddress.trim()}
                   className="w-full"
                 >
-                  {loading ? "Buscando..." : "Buscar Dirección"}
+                  {loading ? t("Buscando...") : t("Buscar Dirección")}
                 </Button>
               </div>
 
@@ -212,7 +213,7 @@ const LocationSelector = ({ location, onChange }) => {
                 onClick={() => setShowModal(false)}
                 className="w-full"
               >
-                Cancelar
+                {t("Cancelar")}
               </Button>
             </CardContent>
           </Card>

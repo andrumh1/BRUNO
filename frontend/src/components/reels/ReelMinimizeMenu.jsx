@@ -14,9 +14,9 @@ const glass = "backdrop-blur-xl bg-white/[0.06] border border-white/35 shadow-[i
  */
 export default function ReelMinimizeMenu({ open, onClose, onPick, nativeSupported }) {
   const opts = [
-    { id: "float", Icon: AppWindow, title: __t("Ventana flotante"), desc: "Sigue viendo y desplázate por la app", testid: "reel-min-float" },
-    { id: "native", Icon: PictureInPicture2, title: __t("Sobre otras apps"), desc: nativeSupported ? "Picture-in-Picture del sistema" : "No disponible en este navegador", disabled: !nativeSupported, testid: "reel-min-native" },
-    { id: "bar", Icon: PanelBottom, title: __t("A la barra"), desc: "Guarda el reel como pastilla para volver luego", testid: "reel-min-bar" },
+    { id: "float", Icon: AppWindow, title: __t("Ventana flotante"), desc: __t("Sigue viendo y desplázate por la app"), testid: "reel-min-float" },
+    { id: "native", Icon: PictureInPicture2, title: __t("Sobre otras apps"), desc: nativeSupported ? __t("Picture-in-Picture del sistema") : __t("No disponible en este navegador"), disabled: !nativeSupported, testid: "reel-min-native" },
+    { id: "bar", Icon: PanelBottom, title: __t("A la barra"), desc: __t("Guarda el reel como pastilla para volver luego"), testid: "reel-min-bar" },
   ];
   return createPortal(
     <AnimatePresence>

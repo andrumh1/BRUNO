@@ -46,7 +46,7 @@ export default function StartLivePage() {
   const schedule = async () => {
     if (!form.title.trim()) return brunoToast.error(__t("Escribe un título"));
     if (!scheduleAt) return brunoToast.error(__t("Elige fecha y hora"));
-    try { const r = await axios.post(`${API}/lives/schedule`, { ...payload(), scheduled_at: new Date(scheduleAt).toISOString() }, { headers: { Authorization: `Bearer ${token}` } }); setUpcoming((p) => [...p, { ...r.data, is_host: true }]); setScheduleAt(""); brunoToast.success(__t("Live programado"), { description: "Quienes toquen «Avisarme» recibirán recordatorio." }); }
+    try { const r = await axios.post(`${API}/lives/schedule`, { ...payload(), scheduled_at: new Date(scheduleAt).toISOString() }, { headers: { Authorization: `Bearer ${token}` } }); setUpcoming((p) => [...p, { ...r.data, is_host: true }]); setScheduleAt(""); brunoToast.success(__t("Live programado"), { description: __t("Quienes toquen «Avisarme» recibirán recordatorio.") }); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo programar"); }
   };
   const goLive = async (id) => {
@@ -140,18 +140,18 @@ export default function StartLivePage() {
       const r = await axios.post(`${API}/lives/${live.id}/recording/${rtc.recording && forceStart !== true ? "stop" : "start"}`, {}, { headers });
       rtc.setRecording(r.data?.status === "recording");
       brunoToast.success(r.data?.status === "recording" ? __t("Grabación iniciada") : __t("Grabación detenida"), { description: r.data?.status === "recording" ? "Los participantes ven el aviso REC. Al terminar podrás publicarla como video." : __t("Puedes volver a grabar cuando quieras.") });
-    } catch (e) { brunoToast.error("No se pudo grabar", { description: e?.response?.data?.detail || "Inténtalo de nuevo" }); }
+    } catch (e) { brunoToast.error(__t("No se pudo grabar"), { description: e?.response?.data?.detail || "Inténtalo de nuevo" }); }
     finally { setRecBusy(false); }
   };
   const rotate = async () => {
     try { const r = await axios.post(`${API}/lives/${live.id}/rotate-code`, {}, { headers }); setLive((l) => ({ ...l, access_code: r.data.access_code })); brunoToast.success(__t("Código renovado")); }
-    catch (_) { brunoToast.error("No se pudo renovar"); }
+    catch (_) { brunoToast.error(__t("No se pudo renovar")); }
   };
   const copyCode = async () => { try { await navigator.clipboard.writeText(live.access_code); brunoToast.success(__t("Código copiado")); } catch (_) { /* ignore */ } };
   const shareInvite = async () => {
     const url = `${window.location.origin}/lives/${live.id}?code=${live.access_code}`;
     const text = `Únete a mi live privado en BRUNO · Código: ${live.access_code}`;
-    if (navigator.share) { try { await navigator.share({ title: "Live privado BRUNO", text, url }); } catch (_) { /* cancelled */ } }
+    if (navigator.share) { try { await navigator.share({ title: __t("Live privado BRUNO"), text, url }); } catch (_) { /* cancelled */ } }
     else { try { await navigator.clipboard.writeText(`${text}\n${url}`); brunoToast.success(__t("Invitación copiada")); } catch (_) { /* ignore */ } }
   };
 

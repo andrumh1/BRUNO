@@ -90,10 +90,10 @@ export default function LiveInteractSheet({ live, token, rtc, canModerate, isHos
 
         {tab === "guests" && (
           <div className="space-y-3">
-            <p className="text-[11px] text-muted-foreground">Los invitados aparecen con su cámara y micrófono junto al anfitrión (máx. 3). Audio y video van por Daily.co.</p>
+            <p className="text-[11px] text-muted-foreground">{__t("Los invitados aparecen con su cámara y micrófono junto al anfitrión (máx. 3). Audio y video van por Daily.co.")}</p>
             {!isHost && (
               rtc.guestStatus === "accepted" ? <button onClick={async () => { await post("guest/cancel", {}, "Saliste como invitado"); rtc.setGuestStatus("none"); rtc.setGuestRtc(null); }} className="w-full h-11 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="live-guest-leave">{__t("Salir como invitado")}</button>
-              : rtc.guestStatus === "pending" ? <button onClick={async () => { await post("guest/cancel"); rtc.setGuestStatus("none"); }} className="w-full h-11 rounded-full bg-foreground/[0.06] text-sm" data-testid="live-guest-cancel"><Loader2 className="inline w-4 h-4 animate-spin mr-1" /> Esperando al anfitrión… (cancelar)</button>
+              : rtc.guestStatus === "pending" ? <button onClick={async () => { await post("guest/cancel"); rtc.setGuestStatus("none"); }} className="w-full h-11 rounded-full bg-foreground/[0.06] text-sm" data-testid="live-guest-cancel"><Loader2 className="inline w-4 h-4 animate-spin mr-1" /> {__t("Esperando al anfitrión… (cancelar)")}</button>
               : <button onClick={async () => { if (await post("guest/request", {}, "Solicitud enviada")) rtc.setGuestStatus("pending"); }} className="w-full h-11 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center justify-center gap-2" data-testid="live-guest-request"><Hand className="w-4 h-4" /> {__t("Pedir unirme al live")}</button>
             )}
             {isHost && <>

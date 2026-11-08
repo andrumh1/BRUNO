@@ -121,7 +121,7 @@ export const CreatePollSheet = ({ chatId, token, isOpen, onClose, onCreated }) =
                   <button key={String(h)} type="button" onClick={() => setDuration(h)} className={`px-3 h-8 rounded-full text-xs font-semibold ${duration === h ? "bg-primary text-white" : "bg-muted"}`} data-testid={`poll-duration-${h ?? "none"}`}>{l}</button>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">Quienes no hayan votado recibirán un aviso antes del cierre.</p>
+              <p className="text-[11px] text-muted-foreground mt-1">{__t("Quienes no hayan votado recibirán un aviso antes del cierre.")}</p>
             </div>
             <label className="flex items-center justify-between text-sm"><span>{__t("Votación anónima")}</span><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="accent-primary w-4 h-4" data-testid="poll-anonymous-toggle" /></label>
             <button onClick={create} disabled={!valid || busy} className="h-11 rounded-full bg-primary text-white font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2" data-testid="poll-create-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Publicar encuesta"}</button>

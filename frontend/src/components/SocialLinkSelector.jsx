@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import BubbleSelect from "@/components/BubbleSelect";
 import { socialMediaConfig, getSocialIcon, getSocialColor } from "./SocialLinkButton";
 import { Plus, X, Instagram, Facebook, Linkedin, Twitter, Youtube, MessageCircle, Mail, Phone, Globe, Link as LinkIcon } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 // Iconos para el selector
 const socialIcons = {
@@ -30,17 +31,17 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
   });
 
   const socialTypes = [
-    { value: "instagram", label: "Instagram" },
-    { value: "facebook", label: "Facebook" },
+    { value: "instagram", label: t("Instagram") },
+    { value: "facebook", label: t("Facebook") },
     { value: "linkedin", label: "LinkedIn" },
-    { value: "twitter", label: "Twitter / X" },
+    { value: "twitter", label: t("Twitter / X") },
     { value: "tiktok", label: "TikTok" },
     { value: "youtube", label: "YouTube" },
     { value: "whatsapp", label: "WhatsApp" },
-    { value: "email", label: "Email" },
-    { value: "phone", label: "Teléfono" },
-    { value: "website", label: "Sitio Web" },
-    { value: "custom", label: "Otro" }
+    { value: "email", label: t("Email") },
+    { value: "phone", label: t("Teléfono") },
+    { value: "website", label: t("Sitio Web") },
+    { value: "custom", label: t("Otro") }
   ];
 
   const handleAdd = () => {
@@ -112,7 +113,7 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
           className="w-full h-12 rounded-xl border-2 border-dashed hover:border-primary/50 hover:bg-primary/5 transition-all"
         >
           <Plus className="w-5 h-5 mr-2" />
-          Agregar Red Social / Contacto
+          {t("Agregar Red Social / Contacto")}
         </Button>
       )}
 
@@ -121,12 +122,12 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
         <Card className="glass-card overflow-visible">
           <CardContent className="pt-6 space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Tipo de Red Social</label>
+              <label className="text-sm font-medium">{t("Tipo de Red Social")}</label>
               <BubbleSelect
                 value={newLink.type}
                 onChange={(value) => setNewLink({ ...newLink, type: value })}
                 options={socialTypes}
-                placeholder="Selecciona una red social"
+                placeholder={t("Selecciona una red social")}
                 renderOption={renderSocialOption}
               />
             </div>
@@ -135,8 +136,8 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
               <label className="text-sm font-medium">
                 {newLink.type === "email" ? "Email" :
                  newLink.type === "phone" ? "Teléfono" :
-                 newLink.type === "whatsapp" ? "Número de WhatsApp" :
-                 "Usuario o Enlace"}
+                 newLink.type === "whatsapp" ? t("Número de WhatsApp") :
+                 t("Usuario o Enlace")}
               </label>
               <Input
                 className="h-12 rounded-xl border-2"
@@ -149,7 +150,7 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
                   newLink.type === "phone" ? "+1234567890" :
                   newLink.type === "whatsapp" ? "+1234567890" :
                   newLink.type === "website" ? "https://tusitio.com" :
-                  "Ingresa el enlace o usuario"
+                  t("Ingresa el enlace o usuario")
                 }
                 value={newLink.url}
                 onChange={(e) => setNewLink({ ...newLink, url: e.target.value })}
@@ -157,10 +158,10 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Etiqueta (opcional)</label>
+              <label className="text-sm font-medium">{t("Etiqueta (opcional)")}</label>
               <Input
                 className="h-12 rounded-xl border-2"
-                placeholder="Ej: Mi Instagram Personal"
+                placeholder={t("Ej: Mi Instagram Personal")}
                 value={newLink.label}
                 onChange={(e) => setNewLink({ ...newLink, label: e.target.value })}
               />
@@ -174,7 +175,7 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
                 className="flex-1 h-12 rounded-xl"
               >
                 <Plus className="w-4 h-4 mr-2" />
-                Agregar
+                {t("Agregar")}
               </Button>
               <Button
                 type="button"
@@ -185,7 +186,7 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
                 }}
                 className="flex-1 h-12 rounded-xl"
               >
-                Cancelar
+                {t("Cancelar")}
               </Button>
             </div>
           </CardContent>

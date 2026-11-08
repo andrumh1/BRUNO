@@ -74,7 +74,7 @@ export default function StoryInsightsModal({ open, onClose, storyId, isOwner }) 
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-orange-500" />
                 <h3 className="text-white font-bold text-base">
-                  {isOwner ? "Insights" : "Resultados"}
+                  {isOwner ? __t("Insights") : __t("Resultados")}
                 </h3>
               </div>
               <button

@@ -12,6 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 const VideoCallModal = React.lazy(() => import("@/components/VideoCallModal"));
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
+import { t } from "@/contexts/LanguageContext";
 
 const OUTGOING_TIMEOUT_MS = 45000;
 
@@ -44,8 +45,8 @@ export default function CallOrchestrator() {
           { chat_id: chatId, call_type: type },
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        if (startRes.data?.busy) { setCall(null); brunoToast.info(`${peer_name} está en otra llamada`, { description: "Inténtalo en unos minutos" }); return; }
-        if (startRes.data?.dnd) { setCall(null); brunoToast.info(`${peer_name} tiene activado No molestar`, { description: "Le dejamos aviso de llamada perdida" }); return; }
+        if (startRes.data?.busy) { setCall(null); brunoToast.info(`${peer_name} está en otra llamada`, { description: t("Inténtalo en unos minutos") }); return; }
+        if (startRes.data?.dnd) { setCall(null); brunoToast.info(`${peer_name} tiene activado No molestar`, { description: t("Le dejamos aviso de llamada perdida") }); return; }
         setCall((prev) => ({
           ...(prev || {}),
           id: startRes.data.call_id,
@@ -56,7 +57,7 @@ export default function CallOrchestrator() {
         }));
       } catch (err) {
         setCall(null);
-        brunoToast.error("No se pudo iniciar la llamada", { description: err?.response?.data?.detail || "Revisa tu conexión e inténtalo de nuevo" });
+        brunoToast.error(t("No se pudo iniciar la llamada"), { description: err?.response?.data?.detail || "Revisa tu conexión e inténtalo de nuevo" });
       }
     };
     window.addEventListener("bruno:start-call", onStart);
@@ -169,7 +170,7 @@ export default function CallOrchestrator() {
     setCall(null);
   };
   // The other side left the Daily room (hung up or lost connection) → close our side too
-  const handlePeerLeft = () => { setCall((prev) => { if (prev && prev.answered) { brunoToast.info("Llamada finalizada"); if (prev.id) axios.post(`${API}/calls/${prev.id}/end`, {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {}); return null; } return prev; }); };
+  const handlePeerLeft = () => { setCall((prev) => { if (prev && prev.answered) { brunoToast.info(t("Llamada finalizada")); if (prev.id) axios.post(`${API}/calls/${prev.id}/end`, {}, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {}); return null; } return prev; }); };
 
   if (!call) return null;
 

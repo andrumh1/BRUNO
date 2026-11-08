@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Mail, MapPin, Phone, Send, MessageSquare } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const ContactPage = () => {
   const [formData, setFormData] = useState({
@@ -36,10 +37,10 @@ const ContactPage = () => {
           </Link>
           <div className="flex items-center gap-4">
             <Link to="/help">
-              <Button variant="ghost">Ayuda</Button>
+              <Button variant="ghost">{t("Ayuda")}</Button>
             </Link>
             <Link to="/login">
-              <Button variant="ghost">Iniciar Sesión</Button>
+              <Button variant="ghost">{t("Iniciar Sesión")}</Button>
             </Link>
           </div>
         </div>
@@ -47,7 +48,7 @@ const ContactPage = () => {
 
       <main className="max-w-7xl mx-auto px-6 py-16">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4">Contáctanos</h1>
+          <h1 className="text-4xl font-bold mb-4">{t("Contáctanos")}</h1>
           <p className="text-xl text-muted-foreground">
             Estamos aquí para ayudarte. Envíanos un mensaje y te responderemos pronto.
           </p>
@@ -57,7 +58,7 @@ const ContactPage = () => {
           {/* Formulario de contacto */}
           <Card>
             <CardHeader>
-              <CardTitle>Envíanos un mensaje</CardTitle>
+              <CardTitle>{t("Envíanos un mensaje")}</CardTitle>
               <CardDescription>
                 Completa el formulario y nos pondremos en contacto contigo lo antes posible
               </CardDescription>
@@ -68,7 +69,7 @@ const ContactPage = () => {
                   <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Send className="w-8 h-8 text-green-500" />
                   </div>
-                  <h3 className="text-xl font-bold mb-2">¡Mensaje enviado!</h3>
+                  <h3 className="text-xl font-bold mb-2">{t("¡Mensaje enviado!")}</h3>
                   <p className="text-muted-foreground">
                     Gracias por contactarnos. Te responderemos pronto.
                   </p>
@@ -76,10 +77,10 @@ const ContactPage = () => {
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Nombre completo</label>
+                    <label className="text-sm font-medium">{t("Nombre completo")}</label>
                     <Input
                       name="name"
-                      placeholder="Tu nombre"
+                      placeholder={t("Tu nombre")}
                       value={formData.name}
                       onChange={handleChange}
                       required
@@ -87,7 +88,7 @@ const ContactPage = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Email</label>
+                    <label className="text-sm font-medium">{t("Email")}</label>
                     <Input
                       name="email"
                       type="email"
@@ -99,10 +100,10 @@ const ContactPage = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Asunto</label>
+                    <label className="text-sm font-medium">{t("Asunto")}</label>
                     <Input
                       name="subject"
-                      placeholder="¿En qué podemos ayudarte?"
+                      placeholder={t("¿En qué podemos ayudarte?")}
                       value={formData.subject}
                       onChange={handleChange}
                       required
@@ -110,10 +111,10 @@ const ContactPage = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Mensaje</label>
+                    <label className="text-sm font-medium">{t("Mensaje")}</label>
                     <textarea
                       name="message"
-                      placeholder="Describe tu consulta..."
+                      placeholder={t("Describe tu consulta...")}
                       value={formData.message}
                       onChange={handleChange}
                       required
@@ -124,7 +125,7 @@ const ContactPage = () => {
 
                   <Button type="submit" className="w-full">
                     <Send className="w-4 h-4 mr-2" />
-                    Enviar Mensaje
+                    {t("Enviar Mensaje")}
                   </Button>
                 </form>
               )}
@@ -135,7 +136,7 @@ const ContactPage = () => {
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Información de Contacto</CardTitle>
+                <CardTitle>{t("Información de Contacto")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-start gap-4">
@@ -143,7 +144,7 @@ const ContactPage = () => {
                     <Mail className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h4 className="font-medium mb-1">Email</h4>
+                    <h4 className="font-medium mb-1">{t("Email")}</h4>
                     <a href="mailto:contacto@bruno.com" className="text-sm text-muted-foreground hover:text-primary">
                       contacto@bruno.com
                     </a>
@@ -159,11 +160,11 @@ const ContactPage = () => {
                     <Phone className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h4 className="font-medium mb-1">Teléfono</h4>
+                    <h4 className="font-medium mb-1">{t("Teléfono")}</h4>
                     <p className="text-sm text-muted-foreground">
                       +1 (555) 123-4567
                       <br />
-                      Lun - Vie: 9:00 AM - 6:00 PM
+                      {t("Lun - Vie: 9:00 AM - 6:00 PM")}
                     </p>
                   </div>
                 </div>
@@ -173,13 +174,13 @@ const ContactPage = () => {
                     <MapPin className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <h4 className="font-medium mb-1">Dirección</h4>
+                    <h4 className="font-medium mb-1">{t("Dirección")}</h4>
                     <p className="text-sm text-muted-foreground">
-                      Calle Principal 123
+                      {t("Calle Principal 123")}
                       <br />
-                      Ciudad, País
+                      {t("Ciudad, País")}
                       <br />
-                      Código Postal
+                      {t("Código Postal")}
                     </p>
                   </div>
                 </div>
@@ -188,7 +189,7 @@ const ContactPage = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>Síguenos en Redes Sociales</CardTitle>
+                <CardTitle>{t("Síguenos en Redes Sociales")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex gap-3">
@@ -227,16 +228,16 @@ const ContactPage = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <MessageSquare className="w-5 h-5" />
-                  ¿Necesitas ayuda inmediata?
+                  {t("¿Necesitas ayuda inmediata?")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Visita nuestro centro de ayuda para encontrar respuestas rápidas a preguntas frecuentes.
+                  {t("Visita nuestro centro de ayuda para encontrar respuestas rápidas a preguntas frecuentes.")}
                 </p>
                 <Link to="/help">
                   <Button variant="outline" className="w-full">
-                    Ir al Centro de Ayuda
+                    {t("Ir al Centro de Ayuda")}
                   </Button>
                 </Link>
               </CardContent>

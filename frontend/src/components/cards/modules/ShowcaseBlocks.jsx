@@ -4,6 +4,7 @@ import { Surface, SectionTitle } from "./Surface";
 import { ActionButton } from "./ActionBlocks";
 import { rgba, contrastText } from "@/lib/cardDesign";
 import { useCardT } from "@/lib/cardLabels";
+import { t } from "@/contexts/LanguageContext";
 
 const ensureHttp = (u) => (/^(https?:|mailto:|tel:|sms:)/i.test(u) ? u : `https://${u}`);
 const hrefFor = (v) => { const s = (v || "").trim(); if (!s) return null; if (s.includes("@") && !/^https?:/i.test(s)) return `mailto:${s}`; if (/^\+?[\d\s()-]{7,}$/.test(s)) return `tel:${s.replace(/[^\d+]/g, "")}`; return ensureHttp(s); };
@@ -30,7 +31,7 @@ export const FeaturedBlock = ({ data, design }) => {
   const props = url ? { href: ensureHttp(url), target: "_blank", rel: "noreferrer" } : {};
   return (
     <div data-testid="card-featured-block">
-      <SectionTitle design={design}>Destacado</SectionTitle>
+      <SectionTitle design={design}>{t("Destacado")}</SectionTitle>
       <Wrap {...props} className="block group" data-testid="card-featured-link">
         <Surface design={design} strong className="overflow-hidden">
           {img && (
@@ -61,7 +62,7 @@ export const ProBlock = ({ data, design }) => {
   const t = design.colors.text;
   return (
     <div data-testid="card-pro-block">
-      <SectionTitle design={design}>Datos profesionales</SectionTitle>
+      <SectionTitle design={design}>{t("Datos profesionales")}</SectionTitle>
       <div className="flex flex-wrap gap-2.5">
         {items.map(([k, Icon, label, value]) => (
           <Surface key={k} design={design} className="px-3.5 py-3 flex items-center gap-3 flex-1 min-w-[150px]" data-testid={`card-pro-${k}`}>
@@ -83,7 +84,7 @@ export const PurposeContactsBlock = ({ data, design }) => {
   const t = design.colors.text;
   return (
     <div data-testid="card-purpose-block">
-      <SectionTitle design={design}>Contacto por finalidad</SectionTitle>
+      <SectionTitle design={design}>{t("Contacto por finalidad")}</SectionTitle>
       <Surface design={design} className="divide-y" style={{ borderColor: rgba(t, 0.1) }}>
         {rows.map(([k, Icon, label, value]) => (
           <a key={k} href={hrefFor(value)} target={/^https?:/i.test(hrefFor(value)) ? "_blank" : undefined} rel="noreferrer" className="flex items-center gap-3 px-4 py-3.5 hover:opacity-80 transition-opacity" style={{ borderColor: rgba(t, 0.1) }} data-testid={`card-purpose-${k}`}>

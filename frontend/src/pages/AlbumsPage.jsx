@@ -30,6 +30,7 @@ import {
   Grid3X3,
   Play
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -237,7 +238,7 @@ const AlbumsPage = () => {
               <Button variant="default" size="sm" disabled={uploading} asChild>
                 <span>
                   {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                  <span className="ml-1 hidden sm:inline">Añadir</span>
+                  <span className="ml-1 hidden sm:inline">{t("Añadir")}</span>
                 </span>
               </Button>
             </label>
@@ -253,7 +254,7 @@ const AlbumsPage = () => {
           ) : albumMedia.length === 0 ? (
             <div className="text-center py-16">
               <ImageIcon className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" />
-              <p className="text-sm text-muted-foreground mb-4">Álbum vacío</p>
+              <p className="text-sm text-muted-foreground mb-4">{t("Álbum vacío")}</p>
               <label className="cursor-pointer">
                 <input
                   type="file"
@@ -263,7 +264,7 @@ const AlbumsPage = () => {
                   onChange={handleUpload}
                 />
                 <Button variant="outline" size="sm" asChild>
-                  <span><Upload className="w-4 h-4 mr-1" /> Subir fotos/videos</span>
+                  <span><Upload className="w-4 h-4 mr-1" /> {t("Subir fotos/videos")}</span>
                 </Button>
               </label>
             </div>
@@ -314,27 +315,27 @@ const AlbumsPage = () => {
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <h1 className="font-semibold">Mis Álbumes</h1>
+            <h1 className="font-semibold">{t("Mis Álbumes")}</h1>
           </div>
           <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
             <DialogTrigger asChild>
               <Button size="sm">
                 <FolderPlus className="w-4 h-4 mr-1" />
-                Nuevo
+                {t("Nuevo")}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle>Crear Álbum</DialogTitle>
+                <DialogTitle>{t("Crear Álbum")}</DialogTitle>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <Input
-                  placeholder="Nombre del álbum"
+                  placeholder={t("Nombre del álbum")}
                   value={newAlbum.name}
                   onChange={(e) => setNewAlbum({ ...newAlbum, name: e.target.value })}
                 />
                 <Input
-                  placeholder="Descripción (opcional)"
+                  placeholder={t("Descripción (opcional)")}
                   value={newAlbum.description}
                   onChange={(e) => setNewAlbum({ ...newAlbum, description: e.target.value })}
                 />
@@ -344,18 +345,18 @@ const AlbumsPage = () => {
                     size="sm"
                     onClick={() => setNewAlbum({ ...newAlbum, is_private: true })}
                   >
-                    <Lock className="w-3 h-3 mr-1" /> Privado
+                    <Lock className="w-3 h-3 mr-1" /> {t("Privado")}
                   </Button>
                   <Button
                     variant={!newAlbum.is_private ? "default" : "outline"}
                     size="sm"
                     onClick={() => setNewAlbum({ ...newAlbum, is_private: false })}
                   >
-                    <Globe className="w-3 h-3 mr-1" /> Público
+                    <Globe className="w-3 h-3 mr-1" /> {t("Público")}
                   </Button>
                 </div>
                 <Button onClick={handleCreateAlbum} className="w-full" disabled={!newAlbum.name.trim()}>
-                  Crear Álbum
+                  {t("Crear Álbum")}
                 </Button>
               </div>
             </DialogContent>
@@ -368,9 +369,9 @@ const AlbumsPage = () => {
         {albums.length === 0 ? (
           <div className="text-center py-16">
             <Grid3X3 className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" />
-            <p className="text-sm text-muted-foreground mb-4">No tienes álbumes</p>
+            <p className="text-sm text-muted-foreground mb-4">{t("No tienes álbumes")}</p>
             <Button variant="outline" onClick={() => setShowCreateModal(true)}>
-              <FolderPlus className="w-4 h-4 mr-1" /> Crear primer álbum
+              <FolderPlus className="w-4 h-4 mr-1" /> {t("Crear primer álbum")}
             </Button>
           </div>
         ) : (

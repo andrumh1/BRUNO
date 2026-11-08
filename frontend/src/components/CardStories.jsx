@@ -16,6 +16,7 @@ import {
   Link as LinkIcon,
   Loader2
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -170,7 +171,7 @@ export const CardStoriesGallery = ({ cardId, isOwner = false }) => {
                 onClick={() => setShowAddModal(true)}
               >
                 <Plus className="w-4 h-4 mr-1" />
-                Agregar
+                {t("Agregar")}
               </Button>
             </div>
           )}
@@ -224,7 +225,7 @@ export const CardStoriesGallery = ({ cardId, isOwner = false }) => {
         >
           <ImageIcon className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
           <p className="text-sm text-muted-foreground">
-            Agrega fotos de tus productos o servicios
+            {t("Agrega fotos de tus productos o servicios")}
           </p>
         </div>
       )}
@@ -341,7 +342,7 @@ const CardStoryViewer = ({ stories, initialIndex = 0, onClose }) => {
               className="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-white text-black rounded-full font-medium hover:bg-white/90"
             >
               <LinkIcon className="w-4 h-4" />
-              Ver más
+              {t("Ver más")}
             </a>
           )}
         </div>
@@ -409,7 +410,7 @@ const AddCardStoryModal = ({ cardId, onClose, onAdded }) => {
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
       <div className="bg-card rounded-2xl w-full max-w-lg overflow-hidden max-h-[90vh] overflow-y-auto">
         <div className="p-4 border-b flex items-center justify-between sticky top-0 bg-card z-10">
-          <h2 className="font-bold">Agregar al catálogo</h2>
+          <h2 className="font-bold">{t("Agregar al catálogo")}</h2>
           <Button variant="ghost" size="icon" onClick={onClose}>
             <X className="w-5 h-5" />
           </Button>
@@ -430,7 +431,7 @@ const AddCardStoryModal = ({ cardId, onClose, onAdded }) => {
             ) : (
               <div className="text-center">
                 <ImageIcon className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">Agregar imagen o video</p>
+                <p className="text-sm text-muted-foreground">{t("Agregar imagen o video")}</p>
               </div>
             )}
           </div>
@@ -446,7 +447,7 @@ const AddCardStoryModal = ({ cardId, onClose, onAdded }) => {
           {/* Title */}
           <input
             type="text"
-            placeholder="Nombre del producto/servicio"
+            placeholder={t("Nombre del producto/servicio")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="w-full p-3 bg-muted rounded-lg"
@@ -454,7 +455,7 @@ const AddCardStoryModal = ({ cardId, onClose, onAdded }) => {
 
           {/* Description */}
           <textarea
-            placeholder="Descripción (opcional)"
+            placeholder={t("Descripción (opcional)")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className="w-full p-3 bg-muted rounded-lg resize-none"
@@ -466,7 +467,7 @@ const AddCardStoryModal = ({ cardId, onClose, onAdded }) => {
             <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="number"
-              placeholder="Precio (opcional)"
+              placeholder={t("Precio (opcional)")}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               className="w-full p-3 pl-9 bg-muted rounded-lg"
@@ -478,7 +479,7 @@ const AddCardStoryModal = ({ cardId, onClose, onAdded }) => {
             <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="url"
-              placeholder="Enlace externo (opcional)"
+              placeholder={t("Enlace externo (opcional)")}
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
               className="w-full p-3 pl-9 bg-muted rounded-lg"
@@ -493,7 +494,7 @@ const AddCardStoryModal = ({ cardId, onClose, onAdded }) => {
             onClick={handleCreate}
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            Agregar al catálogo
+            {t("Agregar al catálogo")}
           </Button>
         </div>
       </div>

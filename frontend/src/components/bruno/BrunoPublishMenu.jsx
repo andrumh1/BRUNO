@@ -18,7 +18,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 const TYPES = [
   { id: "story",  label: __t("Historia"),    hint: __t("Visible 24h"),              Icon: Sparkles },
-  { id: "reel",   label: "Reel",        hint: __t("Video corto"),              Icon: Clapperboard },
+  { id: "reel",   label: __t("Reel"),        hint: __t("Video corto"),              Icon: Clapperboard },
   { id: "post",   label: __t("Publicación"), hint: __t("Aparece en el muro"),       Icon: MessageSquare },
   { id: "status", label: __t("Estado"),      hint: __t("Estado rápido"),            Icon: Lock },
 ];

@@ -62,7 +62,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
   };
   const doShare = async (out) => {
     const res = await shareBlob(out.blob, out.name, out.text);
-    if (res === "downloaded") brunoToast.success(__t("Imagen lista"), { description: "Guardada para Instagram, WhatsApp o LinkedIn." });
+    if (res === "downloaded") brunoToast.success(__t("Imagen lista"), { description: __t("Guardada para Instagram, WhatsApp o LinkedIn.") });
     else if (res === "shared") brunoToast.publish("Imagen compartida");
   };
   const doStory = async (out) => {
@@ -96,7 +96,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
               {formats.map((f) => (
                 <button key={f} onClick={() => setFormat(f)} aria-pressed={format === f} data-testid={`share-format-${f}`}
                   className={`flex-1 rounded-2xl py-2.5 text-xs font-semibold transition ${format === f ? "bg-primary text-primary-foreground shadow-md shadow-primary/25" : "bg-muted text-muted-foreground"}`}>
-                  {f === "story" ? "Historia 9:16" : "Cuadrada 1:1"}
+                  {f === "story" ? __t("Historia 9:16") : __t("Cuadrada 1:1")}
                 </button>
               ))}
             </div>
@@ -128,7 +128,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
               </Button>
               {format === "story" && (
                 <Button onClick={() => run("story")} disabled={!!busy} variant="outline" className="rounded-full h-11 border-primary/40 text-primary hover:bg-primary/10" data-testid="share-story-btn">
-                  {busy === "story" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />} {schedule ? "Programar historia BRUNO" : "Publicar como historia BRUNO"}
+                  {busy === "story" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />} {schedule ? __t("Programar historia BRUNO") : __t("Publicar como historia BRUNO")}
                 </Button>
               )}
             </div>

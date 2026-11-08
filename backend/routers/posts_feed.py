@@ -1341,6 +1341,10 @@ async def update_user_profile(
         upsert=True
     )
     
+    try:
+        await search_sync.index_user(current_user.id)
+    except Exception:  # noqa: BLE001
+        pass
     return {"message": "Profile updated successfully"}
 
 @router.get("/profile")

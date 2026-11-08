@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { t } from "@/contexts/LanguageContext";
 
 /* Ruta única del servicio: la plantilla aprobada se sirve tal cual desde public/servicios/tarjeta-bruno/ (web, móvil y Capacitor). */
 export const SERVICE_PATH = "/servicios/tarjeta-bruno/index.html";
@@ -17,8 +18,8 @@ export function openService(from) {
 /** Burbuja promocional (estilo del paquete OVC). variant="icon" → Perfil › Tarjetas; variant="banner" → /website. */
 export function ServicePromoBubble({ variant = "icon", from, className = "" }) {
   const en = serviceLang() === "en";
-  const label = variant === "icon" ? (en ? "We create your card" : "Creamos tu tarjeta") : (en ? "Your world, in one card. We create it for you." : "Tu mundo, en una tarjeta. La creamos por ti.");
-  const aria = variant === "icon" ? (en ? "We create your card" : "Creamos tu tarjeta") : (en ? "BRUNO card creation service" : "Servicio de creación de tarjetas BRUNO");
+  const label = variant === "icon" ? (en ? t("We create your card") : t("Creamos tu tarjeta")) : (en ? t("Your world, in one card. We create it for you.") : t("Tu mundo, en una tarjeta. La creamos por ti."));
+  const aria = variant === "icon" ? (en ? t("We create your card") : t("Creamos tu tarjeta")) : (en ? t("BRUNO card creation service") : t("Servicio de creación de tarjetas BRUNO"));
   return (
     <a
       href={SERVICE_PATH}

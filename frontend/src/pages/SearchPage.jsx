@@ -13,7 +13,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const GROUP_LABEL = { user: "Personas", business: "Empresas", hashtag: "Hashtags", video: "Videos", series: "Series", post: "Publicaciones", card: "Tarjetas", product: "Tienda", comment: "Comentarios", ai_public: "Respuestas públicas de BRUNO IA", ai_private: "Mis conversaciones con BRUNO IA" };
 const GROUP_FILTER = { user: "people", business: "businesses", hashtag: "hashtags", video: "videos", series: "videos", post: "posts", card: "cards", product: "store", comment: "comments", ai_public: "ai", ai_private: "ai" };
-const SORTS = [["relevance", "Relevancia"], ["newest", __t("Más recientes")], ["oldest", "Más antiguos"]];
+const SORTS = [["relevance", __t("Relevancia")], ["newest", __t("Más recientes")], ["oldest", __t("Más antiguos")]];
 
 export default function SearchPage() {
   const { token, user } = useAuth();

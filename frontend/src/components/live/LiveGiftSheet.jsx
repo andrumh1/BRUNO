@@ -78,7 +78,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
               <span className="w-7 text-center text-sm font-bold" data-testid="gift-qty">{qty}</span>
               <button onClick={() => setQty((q) => Math.min(50, q + 1))} className="w-8 h-8 rounded-full bg-foreground/[0.08] grid place-items-center" aria-label={__t("Más")} data-testid="gift-qty-plus"><Plus className="w-4 h-4" /></button>
             </div>
-            <div className="ml-auto text-right leading-tight"><p className="text-[10px] text-muted-foreground">Total</p><p className="text-sm font-bold" data-testid="gift-total">{fmtMoney(total / 100)}</p></div>
+            <div className="ml-auto text-right leading-tight"><p className="text-[10px] text-muted-foreground">{__t("Total")}</p><p className="text-sm font-bold" data-testid="gift-total">{fmtMoney(total / 100)}</p></div>
             <button onClick={send} disabled={busy || !enough} className="h-10 px-4 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50" data-testid="gift-send-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : enough ? "Confirmar y enviar" : __t("Saldo insuficiente")}</button>
           </div>
         )}

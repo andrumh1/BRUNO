@@ -78,7 +78,7 @@ export default function LiveSetupCard({ form, setForm, categories, videoRef, onS
         </div>
         {form.is_private && (
           <div className="space-y-2 rounded-2xl border border-primary/30 p-3" data-testid="live-private-box">
-            <p className="text-[11px] text-muted-foreground">Privado = solo con PIN · solo mayores de 18 años (se valida con la fecha de nacimiento del perfil).</p>
+            <p className="text-[11px] text-muted-foreground">{__t("Privado = solo con PIN · solo mayores de 18 años (se valida con la fecha de nacimiento del perfil).")}</p>
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => set("ticket_mode")("free")} className={`h-10 rounded-xl text-xs font-semibold ${form.ticket_mode !== "paid" ? "bg-primary text-white" : "bg-foreground/[0.06]"}`} data-testid="live-ticket-free">{__t("Entrada gratuita")}</button>
               <button onClick={() => set("ticket_mode")("paid")} className={`h-10 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 ${form.ticket_mode === "paid" ? "bg-primary text-white" : "bg-foreground/[0.06]"}`} data-testid="live-ticket-paid"><Ticket className="w-3.5 h-3.5" /> {__t("De pago")}</button>
@@ -123,7 +123,7 @@ export default function LiveSetupCard({ form, setForm, categories, videoRef, onS
       <div className="p-3 pt-2 border-t border-border/40 space-y-1.5">
         {missing.length > 0 && <p className="text-[11px] text-amber-600 dark:text-amber-400" data-testid="live-missing">Falta: {missing.join(" · ")}</p>}
         <button onClick={onStart} disabled={starting || missing.length > 0} className="w-full h-12 rounded-full bg-red-500 text-white font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50" data-testid="live-go-btn">
-          {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Radio className="w-4 h-4" />} {form.is_private ? "Iniciar live privado" : "Iniciar en vivo"}
+          {starting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Radio className="w-4 h-4" />} {form.is_private ? __t("Iniciar live privado") : __t("Iniciar en vivo")}
         </button>
       </div>
     </div>

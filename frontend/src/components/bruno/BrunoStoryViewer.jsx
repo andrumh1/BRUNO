@@ -402,7 +402,7 @@ export default function BrunoStoryViewer({
                 <button
                   onClick={() => setMuted((m) => !m)}
                   className="grid place-items-center h-9 w-9 rounded-full bg-white/10 backdrop-blur text-white"
-                  aria-label="Mute"
+                  aria-label={__t("Mute")}
                   data-testid="bruno-story-mute"
                 >
                   {muted ? (

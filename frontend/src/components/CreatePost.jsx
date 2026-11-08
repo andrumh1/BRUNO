@@ -279,7 +279,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
               {/* Media Preview */}
               <div className="flex items-center gap-1.5 mb-2" data-testid="image-aspect-picker">
                 <span className="text-[11px] text-muted-foreground mr-1">{__t("Formato de fotos")}</span>
-                {[["1:1", "1:1"], ["4:5", "4:5"], ["9:16", "9:16"], ["free", "Libre"]].map(([id, label]) => (
+                {[["1:1", "1:1"], ["4:5", "4:5"], ["9:16", "9:16"], ["free", __t("Libre")]].map(([id, label]) => (
                   <button key={id} type="button" onClick={() => setAspect(id)} aria-pressed={aspect === id} data-testid={`aspect-${id.replace(":", "-")}`}
                     className={`h-7 px-2.5 rounded-full text-[11px] font-semibold transition ${aspect === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{label}</button>
                 ))}

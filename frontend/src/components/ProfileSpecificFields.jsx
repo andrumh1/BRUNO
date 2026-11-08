@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2, Building2, Store, MapPin, Heart, User, Star, Clock, Camera, Link as LinkIcon, AlertTriangle, Phone, Pill, PawPrint } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 // Clase común para selects con estilo burbuja iOS
 const selectClassName = "bubble-native-select w-full";
@@ -49,7 +50,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.personal.profession")}</label>
               <Input
-                placeholder="Diseñador UX, Abogado, etc."
+                placeholder={t("Diseñador UX, Abogado, etc.")}
                 value={customFields.profession || ""}
                 onChange={(e) => updateField("profession", e.target.value)}
               />
@@ -57,7 +58,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.personal.company")}</label>
               <Input
-                placeholder="Empresa actual"
+                placeholder={t("Empresa actual")}
                 value={customFields.company || ""}
                 onChange={(e) => updateField("company", e.target.value)}
               />
@@ -66,7 +67,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           <div className="space-y-2">
             <label className="text-sm font-medium">{t("profileFields.personal.availability")}</label>
             <Input
-              placeholder="Disponible para proyectos freelance"
+              placeholder={t("Disponible para proyectos freelance")}
               value={customFields.availability || ""}
               onChange={(e) => updateField("availability", e.target.value)}
             />
@@ -98,7 +99,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                 <div key={`interest-${index}`} className="flex items-center gap-1 bg-muted rounded-full px-3 py-1">
                   <Input
                     className="h-6 w-24 border-0 bg-transparent p-0 text-sm"
-                    placeholder="Interés"
+                    placeholder={t("Interés")}
                     value={interest.name}
                     onChange={(e) => updateArrayItem("interests", index, "name", e.target.value)}
                   />
@@ -133,7 +134,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.empresarial.position")} *</label>
               <Input
-                placeholder="Director de Marketing"
+                placeholder={t("Director de Marketing")}
                 value={customFields.position || ""}
                 onChange={(e) => updateField("position", e.target.value)}
               />
@@ -141,7 +142,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.empresarial.department")}</label>
               <Input
-                placeholder="Marketing, Ventas, IT..."
+                placeholder={t("Marketing, Ventas, IT...")}
                 value={customFields.department || ""}
                 onChange={(e) => updateField("department", e.target.value)}
               />
@@ -151,7 +152,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.empresarial.officeLocation")}</label>
               <Input
-                placeholder="Piso 5, Oficina 501"
+                placeholder={t("Piso 5, Oficina 501")}
                 value={customFields.officeLocation || ""}
                 onChange={(e) => updateField("officeLocation", e.target.value)}
               />
@@ -168,7 +169,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           <div className="space-y-2">
             <label className="text-sm font-medium">{t("profileFields.empresarial.assistant")}</label>
             <Input
-              placeholder="Nombre del asistente"
+              placeholder={t("Nombre del asistente")}
               value={customFields.assistant || ""}
               onChange={(e) => updateField("assistant", e.target.value)}
             />
@@ -190,7 +191,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             {(customFields.responsibilities || []).map((resp, index) => (
               <div key={`resp-${index}`} className="flex items-center gap-2">
                 <Input
-                  placeholder="Responsabilidad o función"
+                  placeholder={t("Responsabilidad o función")}
                   value={resp.text}
                   onChange={(e) => updateArrayItem("responsibilities", index, "text", e.target.value)}
                 />
@@ -230,14 +231,14 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   value={customFields.businessType || ""}
                   onChange={(e) => updateField("businessType", e.target.value)}
                 >
-                  <option value="">Seleccionar...</option>
-                  <option value="restaurant">Restaurante</option>
-                  <option value="retail">Tienda / Retail</option>
-                  <option value="service">Servicios</option>
-                  <option value="healthcare">Salud</option>
-                  <option value="education">Educación</option>
-                  <option value="technology">Tecnología</option>
-                  <option value="other">Otro</option>
+                  <option value="">{t("Seleccionar...")}</option>
+                  <option value="restaurant">{t("Restaurante")}</option>
+                  <option value="retail">{t("Tienda / Retail")}</option>
+                  <option value="service">{t("Servicios")}</option>
+                  <option value="healthcare">{t("Salud")}</option>
+                  <option value="education">{t("Educación")}</option>
+                  <option value="technology">{t("Tecnología")}</option>
+                  <option value="other">{t("Otro")}</option>
                 </select>
               </div>
               <div className="space-y-2">
@@ -254,7 +255,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("profileFields.negocio.schedule")}</label>
                 <Input
-                  placeholder="Lun-Vie 9am-6pm"
+                  placeholder={t("Lun-Vie 9am-6pm")}
                   value={customFields.schedule || ""}
                   onChange={(e) => updateField("schedule", e.target.value)}
                 />
@@ -266,7 +267,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   value={customFields.priceRange || ""}
                   onChange={(e) => updateField("priceRange", e.target.value)}
                 >
-                  <option value="">Seleccionar...</option>
+                  <option value="">{t("Seleccionar...")}</option>
                   <option value="$">$ - Económico</option>
                   <option value="$$">$$ - Moderado</option>
                   <option value="$$$">$$$ - Premium</option>
@@ -292,7 +293,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                 <div key={`service-${index}`} className="p-3 border border-border rounded-xl space-y-2 bg-background/50">
                   <div className="flex items-center gap-2">
                     <Input
-                      placeholder="Nombre del servicio"
+                      placeholder={t("Nombre del servicio")}
                       value={service.name}
                       onChange={(e) => updateArrayItem("services", index, "name", e.target.value)}
                       className="flex-1"
@@ -307,18 +308,18 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                     </Button>
                   </div>
                   <Input
-                    placeholder="Descripción breve del servicio"
+                    placeholder={t("Descripción breve del servicio")}
                     value={service.description || ""}
                     onChange={(e) => updateArrayItem("services", index, "description", e.target.value)}
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <Input
-                      placeholder="Precio (ej: $50)"
+                      placeholder={t("Precio (ej: $50)")}
                       value={service.price}
                       onChange={(e) => updateArrayItem("services", index, "price", e.target.value)}
                     />
                     <Input
-                      placeholder="Duración (ej: 1 hora)"
+                      placeholder={t("Duración (ej: 1 hora)")}
                       value={service.duration || ""}
                       onChange={(e) => updateArrayItem("services", index, "duration", e.target.value)}
                     />
@@ -334,13 +335,13 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Store className="w-5 h-5 text-primary" />
-              <CardTitle>Catálogos y Productos</CardTitle>
+              <CardTitle>{t("Catálogos y Productos")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium">Productos o Catálogos</label>
+                <label className="text-sm font-medium">{t("Productos o Catálogos")}</label>
                 <Button
                   type="button"
                   variant="outline"
@@ -348,14 +349,14 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   onClick={() => addArrayItem("catalogs", { name: "", description: "", price: "", imageUrl: "", category: "" })}
                 >
                   <Plus className="w-4 h-4 mr-1" />
-                  Agregar Producto
+                  {t("Agregar Producto")}
                 </Button>
               </div>
               {(customFields.catalogs || []).map((item, index) => (
                 <div key={`item-${index}`} className="p-4 border border-border rounded-xl space-y-3 bg-background/50">
                   <div className="flex items-center gap-2">
                     <Input
-                      placeholder="Nombre del producto"
+                      placeholder={t("Nombre del producto")}
                       value={item.name}
                       onChange={(e) => updateArrayItem("catalogs", index, "name", e.target.value)}
                       className="flex-1"
@@ -370,25 +371,25 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                     </Button>
                   </div>
                   <textarea
-                    placeholder="Descripción del producto"
+                    placeholder={t("Descripción del producto")}
                     value={item.description || ""}
                     onChange={(e) => updateArrayItem("catalogs", index, "description", e.target.value)}
                     className="flex min-h-[60px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <Input
-                      placeholder="Precio (ej: $99.99)"
+                      placeholder={t("Precio (ej: $99.99)")}
                       value={item.price || ""}
                       onChange={(e) => updateArrayItem("catalogs", index, "price", e.target.value)}
                     />
                     <Input
-                      placeholder="Categoría"
+                      placeholder={t("Categoría")}
                       value={item.category || ""}
                       onChange={(e) => updateArrayItem("catalogs", index, "category", e.target.value)}
                     />
                   </div>
                   <Input
-                    placeholder="URL de imagen del producto"
+                    placeholder={t("URL de imagen del producto")}
                     value={item.imageUrl || ""}
                     onChange={(e) => updateArrayItem("catalogs", index, "imageUrl", e.target.value)}
                   />
@@ -396,7 +397,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               ))}
               {(!customFields.catalogs || customFields.catalogs.length === 0) && (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  Agrega productos o servicios de tu catálogo para mostrarlos en tu tarjeta
+                  {t("Agrega productos o servicios de tu catálogo para mostrarlos en tu tarjeta")}
                 </p>
               )}
             </div>
@@ -420,7 +421,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                 onChange={(e) => updateField("googleMapsUrl", e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Copia el enlace de tu negocio en Google Maps para mostrar reseñas
+                {t("Copia el enlace de tu negocio en Google Maps para mostrar reseñas")}
               </p>
             </div>
             <div className="space-y-2">
@@ -445,7 +446,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium">Fotos del negocio</label>
+                <label className="text-sm font-medium">{t("Fotos del negocio")}</label>
                 <Button
                   type="button"
                   variant="outline"
@@ -459,13 +460,13 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               {(customFields.gallery || []).map((photo, index) => (
                 <div key={`photo-${index}`} className="flex items-center gap-2">
                   <Input
-                    placeholder="URL de la imagen"
+                    placeholder={t("URL de la imagen")}
                     value={photo.url}
                     onChange={(e) => updateArrayItem("gallery", index, "url", e.target.value)}
                     className="flex-1"
                   />
                   <Input
-                    placeholder="Descripción"
+                    placeholder={t("Descripción")}
                     value={photo.caption}
                     onChange={(e) => updateArrayItem("gallery", index, "caption", e.target.value)}
                     className="flex-1"
@@ -506,20 +507,20 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                 value={customFields.locationType || ""}
                 onChange={(e) => updateField("locationType", e.target.value)}
               >
-                <option value="">Seleccionar...</option>
-                <option value="tourist">Turístico</option>
-                <option value="historical">Histórico</option>
-                <option value="natural">Natural</option>
-                <option value="cultural">Cultural</option>
-                <option value="religious">Religioso</option>
-                <option value="recreational">Recreacional</option>
-                <option value="warning">Zona de Advertencia</option>
+                <option value="">{t("Seleccionar...")}</option>
+                <option value="tourist">{t("Turístico")}</option>
+                <option value="historical">{t("Histórico")}</option>
+                <option value="natural">{t("Natural")}</option>
+                <option value="cultural">{t("Cultural")}</option>
+                <option value="religious">{t("Religioso")}</option>
+                <option value="recreational">{t("Recreacional")}</option>
+                <option value="warning">{t("Zona de Advertencia")}</option>
               </select>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.lugares.admissionFee")}</label>
               <Input
-                placeholder="Gratis / $10 USD"
+                placeholder={t("Gratis / $10 USD")}
                 value={customFields.admissionFee || ""}
                 onChange={(e) => updateField("admissionFee", e.target.value)}
               />
@@ -528,7 +529,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           <div className="space-y-2">
             <label className="text-sm font-medium">{t("profileFields.lugares.openingHours")}</label>
             <Input
-              placeholder="Todos los días 8am-6pm"
+              placeholder={t("Todos los días 8am-6pm")}
               value={customFields.openingHours || ""}
               onChange={(e) => updateField("openingHours", e.target.value)}
             />
@@ -536,7 +537,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           <div className="space-y-2">
             <label className="text-sm font-medium">{t("profileFields.lugares.accessibility")}</label>
             <Input
-              placeholder="Acceso para sillas de ruedas, estacionamiento..."
+              placeholder={t("Acceso para sillas de ruedas, estacionamiento...")}
               value={customFields.accessibility || ""}
               onChange={(e) => updateField("accessibility", e.target.value)}
             />
@@ -558,7 +559,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             {(customFields.attractions || []).map((attraction, index) => (
               <div key={`attraction-${index}`} className="flex items-center gap-2">
                 <Input
-                  placeholder="Nombre de la atracción"
+                  placeholder={t("Nombre de la atracción")}
                   value={attraction.name}
                   onChange={(e) => updateArrayItem("attractions", index, "name", e.target.value)}
                   className="flex-1"
@@ -594,7 +595,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             {(customFields.warnings || []).map((warning, index) => (
               <div key={`warning-${index}`} className="flex items-center gap-2">
                 <Input
-                  placeholder="Advertencia de seguridad"
+                  placeholder={t("Advertencia de seguridad")}
                   value={warning.text}
                   onChange={(e) => updateArrayItem("warnings", index, "text", e.target.value)}
                   className="flex-1"
@@ -631,7 +632,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("profileFields.guardian.personName")} *</label>
                 <Input
-                  placeholder="Nombre de la persona"
+                  placeholder={t("Nombre de la persona")}
                   value={customFields.personName || ""}
                   onChange={(e) => updateField("personName", e.target.value)}
                 />
@@ -643,13 +644,13 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   value={customFields.relationship || ""}
                   onChange={(e) => updateField("relationship", e.target.value)}
                 >
-                  <option value="">Seleccionar...</option>
-                  <option value="child">Hijo/a</option>
-                  <option value="parent">Padre/Madre</option>
-                  <option value="grandparent">Abuelo/a</option>
-                  <option value="spouse">Esposo/a</option>
-                  <option value="sibling">Hermano/a</option>
-                  <option value="other">Otro</option>
+                  <option value="">{t("Seleccionar...")}</option>
+                  <option value="child">{t("Hijo/a")}</option>
+                  <option value="parent">{t("Padre/Madre")}</option>
+                  <option value="grandparent">{t("Abuelo/a")}</option>
+                  <option value="spouse">{t("Esposo/a")}</option>
+                  <option value="sibling">{t("Hermano/a")}</option>
+                  <option value="other">{t("Otro")}</option>
                 </select>
               </div>
             </div>
@@ -661,21 +662,21 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   value={customFields.bloodType || ""}
                   onChange={(e) => updateField("bloodType", e.target.value)}
                 >
-                  <option value="">Seleccionar...</option>
-                  <option value="A+">A+</option>
+                  <option value="">{t("Seleccionar...")}</option>
+                  <option value="A+">{t("A+")}</option>
                   <option value="A-">A-</option>
-                  <option value="B+">B+</option>
+                  <option value="B+">{t("B+")}</option>
                   <option value="B-">B-</option>
-                  <option value="AB+">AB+</option>
+                  <option value="AB+">{t("AB+")}</option>
                   <option value="AB-">AB-</option>
-                  <option value="O+">O+</option>
+                  <option value="O+">{t("O+")}</option>
                   <option value="O-">O-</option>
                 </select>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("profileFields.guardian.specialNeeds")}</label>
                 <Input
-                  placeholder="Necesidades especiales"
+                  placeholder={t("Necesidades especiales")}
                   value={customFields.specialNeeds || ""}
                   onChange={(e) => updateField("specialNeeds", e.target.value)}
                 />
@@ -689,7 +690,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Pill className="w-5 h-5 text-primary" />
-              <CardTitle>Información Médica</CardTitle>
+              <CardTitle>{t("Información Médica")}</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -710,7 +711,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               {(customFields.allergies || []).map((allergy, index) => (
                 <div key={`allergy-${index}`} className="flex items-center gap-2">
                   <Input
-                    placeholder="Alergia"
+                    placeholder={t("Alergia")}
                     value={allergy.name}
                     onChange={(e) => updateArrayItem("allergies", index, "name", e.target.value)}
                     className="flex-1"
@@ -720,9 +721,9 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                     value={allergy.severity}
                     onChange={(e) => updateArrayItem("allergies", index, "severity", e.target.value)}
                   >
-                    <option value="mild">Leve</option>
-                    <option value="moderate">Moderada</option>
-                    <option value="severe">Severa</option>
+                    <option value="mild">{t("Leve")}</option>
+                    <option value="moderate">{t("Moderada")}</option>
+                    <option value="severe">{t("Severa")}</option>
                   </select>
                   <Button
                     type="button"
@@ -752,19 +753,19 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               {(customFields.medications || []).map((med, index) => (
                 <div key={`med-${index}`} className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                   <Input
-                    placeholder="Medicamento"
+                    placeholder={t("Medicamento")}
                     value={med.name}
                     onChange={(e) => updateArrayItem("medications", index, "name", e.target.value)}
                     className="flex-1 min-w-[120px]"
                   />
                   <Input
-                    placeholder="Dosis"
+                    placeholder={t("Dosis")}
                     value={med.dosage}
                     onChange={(e) => updateArrayItem("medications", index, "dosage", e.target.value)}
                     className="w-24"
                   />
                   <Input
-                    placeholder="Frecuencia"
+                    placeholder={t("Frecuencia")}
                     value={med.frequency}
                     onChange={(e) => updateArrayItem("medications", index, "frequency", e.target.value)}
                     className="w-28"
@@ -783,7 +784,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.guardian.medicalConditions")}</label>
               <textarea
-                placeholder="Condiciones médicas importantes"
+                placeholder={t("Condiciones médicas importantes")}
                 value={customFields.medicalConditions || ""}
                 onChange={(e) => updateField("medicalConditions", e.target.value)}
                 className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -802,7 +803,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">Contactos en caso de emergencia</p>
+              <p className="text-sm text-muted-foreground">{t("Contactos en caso de emergencia")}</p>
               <Button
                 type="button"
                 variant="outline"
@@ -817,18 +818,18 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               <div key={`contact-${index}`} className="p-3 border border-border rounded-lg space-y-2">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <Input
-                    placeholder="Nombre"
+                    placeholder={t("Nombre")}
                     value={contact.name}
                     onChange={(e) => updateArrayItem("emergencyContacts", index, "name", e.target.value)}
                   />
                   <Input
-                    placeholder="Teléfono"
+                    placeholder={t("Teléfono")}
                     value={contact.phone}
                     onChange={(e) => updateArrayItem("emergencyContacts", index, "phone", e.target.value)}
                   />
                   <div className="flex gap-2">
                     <Input
-                      placeholder="Relación"
+                      placeholder={t("Relación")}
                       value={contact.relationship}
                       onChange={(e) => updateArrayItem("emergencyContacts", index, "relationship", e.target.value)}
                       className="flex-1"
@@ -867,7 +868,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("profileFields.mascotas.petName")} *</label>
                 <Input
-                  placeholder="Nombre de tu mascota"
+                  placeholder={t("Nombre de tu mascota")}
                   value={customFields.petName || ""}
                   onChange={(e) => updateField("petName", e.target.value)}
                 />
@@ -879,15 +880,15 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   value={customFields.species || ""}
                   onChange={(e) => updateField("species", e.target.value)}
                 >
-                  <option value="">Seleccionar...</option>
-                  <option value="dog">Perro</option>
-                  <option value="cat">Gato</option>
-                  <option value="bird">Ave</option>
-                  <option value="rabbit">Conejo</option>
-                  <option value="hamster">Hámster</option>
-                  <option value="fish">Pez</option>
-                  <option value="turtle">Tortuga</option>
-                  <option value="other">Otro</option>
+                  <option value="">{t("Seleccionar...")}</option>
+                  <option value="dog">{t("Perro")}</option>
+                  <option value="cat">{t("Gato")}</option>
+                  <option value="bird">{t("Ave")}</option>
+                  <option value="rabbit">{t("Conejo")}</option>
+                  <option value="hamster">{t("Hámster")}</option>
+                  <option value="fish">{t("Pez")}</option>
+                  <option value="turtle">{t("Tortuga")}</option>
+                  <option value="other">{t("Otro")}</option>
                 </select>
               </div>
             </div>
@@ -895,7 +896,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("profileFields.mascotas.breed")}</label>
                 <Input
-                  placeholder="Raza de tu mascota"
+                  placeholder={t("Raza de tu mascota")}
                   value={customFields.breed || ""}
                   onChange={(e) => updateField("breed", e.target.value)}
                 />
@@ -903,7 +904,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("profileFields.mascotas.age")}</label>
                 <Input
-                  placeholder="Edad (ej: 3 años)"
+                  placeholder={t("Edad (ej: 3 años)")}
                   value={customFields.age || ""}
                   onChange={(e) => updateField("age", e.target.value)}
                 />
@@ -913,7 +914,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               <div className="space-y-2">
                 <label className="text-sm font-medium">{t("profileFields.mascotas.color")}</label>
                 <Input
-                  placeholder="Color del pelaje"
+                  placeholder={t("Color del pelaje")}
                   value={customFields.color || ""}
                   onChange={(e) => updateField("color", e.target.value)}
                 />
@@ -925,18 +926,18 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   value={customFields.size || ""}
                   onChange={(e) => updateField("size", e.target.value)}
                 >
-                  <option value="">Seleccionar...</option>
-                  <option value="small">Pequeño</option>
-                  <option value="medium">Mediano</option>
-                  <option value="large">Grande</option>
-                  <option value="xlarge">Muy grande</option>
+                  <option value="">{t("Seleccionar...")}</option>
+                  <option value="small">{t("Pequeño")}</option>
+                  <option value="medium">{t("Mediano")}</option>
+                  <option value="large">{t("Grande")}</option>
+                  <option value="xlarge">{t("Muy grande")}</option>
                 </select>
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.mascotas.identifyingMarks")}</label>
               <textarea
-                placeholder="Marcas distintivas, cicatrices, manchas especiales..."
+                placeholder={t("Marcas distintivas, cicatrices, manchas especiales...")}
                 value={customFields.identifyingMarks || ""}
                 onChange={(e) => updateField("identifyingMarks", e.target.value)}
                 className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -962,10 +963,10 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   value={customFields.vaccinated || ""}
                   onChange={(e) => updateField("vaccinated", e.target.value)}
                 >
-                  <option value="">Seleccionar...</option>
-                  <option value="yes">Sí, al día</option>
-                  <option value="partial">Parcialmente</option>
-                  <option value="no">No vacunado</option>
+                  <option value="">{t("Seleccionar...")}</option>
+                  <option value="yes">{t("Sí, al día")}</option>
+                  <option value="partial">{t("Parcialmente")}</option>
+                  <option value="no">{t("No vacunado")}</option>
                 </select>
               </div>
               <div className="space-y-2">
@@ -975,16 +976,16 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   value={customFields.sterilized || ""}
                   onChange={(e) => updateField("sterilized", e.target.value)}
                 >
-                  <option value="">Seleccionar...</option>
-                  <option value="yes">Sí</option>
-                  <option value="no">No</option>
+                  <option value="">{t("Seleccionar...")}</option>
+                  <option value="yes">{t("Sí")}</option>
+                  <option value="no">{t("No")}</option>
                 </select>
               </div>
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.mascotas.microchip")}</label>
               <Input
-                placeholder="Número de microchip (si tiene)"
+                placeholder={t("Número de microchip (si tiene)")}
                 value={customFields.microchip || ""}
                 onChange={(e) => updateField("microchip", e.target.value)}
               />
@@ -992,7 +993,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.mascotas.medicalConditions")}</label>
               <textarea
-                placeholder="Condiciones médicas, alergias, medicamentos..."
+                placeholder={t("Condiciones médicas, alergias, medicamentos...")}
                 value={customFields.petMedicalConditions || ""}
                 onChange={(e) => updateField("petMedicalConditions", e.target.value)}
                 className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -1001,7 +1002,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.mascotas.vetInfo")}</label>
               <Input
-                placeholder="Nombre y teléfono del veterinario"
+                placeholder={t("Nombre y teléfono del veterinario")}
                 value={customFields.vetInfo || ""}
                 onChange={(e) => updateField("vetInfo", e.target.value)}
               />
@@ -1019,12 +1020,12 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="p-3 bg-yellow-500/10 rounded-lg text-sm text-yellow-700 dark:text-yellow-300">
-              Esta información se mostrará de forma destacada si alguien encuentra a tu mascota
+              {t("Esta información se mostrará de forma destacada si alguien encuentra a tu mascota")}
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.mascotas.reward")}</label>
               <Input
-                placeholder="¿Ofreces recompensa? (ej: $500)"
+                placeholder={t("¿Ofreces recompensa? (ej: $500)")}
                 value={customFields.reward || ""}
                 onChange={(e) => updateField("reward", e.target.value)}
               />
@@ -1032,7 +1033,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">{t("profileFields.mascotas.lostInstructions")}</label>
               <textarea
-                placeholder="Instrucciones si encuentran a tu mascota (ej: No perseguir, es asustadizo. Llamar inmediatamente al número...)"
+                placeholder={t("Instrucciones si encuentran a tu mascota (ej: No perseguir, es asustadizo. Llamar inmediatamente al número...)")}
                 value={customFields.lostInstructions || ""}
                 onChange={(e) => updateField("lostInstructions", e.target.value)}
                 className="flex min-h-[100px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -1049,19 +1050,19 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   onClick={() => addArrayItem("ownerContacts", { name: "", phone: "", relationship: "owner" })}
                 >
                   <Plus className="w-4 h-4 mr-1" />
-                  Agregar Contacto
+                  {t("Agregar Contacto")}
                 </Button>
               </div>
               {(customFields.ownerContacts || []).map((contact, index) => (
                 <div key={`contact-${index}`} className="p-3 border border-border rounded-lg space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <Input
-                      placeholder="Nombre del dueño"
+                      placeholder={t("Nombre del dueño")}
                       value={contact.name}
                       onChange={(e) => updateArrayItem("ownerContacts", index, "name", e.target.value)}
                     />
                     <Input
-                      placeholder="Teléfono"
+                      placeholder={t("Teléfono")}
                       value={contact.phone}
                       onChange={(e) => updateArrayItem("ownerContacts", index, "phone", e.target.value)}
                     />
@@ -1071,10 +1072,10 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                         value={contact.relationship}
                         onChange={(e) => updateArrayItem("ownerContacts", index, "relationship", e.target.value)}
                       >
-                        <option value="owner">Dueño</option>
-                        <option value="family">Familiar</option>
-                        <option value="neighbor">Vecino</option>
-                        <option value="vet">Veterinario</option>
+                        <option value="owner">{t("Dueño")}</option>
+                        <option value="family">{t("Familiar")}</option>
+                        <option value="neighbor">{t("Vecino")}</option>
+                        <option value="vet">{t("Veterinario")}</option>
                       </select>
                       <Button
                         type="button"

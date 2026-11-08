@@ -66,6 +66,7 @@ export default function InternalGalleryPicker({
       url: URL.createObjectURL(file),
       type: isVideoFile(file) ? "video" : "image",
     }));
+    if (!multiple && next.length === 1) { onConfirm?.([next[0].file]); onClose?.(); return; }
     setItems((prev) => [...prev, ...next]);
   };
 
@@ -192,7 +193,7 @@ export default function InternalGalleryPicker({
 
         {/* Footer */}
         <div className="border-t border-white/10 px-4 py-3 flex items-center justify-between gap-3">
-          <p className="text-[11px] text-white/60">Toca y manten para reordenar próximamente</p>
+          <p className="text-[11px] text-white/60">{__t("Toca y manten para reordenar próximamente")}</p>
           <button
             onClick={confirm}
             disabled={items.length === 0}

@@ -3,6 +3,7 @@
 El índice (`search_index`) guarda solo texto normalizado y metadatos de presentación. Los permisos
 NUNCA se deciden aquí: el router vuelve a comprobar cada resultado contra la colección de origen.
 """
+import re
 import asyncio
 import logging
 import os
@@ -362,13 +363,18 @@ async def index_user(user_id: str):
 async def index_hashtags():
     # Los contadores solo cuentan publicaciones públicas de cuentas públicas (no revelan contenido restringido)
     private_ids = await db.user_profiles.distinct("user_id", {"is_private": True})
-    pipeline = [
-        {"$match": {"visibility": "public", "is_deleted": {"$ne": True}, "hashtags.0": {"$exists": True}, "user_id": {"$nin": private_ids}}},
-        {"$unwind": "$hashtags"},
-        {"$group": {"_id": {"$toLower": "$hashtags"}, "count": {"$sum": 1}, "last": {"$max": "$created_at"}}},
-    ]
-    rows = await db.posts.aggregate(pipeline).to_list(None)
-    docs = [doc_hashtag(r["_id"], r["count"], _iso(r.get("last"))) for r in rows if r["_id"]]
+    agg: dict = {}
+    q = {"visibility": {"$in": ["public", None]}, "is_deleted": {"$ne": True}, "user_id": {"$nin": private_ids},
+         "$or": [{"hashtags.0": {"$exists": True}}, {"content": {"$regex": "#"}}]}
+    async for p in db.posts.find(q, {"_id": 0, "hashtags": 1, "content": 1, "created_at": 1}):
+        tags = {str(t).lstrip("#").lower() for t in (p.get("hashtags") or []) if t}
+        tags |= {m.lower() for m in re.findall(r"#([\w\u00C0-\u024F]+)", p.get("content") or "")}
+        for t in tags:
+            cur = agg.setdefault(t, {"count": 0, "last": None})
+            cur["count"] += 1
+            if p.get("created_at") and (cur["last"] is None or str(p["created_at"]) > str(cur["last"])):
+                cur["last"] = p["created_at"]
+    docs = [doc_hashtag(t, v["count"], _iso(v["last"])) for t, v in agg.items() if t]
     await db.search_index.delete_many({"kind": "hashtag", "ref_id": {"$nin": [d["ref_id"] for d in docs]}})
     await get_engine().upsert(docs)
 

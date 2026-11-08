@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import PostCard from "@/components/PostCard";
 import axios from "axios";
 import { 
+  Film,
   ArrowLeft, 
   MapPin, 
   Link as LinkIcon, 
@@ -35,6 +36,7 @@ import {
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import SeriesHighlights from "@/components/series/SeriesHighlights";
+import ProfileTabs from "@/components/profile/ProfileTabs";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -50,7 +52,7 @@ const UserProfilePage = () => {
   const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(true);
   useShareHit("profile");
-  const [activeTab, setActiveTab] = useState("posts");
+  const [activeTab, setActiveTab] = useState(() => { const t = new URLSearchParams(window.location.search).get("tab"); return ["posts", "media", "cards", "series"].includes(t) ? t : "media"; });
   const [isFollowing, setIsFollowing] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
@@ -255,7 +257,7 @@ const UserProfilePage = () => {
             </Button>
             <div>
               <h1 className="font-bold text-sm">{profile.display_name || profile.name}</h1>
-              <p className="text-[11px] text-muted-foreground">{posts.length} publicaciones</p>
+              <p className="text-[11px] text-muted-foreground">{posts.length} {__t("publicaciones")}</p>
             </div>
           </div>
           {/* Menu */}
@@ -298,13 +300,13 @@ const UserProfilePage = () => {
 
         {/* Profile Info */}
         <div className="px-4 pb-4">
-          <div className="flex justify-between items-end -mt-14 mb-4">
+          <div className="flex flex-wrap justify-between items-end gap-y-3 -mt-14 mb-4" data-testid="profile-head-row">
             <div className="relative">
               {profile.avatar_url ? (
                 <img 
                   src={profile.avatar_url} 
                   alt={profile.display_name}
-                  className="w-24 h-24 rounded-full border-4 border-background object-cover"
+                  className="w-24 h-24 rounded-full border-4 border-background object-cover shrink-0 bg-muted"
                   data-testid="profile-avatar"
                 />
               ) : (
@@ -316,7 +318,7 @@ const UserProfilePage = () => {
 
             {/* Action buttons */}
             {!isOwnProfile && token && (
-              <div className="flex gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 ml-auto max-w-full flex-wrap justify-end" data-testid="profile-actions">
                 <Button variant="ghost" size="icon" onClick={handleStartChat} title={__t("Mensaje")} data-testid="profile-chat-btn">
                   <Mail className="w-5 h-5" />
                 </Button>
@@ -375,7 +377,7 @@ const UserProfilePage = () => {
               </a>
             )}
             <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" />Se unio en {formatDate(profile.created_at)}
+              <Calendar className="w-3.5 h-3.5" />{__t("Se unió en")} {formatDate(profile.created_at)}
             </span>
           </div>
 
@@ -395,28 +397,12 @@ const UserProfilePage = () => {
         <SeriesHighlights userId={userId} token={token} />
 
         {/* Tabs */}
-        <div className="border-b sticky top-14 bg-background z-20">
-          <div className="flex">
-            {[
-              { id: "posts", icon: Grid3X3, label: "Posts" },
-              { id: "media", icon: Grid3X3, label: "Media" },
-              { id: "cards", icon: CreditCard, label: __t("Tarjetas") },
-              { id: "series", icon: ListVideo, label: __t("Series") },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 py-3 text-sm font-medium text-center border-b-2 transition-colors ${
-                  activeTab === tab.id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-                data-testid={`tab-${tab.id}`}
-              >
-                <tab.icon className="w-4 h-4 mx-auto mb-0.5" />
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ProfileTabs active={activeTab} onChange={setActiveTab} tabs={[
+          { id: "media", icon: Film, label: __t("Reels") },
+          { id: "posts", icon: Grid3X3, label: __t("Posts") },
+          { id: "cards", icon: CreditCard, label: __t("Tarjetas") },
+          { id: "series", icon: ListVideo, label: __t("Series") },
+        ]} />
 
         {/* Content */}
         <div className="p-4 space-y-4">
@@ -444,7 +430,7 @@ const UserProfilePage = () => {
                   return (
                     <button type="button" key={p.id} onClick={() => navigate(videoUrl ? `/reels?id=${p.id}` : `/post/${p.id}`)} className="aspect-square bg-muted rounded overflow-hidden relative hover:opacity-90 transition-opacity text-left" data-testid={`user-media-${p.id}`}>
                       {thumb ? <img src={thumb} alt="" className="w-full h-full object-cover" loading="lazy" /> : videoUrl ? <video src={videoUrl} muted playsInline preload="metadata" className="w-full h-full object-cover" /> : <div className="w-full h-full p-2 text-[10px] line-clamp-4">{p.content}</div>}
-                      {videoUrl && <span className="absolute top-1 right-1 rounded-full bg-black/55 text-white text-[9px] px-1.5 py-0.5">Video</span>}
+                      {videoUrl && <span className="absolute top-1 right-1 rounded-full bg-black/55 text-white text-[9px] px-1.5 py-0.5">{__t("Video")}</span>}
                       {(p.media || []).length > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-black/55 text-white text-[9px] px-1.5 py-0.5">{p.media.length}</span>}
                     </button>
                   );

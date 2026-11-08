@@ -72,13 +72,13 @@ export default function PrivacyShield({ active, label, children }) {
           <div className="flex flex-col items-center gap-2 text-center px-8">
             <EyeOff className="w-8 h-8" />
             <p className="text-sm font-semibold">{__t("Contenido protegido")}</p>
-            <p className="text-xs text-white/60">{flash ? "Captura de pantalla bloqueada" : "Vuelve a la app para seguir viendo"}</p>
+            <p className="text-xs text-white/60">{flash ? __t("Captura de pantalla bloqueada") : __t("Vuelve a la app para seguir viendo")}</p>
           </div>
         </div>
       )}
 
       <div className="absolute z-[7] left-3 flex items-center gap-1 px-2 py-1 rounded-full bg-black/45 text-[10px] text-white/90" style={{ top: "calc(var(--safe-top) + 56px)" }} data-testid="privacy-badge">
-        <ShieldCheck className="w-3 h-3 text-emerald-400" /> {nativeInfo?.blocksScreenshots ? "Capturas bloqueadas" : "Live privado protegido"}
+        <ShieldCheck className="w-3 h-3 text-emerald-400" /> {nativeInfo?.blocksScreenshots ? __t("Capturas bloqueadas") : __t("Live privado protegido")}
       </div>
     </div>
   );

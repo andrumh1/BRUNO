@@ -33,7 +33,7 @@ export function SearchResultItem({ item, onOpen, onFollow }) {
       return (
         <Row onClick={open} testid={tid}>
           <Avatar src={item.author?.avatar} fallback={item.author?.name} />
-          <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground truncate">{item.author?.name || "Autor"} · {fmtDate(item.created_at)}{item.kind === "ai_public" && <span className="ml-1 text-primary inline-flex items-center gap-0.5"><Sparkles className="w-3 h-3" />BRUNO IA</span>}</p><p className="text-sm line-clamp-2 mt-0.5">{item.snippet || item.title}</p></div>
+          <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground truncate">{item.author?.name || "Autor"} · {fmtDate(item.created_at)}{item.kind === "ai_public" && <span className="ml-1 text-primary inline-flex items-center gap-0.5"><Sparkles className="w-3 h-3" />{__t("BRUNO IA")}</span>}</p><p className="text-sm line-clamp-2 mt-0.5">{item.snippet || item.title}</p></div>
           {item.thumb && <img src={item.thumb} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0" loading="lazy" />}
         </Row>
       );

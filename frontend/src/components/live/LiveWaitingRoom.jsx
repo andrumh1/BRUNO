@@ -30,14 +30,14 @@ export default function LiveWaitingRoom({ live, viewerCount, hostOnline }) {
         <h2 className="text-lg font-bold leading-tight">{live?.title || "El live empieza pronto"}</h2>
         <p className="text-sm text-white/70 mt-1">con @{live?.host_name || "anfitrión"}</p>
         <p className="mt-5 text-sm text-white/85" data-testid="live-waiting-status">
-          {count > 0 ? "Conectando con la transmisión…" : hostOnline ? "El anfitrión está preparando la cámara…" : "Esperando a que el anfitrión inicie…"}
+          {count > 0 ? "Conectando con la transmisión…" : hostOnline ? __t("El anfitrión está preparando la cámara…") : __t("Esperando a que el anfitrión inicie…")}
         </p>
         <div className="mt-6 flex items-center gap-3 text-[11px] text-white/70">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><Eye className="w-3 h-3" /> {viewerCount} esperando</span>
           {live?.is_private && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><Lock className="w-3 h-3" /> {__t("Solo invitados")}</span>}
           {live?.anti_capture && <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><ShieldCheck className="w-3 h-3 text-emerald-400" /> {__t("Protegido")}</span>}
         </div>
-        <p className="mt-8 text-[11px] text-white/50 max-w-[260px]">Puedes saludar en el chat mientras esperas. El video aparecerá automáticamente.</p>
+        <p className="mt-8 text-[11px] text-white/50 max-w-[260px]">{__t("Puedes saludar en el chat mientras esperas. El video aparecerá automáticamente.")}</p>
       </div>
     </div>
   );

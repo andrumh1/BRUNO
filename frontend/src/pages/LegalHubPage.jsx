@@ -4,14 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ArrowLeft, FileText, Shield, Cookie, Trash2, Scale, Users, ChevronRight } from "lucide-react";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
+import { t } from "@/contexts/LanguageContext";
 
 const legalPages = [
-  { path: "/terms", icon: FileText, title: "Terminos de Servicio", desc: "Condiciones de uso de la plataforma BRUNO", color: "from-blue-500 to-cyan-500" },
-  { path: "/privacy", icon: Shield, title: "Politica de Privacidad", desc: "Como recopilamos, usamos y protegemos tus datos", color: "from-green-500 to-emerald-500" },
-  { path: "/cookies", icon: Cookie, title: "Politica de Cookies", desc: "Informacion sobre cookies y rastreadores", color: "from-amber-500 to-orange-500" },
-  { path: "/legal/community", icon: Users, title: "Normas de la Comunidad", desc: "Reglas de convivencia y contenido permitido", color: "from-purple-500 to-pink-500" },
-  { path: "/legal/data-rights", icon: Scale, title: "Derechos de Datos (GDPR)", desc: "Tus derechos sobre tus datos personales", color: "from-indigo-500 to-violet-500" },
-  { path: "/settings/delete-account", icon: Trash2, title: "Eliminar Cuenta", desc: "Solicitar la eliminacion permanente de tu cuenta", color: "from-red-500 to-rose-500" },
+  { path: "/terms", icon: FileText, title: t("Terminos de Servicio"), desc: t("Condiciones de uso de la plataforma BRUNO"), color: "from-blue-500 to-cyan-500" },
+  { path: "/privacy", icon: Shield, title: t("Politica de Privacidad"), desc: t("Como recopilamos, usamos y protegemos tus datos"), color: "from-green-500 to-emerald-500" },
+  { path: "/cookies", icon: Cookie, title: t("Politica de Cookies"), desc: t("Informacion sobre cookies y rastreadores"), color: "from-amber-500 to-orange-500" },
+  { path: "/legal/community", icon: Users, title: t("Normas de la Comunidad"), desc: t("Reglas de convivencia y contenido permitido"), color: "from-purple-500 to-pink-500" },
+  { path: "/legal/data-rights", icon: Scale, title: t("Derechos de Datos (GDPR)"), desc: t("Tus derechos sobre tus datos personales"), color: "from-indigo-500 to-violet-500" },
+  { path: "/settings/delete-account", icon: Trash2, title: t("Eliminar Cuenta"), desc: t("Solicitar la eliminacion permanente de tu cuenta"), color: "from-red-500 to-rose-500" },
 ];
 
 const LegalHubPage = () => {
@@ -23,12 +24,12 @@ const LegalHubPage = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-full h-9 w-9">
             <ArrowLeft className="w-4 h-4" />
           </Button>
-          <h1 className="text-base font-bold">Legal y Condiciones</h1>
+          <h1 className="text-base font-bold">{t("Legal y Condiciones")}</h1>
         </div>
       </header>
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-3">
         <p className="text-sm text-muted-foreground mb-4">
-          Toda la informacion legal y regulatoria de la plataforma BRUNO.
+          {t("Toda la informacion legal y regulatoria de la plataforma BRUNO.")}
         </p>
         {legalPages.map((page) => {
           const Icon = page.icon;

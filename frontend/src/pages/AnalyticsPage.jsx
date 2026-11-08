@@ -21,6 +21,7 @@ import {
   Star,
   Lock,
   RefreshCw } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -83,17 +84,17 @@ const UpgradeBanner = ({ currentTier }) => {
           <Lock className="w-8 h-8 text-primary" />
         </div>
         <div className="flex-1">
-          <h3 className="font-bold text-lg">Desbloquea Analíticas Avanzadas</h3>
+          <h3 className="font-bold text-lg">{t("Desbloquea Analíticas Avanzadas")}</h3>
           <p className="text-sm text-muted-foreground">
             {currentTier === "free" 
-              ? "Actualiza a Pro o Business para ver quién visita tus tarjetas"
-              : "Actualiza a Business para ver visitantes individuales y exportar datos"
+              ? t("Actualiza a Pro o Business para ver quién visita tus tarjetas")
+              : t("Actualiza a Business para ver visitantes individuales y exportar datos")
             }
           </p>
         </div>
         <Button onClick={() => navigate("/store")}>
           <Crown className="w-4 h-4 mr-2" />
-          Actualizar
+          {t("Actualizar")}
         </Button>
       </div>
     </div>
@@ -197,7 +198,7 @@ const AnalyticsPage = () => {
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <h1 className="text-xl font-bold">Analíticas</h1>
+            <h1 className="text-xl font-bold">{t("Analíticas")}</h1>
           </div>
         </div>
         
@@ -207,14 +208,14 @@ const AnalyticsPage = () => {
           {/* Preview of what they'd get */}
           <div className="mt-8 opacity-50 pointer-events-none">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-              <StatCard icon={Eye} label="Vistas totales" value="---" />
-              <StatCard icon={Users} label="Visitantes únicos" value="---" />
-              <StatCard icon={TrendingUp} label="Hoy" value="---" />
-              <StatCard icon={Clock} label="Tiempo promedio" value="---" />
+              <StatCard icon={Eye} label={t("Vistas totales")} value="---" />
+              <StatCard icon={Users} label={t("Visitantes únicos")} value="---" />
+              <StatCard icon={TrendingUp} label={t("Hoy")} value="---" />
+              <StatCard icon={Clock} label={t("Tiempo promedio")} value="---" />
             </div>
             
             <div className="h-32 bg-muted rounded-xl flex items-center justify-center">
-              <p className="text-muted-foreground">Gráfico de vistas</p>
+              <p className="text-muted-foreground">{t("Gráfico de vistas")}</p>
             </div>
           </div>
         </div>
@@ -234,7 +235,7 @@ const AnalyticsPage = () => {
               </Button>
               <div>
                 <h1 className="text-lg font-bold">{analytics.card_title}</h1>
-                <p className="text-xs text-muted-foreground">Analíticas</p>
+                <p className="text-xs text-muted-foreground">{t("Analíticas")}</p>
               </div>
             </div>
             
@@ -254,7 +255,7 @@ const AnalyticsPage = () => {
               {subscriptionTier === "business" && (
                 <Button variant="outline" size="sm" onClick={handleExport}>
                   <Download className="w-4 h-4 mr-1" />
-                  Exportar
+                  {t("Exportar")}
                 </Button>
               )}
               
@@ -270,24 +271,24 @@ const AnalyticsPage = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <StatCard 
               icon={Eye} 
-              label="Vistas totales" 
+              label={t("Vistas totales")} 
               value={analytics.total_views.toLocaleString()}
               subtext={`Últimos ${selectedPeriod} días`}
             />
             <StatCard 
               icon={Users} 
-              label="Visitantes únicos" 
+              label={t("Visitantes únicos")} 
               value={analytics.unique_visitors.toLocaleString()}
             />
             <StatCard 
               icon={TrendingUp} 
-              label="Hoy" 
+              label={t("Hoy")} 
               value={analytics.views_today.toLocaleString()}
               subtext={`Esta semana: ${analytics.views_this_week}`}
             />
             <StatCard 
               icon={Clock} 
-              label="Tiempo promedio" 
+              label={t("Tiempo promedio")} 
               value={`${analytics.average_view_duration}s`}
               subtext="Por visita"
             />
@@ -295,7 +296,7 @@ const AnalyticsPage = () => {
 
           {/* Views Chart */}
           <div className="p-4 bg-card rounded-xl border">
-            <h3 className="font-semibold mb-4">Vistas por día</h3>
+            <h3 className="font-semibold mb-4">{t("Vistas por día")}</h3>
             <SimpleBarChart data={analytics.views_by_day} height={150} />
           </div>
 
@@ -306,7 +307,7 @@ const AnalyticsPage = () => {
             <div className="p-4 bg-card rounded-xl border">
               <h3 className="font-semibold mb-4 flex items-center gap-2">
                 <MapPin className="w-4 h-4" />
-                Ubicaciones principales
+                {t("Ubicaciones principales")}
               </h3>
               {analytics.top_locations.length > 0 ? (
                 <div className="space-y-2">
@@ -318,7 +319,7 @@ const AnalyticsPage = () => {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">Sin datos de ubicación</p>
+                <p className="text-sm text-muted-foreground">{t("Sin datos de ubicación")}</p>
               )}
             </div>
 
@@ -326,7 +327,7 @@ const AnalyticsPage = () => {
             <div className="p-4 bg-card rounded-xl border">
               <h3 className="font-semibold mb-4 flex items-center gap-2">
                 <Globe className="w-4 h-4" />
-                Fuentes de tráfico
+                {t("Fuentes de tráfico")}
               </h3>
               {analytics.top_referrers.length > 0 ? (
                 <div className="space-y-2">
@@ -338,7 +339,7 @@ const AnalyticsPage = () => {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">Todas las visitas son directas</p>
+                <p className="text-sm text-muted-foreground">{t("Todas las visitas son directas")}</p>
               )}
             </div>
           </div>
@@ -347,9 +348,9 @@ const AnalyticsPage = () => {
           <div className="p-4 bg-card rounded-xl border">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-semibold">Visitantes recurrentes</h3>
+                <h3 className="font-semibold">{t("Visitantes recurrentes")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Personas que visitaron más de una vez
+                  {t("Personas que visitaron más de una vez")}
                 </p>
               </div>
               <div className="text-3xl font-bold text-primary">
@@ -377,7 +378,7 @@ const AnalyticsPage = () => {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold">Analíticas</h1>
+              <h1 className="text-xl font-bold">{t("Analíticas")}</h1>
               <VerifiedBadge tier={subscriptionTier} size="sm" showLabel />
             </div>
           </div>
@@ -395,18 +396,18 @@ const AnalyticsPage = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <StatCard 
                 icon={BarChart3} 
-                label="Tarjetas" 
+                label={t("Tarjetas")} 
                 value={overview.total_cards}
               />
               <StatCard 
                 icon={Eye} 
-                label="Vistas de tarjetas" 
+                label={t("Vistas de tarjetas")} 
                 value={overview.total_card_views_30d.toLocaleString()}
                 subtext="Últimos 30 días"
               />
               <StatCard 
                 icon={TrendingUp} 
-                label="Vistas de posts" 
+                label={t("Vistas de posts")} 
                 value={overview.total_post_views.toLocaleString()}
               />
               <div className="p-4 bg-gradient-to-br from-primary/20 to-orange-500/20 rounded-xl border border-primary/30">
@@ -423,7 +424,7 @@ const AnalyticsPage = () => {
 
             {/* Cards List */}
             <div className="p-4 bg-card rounded-xl border">
-              <h3 className="font-semibold mb-4">Tus tarjetas más vistas</h3>
+              <h3 className="font-semibold mb-4">{t("Tus tarjetas más vistas")}</h3>
               <div className="space-y-3">
                 {overview.cards.map((card) => (
                   <div 

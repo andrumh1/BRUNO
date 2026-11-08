@@ -20,7 +20,7 @@ const CouponBox = ({ quote, busy, couponError, onApply }) => {
   return (
     <div className="space-y-1">
       <div className="flex gap-2">
-        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) onApply(code); }} placeholder="CÓDIGO" maxLength={24}
+        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter" && code.trim()) onApply(code); }} placeholder={__t("CÓDIGO")} maxLength={24}
           className="flex-1 h-9 rounded-xl border bg-background px-3 text-sm uppercase tracking-wider" data-testid="coupon-input" />
         <Button size="sm" variant="secondary" className="rounded-xl h-9" onClick={() => onApply(code)} disabled={busy || !code.trim()} data-testid="coupon-apply-btn">{__t("Aplicar")}</Button>
       </div>
@@ -39,13 +39,13 @@ export const QuoteCard = ({ quote, busy, error, couponError, onApplyCoupon, onPa
       <div className="flex justify-between"><span className="text-muted-foreground">{__t("Importe")}</span><span>{fmtMoney(quote.subtotal, c)}</span></div>
       {quote.discount > 0 && <div className="flex justify-between text-emerald-600" data-testid="quote-discount"><span>Descuento ({quote.discount_code}) · lo financia el vendedor</span><span>−{fmtMoney(quote.discount, c)}</span></div>}
       {quote.shipping > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{__t("Envío")}</span><span>{fmtMoney(quote.shipping, c)}</span></div>}
-      <div className="flex justify-between font-bold text-base border-t pt-2"><span>Total</span><span data-testid="quote-total">{fmtMoney(quote.total, c)}</span></div>
+      <div className="flex justify-between font-bold text-base border-t pt-2"><span>{__t("Total")}</span><span data-testid="quote-total">{fmtMoney(quote.total, c)}</span></div>
       {quote.accepts_coupons && onApplyCoupon && <CouponBox quote={quote} busy={busy} couponError={couponError} onApply={onApplyCoupon} />}
       {!quote.is_platform_sale && (
         <p className="text-[11px] text-muted-foreground leading-snug" data-testid="quote-split">Reparto: {fmtMoney(quote.seller_net, c)} para el creador/vendedor · {fmtMoney(quote.bruno_fee, c)} comisión BRUNO ({quote.bruno_fee_pct} %). BRUNO asume las comisiones del procesador de pago. Impuestos y envío no llevan comisión.</p>
       )}
-      {quote.is_platform_sale && <p className="text-[11px] text-muted-foreground">Venta directa de BRUNO. Pago seguro procesado por Stripe.</p>}
-      <p className="text-[11px] text-muted-foreground">Recibirás el recibo por correo al confirmarse el pago.</p>
+      {quote.is_platform_sale && <p className="text-[11px] text-muted-foreground">{__t("Venta directa de BRUNO. Pago seguro procesado por Stripe.")}</p>}
+      <p className="text-[11px] text-muted-foreground">{__t("Recibirás el recibo por correo al confirmarse el pago.")}</p>
       {error && <p className="text-xs text-destructive bg-destructive/10 rounded-lg p-2" role="alert" data-testid="quote-error">{error}</p>}
       <div className="flex gap-2 pt-1">
         {onCancel && <Button variant="outline" className="flex-1 rounded-full" onClick={onCancel} data-testid="quote-cancel-btn">{__t("Cancelar")}</Button>}

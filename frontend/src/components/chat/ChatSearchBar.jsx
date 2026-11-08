@@ -58,8 +58,8 @@ const ChatSearchBar = ({ chatId, token, isOpen, onClose, onJump }) => {
             {results.length > 0 && (
               <div className="flex items-center gap-0.5 text-xs text-muted-foreground shrink-0" data-testid="chat-search-counter">
                 <span className="tabular-nums">{idx + 1}/{total}</span>
-                <button className="p-1.5 rounded-full hover:bg-muted disabled:opacity-40" disabled={idx >= results.length - 1} onClick={() => go(idx + 1)} aria-label="Anterior (más antiguo)" data-testid="chat-search-prev"><ChevronUp className="w-4 h-4" /></button>
-                <button className="p-1.5 rounded-full hover:bg-muted disabled:opacity-40" disabled={idx <= 0} onClick={() => go(idx - 1)} aria-label="Siguiente (más reciente)" data-testid="chat-search-next"><ChevronDown className="w-4 h-4" /></button>
+                <button className="p-1.5 rounded-full hover:bg-muted disabled:opacity-40" disabled={idx >= results.length - 1} onClick={() => go(idx + 1)} aria-label={__t("Anterior (más antiguo)")} data-testid="chat-search-prev"><ChevronUp className="w-4 h-4" /></button>
+                <button className="p-1.5 rounded-full hover:bg-muted disabled:opacity-40" disabled={idx <= 0} onClick={() => go(idx - 1)} aria-label={__t("Siguiente (más reciente)")} data-testid="chat-search-next"><ChevronDown className="w-4 h-4" /></button>
               </div>
             )}
             <button onClick={onClose} className="p-2 rounded-full hover:bg-muted shrink-0" aria-label={__t("Cerrar búsqueda")} data-testid="chat-search-close"><X className="w-4 h-4" /></button>

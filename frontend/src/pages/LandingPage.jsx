@@ -57,8 +57,7 @@ const LandingPage = () => {
         </h1>
         
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-12">
-          Crea tarjetas de presentación digitales minimalistas con estilo futurista.
-          Comparte tu información con un simple código QR.
+          {__t("Crea tarjetas de presentación digitales minimalistas con estilo futurista. Comparte tu información con un simple código QR.")}
         </p>
         
         <div className="flex items-center justify-center gap-4 mb-20">
@@ -91,7 +90,7 @@ const LandingPage = () => {
               </div>
             </div>
           </div>
-          <h3 className="text-2xl font-bold mb-2">Juan Diseñador</h3>
+          <h3 className="text-2xl font-bold mb-2">{__t("Juan Diseñador")}</h3>
           <p className="text-muted-foreground mb-4">UX Designer @ Tech Co</p>
           <div className="flex gap-3">
             <div className="w-12 h-12 rounded-full bg-primary/30 backdrop-blur-sm"></div>
@@ -106,7 +105,7 @@ const LandingPage = () => {
         <div className="text-center mb-16">
           <h2 className="text-4xl font-bold mb-4">{__t("Todo lo que necesitas")}</h2>
           <p className="text-xl text-muted-foreground">
-            Herramientas poderosas para crear y compartir tu identidad profesional digital
+            {__t("Herramientas poderosas para crear y compartir tu identidad profesional digital")}
           </p>
         </div>
 
@@ -117,7 +116,7 @@ const LandingPage = () => {
             </div>
             <h3 className="text-xl font-bold mb-2">{__t("Diseño Personalizado")}</h3>
             <p className="text-muted-foreground">
-              Tarjetas elegantes con animaciones fluidas y estética futurista que impresionan.
+              {__t("Tarjetas elegantes con animaciones fluidas y estética futurista que impresionan.")}
             </p>
           </div>
 
@@ -127,7 +126,7 @@ const LandingPage = () => {
             </div>
             <h3 className="text-xl font-bold mb-2">{__t("Código QR")}</h3>
             <p className="text-muted-foreground">
-              Genera códigos QR únicos para compartir tu tarjeta instantáneamente.
+              {__t("Genera códigos QR únicos para compartir tu tarjeta instantáneamente.")}
             </p>
           </div>
 
@@ -137,7 +136,7 @@ const LandingPage = () => {
             </div>
             <h3 className="text-xl font-bold mb-2">{__t("Panel de Control")}</h3>
             <p className="text-muted-foreground">
-              Gestiona todas tus tarjetas y visualiza estadísticas de visualizaciones.
+              {__t("Gestiona todas tus tarjetas y visualiza estadísticas de visualizaciones.")}
             </p>
           </div>
         </div>
@@ -147,7 +146,7 @@ const LandingPage = () => {
       <section className="relative z-10 max-w-7xl mx-auto px-6 py-20 text-center">
         <h2 className="text-4xl font-bold mb-4">{__t("Comienza a crear tu tarjeta")}</h2>
         <p className="text-xl text-muted-foreground mb-8">
-          Únete a miles de profesionales que ya usan BRUNO para compartir su identidad digital.
+          {__t("Únete a miles de profesionales que ya usan BRUNO para compartir su identidad digital.")}
         </p>
         <Link to="/register">
           <Button size="lg" className="text-lg px-8">
@@ -190,7 +189,7 @@ const LandingPage = () => {
 
             {/* Columna 4: Legal */}
             <div>
-              <h4 className="font-semibold mb-3">Legal</h4>
+              <h4 className="font-semibold mb-3">{__t("Legal")}</h4>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/terms" className="hover:text-primary transition-colors">{__t("Términos")}</Link></li>
                 <li><Link to="/privacy" className="hover:text-primary transition-colors">{__t("Privacidad")}</Link></li>

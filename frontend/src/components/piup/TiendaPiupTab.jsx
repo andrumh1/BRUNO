@@ -93,7 +93,7 @@ export default function TiendaPiupTab({ auth, cards }) {
 
       <div className="flex gap-2 items-center text-xs text-muted-foreground" data-testid="piup-store-shape-filter">
         <Filter className="w-3.5 h-3.5" />
-        <span>Forma:</span>
+        <span>{__t("Forma:")}</span>
         {SHAPES.map((s) => (
           <button
             key={s.id}

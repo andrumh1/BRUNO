@@ -46,7 +46,7 @@ export default function ReelPlaybackControls({ visible, isPlaying, muted, onTogg
                 <span className="flex flex-col items-center leading-none"><Gauge className="w-4 h-4" /><span className="text-[9px] font-bold mt-0.5">{rate}x</span></span>
               </Bubble>
               {(landscape || fullscreen) && onFullscreen && (
-                <Bubble size="w-11 h-11" onClick={onFullscreen} testid="reel-fullscreen-toggle" label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa (girar)"}>
+                <Bubble size="w-11 h-11" onClick={onFullscreen} testid="reel-fullscreen-toggle" label={fullscreen ? __t("Salir de pantalla completa") : __t("Pantalla completa (girar)")}>
                   <span className="flex flex-col items-center leading-none">{fullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}<span className="text-[8px] font-bold mt-0.5">{fullscreen ? "Salir" : "16:9"}</span></span>
                 </Bubble>
               )}

@@ -4,6 +4,7 @@ import BrunoLogo from "@/components/bruno/BrunoLogo";
 import { Surface } from "./Surface";
 import { HeroHeader, PortraitHeader, EditorialHeader } from "./ShowcaseHeaders";
 import { FONT_FAMILIES, cardTypeLabel, rgba, contrastText } from "@/lib/cardDesign";
+import { t } from "@/contexts/LanguageContext";
 
 const BANNER_H = { sm: "h-20 sm:h-24", md: "h-32 sm:h-40 lg:h-48", lg: "h-48 sm:h-60 lg:h-72" };
 const SHAPE = { circle: "rounded-full", rounded: "rounded-2xl", bubble: "rounded-[38%]" };
@@ -35,7 +36,7 @@ const NameBlock = ({ data, design, center }) => {
 };
 
 const ChatBtn = ({ onChat, design }) => onChat ? (
-  <button onClick={onChat} className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 hover:scale-105 transition-transform shadow-md" style={{ backgroundColor: design.colors.accent, color: contrastText(design.colors.accent) }} title="Mensaje" data-testid="card-chat-btn"><MessageCircle className="w-5 h-5" /></button>
+  <button onClick={onChat} className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 hover:scale-105 transition-transform shadow-md" style={{ backgroundColor: design.colors.accent, color: contrastText(design.colors.accent) }} title={t("Mensaje")} data-testid="card-chat-btn"><MessageCircle className="w-5 h-5" /></button>
 ) : null;
 
 // Banner + avatar + name in every supported arrangement (position drives the layout).

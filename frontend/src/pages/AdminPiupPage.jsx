@@ -10,9 +10,10 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { OvcMark } from "@/components/brand/OvcAttribution";
 import { StatusChip } from "@/components/marketplace/OrderCards";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const TABS = [{ id: "orders", label: "Pedidos", icon: ClipboardList }, { id: "catalog", label: "Catálogo e inventario", icon: Boxes }, { id: "stats", label: "Resumen", icon: BarChart3 }];
+const TABS = [{ id: "orders", label: t("Pedidos"), icon: ClipboardList }, { id: "catalog", label: t("Catálogo e inventario"), icon: Boxes }, { id: "stats", label: t("Resumen"), icon: BarChart3 }];
 const NEXT = { paid: ["processing", "shipped", "cancelled"], pending: ["processing", "cancelled"], processing: ["encoding", "shipped", "cancelled"], encoding: ["shipped", "cancelled"], shipped: ["delivered"] };
 const NEXT_LABEL = { processing: ["En producción", Cog], encoding: ["Grabando NFC", Cog], shipped: ["Enviado", Truck], delivered: ["Entregado", CheckCircle2], cancelled: ["Cancelar y reembolsar", XCircle] };
 
@@ -24,7 +25,7 @@ const ProductRow = ({ p, headers, onSaved }) => {
     try {
       const body = { name: form.name, base_price: Number(form.base_price), active: form.active, ...(form.stock === "" ? { unlimited_stock: true } : { stock: Number(form.stock) }) };
       const r = await axios.patch(`${API}/piup/admin/products/${p.id}`, body, { headers });
-      onSaved(r.data); brunoToast.success("Producto PIUP actualizado");
+      onSaved(r.data); brunoToast.success(t("Producto PIUP actualizado"));
     } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo guardar"); }
     finally { setBusy(false); }
   };
@@ -34,10 +35,10 @@ const ProductRow = ({ p, headers, onSaved }) => {
         <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-9 font-medium" data-testid={`piup-admin-name-${p.id}`} />
         <p className="text-[11px] text-muted-foreground mt-0.5">{p.category_label || p.category} · estilos {p.styles?.join(" ")} · vendidos {p.sold || 0}</p>
       </div>
-      <label className="text-xs"><span className="text-muted-foreground">Precio USD</span><Input type="number" step="0.01" min="0.5" value={form.base_price} onChange={(e) => setForm({ ...form, base_price: e.target.value })} className="h-9" data-testid={`piup-admin-price-${p.id}`} /></label>
-      <label className="text-xs"><span className="text-muted-foreground">Stock (vacío = ilimitado)</span><Input type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="h-9" data-testid={`piup-admin-stock-${p.id}`} /></label>
-      <button type="button" onClick={() => setForm({ ...form, active: !form.active })} className={`h-9 rounded-full text-xs font-semibold ${form.active ? "bg-emerald-500/15 text-emerald-700" : "bg-zinc-500/15 text-zinc-600"}`} data-testid={`piup-admin-active-${p.id}`}>{form.active ? "Visible" : "Oculto"}</button>
-      <Button size="sm" className="h-9 rounded-full" onClick={save} disabled={busy} data-testid={`piup-admin-save-${p.id}`}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-3.5 h-3.5 mr-1" /> Guardar</>}</Button>
+      <label className="text-xs"><span className="text-muted-foreground">{t("Precio USD")}</span><Input type="number" step="0.01" min="0.5" value={form.base_price} onChange={(e) => setForm({ ...form, base_price: e.target.value })} className="h-9" data-testid={`piup-admin-price-${p.id}`} /></label>
+      <label className="text-xs"><span className="text-muted-foreground">{t("Stock (vacío = ilimitado)")}</span><Input type="number" min="0" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="h-9" data-testid={`piup-admin-stock-${p.id}`} /></label>
+      <button type="button" onClick={() => setForm({ ...form, active: !form.active })} className={`h-9 rounded-full text-xs font-semibold ${form.active ? "bg-emerald-500/15 text-emerald-700" : "bg-zinc-500/15 text-zinc-600"}`} data-testid={`piup-admin-active-${p.id}`}>{form.active ? t("Visible") : t("Oculto")}</button>
+      <Button size="sm" className="h-9 rounded-full" onClick={save} disabled={busy} data-testid={`piup-admin-save-${p.id}`}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-3.5 h-3.5 mr-1" /> {t("Guardar")}</>}</Button>
     </div>
   );
 };
@@ -50,19 +51,19 @@ const NewProduct = ({ categories, headers, onCreated }) => {
     setBusy(true);
     try {
       const r = await axios.post(`${API}/piup/admin/products`, { ...form, base_price: Number(form.base_price), styles: form.styles.split(/[\s,]+/).filter(Boolean), stock: form.stock === "" ? null : Number(form.stock) }, { headers });
-      onCreated(r.data); setOpen(false); brunoToast.success("Producto PIUP creado");
+      onCreated(r.data); setOpen(false); brunoToast.success(t("Producto PIUP creado"));
     } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo crear"); }
     finally { setBusy(false); }
   };
-  if (!open) return <Button variant="outline" className="rounded-full" onClick={() => setOpen(true)} data-testid="piup-admin-new-btn"><Plus className="w-4 h-4 mr-1" /> Nuevo producto PIUP</Button>;
+  if (!open) return <Button variant="outline" className="rounded-full" onClick={() => setOpen(true)} data-testid="piup-admin-new-btn"><Plus className="w-4 h-4 mr-1" /> {t("Nuevo producto PIUP")}</Button>;
   return (
     <div className="rounded-xl border border-dashed border-orange-400/60 p-3 grid grid-cols-2 md:grid-cols-5 gap-2 text-sm" data-testid="piup-admin-new-form">
-      <Input placeholder="Nombre" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-9 col-span-2" data-testid="piup-new-name" />
+      <Input placeholder={t("Nombre")} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-9 col-span-2" data-testid="piup-new-name" />
       <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="h-9 rounded-md border bg-background px-2 text-sm" data-testid="piup-new-category">{categories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
-      <Input type="number" step="0.01" placeholder="Precio USD" value={form.base_price} onChange={(e) => setForm({ ...form, base_price: e.target.value })} className="h-9" data-testid="piup-new-price" />
-      <Input placeholder="Estilos (R7 C2 …)" value={form.styles} onChange={(e) => setForm({ ...form, styles: e.target.value })} className="h-9" data-testid="piup-new-styles" />
-      <Input type="number" placeholder="Stock (vacío = ilimitado)" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="h-9 col-span-2" data-testid="piup-new-stock" />
-      <div className="col-span-2 md:col-span-3 flex gap-2 justify-end"><Button variant="ghost" className="rounded-full" onClick={() => setOpen(false)}>Cancelar</Button><Button className="rounded-full" onClick={create} disabled={busy || !form.name} data-testid="piup-new-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Crear"}</Button></div>
+      <Input type="number" step="0.01" placeholder={t("Precio USD")} value={form.base_price} onChange={(e) => setForm({ ...form, base_price: e.target.value })} className="h-9" data-testid="piup-new-price" />
+      <Input placeholder={t("Estilos (R7 C2 …)")} value={form.styles} onChange={(e) => setForm({ ...form, styles: e.target.value })} className="h-9" data-testid="piup-new-styles" />
+      <Input type="number" placeholder={t("Stock (vacío = ilimitado)")} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="h-9 col-span-2" data-testid="piup-new-stock" />
+      <div className="col-span-2 md:col-span-3 flex gap-2 justify-end"><Button variant="ghost" className="rounded-full" onClick={() => setOpen(false)}>{t("Cancelar")}</Button><Button className="rounded-full" onClick={create} disabled={busy || !form.name} data-testid="piup-new-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Crear"}</Button></div>
     </div>
   );
 };
@@ -90,7 +91,7 @@ const OrderRow = ({ o, statuses, headers, onChange }) => {
         <div className="text-right shrink-0"><StatusChip status={o.status} label={o.status_label} /><p className="font-bold tabular-nums mt-1">{fmtMoney(o.total_price, o.currency)}</p></div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {(NEXT[o.status] || []).includes("shipped") && <Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="Nº guía / transportadora" className="h-8 w-48 text-xs" data-testid={`piup-admin-tracking-${o.id}`} />}
+        {(NEXT[o.status] || []).includes("shipped") && <Input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder={t("Nº guía / transportadora")} className="h-8 w-48 text-xs" data-testid={`piup-admin-tracking-${o.id}`} />}
         {(NEXT[o.status] || []).map((st) => { const [label, Icon] = NEXT_LABEL[st]; return <Button key={st} size="sm" variant={st === "cancelled" ? "ghost" : "outline"} className={`h-8 rounded-full ${st === "cancelled" ? "text-destructive" : ""}`} disabled={busy} onClick={() => go(st)} data-testid={`piup-admin-${st}-${o.id}`}><Icon className="w-3.5 h-3.5 mr-1" />{label}</Button>; })}
         {busy && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
       </div>
@@ -118,7 +119,7 @@ export default function AdminPiupPage() {
     axios.get(`${API}/piup/admin/stats`, { headers }).then((r) => setStats(r.data)).catch(onErr);
   }, [token, headers, filter]);
 
-  if (denied) return <div className="min-h-screen grid place-items-center text-center p-6"><div><p className="font-bold">Solo administradores de BRUNO / OVC</p><Button className="mt-3 rounded-full" onClick={() => navigate(-1)}>Volver</Button></div></div>;
+  if (denied) return <div className="min-h-screen grid place-items-center text-center p-6"><div><p className="font-bold">{t("Solo administradores de BRUNO / OVC")}</p><Button className="mt-3 rounded-full" onClick={() => navigate(-1)}>{t("Volver")}</Button></div></div>;
 
   return (
     <div className="min-h-screen bg-background" data-testid="admin-piup-page">
@@ -126,9 +127,9 @@ export default function AdminPiupPage() {
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           <Button variant="ghost" size="icon" className="rounded-full" onClick={() => navigate(-1)} data-testid="admin-piup-back"><ArrowLeft className="w-5 h-5" /></Button>
           <OvcMark size={32} />
-          <div className="flex-1 min-w-0"><h1 className="text-lg font-bold">PIUP · Administración OVC</h1><p className="text-[11px] text-muted-foreground">Catálogo, inventario y pedidos de Octopus Vision Company. {user?.name}</p></div>
-          <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate("/admin/rendimiento")} data-testid="admin-piup-perf">Rendimiento</Button>
-          <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate("/admin/money")} data-testid="admin-piup-money">Finanzas</Button>
+          <div className="flex-1 min-w-0"><h1 className="text-lg font-bold">{t("PIUP · Administración OVC")}</h1><p className="text-[11px] text-muted-foreground">Catálogo, inventario y pedidos de Octopus Vision Company. {user?.name}</p></div>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate("/admin/rendimiento")} data-testid="admin-piup-perf">{t("Rendimiento")}</Button>
+          <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate("/admin/money")} data-testid="admin-piup-money">{t("Finanzas")}</Button>
         </div>
         <div className="max-w-5xl mx-auto px-4 pb-2 flex gap-1">
           {TABS.map((t) => <button key={t.id} onClick={() => setParams({ tab: t.id })} className={`px-3 h-8 rounded-full text-xs font-semibold flex items-center gap-1.5 ${tab === t.id ? "bg-orange-500 text-white" : "bg-muted text-muted-foreground"}`} data-testid={`admin-piup-tab-${t.id}`}><t.icon className="w-3.5 h-3.5" />{t.label}</button>)}
@@ -138,14 +139,14 @@ export default function AdminPiupPage() {
       <div className="max-w-5xl mx-auto px-4 py-5 space-y-4">
         {tab === "orders" && (<>
           <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {[["", "Activos"], ["paid", "Pagados"], ["processing", "En producción"], ["encoding", "Grabando"], ["shipped", "Enviados"], ["delivered", "Entregados"], ["cancelled", "Cancelados"], ["refunded", "Reembolsados"]].map(([v, l]) => (
+            {[["", "Activos"], ["paid", t("Pagados")], ["processing", t("En producción")], ["encoding", t("Grabando")], ["shipped", t("Enviados")], ["delivered", t("Entregados")], ["cancelled", t("Cancelados")], ["refunded", t("Reembolsados")]].map(([v, l]) => (
               <button key={v} onClick={() => setFilter(v)} className={`px-3 h-7 rounded-full text-[11px] font-semibold whitespace-nowrap ${filter === v ? "bg-foreground text-background" : "bg-muted"}`} data-testid={`admin-piup-filter-${v || "active"}`}>{l}{orders?.counts?.[v] ? ` · ${orders.counts[v]}` : ""}</button>
             ))}
           </div>
           {orders === null ? <div className="grid place-items-center py-16"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-            : orders.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="admin-piup-orders-empty">Sin pedidos en este estado.</p>
+            : orders.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="admin-piup-orders-empty">{t("Sin pedidos en este estado.")}</p>
             : orders.orders.map((o) => <OrderRow key={o.id} o={o} statuses={orders.statuses} headers={headers} onChange={(u) => setOrders((s) => ({ ...s, orders: s.orders.map((x) => (x.id === u.id ? { ...x, ...u, status_label: s.statuses[u.status] } : x)) }))} />)}
-          <p className="text-[11px] text-muted-foreground">Transportadoras: espacio reservado; cuando OVC contrate una, aparecerá aquí para asignarla a cada pedido.</p>
+          <p className="text-[11px] text-muted-foreground">{t("Transportadoras: espacio reservado; cuando OVC contrate una, aparecerá aquí para asignarla a cada pedido.")}</p>
         </>)}
 
         {tab === "catalog" && (catalog === null ? <div className="grid place-items-center py-16"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div> : (<>
@@ -158,17 +159,17 @@ export default function AdminPiupPage() {
         {tab === "stats" && (stats === null ? <div className="grid place-items-center py-16"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div> : (
           <div className="space-y-4" data-testid="admin-piup-stats">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {Object.entries(stats.revenue).length === 0 ? <div className="p-4 rounded-xl border text-center col-span-2"><p className="text-2xl font-bold">0</p><p className="text-xs text-muted-foreground">Ventas PIUP confirmadas</p></div>
+              {Object.entries(stats.revenue).length === 0 ? <div className="p-4 rounded-xl border text-center col-span-2"><p className="text-2xl font-bold">0</p><p className="text-xs text-muted-foreground">{t("Ventas PIUP confirmadas")}</p></div>
                 : Object.entries(stats.revenue).map(([cur, r]) => (<React.Fragment key={cur}>
-                  <div className="p-4 rounded-xl border text-center"><p className="text-xl font-bold tabular-nums">{fmtMoney(r.net, cur)}</p><p className="text-xs text-muted-foreground">Ingreso neto OVC</p></div>
+                  <div className="p-4 rounded-xl border text-center"><p className="text-xl font-bold tabular-nums">{fmtMoney(r.net, cur)}</p><p className="text-xs text-muted-foreground">{t("Ingreso neto OVC")}</p></div>
                   <div className="p-4 rounded-xl border text-center"><p className="text-xl font-bold tabular-nums">{fmtMoney(r.gross, cur)}</p><p className="text-xs text-muted-foreground">Bruto · {r.count} pedidos</p></div>
-                  <div className="p-4 rounded-xl border text-center"><p className="text-xl font-bold tabular-nums">{fmtMoney(r.refunds, cur)}</p><p className="text-xs text-muted-foreground">Reembolsos</p></div>
+                  <div className="p-4 rounded-xl border text-center"><p className="text-xl font-bold tabular-nums">{fmtMoney(r.refunds, cur)}</p><p className="text-xs text-muted-foreground">{t("Reembolsos")}</p></div>
                 </React.Fragment>))}
-              <div className="p-4 rounded-xl border text-center"><p className="text-xl font-bold">{Object.values(stats.orders_by_status).reduce((a, b) => a + b, 0)}</p><p className="text-xs text-muted-foreground">Pedidos totales</p></div>
+              <div className="p-4 rounded-xl border text-center"><p className="text-xl font-bold">{Object.values(stats.orders_by_status).reduce((a, b) => a + b, 0)}</p><p className="text-xs text-muted-foreground">{t("Pedidos totales")}</p></div>
             </div>
             <div className="grid md:grid-cols-2 gap-3">
-              <div className="rounded-xl border p-3"><p className="text-sm font-semibold mb-2 flex items-center gap-1.5"><Package className="w-4 h-4" /> Más vendidos</p>{stats.top_products.map((p) => <p key={p.id} className="text-xs flex justify-between py-0.5"><span>{p.name}</span><span className="tabular-nums text-muted-foreground">{p.sold || 0} · stock {p.stock == null ? "∞" : p.stock}</span></p>)}</div>
-              <div className="rounded-xl border p-3"><p className="text-sm font-semibold mb-2">Stock bajo (≤ 5)</p>{stats.low_stock.length === 0 ? <p className="text-xs text-muted-foreground">Sin alertas.</p> : stats.low_stock.map((p) => <p key={p.id} className="text-xs flex justify-between py-0.5 text-amber-700"><span>{p.name}</span><span>{p.stock}</span></p>)}</div>
+              <div className="rounded-xl border p-3"><p className="text-sm font-semibold mb-2 flex items-center gap-1.5"><Package className="w-4 h-4" /> {t("Más vendidos")}</p>{stats.top_products.map((p) => <p key={p.id} className="text-xs flex justify-between py-0.5"><span>{p.name}</span><span className="tabular-nums text-muted-foreground">{p.sold || 0} · stock {p.stock == null ? "∞" : p.stock}</span></p>)}</div>
+              <div className="rounded-xl border p-3"><p className="text-sm font-semibold mb-2">{t("Stock bajo (≤ 5)")}</p>{stats.low_stock.length === 0 ? <p className="text-xs text-muted-foreground">{t("Sin alertas.")}</p> : stats.low_stock.map((p) => <p key={p.id} className="text-xs flex justify-between py-0.5 text-amber-700"><span>{p.name}</span><span>{p.stock}</span></p>)}</div>
             </div>
             <p className="text-[11px] text-muted-foreground">{stats.note}</p>
           </div>

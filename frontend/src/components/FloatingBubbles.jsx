@@ -167,7 +167,7 @@ const AIChatWindow = ({
             <img src="/bruno-app-icon.png" alt="BRUNO IA" className="w-full h-full object-cover" draggable={false} data-testid="ai-chat-header-logo" />
           </div>
           <div className="relative">
-            <h4 className="font-semibold text-xs">BRUNO IA</h4>
+            <h4 className="font-semibold text-xs">{__t("BRUNO IA")}</h4>
             <button
               onClick={(e) => { e.stopPropagation(); setModelMenu((v) => !v); }}
               className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground"

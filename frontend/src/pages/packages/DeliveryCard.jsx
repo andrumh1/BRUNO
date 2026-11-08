@@ -3,13 +3,14 @@ import QRCode from "qrcode";
 import { Copy, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 /** Tarjeta de entrega BRUNO (adicional, no consume las 3 tarjetas): referencia, botón «Activar mi paquete», enlace único y QR. */
 export default function DeliveryCard({ pkg, url }) {
   const canvasRef = useRef(null);
   const [qr, setQr] = useState(null);
   useEffect(() => { if (url) QRCode.toDataURL(url, { width: 360, margin: 1, color: { dark: "#1c1c1a", light: "#ffffff" } }).then(setQr); }, [url]);
-  const copy = async () => { try { await navigator.clipboard.writeText(url); brunoToast.success("Enlace copiado"); } catch { brunoToast.error("No se pudo copiar"); } };
+  const copy = async () => { try { await navigator.clipboard.writeText(url); brunoToast.success(t("Enlace copiado")); } catch { brunoToast.error(t("No se pudo copiar")); } };
   const download = async () => {
     const W = 1000, H = 600, c = canvasRef.current; c.width = W; c.height = H; const g = c.getContext("2d");
     g.fillStyle = "#fff7f1"; g.fillRect(0, 0, W, H);
@@ -32,18 +33,18 @@ export default function DeliveryCard({ pkg, url }) {
       <div className="flex flex-col sm:flex-row gap-5 items-center">
         <div className="flex-1 min-w-0">
           <img src="/brand/logo-h-orange.png" alt="BRUNO" className="h-7 mb-3" />
-          <p className="text-[11px] tracking-[2px] uppercase font-bold text-[#fa632e]">Perfil completo + 3 tarjetas digitales</p>
+          <p className="text-[11px] tracking-[2px] uppercase font-bold text-[#fa632e]">{t("Perfil completo + 3 tarjetas digitales")}</p>
           <h3 className="text-2xl font-semibold mt-1">Hola, {(pkg.client?.name || "").split(" ")[0] || "bienvenido"}</h3>
-          <p className="text-sm text-[#4a4b45] mt-1">Tu paquete BRUNO está listo. Referencia <b data-testid="delivery-card-ref">{pkg.ref}</b>.</p>
-          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex mt-4 h-11 px-6 items-center rounded-full bg-[#fa632e] text-white font-semibold" data-testid="delivery-card-activate">Activar mi paquete</a>
+          <p className="text-sm text-[#4a4b45] mt-1">{t("Tu paquete BRUNO está listo. Referencia")} <b data-testid="delivery-card-ref">{pkg.ref}</b>.</p>
+          <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex mt-4 h-11 px-6 items-center rounded-full bg-[#fa632e] text-white font-semibold" data-testid="delivery-card-activate">{t("Activar mi paquete")}</a>
           <p className="text-[11px] text-[#6c6d64] mt-3 break-all" data-testid="delivery-card-url">{url}</p>
-          <p className="text-[11px] text-[#6c6d64]">Abrir o escanear no activa nada; el cliente confirma dentro de BRUNO. Enlace de un solo uso, vence en 30 días.</p>
+          <p className="text-[11px] text-[#6c6d64]">{t("Abrir o escanear no activa nada; el cliente confirma dentro de BRUNO. Enlace de un solo uso, vence en 30 días.")}</p>
         </div>
         {qr && <img src={qr} alt="QR del paquete" className="w-40 h-40 rounded-2xl border border-orange-100 bg-white p-1" data-testid="delivery-card-qr" />}
       </div>
       <div className="flex flex-wrap gap-2 mt-4">
-        <Button variant="outline" className="rounded-full" onClick={copy} data-testid="delivery-card-copy"><Copy className="w-4 h-4 mr-1.5" />Copiar enlace</Button>
-        <Button className="rounded-full" onClick={download} data-testid="delivery-card-download"><Download className="w-4 h-4 mr-1.5" />Descargar tarjeta</Button>
+        <Button variant="outline" className="rounded-full" onClick={copy} data-testid="delivery-card-copy"><Copy className="w-4 h-4 mr-1.5" />{t("Copiar enlace")}</Button>
+        <Button className="rounded-full" onClick={download} data-testid="delivery-card-download"><Download className="w-4 h-4 mr-1.5" />{t("Descargar tarjeta")}</Button>
       </div>
       <canvas ref={canvasRef} className="hidden" />
     </div>

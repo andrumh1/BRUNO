@@ -19,7 +19,7 @@ import { t as __t } from "@/contexts/LanguageContext";
  *
  * Usage:
  *   import { brunoToast } from "@/components/bruno/BrunoToast";
- *   brunoToast.success("Card published");
+ *   brunoToast.success(__t("Card published"));
  *   brunoToast.loading("Uploading...");
  *   brunoToast.follow("Now following Bruno");
  *   brunoToast.publish("Your card is live");
@@ -40,13 +40,13 @@ const VARIANTS = {
     icon: AlertTriangle,
     color: "#EF4444",
     ring: "ring-red-400/30",
-    label: "Error",
+    label: __t("Error"),
   },
   info: {
     icon: Info,
     color: "#3B82F6",
     ring: "ring-blue-400/30",
-    label: "Info",
+    label: __t("Info"),
   },
   loading: {
     icon: Loader2,

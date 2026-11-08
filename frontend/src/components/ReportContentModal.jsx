@@ -22,56 +22,56 @@ const API = process.env.REACT_APP_BACKEND_URL + '/api';
 const REPORT_REASONS = [
   { 
     id: "spam", 
-    label: "Spam", 
-    description: "Contenido repetitivo o promocional no deseado",
+    label: __t("Spam"), 
+    description: __t("Contenido repetitivo o promocional no deseado"),
     icon: MessageSquare 
   },
   { 
     id: "harassment", 
     label: __t("Acoso o intimidación"), 
-    description: "Comportamiento abusivo, amenazas o bullying",
+    description: __t("Comportamiento abusivo, amenazas o bullying"),
     icon: Users 
   },
   { 
     id: "hate_speech", 
     label: __t("Discurso de odio"), 
-    description: "Contenido discriminatorio o que incita al odio",
+    description: __t("Contenido discriminatorio o que incita al odio"),
     icon: Ban 
   },
   { 
     id: "violence", 
     label: __t("Violencia o contenido peligroso"), 
-    description: "Glorificación de la violencia o actividades peligrosas",
+    description: __t("Glorificación de la violencia o actividades peligrosas"),
     icon: AlertTriangle 
   },
   { 
     id: "sexual_content", 
     label: __t("Contenido sexual o para adultos"), 
-    description: "Material sexualmente explícito o inapropiado",
+    description: __t("Material sexualmente explícito o inapropiado"),
     icon: Shield 
   },
   { 
     id: "misinformation", 
     label: __t("Información falsa"), 
-    description: "Desinformación que puede causar daño",
+    description: __t("Desinformación que puede causar daño"),
     icon: AlertTriangle 
   },
   { 
     id: "impersonation", 
     label: __t("Suplantación de identidad"), 
-    description: "Hacerse pasar por otra persona u organización",
+    description: __t("Hacerse pasar por otra persona u organización"),
     icon: Users 
   },
   { 
     id: "intellectual_property", 
     label: __t("Infracción de derechos de autor"), 
-    description: "Uso no autorizado de contenido protegido",
+    description: __t("Uso no autorizado de contenido protegido"),
     icon: Shield 
   },
   { 
     id: "illegal_activity", 
     label: __t("Actividad ilegal"), 
-    description: "Promoción de actividades ilegales",
+    description: __t("Promoción de actividades ilegales"),
     icon: Ban 
   },
   { 
@@ -274,7 +274,7 @@ const ReportContentModal = ({
                 ) : (
                   <Flag className="w-4 h-4 mr-2" />
                 )}
-                Enviar Reporte
+                {__t("Enviar Reporte")}
               </Button>
             </>
           )}

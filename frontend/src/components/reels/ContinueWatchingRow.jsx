@@ -21,11 +21,12 @@ export function useContinueWatching(token) {
   return { items, remove, reload: load };
 }
 
-const Thumb = ({ item, onOpen, onRemove, dark }) => (
-  <div className="relative shrink-0 w-24" data-testid={`cw-item-${item.id}`}>
-    <button type="button" onClick={onOpen} className="block w-24 aspect-[9/14] rounded-xl overflow-hidden bg-black relative text-left" data-testid={`cw-open-${item.id}`}>
+// compact (perfil): 72 px de ancho = −25 % respecto a los 96 px de Reels, misma proporción 9:14
+const Thumb = ({ item, onOpen, onRemove, dark, compact }) => (
+  <div className={`relative shrink-0 ${compact ? "w-[72px]" : "w-24"}`} data-testid={`cw-item-${item.id}`}>
+    <button type="button" onClick={onOpen} className={`block ${compact ? "w-[72px]" : "w-24"} aspect-[9/14] rounded-xl overflow-hidden bg-black relative text-left`} data-testid={`cw-open-${item.id}`}>
       {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" className="w-full h-full object-cover" /> : <video src={item.video_url} muted playsInline preload="metadata" className="w-full h-full object-cover" />}
-      <span className="absolute inset-0 grid place-items-center"><span className="w-8 h-8 rounded-full bg-white/85 grid place-items-center"><Play className="w-4 h-4 text-black fill-black ml-0.5" /></span></span>
+      <span className="absolute inset-0 grid place-items-center"><span className={`${compact ? "w-7 h-7" : "w-8 h-8"} rounded-full bg-white/85 grid place-items-center`}><Play className="w-4 h-4 text-black fill-black ml-0.5" /></span></span>
       <span className="absolute left-1.5 bottom-2.5 text-[10px] font-semibold text-white drop-shadow">{fmt(item.resume_position)}{item.resume_duration ? ` / ${fmt(item.resume_duration)}` : ""}</span>
       <span className="absolute left-0 right-0 bottom-0 h-1 bg-white/25"><span className="block h-full bg-primary" style={{ width: `${item.resume_pct || 0}%` }} data-testid={`cw-progress-${item.id}`} /></span>
     </button>
@@ -62,7 +63,7 @@ export default function ContinueWatchingRow({ token, variant = "profile", visibl
   return (
     <section className="mb-5" data-testid="continue-watching-profile">
       <p className="text-sm font-semibold flex items-center gap-1.5 mb-2"><History className="w-4 h-4 text-primary" /> {__t("Continuar viendo")}</p>
-      <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">{items.map((it) => <Thumb key={it.id} item={it} dark={dark} onOpen={() => open(it)} onRemove={() => remove(it.id)} />)}</div>
+      <div className="flex gap-2.5 overflow-x-auto pb-2 -mx-1 px-1 scrollbar-none" style={{ WebkitOverflowScrolling: "touch" }}>{items.map((it) => <Thumb key={it.id} item={it} dark={dark} compact onOpen={() => open(it)} onRemove={() => remove(it.id)} />)}</div>
     </section>
   );
 }

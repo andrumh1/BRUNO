@@ -65,7 +65,7 @@ const DeleteAccountPage = () => {
 
   const handleDeleteAccount = async () => {
     if (confirmText !== "ELIMINAR MI CUENTA") {
-      setError("Por favor escribe exactamente 'ELIMINAR MI CUENTA'");
+      setError(__t("Por favor escribe exactamente 'ELIMINAR MI CUENTA'"));
       return;
     }
 
@@ -103,8 +103,7 @@ const DeleteAccountPage = () => {
           </div>
           <h1 className="text-2xl font-bold mb-4">{__t("Cuenta Eliminada")}</h1>
           <p className="text-muted-foreground mb-6">
-            Tu solicitud de eliminación ha sido procesada. Todos tus datos serán eliminados 
-            permanentemente en un plazo de 30 días.
+            {__t("Tu solicitud de eliminación ha sido procesada. Todos tus datos serán eliminados permanentemente en un plazo de 30 días.")}
           </p>
           <p className="text-sm text-muted-foreground">
             {__t("Serás redirigido a la página de inicio...")}
@@ -230,7 +229,7 @@ const DeleteAccountPage = () => {
                   onCheckedChange={(checked) => setUnderstood({...understood, permanent: !!checked})}
                 />
                 <span className="text-sm">
-                  Esta acción es <strong>permanente e irreversible</strong>. No podré recuperar mi cuenta.
+                  {__t("Esta acción es")} <strong>permanente e irreversible</strong>. No podré recuperar mi cuenta.
                 </span>
               </label>
               
@@ -240,7 +239,7 @@ const DeleteAccountPage = () => {
                   onCheckedChange={(checked) => setUnderstood({...understood, content: !!checked})}
                 />
                 <span className="text-sm">
-                  Todo mi <strong>contenido será eliminado</strong>: posts, tarjetas, mensajes, fotos y videos.
+                  {__t("Todo mi")} <strong>contenido será eliminado</strong>: posts, tarjetas, mensajes, fotos y videos.
                 </span>
               </label>
               
@@ -250,7 +249,7 @@ const DeleteAccountPage = () => {
                   onCheckedChange={(checked) => setUnderstood({...understood, subscriptions: !!checked})}
                 />
                 <span className="text-sm">
-                  Mis <strong>suscripciones serán canceladas</strong> sin reembolso del período actual.
+                  {__t("Mis")} <strong>suscripciones serán canceladas</strong> sin reembolso del período actual.
                 </span>
               </label>
             </section>
@@ -309,7 +308,7 @@ const DeleteAccountPage = () => {
                 ) : (
                   <Trash2 className="w-4 h-4 mr-2" />
                 )}
-                Eliminar Permanentemente
+                {__t("Eliminar Permanentemente")}
               </Button>
             </div>
           </>

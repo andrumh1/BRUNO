@@ -87,7 +87,7 @@ export const QuickLinksSidebar = ({ user }) => {
             <User className="w-4 h-4 text-primary" /> {__t("Mi Perfil")}
           </Link>
           <Link to="/analytics" className="flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-muted transition-colors text-sm">
-            <BarChart3 className="w-4 h-4 text-primary" /> Analytics
+            <BarChart3 className="w-4 h-4 text-primary" /> {__t("Analytics")}
           </Link>
           <Link to="/premium" className="flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-muted transition-colors text-sm">
             <Crown className="w-4 h-4 text-amber-500" /> Premium

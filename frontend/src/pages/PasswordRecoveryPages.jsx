@@ -47,7 +47,7 @@ export function ForgotPasswordPage() {
       {state.sent ? (
         <div className="text-center space-y-3" data-testid="forgot-sent">
           <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-          <p className="text-sm">Si <strong>{email}</strong> está registrado en BRUNO, recibirás un correo en unos minutos. Revisa también la carpeta de spam.</p>
+          <p className="text-sm">{__t("Si")} <strong>{email}</strong> está registrado en BRUNO, recibirás un correo en unos minutos. Revisa también la carpeta de spam.</p>
           <p className="text-xs text-muted-foreground">{__t("El enlace caduca en 60 minutos y solo puede usarse una vez.")}</p>
           <Link to="/login"><Button variant="outline" className="rounded-full mt-2" data-testid="forgot-back-login"><ArrowLeft className="w-4 h-4 mr-1.5" /> {__t("Volver a iniciar sesión")}</Button></Link>
         </div>

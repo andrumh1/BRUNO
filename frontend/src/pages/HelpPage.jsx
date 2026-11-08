@@ -136,7 +136,7 @@ const HelpPage = () => {
               <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Video className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">Videos</h3>
+              <h3 className="font-semibold mb-2">{__t("Videos")}</h3>
               <p className="text-sm text-muted-foreground">
                 {__t("Aprende viendo")}
               </p>

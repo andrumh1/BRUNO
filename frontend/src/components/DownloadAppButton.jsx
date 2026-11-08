@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Download, Smartphone, Monitor, X } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const DownloadAppButton = ({ variant = "default", size = "default", className = "" }) => {
   const [showModal, setShowModal] = useState(false);
@@ -52,7 +53,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
     switch (deviceType) {
       case "ios":
         return {
-          title: "Instalar en iOS",
+          title: t("Instalar en iOS"),
           steps: [
             "1. Toca el botón de Compartir (el cuadrado con flecha hacia arriba)",
             "2. Desplázate hacia abajo y selecciona 'Agregar a pantalla de inicio'",
@@ -63,7 +64,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
         };
       case "android":
         return {
-          title: "Instalar en Android",
+          title: t("Instalar en Android"),
           steps: canInstallPWA 
             ? ["Haz clic en el botón de abajo para instalar la app"]
             : [
@@ -76,7 +77,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
         };
       default:
         return {
-          title: "Instalar en tu Navegador",
+          title: t("Instalar en tu Navegador"),
           steps: canInstallPWA
             ? ["Haz clic en el botón de abajo para instalar la app"]
             : [
@@ -99,7 +100,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
         onClick={() => canInstallPWA && deviceType === "web" ? handleInstallPWA() : setShowModal(true)}
       >
         <Download className="w-4 h-4 mr-2" />
-        Descargar App
+        {t("Descargar App")}
       </Button>
 
       {/* Modal de instrucciones */}
@@ -122,7 +123,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
                 </button>
               </div>
               <CardDescription>
-                Instala BRUNO para tener acceso rápido y funcionalidad offline
+                {t("Instala BRUNO para tener acceso rápido y funcionalidad offline")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -139,7 +140,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
               {canInstallPWA && deviceType !== "ios" && (
                 <Button onClick={handleInstallPWA} className="w-full">
                   <Download className="w-4 h-4 mr-2" />
-                  Instalar Ahora
+                  {t("Instalar Ahora")}
                 </Button>
               )}
 
@@ -154,7 +155,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
               )}
 
               <Button variant="outline" onClick={() => setShowModal(false)} className="w-full">
-                Cerrar
+                {t("Cerrar")}
               </Button>
             </CardContent>
           </Card>

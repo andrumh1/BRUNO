@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 // Paths where the bottom nav is hidden; show a floating back button unless the page already has one.
 const NO_NAV = [/^\/lives\/[^/]+$/, /^\/camera/, /^\/website/, /^\/bruno$/, /^\/chat\/[^/]+$/];
@@ -35,7 +36,7 @@ export default function FloatingBackButton() {
       onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/reels"))}
       className="fixed left-3 z-[9000] w-10 h-10 rounded-full bg-black/45 text-white backdrop-blur-md grid place-items-center active:scale-90 transition-transform shadow-lg"
       style={{ top: "calc(var(--safe-top) + 10px)" }}
-      aria-label="Volver"
+      aria-label={t("Volver")}
       data-testid="global-back-btn"
     >
       <ArrowLeft className="w-5 h-5" />

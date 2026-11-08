@@ -9,15 +9,16 @@ import {
   Video, BarChart3 } from "lucide-react";
 import { useBrunoCamera } from "@/contexts/BrunoCameraContext";
 import { isVideoFile } from "@/lib/media";
+import { t } from "@/contexts/LanguageContext";
 
 const ATTACHMENT_OPTIONS = [
-  { id: "camera", icon: Camera, label: "Camara", color: "bg-red-500", bruno: "photo" },
-  { id: "gallery", icon: ImageIcon, label: "Galeria", color: "bg-blue-500", accept: "image/*,video/*" },
-  { id: "video", icon: Video, label: "Video", color: "bg-pink-500", bruno: "video" },
-  { id: "document", icon: FileText, label: "Documento", color: "bg-purple-500", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" },
-  { id: "card", icon: CreditCard, label: "Tarjeta", color: "bg-green-500" },
-  { id: "sticker", icon: Smile, label: "Sticker", color: "bg-orange-500" },
-  { id: "poll", icon: BarChart3, label: "Encuesta", color: "bg-indigo-500" },
+  { id: "camera", icon: Camera, label: t("Camara"), color: "bg-red-500", bruno: "photo" },
+  { id: "gallery", icon: ImageIcon, label: t("Galeria"), color: "bg-blue-500", accept: "image/*,video/*" },
+  { id: "video", icon: Video, label: t("Video"), color: "bg-pink-500", bruno: "video" },
+  { id: "document", icon: FileText, label: t("Documento"), color: "bg-purple-500", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" },
+  { id: "card", icon: CreditCard, label: t("Tarjeta"), color: "bg-green-500" },
+  { id: "sticker", icon: Smile, label: t("Sticker"), color: "bg-orange-500" },
+  { id: "poll", icon: BarChart3, label: t("Encuesta"), color: "bg-indigo-500" },
 ];
 
 export const ChatAttachmentMenu = ({ isOpen, onClose, onFileSelect, onCardPick, onStickerPick, onPollPick, compact = false }) => {
@@ -95,7 +96,7 @@ export const ChatAttachmentMenu = ({ isOpen, onClose, onFileSelect, onCardPick, 
         
         {/* Header */}
         <div className="flex items-center justify-between mb-4 px-1">
-          <h3 className="text-sm font-semibold text-foreground">Compartir</h3>
+          <h3 className="text-sm font-semibold text-foreground">{t("Compartir")}</h3>
           <button 
             onClick={onClose} 
             className="p-1.5 rounded-full hover:bg-muted transition-colors"

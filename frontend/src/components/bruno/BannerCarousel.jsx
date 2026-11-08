@@ -13,6 +13,7 @@
  *    height: string    — Tailwind h-* utility (default: "h-full")
  */
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { t } from "@/contexts/LanguageContext";
 
 const ROTATE_MS = 4500;
 const SWIPE_THRESHOLD = 40;
@@ -49,8 +50,7 @@ export default function BannerCarousel({
   const handleTouchEnd = (e) => {
     if (touchStart.current === null) return;
     const dx = e.changedTouches[0].clientX - touchStart.current;
-    if (dx > SWIPE_THRESHOLD) goTo(index - 1);
-    else if (dx < -SWIPE_THRESHOLD) goTo(index + 1);
+    if (dx > SWIPE_THRESHOLD) goTo(index - 1); else if (dx < -SWIPE_THRESHOLD) goTo(index + 1);
     touchStart.current = null;
     setTimeout(() => setPaused(false), 2500);
   };

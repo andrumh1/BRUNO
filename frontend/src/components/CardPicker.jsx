@@ -104,7 +104,7 @@ export const CardPicker = ({ isOpen, onClose, onSelect }) => {
             <div className="text-center py-8">
               <CreditCard className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground">
-                {searchQuery ? "No se encontraron tarjetas" : "No tienes tarjetas aún"}
+                {searchQuery ? __t("No se encontraron tarjetas") : __t("No tienes tarjetas aún")}
               </p>
             </div>
           ) : (

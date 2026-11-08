@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { nfcCapabilities, writeUrlToTag, startHceEmulation, stopHceEmulation, checkHceSupport, checkNativeNfc } from "@/native/nfcShare";
 import { ArrowLeft, Check, Copy, Loader2, Nfc, QrCode, RefreshCw, Share2, Smartphone, Wallet, Wifi } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -87,10 +88,10 @@ export default function CardTransferPage() {
     try {
       await writeUrlToTag(transfer.url, { signal: ctrl.signal });
       setNfcState("written");
-      brunoToast.success("Tarjeta transferida por NFC", { description: "El otro dispositivo ya puede abrirla." });
+      brunoToast.success(t("Tarjeta transferida por NFC"), { description: t("El otro dispositivo ya puede abrirla.") });
       if (navigator.vibrate) navigator.vibrate(60);
     } catch (e) {
-      if (e?.name !== "AbortError") { setNfcState("error"); brunoToast.error("No se completó el toque NFC", { description: "Acerca bien los teléfonos o usa el QR." }); }
+      if (e?.name !== "AbortError") { setNfcState("error"); brunoToast.error(t("No se completó el toque NFC"), { description: t("Acerca bien los teléfonos o usa el QR.") }); }
       else setNfcState("idle");
     }
   };
@@ -110,8 +111,8 @@ export default function CardTransferPage() {
     <div className="min-h-screen bg-background pb-28" data-testid="card-transfer-page">
       <div className="sticky top-0 z-20 flex items-center gap-2 px-3 h-14 bg-background/80 backdrop-blur border-b">
         <Button variant="ghost" size="icon" className="rounded-full" onClick={() => navigate(-1)} data-testid="transfer-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
-        <div className="flex-1 min-w-0"><h1 className="font-bold text-sm truncate">Transferir por contacto</h1><p className="text-[11px] text-muted-foreground truncate">{card?.title}</p></div>
-        <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => navigate("/wallet")} data-testid="transfer-wallet-btn"><Wallet className="w-4 h-4 mr-1" /> Recibidas</Button>
+        <div className="flex-1 min-w-0"><h1 className="font-bold text-sm truncate">{t("Transferir por contacto")}</h1><p className="text-[11px] text-muted-foreground truncate">{card?.title}</p></div>
+        <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => navigate("/wallet")} data-testid="transfer-wallet-btn"><Wallet className="w-4 h-4 mr-1" /> {t("Recibidas")}</Button>
       </div>
 
       <div className="max-w-md mx-auto px-4 pt-5 space-y-5">
@@ -122,43 +123,43 @@ export default function CardTransferPage() {
               animate={{ scale: nfcState === "waiting" ? [0.8, 1.15] : [0.95, 1.05], opacity: [0.5, 0] }} transition={{ repeat: Infinity, duration: nfcState === "waiting" ? 1.4 : 2.6, delay: i * 0.35 }} />
           ))}
           <div className="relative flex items-center justify-center gap-4 pt-2 pb-8">
-            <motion.div animate={{ x: [0, 10, 10, 0] }} transition={{ repeat: Infinity, duration: 3, repeatDelay: 0.6 }}><Phone label="Tú" color="#fff" /></motion.div>
+            <motion.div animate={{ x: [0, 10, 10, 0] }} transition={{ repeat: Infinity, duration: 3, repeatDelay: 0.6 }}><Phone label={t("Tú")} color="#fff" /></motion.div>
             <motion.div animate={{ scale: [1, 1.25, 1] }} transition={{ repeat: Infinity, duration: 1.4 }} className="flex flex-col items-center"><Wifi className="w-7 h-7 rotate-90" /><span className="text-[9px] font-black">NFC</span></motion.div>
-            <motion.div animate={{ x: [0, -10, -10, 0] }} transition={{ repeat: Infinity, duration: 3, repeatDelay: 0.6 }}><Phone label="Android · iPhone" color="#fff" filled /></motion.div>
+            <motion.div animate={{ x: [0, -10, -10, 0] }} transition={{ repeat: Infinity, duration: 3, repeatDelay: 0.6 }}><Phone label={t("Android · iPhone")} color="#fff" filled /></motion.div>
           </div>
           <div className="relative text-center">
-            <p className="font-bold text-lg leading-tight">{nfcState === "written" ? "¡Transferida!" : nfcState === "waiting" ? "Acerca los teléfonos…" : nfcState === "emitting" ? "Emitiendo por NFC · acerca el otro teléfono" : "Acerca tu teléfono al otro"}</p>
+            <p className="font-bold text-lg leading-tight">{nfcState === "written" ? "¡Transferida!" : nfcState === "waiting" ? "Acerca los teléfonos…" : nfcState === "emitting" ? t("Emitiendo por NFC · acerca el otro teléfono") : t("Acerca tu teléfono al otro")}</p>
             <p className="text-xs text-white/85 mt-1">
               {caps.hce ? "Tu teléfono está emitiendo la tarjeta por NFC. Cualquier Android o iPhone la recibe con un toque." :
                caps.webNfc ? "Pulsa Activar NFC y acerca el otro teléfono o un tag PIUP." :
                caps.ios ? "iPhone: comparte con AirDrop desde “Compartir” o muestra el QR. Para recibir, basta acercar el iPhone a un Android con BRUNO o a un tag PIUP." :
-               "Este navegador no expone NFC: usa el QR o el enlace, funcionan en cualquier teléfono."}
+               t("Este navegador no expone NFC: usa el QR o el enlace, funcionan en cualquier teléfono.")}
             </p>
             <div className="mt-4 flex justify-center gap-2">
               {caps.webNfc && nfcState !== "written" && (
                 <Button className="rounded-full bg-white text-black hover:bg-white/90" onClick={startNfc} disabled={nfcState === "waiting"} data-testid="transfer-nfc-btn">
-                  {nfcState === "waiting" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Nfc className="w-4 h-4 mr-2" />} {nfcState === "waiting" ? "Esperando toque" : "Activar NFC"}
+                  {nfcState === "waiting" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Nfc className="w-4 h-4 mr-2" />} {nfcState === "waiting" ? t("Esperando toque") : t("Activar NFC")}
                 </Button>
               )}
-              {nfcState === "written" && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 text-sm font-semibold"><Check className="w-4 h-4" /> Listo</span>}
-              <Button variant="secondary" className="rounded-full bg-white/20 text-white hover:bg-white/30 border-0" onClick={share} data-testid="transfer-share-btn"><Share2 className="w-4 h-4 mr-2" /> {caps.ios ? "AirDrop / Compartir" : "Compartir"}</Button>
+              {nfcState === "written" && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 text-sm font-semibold"><Check className="w-4 h-4" /> {t("Listo")}</span>}
+              <Button variant="secondary" className="rounded-full bg-white/20 text-white hover:bg-white/30 border-0" onClick={share} data-testid="transfer-share-btn"><Share2 className="w-4 h-4 mr-2" /> {caps.ios ? "AirDrop / Compartir" : t("Compartir")}</Button>
             </div>
           </div>
         </motion.div>
 
         {/* QR */}
         <div className="rounded-3xl border bg-card p-5 flex flex-col items-center gap-3" data-testid="transfer-qr-card">
-          <div className="flex items-center gap-2 self-start text-sm font-semibold"><QrCode className="w-4 h-4 text-primary" /> Código QR de transferencia</div>
+          <div className="flex items-center gap-2 self-start text-sm font-semibold"><QrCode className="w-4 h-4 text-primary" /> {t("Código QR de transferencia")}</div>
           {transfer ? (
             <motion.img key={transfer.token} src={transfer.qr_code} alt="QR" className="w-52 h-52 rounded-2xl" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} data-testid="transfer-qr-img" />
           ) : <div className="w-52 h-52 rounded-2xl bg-muted animate-pulse" />}
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className={`font-mono font-semibold ${left < 60 ? "text-red-500" : ""}`} data-testid="transfer-countdown">{left > 0 ? `Válido ${mm}:${ss}` : "Expirado"}</span>
-            <button onClick={createToken} className="inline-flex items-center gap-1 text-primary font-medium" data-testid="transfer-renew-btn"><RefreshCw className="w-3.5 h-3.5" /> Renovar</button>
+            <button onClick={createToken} className="inline-flex items-center gap-1 text-primary font-medium" data-testid="transfer-renew-btn"><RefreshCw className="w-3.5 h-3.5" /> {t("Renovar")}</button>
           </div>
           <div className="w-full flex gap-2">
             <button onClick={copy} className="flex-1 min-w-0 h-10 rounded-full bg-muted text-xs font-medium flex items-center justify-center gap-1.5 px-3" data-testid="transfer-copy-btn">
-              {copied ? <><Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> Copiado</> : <><Copy className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{transfer?.url?.replace(/^https?:\/\//, "") || "…"}</span></>}
+              {copied ? <><Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> {t("Copiado")}</> : <><Copy className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{transfer?.url?.replace(/^https?:\/\//, "") || "…"}</span></>}
             </button>
           </div>
         </div>
@@ -175,7 +176,7 @@ export default function CardTransferPage() {
 
         <div className="rounded-2xl bg-muted/50 p-4 text-[11px] text-muted-foreground leading-relaxed flex gap-3">
           <Smartphone className="w-4 h-4 shrink-0 mt-0.5" />
-          <p><b>Cómo funciona:</b> Android → iPhone y Android → Android por NFC con un toque (app nativa) o escribiendo un tag PIUP (Chrome Android). iPhone → cualquier teléfono con AirDrop o QR. Quien recibe pulsa “Guardar” y la tarjeta queda en su BRUNO, sin importar el sistema.</p>
+          <p><b>{t("Cómo funciona:")}</b> Android → iPhone y Android → Android por NFC con un toque (app nativa) o escribiendo un tag PIUP (Chrome Android). iPhone → cualquier teléfono con AirDrop o QR. Quien recibe pulsa “Guardar” y la tarjeta queda en su BRUNO, sin importar el sistema.</p>
         </div>
       </div>
     </div>

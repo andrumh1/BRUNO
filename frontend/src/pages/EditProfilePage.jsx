@@ -284,7 +284,7 @@ export default function EditProfilePage() {
             maxLength={80}
           />
           <Field
-            label="Bio"
+            label={__t("Bio")}
             value={profile.bio}
             onChange={(v) => setProfile((p) => ({ ...p, bio: v }))}
             placeholder={__t("Cuéntale al mundo quién eres...")}

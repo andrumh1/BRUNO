@@ -17,6 +17,7 @@ import {
   Package,
   Percent,
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -77,7 +78,7 @@ const PartnerDashboardPage = () => {
           </Button>
           <div className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-emerald-500" />
-            <h1 className="text-lg font-bold">Partner Dashboard</h1>
+            <h1 className="text-lg font-bold">{t("Partner Dashboard")}</h1>
           </div>
         </div>
       </div>
@@ -85,10 +86,10 @@ const PartnerDashboardPage = () => {
       <div className="max-w-4xl mx-auto px-4 pt-4 space-y-5">
         {/* Summary Cards */}
         <div className="grid grid-cols-2 gap-3" data-testid="partner-summary">
-          <StatCard icon={DollarSign} label="Total Ganado" value={fmt(s.total_earned)} color="text-emerald-500" />
-          <StatCard icon={ShoppingBag} label="Ordenes Totales" value={s.total_orders || 0} color="text-blue-500" />
-          <StatCard icon={TrendingUp} label="Volumen Ventas" value={fmt(s.total_sales_volume)} color="text-purple-500" />
-          <StatCard icon={Percent} label="Conversion" value={`${s.conversion_rate || 0}%`} sub={`${s.paid_orders || 0} pagadas / ${s.pending_orders || 0} pendientes`} color="text-amber-500" />
+          <StatCard icon={DollarSign} label={t("Total Ganado")} value={fmt(s.total_earned)} color="text-emerald-500" />
+          <StatCard icon={ShoppingBag} label={t("Ordenes Totales")} value={s.total_orders || 0} color="text-blue-500" />
+          <StatCard icon={TrendingUp} label={t("Volumen Ventas")} value={fmt(s.total_sales_volume)} color="text-purple-500" />
+          <StatCard icon={Percent} label={t("Conversion")} value={`${s.conversion_rate || 0}%`} sub={`${s.paid_orders || 0} pagadas / ${s.pending_orders || 0} pendientes`} color="text-amber-500" />
         </div>
 
         {/* Monthly Chart */}
@@ -96,7 +97,7 @@ const PartnerDashboardPage = () => {
           <Card className="glass-card" data-testid="partner-monthly-chart">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
-                <BarChart3 className="w-4 h-4" /> Rendimiento Mensual
+                <BarChart3 className="w-4 h-4" /> {t("Rendimiento Mensual")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -126,7 +127,7 @@ const PartnerDashboardPage = () => {
           <Card className="glass-card" data-testid="partner-top-products">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
-                <Package className="w-4 h-4" /> Top Productos
+                <Package className="w-4 h-4" /> {t("Top Productos")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
@@ -150,12 +151,12 @@ const PartnerDashboardPage = () => {
         <Card className="glass-card" data-testid="partner-recent-commissions">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
-              <DollarSign className="w-4 h-4" /> Comisiones Recientes
+              <DollarSign className="w-4 h-4" /> {t("Comisiones Recientes")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {(data?.recent_commissions || []).length === 0 ? (
-              <p className="text-sm text-muted-foreground py-4 text-center">Aun no hay comisiones</p>
+              <p className="text-sm text-muted-foreground py-4 text-center">{t("Aun no hay comisiones")}</p>
             ) : (
               <div className="space-y-2">
                 {data.recent_commissions.map((c) => (
@@ -176,12 +177,12 @@ const PartnerDashboardPage = () => {
         <Card className="glass-card" data-testid="partner-recent-orders">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
-              <Clock className="w-4 h-4" /> Ordenes Recientes
+              <Clock className="w-4 h-4" /> {t("Ordenes Recientes")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {(data?.recent_orders || []).length === 0 ? (
-              <p className="text-sm text-muted-foreground py-4 text-center">Aun no hay ordenes</p>
+              <p className="text-sm text-muted-foreground py-4 text-center">{t("Aun no hay ordenes")}</p>
             ) : (
               <div className="space-y-2">
                 {data.recent_orders.map((o) => (

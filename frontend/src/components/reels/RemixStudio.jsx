@@ -67,7 +67,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
       camStream.current = s;
       if (camRef.current) { camRef.current.srcObject = s; camRef.current.play().catch(() => {}); }
       if (audioCtx.current && audioDest.current) audioCtx.current.createMediaStreamSource(s).connect(audioDest.current);
-    } catch (e) { setError(e?.name === "NotAllowedError" ? "Permite cámara y micrófono para grabar" : "No se pudo abrir la cámara"); }
+    } catch (e) { setError(e?.name === "NotAllowedError" ? __t("Permite cámara y micrófono para grabar") : __t("No se pudo abrir la cámara")); }
   };
   useEffect(() => {
     openCam();
@@ -128,7 +128,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
     o.currentTime = isDuet ? 0 : range.start;
     phaseRef.current = "source"; setPhase("source");
     let stream;
-    try { stream = canvasRef.current.captureStream(30); } catch (_) { return setError("Tu navegador no permite componer este video"); }
+    try { stream = canvasRef.current.captureStream(30); } catch (_) { return setError(__t("Tu navegador no permite componer este video")); }
     audioDest.current.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
     const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
     const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5_000_000 } : undefined);
@@ -176,7 +176,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
         post_type: "video", visibility: "public",
         remix: { type: mode, source_post_id: reel.id, source_start: isDuet ? 0 : range.start, source_end: isDuet ? 0 : range.end },
       }, { headers: { Authorization: `Bearer ${token}` } });
-      brunoToast.success(isDuet ? "¡Dúo publicado!" : "¡Stitch publicado!");
+      brunoToast.success(isDuet ? __t("¡Dúo publicado!") : __t("¡Stitch publicado!"));
       onPublished?.(r.data);
     } catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo publicar"); }
     setPublishing(false);
@@ -204,7 +204,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
       <div className="absolute inset-x-0 z-10 flex items-center px-3" style={{ top: "calc(var(--safe-top) + 10px)" }}>
         <button onClick={onClose} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="remix-close"><X className="w-5 h-5" /></button>
         <div className="mx-auto inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-black/45 text-white text-xs font-bold">
-          {isDuet ? <Columns2 className="w-3.5 h-3.5" /> : <Scissors className="w-3.5 h-3.5" />} {isDuet ? "Dúo" : "Stitch"} · @{reel.author?.username || reel.author?.name}
+          {isDuet ? <Columns2 className="w-3.5 h-3.5" /> : <Scissors className="w-3.5 h-3.5" />} {isDuet ? __t("Dúo") : __t("Stitch")} · @{reel.author?.username || reel.author?.name}
         </div>
         {step === "record" && !recording && <button onClick={() => { const f = facing === "user" ? "environment" : "user"; setFacing(f); openCam(f); }} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="remix-flip"><FlipHorizontal className="w-5 h-5" /></button>}
       </div>
@@ -212,7 +212,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
       {recording && (
         <div className="absolute top-20 inset-x-0 z-10 flex justify-center">
           <span className="inline-flex items-center gap-2 bg-red-500 text-white px-3 py-1.5 rounded-full text-xs font-bold" data-testid="remix-rec-badge">
-            <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> {fmt(elapsed)}{!isDuet && ` · ${phase === "source" ? "Original" : "Tu parte"}`}
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse" /> {fmt(elapsed)}{!isDuet && ` · ${phase === "source" ? __t("Original") : __t("Tu parte")}`}
           </span>
         </div>
       )}
@@ -230,7 +230,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
               <label className="flex items-center gap-2 text-white/80 text-[11px]">Fin &nbsp;&nbsp;&nbsp;{fmt(range.end)}
                 <input type="range" min={0} max={duration || MAX_CLIP} step={0.1} value={range.end} onChange={(e) => { const en = Number(e.target.value); setRange({ start: Math.max(0, Math.min(range.start, en - 1)), end: Math.max(en, Math.min(duration, range.start + 1)) > range.start + MAX_CLIP ? range.start + MAX_CLIP : Math.max(en, range.start + 1) }); }} className="flex-1 accent-orange-500" data-testid="remix-trim-end" /></label>
             </div>
-            <button onClick={() => setStep("record")} className="w-full h-12 rounded-full bg-primary text-white font-bold text-sm" data-testid="remix-trim-next">Continuar · grabar mi parte</button>
+            <button onClick={() => setStep("record")} className="w-full h-12 rounded-full bg-primary text-white font-bold text-sm" data-testid="remix-trim-next">{__t("Continuar · grabar mi parte")}</button>
           </div>
         )}
         {step === "record" && (
@@ -248,7 +248,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
             <div className="flex items-center gap-3">
               <button onClick={retake} className="h-12 w-12 rounded-full bg-white/15 text-white grid place-items-center" data-testid="remix-retake"><RotateCcw className="w-5 h-5" /></button>
               <button onClick={publish} disabled={publishing} className="flex-1 h-12 rounded-full bg-primary text-white font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50" data-testid="remix-publish-btn">
-                {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Publicar {isDuet ? "Dúo" : "Stitch"}
+                {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Publicar {isDuet ? __t("Dúo") : __t("Stitch")}
               </button>
             </div>
           </div>

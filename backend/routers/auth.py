@@ -12,6 +12,7 @@ from utils.database import db
 from utils.security import (
     verify_password, get_password_hash, create_access_token, get_current_user
 )
+from utils import search_sync
 from models.user import User, UserCreate, UserLogin, Token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -35,6 +36,10 @@ async def register(user_input: UserCreate):
     user_doc['created_at'] = user_doc['created_at'].isoformat()
     
     await db.users.insert_one(user_doc)
+    try:
+        await search_sync.index_user(user_doc["id"])
+    except Exception:  # noqa: BLE001
+        pass
     
     access_token = create_access_token(data={"sub": user_obj.email})
     
@@ -91,6 +96,10 @@ async def update_me(
     if isinstance(user_dict.get('created_at'), str):
         user_dict['created_at'] = datetime.fromisoformat(user_dict['created_at'])
     
+    try:
+        await search_sync.index_user(current_user.id)
+    except Exception:  # noqa: BLE001
+        pass
     return User(**user_dict)
 
 

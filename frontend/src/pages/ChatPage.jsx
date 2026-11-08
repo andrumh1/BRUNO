@@ -915,7 +915,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                         <button onClick={() => navigate(`/reels?id=${message.attachments[0].post_id}`)} className="block w-[200px] max-w-full my-1 rounded-2xl overflow-hidden bg-black/85 text-left active:scale-[0.98] transition-transform" data-testid={`chat-reel-${message.attachments[0].post_id}`}>
                           <div className="relative aspect-[4/5] bg-zinc-900">
                             {message.attachments[0].poster_url ? <img src={message.attachments[0].poster_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center text-white/50 text-3xl">🎬</div>}
-                            <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white font-semibold">Reel</span>
+                            <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] text-white font-semibold">{__t("Reel")}</span>
                           </div>
                           <div className="p-2.5">
                             <p className="text-white text-xs font-semibold truncate">@{message.attachments[0].author_name}</p>

@@ -27,6 +27,7 @@ import {
   Wifi,
   Route
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -369,7 +370,7 @@ const MapPage = () => {
       <div className="h-screen w-full flex items-center justify-center bg-background">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">Cargando mapa...</p>
+          <p className="text-muted-foreground">{t("Cargando mapa...")}</p>
         </div>
       </div>
     );
@@ -394,7 +395,7 @@ const MapPage = () => {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar tarjetas..."
+                placeholder={t("Buscar tarjetas...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10 rounded-full bg-card/90 backdrop-blur-xl border-0 shadow-lg"
@@ -418,7 +419,7 @@ const MapPage = () => {
             size="icon" 
             className={`rounded-full shadow-lg ml-2 relative ${showOnlineUsers ? '' : 'bg-card/90 backdrop-blur-xl'}`}
             onClick={() => setShowOnlineUsers(!showOnlineUsers)}
-            title={showOnlineUsers ? "Ocultar usuarios en línea" : "Mostrar usuarios en línea"}
+            title={showOnlineUsers ? t("Ocultar usuarios en línea") : t("Mostrar usuarios en línea")}
             data-testid="map-users-btn"
           >
             <Users className="w-5 h-5" />
@@ -465,7 +466,7 @@ const MapPage = () => {
               >
                 <Popup>
                   <div className="text-center">
-                    <strong>Tu ubicación</strong>
+                    <strong>{t("Tu ubicación")}</strong>
                   </div>
                 </Popup>
               </Marker>
@@ -538,7 +539,7 @@ const MapPage = () => {
                   <div className="text-center">
                     <strong>{onlineUser.name}</strong>
                     <p className="text-xs text-green-500 flex items-center gap-1 justify-center mt-1">
-                      <Wifi className="w-3 h-3" /> En línea
+                      <Wifi className="w-3 h-3" /> {t("En línea")}
                     </p>
                   </div>
                 </Popup>
@@ -675,7 +676,7 @@ const MapPage = () => {
                 data-testid="card-directions-btn"
               >
                 <Navigation className="w-4 h-4 mr-2" />
-                Cómo llegar
+                {t("Cómo llegar")}
               </Button>
               <Button 
                 variant="outline"
@@ -684,7 +685,7 @@ const MapPage = () => {
                 data-testid="card-chat-btn"
               >
                 <MessageCircle className="w-4 h-4 mr-2" />
-                Chat
+                {t("Chat")}
               </Button>
               <Button 
                 variant="ghost"
@@ -726,7 +727,7 @@ const MapPage = () => {
                 <h3 className="font-bold text-lg truncate">{selectedUser.name}</h3>
                 <div className="flex items-center gap-2 text-sm text-green-500">
                   <Wifi className="w-4 h-4" />
-                  <span>En línea ahora</span>
+                  <span>{t("En línea ahora")}</span>
                 </div>
                 
                 {selectedUser.location && userLocation && (
@@ -750,7 +751,7 @@ const MapPage = () => {
                 data-testid="user-chat-btn"
               >
                 <MessageCircle className="w-4 h-4 mr-2" />
-                Enviar mensaje
+                {t("Enviar mensaje")}
               </Button>
               <Button 
                 variant="outline"
@@ -759,7 +760,7 @@ const MapPage = () => {
                 data-testid="user-profile-btn"
               >
                 <Eye className="w-4 h-4 mr-2" />
-                Ver perfil
+                {t("Ver perfil")}
               </Button>
             </div>
           </div>
@@ -774,12 +775,12 @@ const MapPage = () => {
               <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 <MapPin className="w-8 h-8 text-primary" />
               </div>
-              <h3 className="font-bold text-lg mb-2">No hay tarjetas con ubicación</h3>
+              <h3 className="font-bold text-lg mb-2">{t("No hay tarjetas con ubicación")}</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Agrega ubicaciones a tus tarjetas para verlas en el mapa
+                {t("Agrega ubicaciones a tus tarjetas para verlas en el mapa")}
               </p>
               <Button onClick={() => navigate("/cards/new")} data-testid="create-card-btn">
-                Crear Tarjeta
+                {t("Crear Tarjeta")}
               </Button>
             </CardContent>
           </Card>

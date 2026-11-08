@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { ChevronDown } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 export const Field = ({ label, hint, children, testId }) => (
   <div className="space-y-1.5" data-testid={testId}>
@@ -62,7 +63,7 @@ export const Section = ({ title, children, defaultOpen = true, advanced, testId 
   return (
     <div className="rounded-2xl border border-border/70 bg-card/60 backdrop-blur-sm" data-testid={testId}>
       <button type="button" onClick={() => setOpen((o) => !o)} className="w-full flex items-center justify-between px-4 py-3 text-left">
-        <span className="text-sm font-semibold flex items-center gap-2">{title}{advanced && <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Avanzado</span>}</span>
+        <span className="text-sm font-semibold flex items-center gap-2">{title}{advanced && <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{t("Avanzado")}</span>}</span>
         <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && <div className="px-4 pb-4 space-y-4">{children}</div>}

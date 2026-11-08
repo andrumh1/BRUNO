@@ -252,7 +252,7 @@ const PiupTab = ({ catalog, navigate }) => {
       <div className="rounded-2xl border border-orange-300/50 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/20 dark:to-amber-950/10 p-4 flex items-start gap-3">
         <OvcMark size={40} />
         <div className="flex-1 text-sm">
-          <p className="font-bold flex items-center gap-2">PIUP <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase"><BadgeCheck className="w-3 h-3" /> {__t("Oficial OVC")}</span></p>
+          <p className="font-bold flex items-center gap-2">{__t("PIUP")} <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase"><BadgeCheck className="w-3 h-3" /> {__t("Oficial OVC")}</span></p>
           <p className="text-xs text-muted-foreground mt-0.5">{__t("Productos NFC fabricados y enviados por Octopus Vision Company. Catálogo, inventario y pedidos gestionados por OVC, separados de los productos de usuarios.")}</p>
         </div>
         <Button size="sm" variant="outline" className="rounded-full shrink-0" onClick={() => navigate("/marketplace/piup")} data-testid="piup-open-section">{__t("Ver sección")}</Button>
@@ -414,7 +414,7 @@ const MarketplacePage = () => {
                 <ArrowLeft className="w-5 h-5" />
               </Button>
             </Link>
-            <h1 className="text-xl font-bold flex-1 min-w-0 truncate flex items-center gap-2"><BrunoHeaderMark />Marketplace</h1>
+            <h1 className="text-xl font-bold flex-1 min-w-0 truncate flex items-center gap-2"><BrunoHeaderMark />{__t("Marketplace")}</h1>
             
             {user && (
               <>
@@ -556,7 +556,7 @@ const MarketplacePage = () => {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       {brand.plans.map((sub) => (
                         <div key={sub.id} className={`relative p-4 rounded-2xl border-2 transition-all hover:shadow-lg cursor-pointer ${sub.popular ? "bg-primary/5" : "border-border"}`} style={sub.popular ? { borderColor: brand.color } : undefined} onClick={() => navigate("/store")} data-testid={`plan-${sub.id}`}>
-                        {sub.popular && <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 text-white text-[10px] font-bold rounded-full" style={{ background: brand.color }}>POPULAR</div>}
+                        {sub.popular && <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 text-white text-[10px] font-bold rounded-full" style={{ background: brand.color }}>{__t("POPULAR")}</div>}
                         <h4 className="font-bold">{sub.name}</h4>
                         <div className="text-2xl font-bold mt-1" style={{ color: brand.color }} data-testid={`plan-price-${sub.id}`}>
                           ${(billing === "monthly" ? sub.monthly : sub.yearly).toLocaleString("en-US")}<span className="text-xs text-muted-foreground font-medium">/{billing === "monthly" ? "mes" : "año"}</span>
@@ -577,7 +577,7 @@ const MarketplacePage = () => {
             <button onClick={() => setTab('piup')} className="w-full rounded-2xl border border-orange-300/60 bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950/30 dark:to-amber-950/10 p-4 flex items-center gap-3 text-left hover:shadow-md transition-shadow" data-testid="piup-section-cta">
               <OvcMark size={36} />
               <div className="flex-1 min-w-0">
-                <p className="font-bold flex items-center gap-2">PIUP <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase"><BadgeCheck className="w-3 h-3" /> {__t("Oficial OVC")}</span></p>
+                <p className="font-bold flex items-center gap-2">{__t("PIUP")} <span className="inline-flex items-center gap-1 rounded-full bg-orange-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase"><BadgeCheck className="w-3 h-3" /> {__t("Oficial OVC")}</span></p>
                 <p className="text-xs text-muted-foreground">{__t("Tags y tarjetas NFC de Octopus Vision Company · sección exclusiva, separada de las tiendas de la comunidad")}</p>
               </div>
               <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />

@@ -259,7 +259,7 @@ export default function MusicPicker({ open, onClose, onApply, current = null }) 
                   <label className="flex items-center justify-between text-[11px] font-semibold mb-1 text-white/70">
                     <span className="inline-flex items-center gap-1">
                       {volume === 0 ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
-                      Volumen
+                      {__t("Volumen")}
                     </span>
                     <span>{Math.round(volume * 100)}%</span>
                   </label>

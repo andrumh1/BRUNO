@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -16,5 +17,5 @@ export default function UsernameRedirect() {
       .then((r) => navigate(`/profile/${r.data.id}`, { replace: true }))
       .catch(() => { setFailed(true); brunoToast.error(`No encontramos a @${username}`); setTimeout(() => navigate(-1), 900); });
   }, [username]); // eslint-disable-line react-hooks/exhaustive-deps
-  return failed ? <div className="min-h-screen grid place-items-center text-sm text-muted-foreground" data-testid="username-not-found">Usuario no encontrado</div> : <BrunoLoader />;
+  return failed ? <div className="min-h-screen grid place-items-center text-sm text-muted-foreground" data-testid="username-not-found">{t("Usuario no encontrado")}</div> : <BrunoLoader />;
 }

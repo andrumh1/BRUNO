@@ -176,7 +176,7 @@ export const BrunoPillInput = forwardRef(function BrunoPillInput(
             type="button"
             whileTap={{ scale: 0.9 }}
             onClick={onStickers}
-            aria-label="Stickers"
+            aria-label={__t("Stickers")}
             data-testid="pill-stickers-btn"
             className="shrink-0 grid place-items-center h-9 w-9 rounded-full text-zinc-500 hover:text-orange-500 hover:bg-orange-50 dark:hover:bg-orange-500/10 transition-colors"
           >
@@ -210,7 +210,7 @@ export const BrunoPillInput = forwardRef(function BrunoPillInput(
           onPointerUp={() => { if (cameraTimerRef.current) clearTimeout(cameraTimerRef.current); }}
           onPointerLeave={() => { if (cameraTimerRef.current) clearTimeout(cameraTimerRef.current); }}
           disabled={isRecording}
-          aria-label="Cámara — mantén pulsado para video note"
+          aria-label={__t("Cámara — mantén pulsado para video note")}
           data-testid="pill-camera-btn"
           className="shrink-0 grid place-items-center h-11 w-11 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-orange-500/15 hover:text-orange-500 transition-colors relative"
         >

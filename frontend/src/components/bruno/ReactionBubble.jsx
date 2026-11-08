@@ -3,7 +3,7 @@
  *
  *  Usage:
  *    const ref = useReactionTrigger({ onReact: (emoji) => ... })
- *    <button {...ref.handlers}>Like</button>
+ *    <button {...ref.handlers}>{__t("Like")}</button>
  *    <ReactionBubble {...ref.bubbleProps} />
  *
  *  UX:
@@ -22,7 +22,7 @@ export const BRUNO_REACTIONS = [
   { key: "like",  emoji: "👍", label: __t("Me gusta") },
   { key: "love",  emoji: "❤️", label: __t("Encanta") },
   { key: "laugh", emoji: "😂", label: __t("Jaja") },
-  { key: "wow",   emoji: "😮", label: "Wow" },
+  { key: "wow",   emoji: "😮", label: __t("Wow") },
   { key: "sad",   emoji: "😢", label: __t("Triste") },
   { key: "angry", emoji: "😡", label: __t("Enfada") },
 ];

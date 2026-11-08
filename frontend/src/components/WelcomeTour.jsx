@@ -21,7 +21,7 @@ const TOUR_STEPS = [
   {
     id: "welcome",
     title: __t("¡Bienvenido a BRUNO!"),
-    message: "En 4 pasos crearás tu Digital Business Card: tu perfil, tu tarjeta, tu estilo y cómo compartirla con un toque. ¿Empezamos?",
+    message: __t("En 4 pasos crearás tu Digital Business Card: tu perfil, tu tarjeta, tu estilo y cómo compartirla con un toque. ¿Empezamos?"),
     icon: Sparkles,
     color: "from-orange-500 to-yellow-500",
     position: "center",
@@ -30,7 +30,7 @@ const TOUR_STEPS = [
   {
     id: "profile",
     title: "1 · Completa tu perfil",
-    message: "Sube tu foto y escribe tu nombre, profesión y empresa. Esta información se usa como base para tu tarjeta. Pulsa Guardar cuando termines.",
+    message: __t("Sube tu foto y escribe tu nombre, profesión y empresa. Esta información se usa como base para tu tarjeta. Pulsa Guardar cuando termines."),
     icon: User,
     color: "from-blue-500 to-cyan-500",
     target: "/edit-profile",
@@ -40,7 +40,7 @@ const TOUR_STEPS = [
   {
     id: "card",
     title: "2 · Crea tu tarjeta",
-    message: "Elige el tipo de tarjeta (personal, negocio, profesional…), escribe un título y un subtítulo y añade teléfono, email y sitio web.",
+    message: __t("Elige el tipo de tarjeta (personal, negocio, profesional…), escribe un título y un subtítulo y añade teléfono, email y sitio web."),
     icon: CreditCard,
     color: "from-primary to-orange-400",
     target: "/cards/new",
@@ -49,7 +49,7 @@ const TOUR_STEPS = [
   {
     id: "customize",
     title: "3 · Dale tu estilo",
-    message: "Colores, plantilla, redes sociales, galería y ubicación. Tu tarjeta se ve igual de bien en cualquier teléfono.",
+    message: __t("Colores, plantilla, redes sociales, galería y ubicación. Tu tarjeta se ve igual de bien en cualquier teléfono."),
     icon: Palette,
     color: "from-violet-500 to-fuchsia-500",
     target: "/cards/new",
@@ -67,7 +67,7 @@ const TOUR_STEPS = [
   {
     id: "complete",
     title: __t("¡Todo listo!"),
-    message: "Ya sabes cómo funciona. Crea tu primera tarjeta ahora, te toma menos de 2 minutos.",
+    message: __t("Ya sabes cómo funciona. Crea tu primera tarjeta ahora, te toma menos de 2 minutos."),
     icon: Check,
     color: "from-green-500 to-emerald-500",
     position: "center",

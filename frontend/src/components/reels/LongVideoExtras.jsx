@@ -68,15 +68,15 @@ export function ChaptersSheet({ reel, chapters, currentTime, onSeek, isOwner, to
   const idx = currentChapterIndex(chapters, currentTime);
   const generate = async () => {
     setGenerating(true);
-    try { const r = await axios.post(`${API}/posts/${reel.id}/chapters/ai`, {}, { headers: { Authorization: `Bearer ${token}` } }); setSuggested(r.data.chapters); setText(chaptersToText(r.data.chapters)); brunoToast.success("Propuesta lista: revísala y guarda"); }
+    try { const r = await axios.post(`${API}/posts/${reel.id}/chapters/ai`, {}, { headers: { Authorization: `Bearer ${token}` } }); setSuggested(r.data.chapters); setText(chaptersToText(r.data.chapters)); brunoToast.success(__t("Propuesta lista: revísala y guarda")); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "BRUNO IA no pudo generar capítulos"); }
     finally { setGenerating(false); }
   };
   const save = async () => {
     const parsed = parseChapters(text);
-    if (text.trim() && !parsed.length) { brunoToast.error("Formato: 00:00 Título (una línea por capítulo)"); return; }
+    if (text.trim() && !parsed.length) { brunoToast.error(__t("Formato: 00:00 Título (una línea por capítulo)")); return; }
     setSaving(true);
-    try { const r = await axios.put(`${API}/posts/${reel.id}`, { chapters: parsed }, { headers: { Authorization: `Bearer ${token}` } }); onSaved?.(r.data); brunoToast.success(parsed.length ? "Capítulos guardados" : "Capítulos eliminados"); onClose(); }
+    try { const r = await axios.put(`${API}/posts/${reel.id}`, { chapters: parsed }, { headers: { Authorization: `Bearer ${token}` } }); onSaved?.(r.data); brunoToast.success(parsed.length ? __t("Capítulos guardados") : __t("Capítulos eliminados")); onClose(); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudieron guardar"); }
     finally { setSaving(false); }
   };

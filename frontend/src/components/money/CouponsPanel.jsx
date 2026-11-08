@@ -93,7 +93,7 @@ export const CouponsPanel = ({ token }) => {
       </div>
       {open && (
         <div className="rounded-2xl bg-muted/40 p-3 grid grid-cols-2 gap-2 text-sm" data-testid="coupon-form">
-          <input value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="CÓDIGO (ej. VERANO20)" maxLength={24} className="col-span-2 h-10 rounded-xl border bg-background px-3 uppercase tracking-wider" data-testid="coupon-form-code" />
+          <input value={form.code} onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder={__t("CÓDIGO (ej. VERANO20)")} maxLength={24} className="col-span-2 h-10 rounded-xl border bg-background px-3 uppercase tracking-wider" data-testid="coupon-form-code" />
           <select value={form.mode} onChange={set("mode")} className="h-10 rounded-xl border bg-background px-3" data-testid="coupon-form-mode"><option value="pct">{__t("Porcentaje")}</option><option value="amount">{__t("Importe fijo")}</option></select>
           {form.mode === "pct"
             ? <input type="number" min="1" max="100" value={form.pct} onChange={set("pct")} placeholder="%" className="h-10 rounded-xl border bg-background px-3" data-testid="coupon-form-pct" />
@@ -107,7 +107,7 @@ export const CouponsPanel = ({ token }) => {
       )}
       {list === null ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : list.length === 0 ? <p className="text-xs text-muted-foreground" data-testid="coupons-empty">{__t("Aún no tienes cupones.")}</p> : <div className="space-y-2" data-testid="coupons-list">{list.map((c) => <CouponRow key={c.id} c={c} st={stats[c.id]} onToggle={toggle} onDelete={remove} storyBusy={storyBusy === c.id} onStory={async (cp) => {
             setStoryBusy(cp.id);
-            try { await publishCouponStory({ code: cp.code, value: couponValue(cp), url: couponLink(cp) }, token, user?.name); brunoToast.publish?.("Cupón publicado en tu historia", { description: "Visible 24 h con enlace para aplicarlo." }) || brunoToast.success(__t("Cupón publicado en tu historia")); }
+            try { await publishCouponStory({ code: cp.code, value: couponValue(cp), url: couponLink(cp) }, token, user?.name); brunoToast.publish?.("Cupón publicado en tu historia", { description: __t("Visible 24 h con enlace para aplicarlo.") }) || brunoToast.success(__t("Cupón publicado en tu historia")); }
             catch (e) { brunoToast.error(detailMsg(e) || "No se pudo publicar la historia"); }
             finally { setStoryBusy(""); }
           }} />)}</div>}

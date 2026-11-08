@@ -190,7 +190,7 @@ const PremiumPage = () => {
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold mb-2">{__t("Desbloquea todo el potencial")}</h2>
             <p className="text-muted-foreground max-w-md mx-auto text-sm">
-              Obtiene metricas detalladas de tus tarjetas, badge verificado y mucho mas
+              {__t("Obtiene metricas detalladas de tus tarjetas, badge verificado y mucho mas")}
             </p>
           </motion.div>
         </div>
@@ -234,7 +234,7 @@ const PremiumPage = () => {
                 <Card className={`relative overflow-hidden ${isPopular ? "ring-2 ring-primary shadow-lg shadow-primary/10" : "glass-card"}`}>
                   {isPopular && (
                     <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-lg">
-                      Popular
+                      {__t("Popular")}
                     </div>
                   )}
                   <CardContent className="p-5">

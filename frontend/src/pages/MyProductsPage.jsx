@@ -162,7 +162,7 @@ const MyProductsPage = () => {
 
         {view === "orders" && (
           <div className="space-y-3" data-testid="seller-orders">
-            <p className="text-xs text-muted-foreground">Pedidos pagados en BRUNO. Actualiza el estado para avisar al comprador; si cancelas, el reembolso se hace por Stripe automáticamente. Lo que ganas se acumula en <Link to="/earnings" className="text-primary underline">{__t("Mis ingresos")}</Link>.</p>
+            <p className="text-xs text-muted-foreground">{__t("Pedidos pagados en BRUNO. Actualiza el estado para avisar al comprador; si cancelas, el reembolso se hace por Stripe automáticamente. Lo que ganas se acumula en")} <Link to="/earnings" className="text-primary underline">{__t("Mis ingresos")}</Link>.</p>
             {sales === null ? <BrunoLoader fullScreen={false} className="rounded-3xl min-h-[200px]" />
               : sales.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-12" data-testid="seller-orders-empty">{__t("Aún no has recibido pedidos.")}</p>
               : sales.orders.map((o) => <MarketplaceOrderCard key={o.id} order={o} role="seller" statuses={sales.statuses} headers={{ Authorization: `Bearer ${token}` }} onChange={(u) => setSales((s) => ({ ...s, orders: s.orders.map((x) => (x.id === u.id ? u : x)) }))} />)}

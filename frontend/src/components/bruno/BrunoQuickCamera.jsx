@@ -41,28 +41,28 @@ import { t as __t } from "@/contexts/LanguageContext";
  */
 
 const FILTERS = [
-  { id: "none", name: "Original", filter: "" },
-  { id: "beauty", name: "Beauty", filter: "brightness(1.05) contrast(0.95) saturate(1.1) blur(0.2px)" },
-  { id: "glow", name: "Glow", filter: "brightness(1.15) contrast(0.9) saturate(1.2)" },
-  { id: "warm", name: "Cálido", filter: "sepia(0.25) saturate(1.4) brightness(1.05)" },
-  { id: "cool", name: "Fresco", filter: "hue-rotate(15deg) saturate(1.1) brightness(1.05)" },
-  { id: "sunset", name: "Sunset", filter: "sepia(0.4) saturate(1.6) contrast(1.1) brightness(1.1)" },
-  { id: "vintage", name: "Vintage", filter: "sepia(0.5) contrast(1.1) brightness(0.95)" },
-  { id: "drama", name: "Drama", filter: "contrast(1.4) saturate(0.7) brightness(0.9)" },
-  { id: "bw", name: "B&N", filter: "grayscale(1) contrast(1.3)" },
-  { id: "cinema", name: "Cinema", filter: "contrast(1.2) saturate(0.85) brightness(0.95) sepia(0.15)" },
-  { id: "neon", name: "Neon", filter: "saturate(2) contrast(1.2) brightness(1.1) hue-rotate(-10deg)" },
-  { id: "dreamy", name: "Dreamy", filter: "brightness(1.2) contrast(0.8) saturate(1.3)" },
-  { id: "noir", name: "Noir", filter: "grayscale(0.8) contrast(1.5) brightness(0.85)" },
-  { id: "fade", name: "Fade", filter: "brightness(1.1) contrast(0.85) saturate(0.75)" },
-  { id: "tealorange", name: "Teal&Orange", filter: "contrast(1.15) saturate(1.35) sepia(0.2) hue-rotate(-8deg)" },
-  { id: "golden", name: "Golden Hour", filter: "sepia(0.35) saturate(1.5) brightness(1.08) contrast(1.05) hue-rotate(-6deg)" },
-  { id: "pastel", name: "Pastel", filter: "brightness(1.12) contrast(0.82) saturate(0.9) sepia(0.08)" },
-  { id: "cyber", name: "Cyberpunk", filter: "contrast(1.3) saturate(1.8) hue-rotate(25deg) brightness(0.95)" },
-  { id: "vhs", name: "Retro VHS", filter: "contrast(1.1) saturate(1.3) sepia(0.3) blur(0.35px) brightness(1.02)" },
-  { id: "frost", name: "Frost", filter: "brightness(1.1) saturate(0.7) hue-rotate(180deg) contrast(1.05)" },
-  { id: "monoblue", name: "Mono Azul", filter: "grayscale(1) sepia(0.4) hue-rotate(180deg) saturate(1.6) contrast(1.15)" },
-  { id: "film", name: "Film 35mm", filter: "contrast(1.08) saturate(0.9) sepia(0.22) brightness(0.97)" },
+  { id: "none", name: __t("Original"), filter: "" },
+  { id: "beauty", name: __t("Beauty"), filter: "brightness(1.05) contrast(0.95) saturate(1.1) blur(0.2px)" },
+  { id: "glow", name: __t("Glow"), filter: "brightness(1.15) contrast(0.9) saturate(1.2)" },
+  { id: "warm", name: __t("Cálido"), filter: "sepia(0.25) saturate(1.4) brightness(1.05)" },
+  { id: "cool", name: __t("Fresco"), filter: "hue-rotate(15deg) saturate(1.1) brightness(1.05)" },
+  { id: "sunset", name: __t("Sunset"), filter: "sepia(0.4) saturate(1.6) contrast(1.1) brightness(1.1)" },
+  { id: "vintage", name: __t("Vintage"), filter: "sepia(0.5) contrast(1.1) brightness(0.95)" },
+  { id: "drama", name: __t("Drama"), filter: "contrast(1.4) saturate(0.7) brightness(0.9)" },
+  { id: "bw", name: __t("B&N"), filter: "grayscale(1) contrast(1.3)" },
+  { id: "cinema", name: __t("Cinema"), filter: "contrast(1.2) saturate(0.85) brightness(0.95) sepia(0.15)" },
+  { id: "neon", name: __t("Neon"), filter: "saturate(2) contrast(1.2) brightness(1.1) hue-rotate(-10deg)" },
+  { id: "dreamy", name: __t("Dreamy"), filter: "brightness(1.2) contrast(0.8) saturate(1.3)" },
+  { id: "noir", name: __t("Noir"), filter: "grayscale(0.8) contrast(1.5) brightness(0.85)" },
+  { id: "fade", name: __t("Fade"), filter: "brightness(1.1) contrast(0.85) saturate(0.75)" },
+  { id: "tealorange", name: __t("Teal&Orange"), filter: "contrast(1.15) saturate(1.35) sepia(0.2) hue-rotate(-8deg)" },
+  { id: "golden", name: __t("Golden Hour"), filter: "sepia(0.35) saturate(1.5) brightness(1.08) contrast(1.05) hue-rotate(-6deg)" },
+  { id: "pastel", name: __t("Pastel"), filter: "brightness(1.12) contrast(0.82) saturate(0.9) sepia(0.08)" },
+  { id: "cyber", name: __t("Cyberpunk"), filter: "contrast(1.3) saturate(1.8) hue-rotate(25deg) brightness(0.95)" },
+  { id: "vhs", name: __t("Retro VHS"), filter: "contrast(1.1) saturate(1.3) sepia(0.3) blur(0.35px) brightness(1.02)" },
+  { id: "frost", name: __t("Frost"), filter: "brightness(1.1) saturate(0.7) hue-rotate(180deg) contrast(1.05)" },
+  { id: "monoblue", name: __t("Mono Azul"), filter: "grayscale(1) sepia(0.4) hue-rotate(180deg) saturate(1.6) contrast(1.15)" },
+  { id: "film", name: __t("Film 35mm"), filter: "contrast(1.08) saturate(0.9) sepia(0.22) brightness(0.97)" },
 ];
 
 const TIMERS = [0, 3, 10];
@@ -446,7 +446,7 @@ export default function BrunoQuickCamera({
             </button>
             <div className="flex items-center gap-2">
               <img src="/bruno-icon.png" alt="Bruno" className="h-7 w-7 rounded-lg object-contain" />
-              <span className="text-white text-sm font-bold tracking-tight">BRUNO Camera</span>
+              <span className="text-white text-sm font-bold tracking-tight">{__t("BRUNO Camera")}</span>
               <span className="ml-1 text-[10px] font-bold uppercase tracking-wider text-orange-300 bg-orange-500/20 rounded-full px-2 py-0.5">
                 {resolutionLabel}
               </span>
@@ -608,7 +608,7 @@ export default function BrunoQuickCamera({
                     className={`h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 border ${timer ? "bg-orange-500 border-orange-500 text-white" : "bg-white/10 border-white/20 text-white"}`}>
                     <Timer className="h-3.5 w-3.5" /> {timer ? `${timer}s` : "Timer"}
                   </button>
-                  <button onClick={() => setGrid((g) => !g)} data-testid="quick-camera-grid-toggle" aria-label="Cuadrícula"
+                  <button onClick={() => setGrid((g) => !g)} data-testid="quick-camera-grid-toggle" aria-label={__t("Cuadrícula")}
                     className={`h-9 w-9 rounded-full grid place-items-center border ${grid ? "bg-orange-500 border-orange-500 text-white" : "bg-white/10 border-white/20 text-white"}`}>
                     <Grid3X3 className="h-4 w-4" />
                   </button>
@@ -617,7 +617,7 @@ export default function BrunoQuickCamera({
                     <Wand2 className="h-3.5 w-3.5" /> Beauty{beauty > 0 ? ` ${Math.round(beauty * 100)}%` : ""}
                   </button>
                   {torchCaps && (
-                    <button onClick={toggleTorch} data-testid="quick-camera-torch" aria-label="Flash"
+                    <button onClick={toggleTorch} data-testid="quick-camera-torch" aria-label={__t("Flash")}
                       className={`h-9 w-9 rounded-full grid place-items-center border ${torch ? "bg-yellow-400 border-yellow-400 text-black" : "bg-white/10 border-white/20 text-white"}`}>
                       <Flashlight className="h-4 w-4" />
                     </button>
@@ -625,7 +625,7 @@ export default function BrunoQuickCamera({
                 </div>
                 {showBeauty && (
                   <div className="px-6 pb-2 flex items-center gap-3" data-testid="quick-camera-beauty-slider-row">
-                    <span className="text-white/70 text-[10px]">Suavizado</span>
+                    <span className="text-white/70 text-[10px]">{__t("Suavizado")}</span>
                     <input type="range" min={0} max={1} step={0.05} value={beauty} onChange={(e) => setBeauty(Number(e.target.value))} className="flex-1 accent-orange-500" data-testid="quick-camera-beauty-slider" />
                     <span className="text-white text-[10px] font-bold w-8 text-right">{Math.round(beauty * 100)}%</span>
                   </div>
@@ -667,7 +667,7 @@ export default function BrunoQuickCamera({
                         captureMode === "photo" ? "bg-white text-black" : "text-white/70"
                       }`}
                     >
-                      FOTO
+                      {__t("FOTO")}
                     </button>
                     <button
                       onClick={() => setCaptureMode("video")}
@@ -676,7 +676,7 @@ export default function BrunoQuickCamera({
                         captureMode === "video" ? "bg-white text-black" : "text-white/70"
                       }`}
                     >
-                      VIDEO
+                      {__t("VIDEO")}
                     </button>
                   </div>
                 )}
@@ -686,7 +686,7 @@ export default function BrunoQuickCamera({
                   <button
                     onClick={() => setMirrored((m) => !m)}
                     className="grid place-items-center h-12 w-12 rounded-full bg-white/10 backdrop-blur text-white hover:bg-white/20"
-                    aria-label="Espejar"
+                    aria-label={__t("Espejar")}
                   >
                     <RotateCcw className="h-5 w-5" />
                   </button>

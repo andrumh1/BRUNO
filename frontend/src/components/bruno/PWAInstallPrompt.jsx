@@ -131,8 +131,8 @@ export default function PWAInstallPrompt() {
                 {deferredPrompt
                   ? "Acceso directo al inicio · sin barra del navegador"
                   : showInstructions === "ios"
-                    ? "Toca para ver cómo añadir al inicio"
-                    : "Toca para ver cómo instalar"}
+                    ? __t("Toca para ver cómo añadir al inicio")
+                    : __t("Toca para ver cómo instalar")}
               </p>
             </div>
 
@@ -180,20 +180,20 @@ export default function PWAInstallPrompt() {
                   <ol className="space-y-2 text-[12px] text-stone-800 leading-snug">
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">1</span>
-                      <span>Toca el ícono <IOSShareIcon className="inline w-4 h-4 mx-0.5 text-blue-600" /> <b>{__t("Compartir")}</b> de Safari (abajo, en el centro)</span>
+                      <span>{__t("Toca el ícono")} <IOSShareIcon className="inline w-4 h-4 mx-0.5 text-blue-600" /> <b>{__t("Compartir")}</b> de Safari (abajo, en el centro)</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">2</span>
-                      <span>Desliza hacia abajo y elige <b>&quot;Añadir a pantalla de inicio&quot;</b> <Plus className="inline w-3.5 h-3.5 text-stone-500" /></span>
+                      <span>{__t("Desliza hacia abajo y elige")} <b>&quot;Añadir a pantalla de inicio&quot;</b> <Plus className="inline w-3.5 h-3.5 text-stone-500" /></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">3</span>
-                      <span>Toca <b>{__t("Añadir")}</b> arriba a la derecha. ¡Listo!</span>
+                      <span>{__t("Toca")} <b>{__t("Añadir")}</b> arriba a la derecha. ¡Listo!</span>
                     </li>
                     {!isSafari() && (
                       <li className="mt-1 px-2 py-1.5 rounded-md bg-amber-100/80 text-[11px] text-amber-900">
                         <Smartphone className="inline w-3 h-3 mr-1 -mt-0.5" />
-                        Necesitas abrir esta página en <b>Safari</b> (no funciona desde Chrome en iOS).
+                        {__t("Necesitas abrir esta página en")} <b>{__t("Safari")}</b> (no funciona desde Chrome en iOS).
                       </li>
                     )}
                   </ol>
@@ -201,15 +201,15 @@ export default function PWAInstallPrompt() {
                   <ol className="space-y-2 text-[12px] text-stone-800 leading-snug">
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">1</span>
-                      <span>Abre el menú de Chrome (⋮ arriba a la derecha)</span>
+                      <span>{__t("Abre el menú de Chrome (⋮ arriba a la derecha)")}</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">2</span>
-                      <span>Elige <b>&quot;Instalar app&quot;</b> o <b>&quot;Añadir a pantalla de inicio&quot;</b></span>
+                      <span>{__t("Elige")} <b>&quot;Instalar app&quot;</b> o <b>&quot;Añadir a pantalla de inicio&quot;</b></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">3</span>
-                      <span>Confirma con <b>&quot;Instalar&quot;</b>. La app quedará en tu inicio.</span>
+                      <span>{__t("Confirma con")} <b>&quot;Instalar&quot;</b>. La app quedará en tu inicio.</span>
                     </li>
                   </ol>
                 )}

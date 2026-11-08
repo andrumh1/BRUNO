@@ -101,8 +101,8 @@ const FILTERS = [
   { id: "all", label: __t("Todas") },
   { id: "unread", label: __t("No leídas") },
   { id: "mentions", label: __t("Menciones"), types: ["mention"] },
-  { id: "social", label: "Social", types: ["like", "comment", "reply", "follow", "repost", "remix", "live_started", "live_replay", "post_like", "post_comment", "new_follower", "new_story", "series_episode"] },
-  { id: "deal", label: "DEAL", types: ["deal_commission", "order_update", "product_favorited", "product_cart_added"] },
+  { id: "social", label: __t("Social"), types: ["like", "comment", "reply", "follow", "repost", "remix", "live_started", "live_replay", "post_like", "post_comment", "new_follower", "new_story", "series_episode"] },
+  { id: "deal", label: __t("DEAL"), types: ["deal_commission", "order_update", "product_favorited", "product_cart_added"] },
 ];
 
 function NotificationRow({ notif, onMark, onClick }) {
@@ -283,7 +283,7 @@ export default function NotificationsPage() {
                 className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-500/15 rounded-full px-1.5 py-0.5"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                LIVE
+                {__t("LIVE")}
               </span>
             )}
             {unreadCount > 0 && (

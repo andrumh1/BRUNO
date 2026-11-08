@@ -40,8 +40,8 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const FILTERS = [
   { id: "all",      label: __t("Todos"),    Icon: Users },
-  { id: "piup",     label: "PIUP",     Icon: MapPin },
-  { id: "stories",  label: "Stories",  Icon: Sparkles },
+  { id: "piup",     label: __t("PIUP"),     Icon: MapPin },
+  { id: "stories",  label: __t("Stories"),  Icon: Sparkles },
   { id: "live",     label: __t("En vivo"),  Icon: Radio },
   { id: "near",     label: __t("Historias cerca de mí"), Icon: Navigation },
 ];
@@ -335,7 +335,7 @@ export default function MapProfilesBar({
             {counts.live > 0 && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-500/15 rounded-full px-1.5 py-0.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                LIVE
+                {__t("LIVE")}
               </span>
             )}
             <motion.span
@@ -381,7 +381,7 @@ export default function MapProfilesBar({
 
                 {/* Bubble strip */}
                 <div className="pb-3 px-3">
-                  {filter === "near" && meState === "denied" && <p className="px-3 pb-1 text-[10px] text-amber-600 dark:text-amber-400" data-testid={`${testId}-near-denied`}>Sin permiso de ubicación: se muestran las historias con lugar sin ordenar. <button onClick={askMyLocation} className="underline font-semibold">{__t("Reintentar")}</button></p>}
+                  {filter === "near" && meState === "denied" && <p className="px-3 pb-1 text-[10px] text-amber-600 dark:text-amber-400" data-testid={`${testId}-near-denied`}>{__t("Sin permiso de ubicación: se muestran las historias con lugar sin ordenar.")} <button onClick={askMyLocation} className="underline font-semibold">{__t("Reintentar")}</button></p>}
                   {filter === "near" && meState === "asking" && <p className="px-3 pb-1 text-[10px] text-zinc-500" data-testid={`${testId}-near-asking`}>{__t("Obteniendo tu ubicación…")}</p>}
                   {filtered.length === 0 ? (
                     <div className="text-center py-3 text-xs text-zinc-500 dark:text-zinc-400">

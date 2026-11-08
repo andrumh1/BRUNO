@@ -94,7 +94,7 @@ export default function CardBuilderPage() {
         <div className="px-3 sm:px-5 h-14 flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={() => (orderId ? navigate(`/admin/pedidos/${orderId}`) : packageId ? navigate(`/asesores/paquete/${packageId}`) : navigate(-1))} data-testid="builder-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold leading-tight tracking-tight">{orderId ? "Pedido · tarjeta en preparación" : packageId ? "Paquete · tarjeta del cliente" : "BRUNO Card Builder"}</div>
+            <div className="text-sm font-bold leading-tight tracking-tight">{orderId ? "Pedido · tarjeta en preparación" : packageId ? __t("Paquete · tarjeta del cliente") : __t("BRUNO Card Builder")}</div>
             <SaveStatus status={b.status} />
           </div>
           <div className="hidden sm:flex items-center gap-1 mr-1">

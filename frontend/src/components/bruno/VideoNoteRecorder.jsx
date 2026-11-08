@@ -157,7 +157,7 @@ export default function VideoNoteRecorder({ open, onClose, onCapture }) {
 
         {/* Hint + record button */}
         <p className="mt-6 text-white/70 text-xs">
-          {recording ? "Suelta para enviar" : "Mantén pulsado el botón para grabar"}
+          {recording ? __t("Suelta para enviar") : __t("Mantén pulsado el botón para grabar")}
         </p>
         <button
           onPointerDown={start}

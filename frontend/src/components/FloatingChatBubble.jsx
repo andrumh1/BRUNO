@@ -15,6 +15,7 @@ import {
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 const WS_URL = process.env.REACT_APP_BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://');
@@ -228,12 +229,12 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
         </Link>
         <Link to={`/profile/${participant.id}`} className="flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>
           <p className="text-xs font-semibold truncate hover:text-primary transition-colors">{participant.display_name || participant.username}</p>
-          <p className="text-[10px] text-green-500">En linea</p>
+          <p className="text-[10px] text-green-500">{t("En linea")}</p>
         </Link>
         <button
           onClick={(e) => { e.stopPropagation(); setShowLocationSheet(true); }}
           className="p-1 hover:bg-purple-100 dark:hover:bg-purple-900/30 rounded-full"
-          title="Compartir ubicación"
+          title={t("Compartir ubicación")}
           data-testid="floating-chat-share-location"
         >
           <MapPin className="w-3.5 h-3.5 text-purple-600" />
@@ -259,7 +260,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
         {loading ? (
           <div className="flex justify-center py-4"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>
         ) : messages.length === 0 ? (
-          <div className="text-center py-6 text-xs text-muted-foreground">Envia un mensaje para empezar</div>
+          <div className="text-center py-6 text-xs text-muted-foreground">{t("Envia un mensaje para empezar")}</div>
         ) : messages.map((msg) => {
           const isOwn = msg.sender_id === currentUserId;
           return (
@@ -296,7 +297,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
         <div className="px-2 py-1.5 border-t bg-red-50 dark:bg-red-900/20 flex items-center gap-2">
           <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
           <span className="text-[10px] font-medium text-red-600 dark:text-red-400 flex-1">Grabando {Math.floor(recordTime / 60)}:{(recordTime % 60).toString().padStart(2, '0')}</span>
-          <button onClick={stopRecording} className="px-2 py-0.5 bg-red-600 text-white text-[10px] rounded-full font-medium">Enviar</button>
+          <button onClick={stopRecording} className="px-2 py-0.5 bg-red-600 text-white text-[10px] rounded-full font-medium">{t("Enviar")}</button>
         </div>
       )}
       <form onSubmit={handleSend} className="p-2 border-t flex gap-1.5 items-center">
@@ -304,7 +305,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
           className="h-7 w-7 flex items-center justify-center rounded-full hover:bg-muted transition-colors shrink-0" data-testid="floating-chat-attach-btn">
           {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Paperclip className="w-3.5 h-3.5 text-muted-foreground" />}
         </button>
-        <Input value={newMessage} onChange={(e) => setNewMessage(e.target.value)} placeholder="Escribe..."
+        <Input value={newMessage} onChange={(e) => setNewMessage(e.target.value)} placeholder={t("Escribe...")}
           className="flex-1 h-7 text-xs rounded-full bg-muted/50 border-0 px-3" disabled={isRecording} data-testid="floating-chat-input" />
         {newMessage.trim() || pendingMedia ? (
           <Button type="submit" size="sm" className="h-7 w-7 p-0 rounded-full" disabled={sending}>
@@ -339,7 +340,7 @@ const ChatListPopup = ({ chats, onSelectChat, onNewChat, onClose }) => {
   return (
     <div className="w-72 h-80 bg-card/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-border/50 flex flex-col overflow-hidden">
       <div className="px-3 py-2.5 border-b bg-gradient-to-r from-primary/5 to-transparent flex items-center justify-between">
-        <h3 className="text-sm font-semibold">Mensajes</h3>
+        <h3 className="text-sm font-semibold">{t("Mensajes")}</h3>
         <div className="flex gap-0.5">
           <button onClick={onNewChat} className="p-1.5 hover:bg-muted rounded-full"><Plus className="w-3.5 h-3.5" /></button>
           <button onClick={onClose} className="p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-full"><X className="w-3.5 h-3.5 text-red-500" /></button>
@@ -348,12 +349,12 @@ const ChatListPopup = ({ chats, onSelectChat, onNewChat, onClose }) => {
       <div className="px-2 py-1.5 border-b">
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar..." className="h-7 pl-7 text-xs rounded-full bg-muted/50 border-0" />
+          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Buscar...")} className="h-7 pl-7 text-xs rounded-full bg-muted/50 border-0" />
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">
         {filtered.length === 0 ? (
-          <div className="text-center py-6 text-xs text-muted-foreground">No hay conversaciones</div>
+          <div className="text-center py-6 text-xs text-muted-foreground">{t("No hay conversaciones")}</div>
         ) : filtered.map((chat) => {
           const p = chat.other_participants?.[0] || {};
           return (
@@ -404,7 +405,7 @@ const NewChatModal = ({ isOpen, onClose, onSelectUser, token }) => {
     <div className="w-80 h-80 bg-card rounded-xl shadow-2xl border flex flex-col overflow-hidden">
       <div className="p-3 border-b flex items-center gap-2">
         <button onClick={onClose} className="p-1 hover:bg-muted rounded"><ArrowLeft className="w-4 h-4" /></button>
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar usuario..." className="flex-1 h-8 text-sm" autoFocus />
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("Buscar usuario...")} className="flex-1 h-8 text-sm" autoFocus />
       </div>
       <div className="flex-1 overflow-y-auto">
         {loading ? <div className="flex justify-center py-4"><Loader2 className="w-5 h-5 animate-spin" /></div>
@@ -415,8 +416,8 @@ const NewChatModal = ({ isOpen, onClose, onSelectUser, token }) => {
             )}
             <div><p className="text-sm font-medium">{u.display_name || u.name}</p><p className="text-xs text-muted-foreground">{u.email}</p></div>
           </div>
-        )) : search ? <p className="text-center py-4 text-sm text-muted-foreground">No encontrados</p>
-        : <p className="text-center py-4 text-sm text-muted-foreground">Escribe para buscar</p>}
+        )) : search ? <p className="text-center py-4 text-sm text-muted-foreground">{t("No encontrados")}</p>
+        : <p className="text-center py-4 text-sm text-muted-foreground">{t("Escribe para buscar")}</p>}
       </div>
     </div>
   );
@@ -559,7 +560,7 @@ const FloatingChatBubble = () => {
             className="relative block group transition-transform duration-200 active:scale-90"
             style={{ WebkitTapHighlightColor: 'transparent' }}
             data-testid="chat-bubble-btn-minimized"
-            aria-label="Abrir mensajes"
+            aria-label={t("Abrir mensajes")}
           >
             <div className={`w-7 h-7 rounded-full shadow-lg flex items-center justify-center bg-gradient-to-br from-primary to-orange-600 transition-all hover:scale-110 active:scale-90 ${
               isOpen ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''

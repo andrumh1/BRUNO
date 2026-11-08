@@ -38,7 +38,7 @@ const ReactorsSheet = ({ chatId, messageId, token, isOpen, onClose, onToggle }) 
                   ))}
                 </div>
                 <div className="overflow-y-auto px-3 pb-4" style={{ maxHeight: "40vh" }}>
-                  {users.length === 0 && <p className="text-center text-xs text-muted-foreground py-6">Nadie ha reaccionado aún · doble toque = ❤️</p>}
+                  {users.length === 0 && <p className="text-center text-xs text-muted-foreground py-6">{__t("Nadie ha reaccionado aún · doble toque = ❤️")}</p>}
                   {users.map((u, i) => (
                     <div key={`${u.id}-${u.emoji}-${i}`} className="flex items-center gap-3 px-2 py-2 rounded-xl" data-testid={`reactor-${u.id}`}>
                       {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-9 h-9 rounded-full object-cover" /> : <span className="w-9 h-9 rounded-full bg-primary/15 text-primary font-bold text-sm flex items-center justify-center">{(u.name || "?")[0].toUpperCase()}</span>}

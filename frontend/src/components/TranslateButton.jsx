@@ -40,7 +40,7 @@ const TranslateButton = ({ text, tone = "muted", className = "", compact = false
       <button type="button" onClick={(e) => { e.stopPropagation(); run(); }} disabled={state === "loading"}
         className={`mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium underline-offset-2 hover:underline ${color}`} data-testid={testId}>
         {state === "loading" ? <Loader2 className="w-3 h-3 animate-spin" /> : <Languages className="w-3 h-3" />}
-        {state === "loading" ? "Traduciendo…" : state === "shown" ? "Ver original" : state === "error" ? "Reintentar traducción" : compact ? "Traducir" : `Traducir${result?.detected ? ` (${result.detected})` : ""}`}
+        {state === "loading" ? __t("Traduciendo…") : state === "shown" ? __t("Ver original") : state === "error" ? __t("Reintentar traducción") : compact ? __t("Traducir") : `${__t("Traducir")}${result?.detected ? ` (${result.detected})` : ""}`}
       </button>
     </div>
   );

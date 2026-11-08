@@ -24,7 +24,7 @@ const ShareCardToChatSheet = ({ card, message, isOpen, onClose, token, excludeCh
 
   const title = (c) => (c.is_group ? c.name || "Grupo" : c.other_participants?.[0]?.display_name || c.other_participants?.[0]?.username || "Chat");
   const list = (chats || []).filter((c) => c.id !== excludeChatId && title(c).toLowerCase().includes(q.toLowerCase()));
-  const heading = message ? "Reenviar mensaje" : "Reenviar tarjeta";
+  const heading = message ? __t("Reenviar mensaje") : __t("Reenviar tarjeta");
   const subtitle = message ? (message.content || { image: "📷 Foto", video: "🎬 Video", audio: "🎤 Nota de voz", card: "📇 Tarjeta", file: "📎 Archivo", sticker: "Sticker" }[message.message_type] || "Mensaje") : card?.title;
 
   const send = async () => {
@@ -43,7 +43,7 @@ const ShareCardToChatSheet = ({ card, message, isOpen, onClose, token, excludeCh
     };
     try {
       await Promise.all(picked.map((id) => axios.post(`${API}/chats/${id}/messages`, body, { headers })));
-      brunoToast.success(`${message ? "Mensaje reenviado" : "Tarjeta enviada"} a ${picked.length} chat${picked.length > 1 ? "s" : ""}`);
+      brunoToast.success(`${message ? __t("Mensaje reenviado") : __t("Tarjeta enviada")} a ${picked.length} chat${picked.length > 1 ? "s" : ""}`);
       onClose();
     } catch { brunoToast.error(__t("No se pudo enviar")); } finally { setSending(false); }
   };

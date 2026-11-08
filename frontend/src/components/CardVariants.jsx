@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { MapPin, MessageCircle, Eye, Star, Verified } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { t } from "@/contexts/LanguageContext";
 
 // Mini Card - Para mapas y selecciones rápidas
 export const MiniCard = ({ card, onClick, showDistance, distance }) => {
@@ -129,7 +130,7 @@ export const MediumCard = ({ card, onChat, onView }) => {
             className="flex-1"
             onClick={() => onView?.(card)}
           >
-            Ver
+            {t("Ver")}
           </Button>
           <Button 
             size="sm"
@@ -138,7 +139,7 @@ export const MediumCard = ({ card, onChat, onView }) => {
             onClick={() => onChat?.(card)}
           >
             <MessageCircle className="w-4 h-4 mr-1" />
-            Chat
+            {t("Chat")}
           </Button>
         </div>
       </div>
@@ -202,7 +203,7 @@ export const LargeCard = ({ card, onChat, onShare, onSave }) => {
               onClick={() => onChat?.(card)}
             >
               <MessageCircle className="w-5 h-5 mr-2" />
-              Enviar Mensaje
+              {t("Enviar Mensaje")}
             </Button>
           </div>
         </div>
@@ -232,7 +233,7 @@ export const LargeCard = ({ card, onChat, onShare, onSave }) => {
         <div className="flex items-center gap-6 py-4 border-t border-border">
           <div className="text-center">
             <p className="text-2xl font-bold">{card.views || 0}</p>
-            <p className="text-xs text-muted-foreground">Vistas</p>
+            <p className="text-xs text-muted-foreground">{t("Vistas")}</p>
           </div>
           {card.rating && (
             <div className="text-center">
@@ -240,13 +241,13 @@ export const LargeCard = ({ card, onChat, onShare, onSave }) => {
                 <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
                 <span className="text-2xl font-bold">{card.rating}</span>
               </div>
-              <p className="text-xs text-muted-foreground">Rating</p>
+              <p className="text-xs text-muted-foreground">{t("Rating")}</p>
             </div>
           )}
           {card.followers_count !== undefined && (
             <div className="text-center">
               <p className="text-2xl font-bold">{card.followers_count}</p>
-              <p className="text-xs text-muted-foreground">Seguidores</p>
+              <p className="text-xs text-muted-foreground">{t("Seguidores")}</p>
             </div>
           )}
         </div>

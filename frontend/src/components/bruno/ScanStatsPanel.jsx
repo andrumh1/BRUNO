@@ -44,7 +44,7 @@ export default function ScanStatsPanel({ token }) {
       </div>
       <p className="text-xs text-muted-foreground mb-4"><span className="text-foreground font-semibold" data-testid="scan-total">{data.total}</span> escaneos · {data.refs} imagen{data.refs === 1 ? "" : "es"} compartida{data.refs === 1 ? "" : "s"}</p>
       {data.total === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-6">Aún no hay escaneos. Comparte una imagen con QR desde tu tarjeta, perfil o un reel.</p>
+        <p className="text-sm text-muted-foreground text-center py-6">{__t("Aún no hay escaneos. Comparte una imagen con QR desde tu tarjeta, perfil o un reel.")}</p>
       ) : (
         <>
           <Bars data={data.days} />

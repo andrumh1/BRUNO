@@ -13,6 +13,7 @@ import {
   Zap,
   Medal
 } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -98,7 +99,7 @@ export const DailyCheckIn = ({ onCheckIn }) => {
     return (
       <div className="bg-green-500/10 border border-green-500/20 rounded-xl p-4 text-center">
         <div className="text-green-500 text-2xl mb-2">✓</div>
-        <p className="text-sm text-green-600 font-medium">¡Ya hiciste check-in hoy!</p>
+        <p className="text-sm text-green-600 font-medium">{t("¡Ya hiciste check-in hoy!")}</p>
         <p className="text-xs text-muted-foreground mt-1">
           Racha: {result.streak_days} días 🔥
         </p>
@@ -134,7 +135,7 @@ export const DailyCheckIn = ({ onCheckIn }) => {
       ) : (
         <>
           <Gift className="w-4 h-4 mr-2" />
-          Check-in Diario (+5 pts)
+          {t("Check-in Diario (+5 pts)")}
         </>
       )}
     </Button>
@@ -177,7 +178,7 @@ export const PointsPage = () => {
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
-        <p className="text-muted-foreground">Inicia sesión para ver tus puntos</p>
+        <p className="text-muted-foreground">{t("Inicia sesión para ver tus puntos")}</p>
       </div>
     );
   }
@@ -208,7 +209,7 @@ export const PointsPage = () => {
                 </h2>
               </div>
               <div className="text-right">
-                <p className="text-white/70 text-sm">Puntos totales</p>
+                <p className="text-white/70 text-sm">{t("Puntos totales")}</p>
                 <p className="text-3xl font-bold">{points.total_points.toLocaleString()}</p>
               </div>
             </div>
@@ -276,7 +277,7 @@ export const PointsPage = () => {
       {/* Tab Content */}
       {activeTab === "overview" && (
         <div className="space-y-3">
-          <h3 className="font-semibold">Gana puntos con estas acciones:</h3>
+          <h3 className="font-semibold">{t("Gana puntos con estas acciones:")}</h3>
           {[
             { action: "Check-in diario", points: 5, icon: "☀️" },
             { action: "Crear publicación", points: 10, icon: "📝" },
@@ -348,7 +349,7 @@ export const PointsPage = () => {
         <div className="space-y-2">
           {history.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">
-              Aún no tienes transacciones de puntos
+              {t("Aún no tienes transacciones de puntos")}
             </p>
           ) : (
             history.map((tx, i) => (

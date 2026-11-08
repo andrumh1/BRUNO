@@ -4,6 +4,7 @@ import { Upload, Trash2, ImagePlus, Loader2 } from "lucide-react";
 import ImageEditor from "@/components/ImageEditor";
 import { Section, SliderField, TextField } from "./controls";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -14,15 +15,15 @@ const Drop = ({ label, hint, url, onPick, onClear, uploading, shape = "wide", te
       <div className="relative group">
         <img src={url} alt={label} className={`${shape === "square" ? "w-24 h-24 rounded-2xl" : "w-full h-28 rounded-xl"} object-cover border border-border`} />
         <div className="mt-2 flex gap-2">
-          <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium border border-border cursor-pointer hover:border-primary/50"><Upload className="w-3.5 h-3.5" />Cambiar<input type="file" accept="image/*" className="hidden" onChange={onPick} data-testid={`${testId}-input`} /></label>
-          <button type="button" onClick={onClear} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium border border-border hover:border-destructive/60 hover:text-destructive" data-testid={`${testId}-clear`}><Trash2 className="w-3.5 h-3.5" />Quitar</button>
+          <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium border border-border cursor-pointer hover:border-primary/50"><Upload className="w-3.5 h-3.5" />{t("Cambiar")}<input type="file" accept="image/*" className="hidden" onChange={onPick} data-testid={`${testId}-input`} /></label>
+          <button type="button" onClick={onClear} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium border border-border hover:border-destructive/60 hover:text-destructive" data-testid={`${testId}-clear`}><Trash2 className="w-3.5 h-3.5" />{t("Quitar")}</button>
         </div>
       </div>
     ) : (
       <label className={`flex flex-col items-center justify-center gap-1 border-2 border-dashed border-border rounded-xl cursor-pointer hover:border-primary/60 transition-colors ${shape === "square" ? "w-24 h-24" : "w-full h-24"}`} data-testid={testId}>
         <input type="file" accept="image/*" className="hidden" onChange={onPick} disabled={uploading} data-testid={`${testId}-input`} />
         {uploading ? <Loader2 className="w-5 h-5 animate-spin text-primary" /> : <ImagePlus className="w-5 h-5 text-muted-foreground" />}
-        <span className="text-[11px] text-muted-foreground">{uploading ? "Subiendo…" : "Subir"}</span>
+        <span className="text-[11px] text-muted-foreground">{uploading ? t("Subiendo…") : t("Subir")}</span>
       </label>
     )}
   </div>
@@ -50,38 +51,38 @@ const MediaPanel = ({ card, update, token, design, updateDesign }) => {
       if (type === "gallery") update((p) => ({ ...p, gallery_photos: [...(p.gallery_photos || []), data.url] }));
       else if (type === "featured") setSC("featured_image", data.url);
       else update({ [`${type}_url`]: data.url });
-    } catch { brunoToast.error("No se pudo subir la imagen"); }
+    } catch { brunoToast.error(t("No se pudo subir la imagen")); }
     finally { setBusy(""); }
   };
 
   return (
     <div className="space-y-3" data-testid="panel-media">
-      <Section title={showcase ? "Fotografía principal y avatar" : "Avatar y banner"} testId="section-images">
+      <Section title={showcase ? t("Fotografía principal y avatar") : t("Avatar y banner")} testId="section-images">
         <div className="flex gap-4 items-start">
-          <Drop label="Avatar" hint="400×400" url={card.avatar_url} onPick={pick("avatar")} onClear={() => update({ avatar_url: "" })} uploading={busy === "avatar"} shape="square" testId="drop-avatar" />
-          <div className="flex-1 min-w-0"><Drop label={showcase ? "Fotografía principal" : "Banner"} hint={showcase ? "Vertical 4:5 · tu foto" : "1200×400"} url={card.banner_url} onPick={pick("banner")} onClear={() => update({ banner_url: "" })} uploading={busy === "banner"} testId="drop-banner" /></div>
+          <Drop label={t("Avatar")} hint="400×400" url={card.avatar_url} onPick={pick("avatar")} onClear={() => update({ avatar_url: "" })} uploading={busy === "avatar"} shape="square" testId="drop-avatar" />
+          <div className="flex-1 min-w-0"><Drop label={showcase ? t("Fotografía principal") : t("Banner")} hint={showcase ? "Vertical 4:5 · tu foto" : "1200×400"} url={card.banner_url} onPick={pick("banner")} onClear={() => update({ banner_url: "" })} uploading={busy === "banner"} testId="drop-banner" /></div>
         </div>
-        {showcase && !card.banner_url && <p className="text-[11px] text-muted-foreground">Sin fotografía se muestra un fondo elegante. Nunca usamos fotos de otras personas.</p>}
+        {showcase && !card.banner_url && <p className="text-[11px] text-muted-foreground">{t("Sin fotografía se muestra un fondo elegante. Nunca usamos fotos de otras personas.")}</p>}
       </Section>
       {design && (showcase || ["image", "fullimage"].includes(design.background.type)) && (
-        <Section title="Encuadre de la fotografía" testId="section-framing">
-          <p className="text-[11px] text-muted-foreground -mt-1">Mueve el punto de interés para que el rostro quede visible.</p>
+        <Section title={t("Encuadre de la fotografía")} testId="section-framing">
+          <p className="text-[11px] text-muted-foreground -mt-1">{t("Mueve el punto de interés para que el rostro quede visible.")}</p>
           <div className="grid grid-cols-2 gap-3">
-            <SliderField label="Horizontal" value={design.hero.focusX} onChange={(v) => updateDesign({ hero: { focusX: v } })} testId="focus-x" />
-            <SliderField label="Vertical" value={design.hero.focusY} onChange={(v) => updateDesign({ hero: { focusY: v } })} testId="focus-y" />
+            <SliderField label={t("Horizontal")} value={design.hero.focusX} onChange={(v) => updateDesign({ hero: { focusX: v } })} testId="focus-x" />
+            <SliderField label={t("Vertical")} value={design.hero.focusY} onChange={(v) => updateDesign({ hero: { focusY: v } })} testId="focus-y" />
           </div>
-          <SliderField label="Zoom" value={design.hero.zoom} min={100} max={180} step={2} onChange={(v) => updateDesign({ hero: { zoom: v } })} testId="focus-zoom" />
+          <SliderField label={t("Zoom")} value={design.hero.zoom} min={100} max={180} step={2} onChange={(v) => updateDesign({ hero: { zoom: v } })} testId="focus-zoom" />
         </Section>
       )}
-      <Section title="Bloque destacado" defaultOpen={showcase || !!(sc.featured_title || sc.featured_image)} testId="section-featured">
-        <p className="text-[11px] text-muted-foreground -mt-1">Un video, campaña o contenido con imagen, título y enlace. Si no tiene título ni imagen no se muestra.</p>
-        <Drop label="Imagen o portada" hint="16:9 recomendado" url={sc.featured_image} onPick={pick("featured")} onClear={() => setSC("featured_image", "")} uploading={busy === "featured"} testId="drop-featured" />
+      <Section title={t("Bloque destacado")} defaultOpen={showcase || !!(sc.featured_title || sc.featured_image)} testId="section-featured">
+        <p className="text-[11px] text-muted-foreground -mt-1">{t("Un video, campaña o contenido con imagen, título y enlace. Si no tiene título ni imagen no se muestra.")}</p>
+        <Drop label={t("Imagen o portada")} hint="16:9 recomendado" url={sc.featured_image} onPick={pick("featured")} onClear={() => setSC("featured_image", "")} uploading={busy === "featured"} testId="drop-featured" />
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="Título" value={sc.featured_title} onChange={(v) => setSC("featured_title", v)} placeholder="Nuevo video" testId="input-featured-title" />
-          <TextField label="Enlace" value={sc.featured_url} onChange={(v) => setSC("featured_url", v)} placeholder="https://" testId="input-featured-url" />
+          <TextField label={t("Título")} value={sc.featured_title} onChange={(v) => setSC("featured_title", v)} placeholder={t("Nuevo video")} testId="input-featured-title" />
+          <TextField label={t("Enlace")} value={sc.featured_url} onChange={(v) => setSC("featured_url", v)} placeholder="https://" testId="input-featured-url" />
         </div>
       </Section>
-      <Section title="Galería" defaultOpen={(card.gallery_photos || []).length > 0} testId="section-gallery">
+      <Section title={t("Galería")} defaultOpen={(card.gallery_photos || []).length > 0} testId="section-gallery">
         <div className="grid grid-cols-4 gap-2">
           {(card.gallery_photos || []).map((p, i) => (
             <div key={`${p}-${i}`} className="relative aspect-square rounded-xl overflow-hidden group">

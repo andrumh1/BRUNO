@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ExternalLink, Share2, MapPin, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { t } from "@/contexts/LanguageContext";
 
 const CardPreviewModal = ({ card, isOpen, onClose }) => {
   const navigate = useNavigate();
@@ -86,7 +87,7 @@ const CardPreviewModal = ({ card, isOpen, onClose }) => {
                   data-testid="preview-open-btn"
                 >
                   <ExternalLink className="w-3 h-3 mr-1" />
-                  Abrir
+                  {t("Abrir")}
                 </Button>
                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => {
                   navigator.share?.({ url: `${window.location.origin}/c/${card.id}`, title: card.title });

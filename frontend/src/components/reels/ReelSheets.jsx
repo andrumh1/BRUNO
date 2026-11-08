@@ -108,7 +108,7 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
           ))}
       </div>
       <div className="px-3 py-2 border-t border-foreground/10 flex items-center gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={token ? "Añade un comentario…" : "Inicia sesión para comentar"} disabled={!token}
+        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={token ? __t("Añade un comentario…") : __t("Inicia sesión para comentar")} disabled={!token}
           className="flex-1 h-10 rounded-full px-4 text-sm bg-foreground/[0.06] outline-none focus:ring-2 ring-primary/40" data-testid="reel-comment-input" />
         <button onClick={send} disabled={sending || !text.trim()} className="w-10 h-10 rounded-full bg-primary text-white grid place-items-center disabled:opacity-40" data-testid="reel-comment-send">
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
@@ -161,7 +161,7 @@ export function ReelLikersSheet({ reel, token, onClose, onFollow }) {
   );
 }
 
-const REPORT_REASONS = [["spam", "Spam o engaño"], ["harassment", "Acoso o bullying"], ["hate", "Odio o discriminación"], ["violence", "Violencia"], ["nudity", "Desnudez o contenido sexual"], ["misinformation", __t("Información falsa")], ["ip", "Infringe derechos de autor"], ["other", __t("Otro")]];
+const REPORT_REASONS = [["spam", __t("Spam o engaño")], ["harassment", __t("Acoso o bullying")], ["hate", __t("Odio o discriminación")], ["violence", __t("Violencia")], ["nudity", __t("Desnudez o contenido sexual")], ["misinformation", __t("Información falsa")], ["ip", __t("Infringe derechos de autor")], ["other", __t("Otro")]];
 
 export function ReelOptionsSheet({ reel, token, currentUserId, onClose, onDeleted, onEdit, onHidden, onBlocked, onSave, onShare, onRemix }) {
   const [busy, setBusy] = useState(false);
@@ -274,7 +274,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
   const appUrl = `${window.location.origin}/reels?id=${reel.id}`;
   const copy = async () => { try { await navigator.clipboard.writeText(appUrl); brunoToast.success(__t("Link copiado")); } catch (_) { brunoToast.error(__t("No se pudo copiar")); } onClose(); };
   const native = async () => {
-    if (navigator.share) { try { await navigator.share({ title: "Reel en BRUNO", text: reel.content || "", url }); } catch (_) { /* cancelled */ } }
+    if (navigator.share) { try { await navigator.share({ title: __t("Reel en BRUNO"), text: reel.content || "", url }); } catch (_) { /* cancelled */ } }
     else copy();
     onClose();
   };
@@ -322,12 +322,12 @@ export function ReelShareSheet({ reel, token, onClose }) {
     { id: "native", label: __t("Compartir…"), Icon: Share2, run: native, color: "#ff6a00" },
     { id: "copy", label: __t("Copiar link"), Icon: Link2, run: copy, color: "#474747" },
     { id: "wa", label: "WhatsApp", Icon: MessageSquare, run: ext(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${url}`)}`), color: "#25D366" },
-    { id: "tg", label: "Telegram", Icon: Send, run: ext(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#229ED9" },
+    { id: "tg", label: __t("Telegram"), Icon: Send, run: ext(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#229ED9" },
     { id: "x", label: "X", Icon: X, run: ext(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#111111" },
-    { id: "fb", label: "Facebook", Icon: Layers, run: ext(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`), color: "#1877F2" },
+    { id: "fb", label: __t("Facebook"), Icon: Layers, run: ext(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`), color: "#1877F2" },
     { id: "mail", label: __t("Correo"), Icon: Flag, run: ext(`mailto:?subject=${encodeURIComponent("Reel en BRUNO")}&body=${encodeURIComponent(`${shareText}\n${url}`)}`), color: "#7a7674" },
     { id: "sms", label: "SMS", Icon: MessageSquare, run: ext(`sms:?&body=${encodeURIComponent(`${shareText} ${url}`)}`), color: "#34C759" },
-    { id: "image", label: "Portada IG", Icon: ImageIcon, run: () => setImgSheet(true), color: "#E1306C" },
+    { id: "image", label: __t("Portada IG"), Icon: ImageIcon, run: () => setImgSheet(true), color: "#E1306C" },
     ...(reel.video_url ? [{ id: "download", label: dl == null ? "Video + sello" : `${dl}%`, Icon: Download, run: downloadWithSeal, color: "#474747" }] : []),
   ];
   return (
@@ -354,7 +354,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
         </div>
       )}
       <div className="px-5 pt-1 pb-2 flex items-center gap-2 text-[11px] text-muted-foreground" data-testid="reel-share-brand">
-        <img src="/brand/icon-orange.png" alt="" className="h-4 w-auto" /> Compartir rápido · el enlace lleva el sello BRUNO
+        <img src="/brand/icon-orange.png" alt="" className="h-4 w-auto" /> {__t("Compartir rápido · el enlace lleva el sello BRUNO")}
       </div>
       <ShareImageSheet open={imgSheet} onClose={() => setImgSheet(false)} title={__t("Portada del reel")} defaultColor="#474747" defaultPhrase={reel.content || ""} formats={["story"]} render={renderCover} kind="reel" />
       <div className="grid grid-cols-4 gap-2 px-4 pb-6" data-testid="reel-share-quick">
@@ -383,11 +383,11 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
   }, [open, token]);
   const removeOne = async (id) => {
     setItems((prev) => prev.filter((r) => r.id !== id));
-    try { await axios.delete(`${API}/posts/history/videos?post_id=${id}`, { headers }); } catch (_) { brunoToast.error("No se pudo quitar del historial"); }
+    try { await axios.delete(`${API}/posts/history/videos?post_id=${id}`, { headers }); } catch (_) { brunoToast.error(__t("No se pudo quitar del historial")); }
   };
   const clearAll = async () => {
     try { await axios.delete(`${API}/posts/history/videos`, { headers }); setItems([]); setConfirmClear(false); brunoToast.success(__t("Historial limpiado")); }
-    catch (_) { brunoToast.error("No se pudo limpiar el historial"); }
+    catch (_) { brunoToast.error(__t("No se pudo limpiar el historial")); }
   };
   const onTouchStart = (id) => (e) => { swipe.current[id] = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
   const onTouchEnd = (id) => (e) => {
@@ -400,7 +400,7 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
     <BottomSheet open={open} onClose={onClose} title={__t("Historial de reels")} testid="reel-history-sheet" height="72vh">
       {token && items.length > 0 && (
         <div className="px-4 pb-2 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-muted-foreground">Desliza un reel hacia el lado para quitarlo</p>
+          <p className="text-[11px] text-muted-foreground">{__t("Desliza un reel hacia el lado para quitarlo")}</p>
           {confirmClear ? (
             <div className="flex items-center gap-1.5">
               <button onClick={() => setConfirmClear(false)} className="h-8 px-3 rounded-full bg-foreground/[0.06] text-xs">{__t("Cancelar")}</button>
@@ -466,11 +466,11 @@ export function ReelEditSheet({ reel, token, onClose, onSaved }) {
 export function ReelRemixSheet({ reel, onClose, onPick }) {
   if (!reel) return null;
   const opts = [
-    { id: "duet", label: "Dúo", hint: "Pantalla dividida: el original y tú, grabados juntos", Icon: Columns2 },
-    { id: "stitch", label: "Stitch", hint: "Recorta hasta 5s del original y añade tu parte", Icon: Scissors },
+    { id: "duet", label: __t("Dúo"), hint: __t("Pantalla dividida: el original y tú, grabados juntos"), Icon: Columns2 },
+    { id: "stitch", label: __t("Stitch"), hint: __t("Recorta hasta 5s del original y añade tu parte"), Icon: Scissors },
   ];
   return (
-    <BottomSheet open onClose={onClose} title="Remix" testid="reel-remix-sheet" height="auto">
+    <BottomSheet open onClose={onClose} title={__t("Remix")} testid="reel-remix-sheet" height="auto">
       <div className="px-4 pb-5 space-y-2">
         {opts.map((o) => (
           <button key={o.id} onClick={() => onPick(o.id)} className="w-full flex items-center gap-3 rounded-2xl p-3 bg-foreground/[0.05] active:scale-[0.98] transition-transform text-left" data-testid={`reel-remix-${o.id}`}>
@@ -496,15 +496,15 @@ export function ReelRemixesSheet({ sourceId, token, onClose, onPick }) {
       .then((r) => setItems((r.data || []).map(normalizeReel))).catch(() => setItems([])).finally(() => setLoading(false));
   }, [sourceId]);
   return (
-    <BottomSheet open={!!sourceId} onClose={onClose} title="Remixes" testid="reel-remixes-sheet" height="62vh">
+    <BottomSheet open={!!sourceId} onClose={onClose} title={__t("Remixes")} testid="reel-remixes-sheet" height="62vh">
       {loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-        : items.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10">Aún no hay dúos ni stitches</p>
+        : items.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10">{__t("Aún no hay dúos ni stitches")}</p>
         : (
           <div className="grid grid-cols-3 gap-1.5 px-3 pb-4 overflow-y-auto">
             {items.map((r) => (
               <button key={r.id} onClick={() => onPick(r)} className="relative aspect-[9/14] rounded-xl overflow-hidden bg-black no-glass" data-testid={`reel-remix-item-${r.id}`}>
                 {(r.poster_url || r.thumbnail_url) && <img src={r.poster_url || r.thumbnail_url} alt="" className="w-full h-full object-cover" />}
-                <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/55 text-white text-[9px] px-1.5 py-0.5">{r.remix?.type === "duet" ? <Columns2 className="w-2.5 h-2.5" /> : <Scissors className="w-2.5 h-2.5" />}{r.remix?.type === "duet" ? "Dúo" : "Stitch"}</span>
+                <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-black/55 text-white text-[9px] px-1.5 py-0.5">{r.remix?.type === "duet" ? <Columns2 className="w-2.5 h-2.5" /> : <Scissors className="w-2.5 h-2.5" />}{r.remix?.type === "duet" ? __t("Dúo") : __t("Stitch")}</span>
                 <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/70 to-transparent text-left"><p className="text-white text-[10px] font-semibold truncate">@{r.author?.username || r.author?.name}</p></div>
               </button>
             ))}
@@ -523,10 +523,10 @@ export function ReelSoundSheet({ reel, token, onClose, onPick }) {
   useEffect(() => () => { audioRef.current?.pause(); }, []);
   const togglePreview = () => {
     const url = data?.sound?.url;
-    if (!url) return brunoToast.error("Este sonido no tiene audio para previsualizar");
-    if (!audioRef.current) { audioRef.current = new Audio(url); audioRef.current.onended = () => setPlaying(false); audioRef.current.onerror = () => { setPlaying(false); brunoToast.error("No se pudo reproducir el sonido"); }; }
+    if (!url) return brunoToast.error(__t("Este sonido no tiene audio para previsualizar"));
+    if (!audioRef.current) { audioRef.current = new Audio(url); audioRef.current.onended = () => setPlaying(false); audioRef.current.onerror = () => { setPlaying(false); brunoToast.error(__t("No se pudo reproducir el sonido")); }; }
     if (playing) { audioRef.current.pause(); setPlaying(false); }
-    else { audioRef.current.play().then(() => setPlaying(true)).catch(() => brunoToast.error("No se pudo reproducir el sonido")); }
+    else { audioRef.current.play().then(() => setPlaying(true)).catch(() => brunoToast.error(__t("No se pudo reproducir el sonido"))); }
   };
   useEffect(() => {
     if (!reel) return;
@@ -560,7 +560,7 @@ export function ReelSoundSheet({ reel, token, onClose, onPick }) {
             {(data?.posts || []).map((r) => (
               <button key={r.id} onClick={() => onPick(r)} className="relative aspect-[9/14] rounded-xl overflow-hidden bg-black no-glass" data-testid={`reel-sound-item-${r.id}`}>
                 {(r.poster_url || r.thumbnail_url) ? <img src={r.poster_url || r.thumbnail_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center"><Play className="w-6 h-6 text-white/70" /></div>}
-                {r.id === sound?.source_post_id && <span className="absolute top-1.5 left-1.5 rounded-full bg-primary text-white text-[9px] px-1.5 py-0.5">Original</span>}
+                {r.id === sound?.source_post_id && <span className="absolute top-1.5 left-1.5 rounded-full bg-primary text-white text-[9px] px-1.5 py-0.5">{__t("Original")}</span>}
                 <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/70 to-transparent text-left"><p className="text-white text-[10px] font-semibold truncate">@{r.author?.username || r.author?.name}</p></div>
               </button>
             ))}

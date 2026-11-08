@@ -90,7 +90,7 @@ const RegisterPage = () => {
                 <Input
                   name="name"
                   type="text"
-                  placeholder="Juan Pérez"
+                  placeholder={__t("Juan Pérez")}
                   value={formData.name}
                   onChange={handleChange}
                   className="pl-10"
@@ -100,7 +100,7 @@ const RegisterPage = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Email</label>
+              <label className="text-sm font-medium">{__t("Email")}</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input

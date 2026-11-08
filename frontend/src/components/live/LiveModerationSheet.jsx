@@ -44,12 +44,12 @@ export default function LiveModerationSheet({ live, events, pinned, mutedIds, is
           <p className="text-xs font-semibold text-muted-foreground mb-2">{__t("Mensaje fijado")}</p>
           {pinned ? (
             <div className="flex items-start gap-2 rounded-2xl bg-primary/10 p-3" data-testid="live-pinned-current"><Pin className="w-4 h-4 text-primary mt-0.5" /><p className="flex-1 text-sm"><b>{pinned.user_name}</b>: {pinned.text}</p><button onClick={() => act("unpin", {}, "Mensaje desfijado")} className="text-xs text-primary font-semibold" data-testid="live-unpin-btn"><PinOff className="w-4 h-4" /></button></div>
-          ) : <p className="text-xs text-muted-foreground">Toca el pin junto a un mensaje para fijarlo.</p>}
+          ) : <p className="text-xs text-muted-foreground">{__t("Toca el pin junto a un mensaje para fijarlo.")}</p>}
         </section>
         {isHost && (
           <section data-testid="live-mods-section">
             <p className="text-xs font-semibold text-muted-foreground mb-2">{__t("Moderadores delegados")}</p>
-            <p className="text-[11px] text-muted-foreground mb-2">Pueden fijar mensajes, silenciar y expulsar durante este live. Toca el escudo junto a un espectador para nombrarlo.</p>
+            <p className="text-[11px] text-muted-foreground mb-2">{__t("Pueden fijar mensajes, silenciar y expulsar durante este live. Toca el escudo junto a un espectador para nombrarlo.")}</p>
             {(live?.moderators_info || []).length === 0 ? <p className="text-xs text-muted-foreground" data-testid="live-mods-empty">{__t("Aún no has nombrado moderadores.")}</p> : (
               <div className="flex flex-wrap gap-1.5">
                 {(live.moderators_info || []).map((m) => (
@@ -73,8 +73,8 @@ export default function LiveModerationSheet({ live, events, pinned, mutedIds, is
                   <div className="w-8 h-8 rounded-full bg-foreground/10 overflow-hidden shrink-0">{p.avatar && <img src={p.avatar} alt="" className="w-full h-full object-cover" />}</div>
                   <div className="flex-1 min-w-0"><p className="text-sm font-semibold truncate">{p.name} {isMod && <span className="text-[10px] text-primary">· mod</span>}</p>{p.last && <p className="text-[11px] text-muted-foreground truncate">{p.last}</p>}</div>
                   {p.commentId && <button onClick={() => act("pin", { comment_id: p.commentId }, "Mensaje fijado")} className="p-2 rounded-full hover:bg-foreground/10" title={__t("Fijar")} data-testid={`live-pin-${p.id}`}>{busy === `pin${p.commentId}` ? <Loader2 className="w-4 h-4 animate-spin" /> : <Pin className="w-4 h-4" />}</button>}
-                  <button onClick={() => act(muted ? "unmute" : "mute", { user_id: p.id }, muted ? "Usuario reactivado" : "Usuario silenciado")} className={`p-2 rounded-full hover:bg-foreground/10 ${muted ? "text-amber-500" : ""}`} title={muted ? "Quitar silencio" : __t("Silenciar")} data-testid={`live-mute-${p.id}`}>{muted ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}</button>
-                  {isHost && <button onClick={() => act(isMod ? "remove_mod" : "add_mod", { user_id: p.id }, isMod ? "Moderador retirado" : "Moderador asignado")} className={`p-2 rounded-full hover:bg-foreground/10 ${isMod ? "text-primary" : ""}`} title={__t("Moderador")} data-testid={`live-mod-toggle-${p.id}`}>{isMod ? <ShieldOff className="w-4 h-4" /> : <Shield className="w-4 h-4" />}</button>}
+                  <button onClick={() => act(muted ? "unmute" : "mute", { user_id: p.id }, muted ? __t("Usuario reactivado") : __t("Usuario silenciado"))} className={`p-2 rounded-full hover:bg-foreground/10 ${muted ? "text-amber-500" : ""}`} title={muted ? "Quitar silencio" : __t("Silenciar")} data-testid={`live-mute-${p.id}`}>{muted ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}</button>
+                  {isHost && <button onClick={() => act(isMod ? "remove_mod" : "add_mod", { user_id: p.id }, isMod ? __t("Moderador retirado") : __t("Moderador asignado"))} className={`p-2 rounded-full hover:bg-foreground/10 ${isMod ? "text-primary" : ""}`} title={__t("Moderador")} data-testid={`live-mod-toggle-${p.id}`}>{isMod ? <ShieldOff className="w-4 h-4" /> : <Shield className="w-4 h-4" />}</button>}
                   <button onClick={() => { if (window.confirm(`¿Expulsar a ${p.name}? No podrá volver a entrar.`)) act("kick", { user_id: p.id }, "Usuario expulsado"); }} className="p-2 rounded-full hover:bg-destructive/10 text-destructive" title={__t("Expulsar")} data-testid={`live-kick-${p.id}`}><UserX className="w-4 h-4" /></button>
                 </div>
               );

@@ -102,8 +102,8 @@ export const NotificationToggle = () => {
             {isSubscribed 
               ? "Recibirás alertas de llamadas y mensajes" 
               : permission === 'denied'
-                ? "Bloqueadas en el navegador"
-                : "Activa para no perderte nada"
+                ? __t("Bloqueadas en el navegador")
+                : __t("Activa para no perderte nada")
             }
           </p>
         </div>

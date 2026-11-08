@@ -157,12 +157,12 @@ const NotificationSettingsPage = () => {
   const pushNotificationItems = [
     { key: "calls", label: __t("Llamadas entrantes"), icon: Phone, description: __t("Video y audio llamadas") },
     { key: "messages", label: __t("Mensajes nuevos"), icon: MessageCircle, description: __t("Mensajes de chat") },
-    { key: "likes", label: "Likes", icon: Heart, description: __t("Cuando alguien le da like a tu contenido") },
+    { key: "likes", label: __t("Likes"), icon: Heart, description: __t("Cuando alguien le da like a tu contenido") },
     { key: "comments", label: __t("Comentarios"), icon: MessageCircle, description: __t("Comentarios en tus posts") },
     { key: "followers", label: __t("Nuevos seguidores"), icon: UserPlus, description: __t("Cuando alguien te sigue") },
     { key: "product_favorites", label: __t("Favoritos en productos"), icon: Star, description: __t("Cuando agregan tus productos a favoritos") },
     { key: "product_cart", label: __t("Carrito de compras"), icon: ShoppingCart, description: __t("Cuando agregan tus productos al carrito") },
-    { key: "stories", label: "Stories", icon: Camera, description: __t("Stories de personas que sigues") },
+    { key: "stories", label: __t("Stories"), icon: Camera, description: __t("Stories de personas que sigues") },
     { key: "mentions", label: __t("Menciones"), icon: AtSign, description: __t("Cuando te mencionan en posts") },
     { key: "order_updates", label: __t("Pedidos"), icon: Package, description: __t("Actualizaciones de tus pedidos") },
     { key: "promotions", label: __t("Promociones"), icon: Tag, description: __t("Ofertas y promociones especiales") }

@@ -3,6 +3,7 @@ import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { X, Search } from "lucide-react";
+import { t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -10,7 +11,7 @@ const API = process.env.REACT_APP_BACKEND_URL + '/api';
 const DEFAULT_STICKER_PACKS = [
   {
     id: "bruno",
-    name: "BRUNO",
+    name: t("BRUNO"),
     icon: "🧡",
     stickers: [
       { id: "bruno_hello", url: "/stickers/bruno_hello.png", emoji: "👋" },
@@ -25,7 +26,7 @@ const DEFAULT_STICKER_PACKS = [
   },
   {
     id: "emojis",
-    name: "Emojis HD",
+    name: t("Emojis HD"),
     icon: "😀",
     stickers: [
       { id: "emoji_thumbsup", emoji: "👍", isEmoji: true },
@@ -48,30 +49,30 @@ const DEFAULT_STICKER_PACKS = [
   },
   {
     id: "reactions",
-    name: "Reacciones",
+    name: t("Reacciones"),
     icon: "💫",
     stickers: [
       { id: "react_wow", emoji: "😮", label: "WOW", isEmoji: true },
-      { id: "react_love", emoji: "😍", label: "Me encanta", isEmoji: true },
-      { id: "react_haha", emoji: "🤣", label: "Jaja", isEmoji: true },
-      { id: "react_sad", emoji: "😢", label: "Triste", isEmoji: true },
-      { id: "react_angry", emoji: "😡", label: "Enojado", isEmoji: true },
-      { id: "react_mindblown", emoji: "🤯", label: "Increíble", isEmoji: true },
+      { id: "react_love", emoji: "😍", label: t("Me encanta"), isEmoji: true },
+      { id: "react_haha", emoji: "🤣", label: t("Jaja"), isEmoji: true },
+      { id: "react_sad", emoji: "😢", label: t("Triste"), isEmoji: true },
+      { id: "react_angry", emoji: "😡", label: t("Enojado"), isEmoji: true },
+      { id: "react_mindblown", emoji: "🤯", label: t("Increíble"), isEmoji: true },
     ]
   },
   {
     id: "business",
-    name: "Negocios",
+    name: t("Negocios"),
     icon: "💼",
     stickers: [
-      { id: "biz_deal", emoji: "🤝", label: "Trato hecho", isEmoji: true },
-      { id: "biz_money", emoji: "💰", label: "Dinero", isEmoji: true },
-      { id: "biz_chart", emoji: "📈", label: "Crecimiento", isEmoji: true },
-      { id: "biz_target", emoji: "🎯", label: "Meta", isEmoji: true },
-      { id: "biz_time", emoji: "⏰", label: "Tiempo", isEmoji: true },
-      { id: "biz_coffee", emoji: "☕", label: "Café", isEmoji: true },
-      { id: "biz_laptop", emoji: "💻", label: "Trabajo", isEmoji: true },
-      { id: "biz_phone", emoji: "📱", label: "Llamada", isEmoji: true },
+      { id: "biz_deal", emoji: "🤝", label: t("Trato hecho"), isEmoji: true },
+      { id: "biz_money", emoji: "💰", label: t("Dinero"), isEmoji: true },
+      { id: "biz_chart", emoji: "📈", label: t("Crecimiento"), isEmoji: true },
+      { id: "biz_target", emoji: "🎯", label: t("Meta"), isEmoji: true },
+      { id: "biz_time", emoji: "⏰", label: t("Tiempo"), isEmoji: true },
+      { id: "biz_coffee", emoji: "☕", label: t("Café"), isEmoji: true },
+      { id: "biz_laptop", emoji: "💻", label: t("Trabajo"), isEmoji: true },
+      { id: "biz_phone", emoji: "📱", label: t("Llamada"), isEmoji: true },
     ]
   }
 ];
@@ -121,7 +122,7 @@ export const StickerPicker = ({ isOpen, onClose, onSelect }) => {
     <div className="absolute bottom-full left-0 right-0 mb-2 bg-card border rounded-2xl shadow-xl overflow-hidden z-50 animate-in slide-in-from-bottom-2">
       {/* Header */}
       <div className="flex items-center justify-between p-3 border-b">
-        <h3 className="font-semibold text-sm">Stickers</h3>
+        <h3 className="font-semibold text-sm">{t("Stickers")}</h3>
         <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onClose}>
           <X className="w-4 h-4" />
         </Button>
@@ -133,7 +134,7 @@ export const StickerPicker = ({ isOpen, onClose, onSelect }) => {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Buscar..."
+            placeholder={t("Buscar...")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3 py-2 text-sm bg-muted rounded-lg outline-none focus:ring-2 focus:ring-primary/20"

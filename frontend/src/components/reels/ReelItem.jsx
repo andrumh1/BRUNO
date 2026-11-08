@@ -10,6 +10,7 @@ import ReelCarousel from "@/components/reels/ReelCarousel";
 import ReelPlaybackControls from "@/components/reels/ReelPlaybackControls";
 import ReelScrubPreview from "@/components/reels/ReelScrubPreview";
 import ReelMinimizeMenu from "@/components/reels/ReelMinimizeMenu";
+import TranslateButton from "@/components/TranslateButton";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const RATE_KEY = "bruno_reel_rate";
@@ -350,7 +351,7 @@ export default function ReelItem({
       {src && landscape && !fullscreen && !controlsVisible && !error && (
         <button onClick={(e) => { e.stopPropagation(); toggleFullscreen(); }} onTouchEnd={(e) => { e.stopPropagation(); e.preventDefault(); toggleFullscreen(); }}
           className="absolute right-3 z-20 inline-flex items-center gap-1.5 h-8 px-3 rounded-full backdrop-blur-xl bg-white/[0.06] border border-white/35 text-white text-[11px] font-semibold reel-chrome active:scale-95"
-          style={{ top: "calc(var(--safe-top) + 104px)" }} data-testid="reel-landscape-chip" aria-label="Ver en pantalla completa girando el teléfono">
+          style={{ top: "calc(var(--safe-top) + 104px)" }} data-testid="reel-landscape-chip" aria-label={__t("Ver en pantalla completa girando el teléfono")}>
           <Maximize2 className="w-3.5 h-3.5" /> {__t("Pantalla completa")}
         </button>
       )}
@@ -439,7 +440,7 @@ export default function ReelItem({
             {reel.remix?.source_post_id && (
               <button onClick={(e) => { e.stopPropagation(); onOpenRemixes?.({ id: reel.remix.source_post_id }); }} className="pointer-events-auto mt-1 inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-sm px-2 py-0.5 text-white text-[11px]" data-testid="reel-remix-label">
                 {reel.remix.type === "duet" ? <Columns2 className="w-3 h-3" /> : <Scissors className="w-3 h-3" />}
-                {reel.remix.type === "duet" ? "Dúo con" : "Stitch de"} @{reel.remix.source_username}
+                {reel.remix.type === "duet" ? __t("Dúo con") : __t("Stitch de")} @{reel.remix.source_username}
               </button>
             )}
             {src && (
@@ -453,6 +454,7 @@ export default function ReelItem({
                 {renderCaption(caption)}{!expanded && caption.length > 90 && <span className="text-white/70 font-semibold"> … más</span>}
               </p>
             )}
+            {caption && reel.kind !== "text" && <TranslateButton text={caption} compact tone="own" className="pointer-events-auto" testId={`translate-reel-${reel.id}`} />}
           </div>
 
         </>
@@ -484,7 +486,7 @@ export default function ReelItem({
       {src && longMode && summaryOpen && (
         <div className="absolute inset-0 z-40 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-4" data-testid="ai-summary-overlay" onClick={(e) => e.stopPropagation()}>
           <div className="w-full max-w-md rounded-3xl bg-background text-foreground p-5 shadow-2xl space-y-3" style={{ marginBottom: "var(--nav-reserve, 64px)" }}>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Resumen · BRUNO IA</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">{__t("Resumen · BRUNO IA")}</p>
             <h3 className="text-base font-bold leading-snug line-clamp-2">{reel.content || reel.title || "Video"}</h3>
             <p className="text-sm text-muted-foreground leading-relaxed" data-testid="ai-summary-text">{reel.ai_summary}</p>
             {chapters.length > 1 && <p className="text-[11px] text-muted-foreground">{chapters.length} capítulos · {Math.round((reel.media?.find?.((m) => m?.type === "video")?.duration || reel.duration || 0) / 60)} min</p>}

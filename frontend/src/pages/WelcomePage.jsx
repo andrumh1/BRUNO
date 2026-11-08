@@ -46,8 +46,7 @@ const StepIntro = () => (
       {__t("Hola, soy Bruno")}
     </h2>
     <p className="mt-3 text-base text-zinc-600 dark:text-zinc-300 max-w-md mx-auto leading-relaxed">
-      Tu red social con tarjetas digitales, NFC, marketplace y comisiones DEAL —
-      todo en una experiencia fluida y bonita.
+      {__t("Tu red social con tarjetas digitales, NFC, marketplace y comisiones DEAL — todo en una experiencia fluida y bonita.")}
     </p>
     <motion.div
       initial={{ opacity: 0 }}
@@ -55,7 +54,7 @@ const StepIntro = () => (
       transition={{ delay: 0.4 }}
       className="mt-6 inline-flex items-center gap-2 text-xs font-semibold text-orange-600 bg-orange-50 dark:bg-orange-500/10 rounded-full px-4 py-2"
     >
-      <Sparkles className="h-3.5 w-3.5" /> Versión Native-Ready
+      <Sparkles className="h-3.5 w-3.5" /> {__t("Versión Native-Ready")}
     </motion.div>
   </motion.div>
 );
@@ -94,9 +93,9 @@ const StepFeatures = () => (
 
     <div className="grid grid-cols-2 gap-2.5 mb-5">
       <FeatureChip icon={CreditCard} label={__t("Tarjetas NFC")} delay={0.05} />
-      <FeatureChip icon={Bell} label="Push" delay={0.1} />
+      <FeatureChip icon={Bell} label={__t("Push")} delay={0.1} />
       <FeatureChip icon={Fingerprint} label="FaceID" delay={0.15} />
-      <FeatureChip icon={WifiOff} label="Offline" delay={0.2} />
+      <FeatureChip icon={WifiOff} label={__t("Offline")} delay={0.2} />
     </div>
 
     <div className="space-y-2.5">
@@ -109,7 +108,7 @@ const StepFeatures = () => (
               {__t("Tarjetas dinámicas")}
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Personal · Empresa · Lugares · Servicios
+              {__t("Personal · Empresa · Lugares · Servicios")}
             </p>
           </div>
         }
@@ -126,17 +125,16 @@ const StepFeatures = () => (
         summary={
           <div>
             <p className="font-semibold text-zinc-900 dark:text-zinc-50 text-sm">
-              DEAL · Marketplace + Comisiones
+              {__t("DEAL · Marketplace + Comisiones")}
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Vende productos y servicios con tu partner code
+              {__t("Vende productos y servicios con tu partner code")}
             </p>
           </div>
         }
         details={
           <p className="text-sm text-zinc-700 dark:text-zinc-300 mt-3 leading-relaxed">
-            Integra DEAL para procesar pagos. Recibes comisión automática en cada
-            venta referida y notificación push al instante.
+            {__t("Integra DEAL para procesar pagos. Recibes comisión automática en cada venta referida y notificación push al instante.")}
           </p>
         }
       />
@@ -153,10 +151,10 @@ const StepInteract = () => (
   >
     <div className="text-center mb-6">
       <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-zinc-50 tracking-tight">
-        Pruébame
+        {__t("Pruébame")}
       </h2>
       <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
-        Toca los botones para ver mis animaciones.
+        {__t("Toca los botones para ver mis animaciones.")}
       </p>
     </div>
 
@@ -165,7 +163,7 @@ const StepInteract = () => (
         testId="welcome-try-follow"
         onClick={() =>
           brunoToast.follow("¡Bienvenido a BRUNO!", {
-            description: "Ahora forman parte de tu red.",
+            description: __t("Ahora forman parte de tu red."),
           })
         }
       >
@@ -176,7 +174,7 @@ const StepInteract = () => (
         primary
         onClick={() =>
           brunoToast.publish("Tu primera tarjeta", {
-            description: "Lista para compartir vía QR o NFC.",
+            description: __t("Lista para compartir vía QR o NFC."),
           })
         }
       >
@@ -186,7 +184,7 @@ const StepInteract = () => (
         testId="welcome-try-like"
         onClick={() => brunoToast.like("Te gusta esto")}
       >
-        <Heart className="h-4 w-4" /> Like
+        <Heart className="h-4 w-4" /> {__t("Like")}
       </DemoBtn>
       <DemoBtn
         testId="welcome-try-loading"
@@ -198,7 +196,7 @@ const StepInteract = () => (
           }, 1400);
         }}
       >
-        <Sparkles className="h-4 w-4" /> Sync
+        <Sparkles className="h-4 w-4" /> {__t("Sync")}
       </DemoBtn>
     </div>
   </motion.div>
@@ -341,7 +339,7 @@ export default function WelcomePage() {
             className="h-8 w-8 rounded-lg object-contain"
           />
           <span className="text-sm font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            BRUNO
+            {__t("BRUNO")}
           </span>
           <span className="hidden sm:inline-flex"><OvcAttribution variant="inline" /></span>
         </div>

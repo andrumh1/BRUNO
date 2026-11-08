@@ -8,12 +8,12 @@ import LiveGiftSheet from "@/components/live/LiveGiftSheet";
 import { t as __t } from "@/contexts/LanguageContext";
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const GIFTS = [
-  { id: "rose", emoji: "🌹", label: "Rosa", value: 1 },
+  { id: "rose", emoji: "🌹", label: __t("Rosa"), value: 1 },
   { id: "heart", emoji: "💖", label: __t("Corazón"), value: 5 },
-  { id: "star", emoji: "⭐", label: "Estrella", value: 10 },
-  { id: "diamond", emoji: "💎", label: "Diamante", value: 50 },
-  { id: "rocket", emoji: "🚀", label: "Cohete", value: 100 },
-  { id: "crown", emoji: "👑", label: "Corona", value: 500 },
+  { id: "star", emoji: "⭐", label: __t("Estrella"), value: 10 },
+  { id: "diamond", emoji: "💎", label: __t("Diamante"), value: 50 },
+  { id: "rocket", emoji: "🚀", label: __t("Cohete"), value: 100 },
+  { id: "crown", emoji: "👑", label: __t("Corona"), value: 500 },
 ];
 const giftEmoji = (t, fallback) => fallback || GIFTS.find((g) => g.id === t)?.emoji || "🎁";
 
@@ -60,7 +60,7 @@ export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, 
       {giftsOpen && <LiveGiftSheet liveId={liveId} onClose={() => setGiftsOpen(false)} />}
       <div className="flex items-center gap-2">
         <div className="flex-1 flex items-center bruno-glass rounded-full border h-11 px-4">
-          <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={allowComments === false && !isHost ? "Comentarios desactivados por el anfitrión" : "Di algo…"} disabled={allowComments === false && !isHost} className="flex-1 bg-transparent outline-none text-sm disabled:opacity-60" data-testid="live-comment-input" />
+          <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={allowComments === false && !isHost ? __t("Comentarios desactivados por el anfitrión") : __t("Di algo…")} disabled={allowComments === false && !isHost} className="flex-1 bg-transparent outline-none text-sm disabled:opacity-60" data-testid="live-comment-input" />
           <button onClick={send} disabled={sending || !text.trim()} className="text-primary disabled:opacity-40" data-testid="live-comment-send">{sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}</button>
         </div>
         {!isHost && allowGifts && (

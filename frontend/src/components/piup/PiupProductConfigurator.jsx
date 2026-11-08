@@ -167,7 +167,7 @@ export default function PiupProductConfigurator({ product, cards, colors, auth, 
                 className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm"
                 data-testid="piup-config-card-select"
               >
-                <option value="">Sin vincular (la asigno despues)</option>
+                <option value="">{__t("Sin vincular (la asigno despues)")}</option>
                 {cards.map((c) => (
                   <option key={c.card_id} value={c.card_id}>
                     {c.title} {c.is_physical ? `· (${c.physical_tag_count} fisicos)` : ""}
@@ -205,14 +205,14 @@ export default function PiupProductConfigurator({ product, cards, colors, auth, 
 
           <div className="flex items-center justify-between pt-4 border-t border-border">
             <div>
-              <p className="text-xs text-muted-foreground">Total</p>
+              <p className="text-xs text-muted-foreground">{__t("Total")}</p>
               <p className="text-2xl font-bold text-primary" data-testid="piup-config-total">${total}</p>
             </div>
             <Button onClick={submit} disabled={submitting} className="bg-primary h-11 px-6" data-testid="piup-config-confirm">
               {submitting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Pedido...
+                  {__t("Pedido...")}
                 </>
               ) : (
                 <>

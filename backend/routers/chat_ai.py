@@ -1,3 +1,4 @@
+import re
 """AI helpers for chat: catch-up summary of unread group messages + one-tap translation (any text)."""
 from fastapi import APIRouter, HTTPException, Depends, Request, BackgroundTasks
 import hmac
@@ -53,13 +54,22 @@ async def translate_text(body: TranslateIn, current_user: User = Depends(get_cur
         return {"translated": cached["translated"], "detected": cached.get("detected"), "target": target, "cached": True}
     lang = LANG_NAMES.get(target, target)
     out = await _llm(
-        "Eres un traductor. Devuelve SOLO el texto traducido, sin comillas ni explicaciones. Conserva emojis, menciones (@nombre), enlaces y saltos de línea. "
+        "Eres un traductor. Devuelve SOLO el texto traducido, sin comillas ni explicaciones. Conserva emojis, menciones (@nombre), enlaces y saltos de línea. NUNCA traduzcas ni alteres los hashtags (#palabra), nombres de usuario ni marcas: cópialos exactamente igual. "
         "Formato de salida obligatorio: línea 1 = código ISO-639-1 (2 letras) del idioma en que está ESCRITO EL TEXTO ORIGINAL (p. ej. 'en' si el original está en inglés); "
         "línea 2 en adelante = la traducción completa.",
         f"Idioma destino: {lang}.\nTexto original:\n\"\"\"{text}\"\"\"")
     lines = out.split("\n", 1)
     detected = lines[0].strip().lower()[:5] if len(lines) > 1 and len(lines[0].strip()) <= 5 else None
     translated = lines[1].strip() if detected else out
+    src_tags = re.findall(r"#[\w\u00C0-\u024F]+", text)
+    out_tags = re.findall(r"#[\w\u00C0-\u024F]+", translated)
+    if src_tags and src_tags != out_tags:
+        for i, tag in enumerate(out_tags):
+            if i < len(src_tags) and tag != src_tags[i]:
+                translated = translated.replace(tag, src_tags[i], 1)
+        missing = [t for t in src_tags if t not in translated]
+        if missing:
+            translated = translated.rstrip() + " " + " ".join(missing)
     await db.translations.update_one({"key": key}, {"$set": {"key": key, "translated": translated, "detected": detected, "target": target, "created_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
     translated = translated.strip().strip('"').strip()
     same = translated.lower() == text.lower()

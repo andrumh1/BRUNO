@@ -56,7 +56,7 @@ const StorePage = () => {
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [newAddress, setNewAddress] = useState({
-    label: "Home",
+    label: t("Home"),
     full_name: "",
     phone: "",
     address_line1: "",
@@ -75,10 +75,10 @@ const StorePage = () => {
     { value: "comercios", label: __t("Comercios"), icon: "Store" },
     { value: "oficinas", label: __t("Oficinas"), icon: "Building2" },
     { value: "mascotas", label: __t("Mascotas"), icon: "Dog" },
-    { value: "guardian", label: "Guardian", icon: "Shield" },
-    { value: "habladores", label: "Habladores", icon: "MessageSquare" },
+    { value: "guardian", label: t("Guardian"), icon: "Shield" },
+    { value: "habladores", label: t("Habladores"), icon: "MessageSquare" },
     { value: "servicios", label: __t("Servicios"), icon: "Wrench" },
-    { value: "meow_services", label: "MEOW APP", icon: "Sparkles" },
+    { value: "meow_services", label: t("MEOW APP"), icon: "Sparkles" },
   ];
 
   const fetchProducts = useCallback(async () => {
@@ -198,7 +198,7 @@ const StorePage = () => {
       await fetchUserData();
       setShowAddAddress(false);
       setNewAddress({
-        label: "Home",
+        label: t("Home"),
         full_name: "",
         phone: "",
         address_line1: "",
@@ -265,7 +265,7 @@ const StorePage = () => {
                 <Package className="w-6 h-6 text-primary" />
                 {__t("Tienda PIUP")}
               </h1>
-              <p className="text-sm text-muted-foreground">Personal Intelligent Unlock Point</p>
+              <p className="text-sm text-muted-foreground">{t("Personal Intelligent Unlock Point")}</p>
             </div>
           </div>
           
@@ -475,7 +475,7 @@ const StorePage = () => {
                         <span>{cartTotal >= 50 ? "Gratis" : "$5.99"}</span>
                       </div>
                       <div className="flex justify-between text-lg font-bold border-t pt-3">
-                        <span>Total</span>
+                        <span>{t("Total")}</span>
                         <span className="text-primary">
                           ${(cartTotal + (cartTotal >= 50 ? 0 : 5.99)).toFixed(2)}
                         </span>

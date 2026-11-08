@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import axios from "axios";
 import { isNative } from "@/native/capacitor";
 import { NATIVE_AUTH_DONE_LINK } from "@/lib/googleLogin";
+import { t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -69,12 +70,12 @@ const AuthCallback = () => {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center" data-testid="auth-native-bounce">
         {handoff === 'working' ? (
-          <p className="text-base" data-testid="auth-native-bounce-text">Conectando con BRUNO…</p>
+          <p className="text-base" data-testid="auth-native-bounce-text">{t("Conectando con BRUNO…")}</p>
         ) : (
           <>
-            <p className="text-base font-semibold" data-testid="auth-native-bounce-text">¡Listo! Tu sesión ya está en la app BRUNO.</p>
-            <p className="text-sm text-muted-foreground">Cierra esta ventana o vuelve a la app.</p>
-            <a href={NATIVE_AUTH_DONE_LINK} className="inline-flex items-center justify-center rounded-full bg-orange-500 text-white px-6 py-3 text-sm font-semibold" data-testid="auth-native-bounce-link">Abrir BRUNO</a>
+            <p className="text-base font-semibold" data-testid="auth-native-bounce-text">{t("¡Listo! Tu sesión ya está en la app BRUNO.")}</p>
+            <p className="text-sm text-muted-foreground">{t("Cierra esta ventana o vuelve a la app.")}</p>
+            <a href={NATIVE_AUTH_DONE_LINK} className="inline-flex items-center justify-center rounded-full bg-orange-500 text-white px-6 py-3 text-sm font-semibold" data-testid="auth-native-bounce-link">{t("Abrir BRUNO")}</a>
           </>
         )}
       </div>

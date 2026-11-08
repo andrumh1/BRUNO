@@ -14,7 +14,7 @@ export default function UpcomingLives({ token }) {
   if (!items.length) return null;
   const toggle = async (l) => {
     if (!token) return brunoToast.error(__t("Inicia sesión para recibir avisos"));
-    try { const r = await axios.post(`${API}/lives/${l.id}/remind`, {}, { headers }); setItems((p) => p.map((x) => (x.id === l.id ? { ...x, reminded: r.data.reminded, reminder_count: (x.reminder_count || 0) + (r.data.reminded ? 1 : -1) } : x))); brunoToast.success(r.data.reminded ? "Te avisaremos 10 minutos antes y al empezar" : "Aviso cancelado"); }
+    try { const r = await axios.post(`${API}/lives/${l.id}/remind`, {}, { headers }); setItems((p) => p.map((x) => (x.id === l.id ? { ...x, reminded: r.data.reminded, reminder_count: (x.reminder_count || 0) + (r.data.reminded ? 1 : -1) } : x))); brunoToast.success(r.data.reminded ? "Te avisaremos 10 minutos antes y al empezar" : __t("Aviso cancelado")); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo guardar"); }
   };
   return (
@@ -27,7 +27,7 @@ export default function UpcomingLives({ token }) {
             <p className="text-xs text-muted-foreground">{new Date(l.scheduled_at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
             <div className="flex items-center justify-between mt-2">
               <span className="text-[11px] text-muted-foreground">{l.reminder_count || 0} esperando</span>
-              {!l.is_host && <button onClick={() => toggle(l)} className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${l.reminded ? "bg-primary/15 text-primary" : "bg-primary text-white"}`} data-testid={`upcoming-remind-${l.id}`} aria-pressed={!!l.reminded}>{l.reminded ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}{l.reminded ? "Avisar activado" : "Avisarme"}</button>}
+              {!l.is_host && <button onClick={() => toggle(l)} className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${l.reminded ? "bg-primary/15 text-primary" : "bg-primary text-white"}`} data-testid={`upcoming-remind-${l.id}`} aria-pressed={!!l.reminded}>{l.reminded ? <BellRing className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}{l.reminded ? __t("Avisar activado") : __t("Avisarme")}</button>}
             </div>
           </div>
         ))}

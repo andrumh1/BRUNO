@@ -40,10 +40,10 @@ function LocationPicker({ origin, onOrigin, locating, onUseGps, gpsDenied, mapCe
         </button>
         {mapCenter && <button onClick={() => { const c = mapCenter(); if (c) onOrigin({ ...c, label: __t("Zona visible del mapa"), source: "map" }); }} className={`h-10 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 ${origin?.source === "map" ? "bg-primary text-white" : "bg-muted text-foreground"}`} data-testid="nearby-use-map-center"><MapPin className="w-4 h-4" />{__t("Zona del mapa")}</button>}
       </div>
-      {gpsDenied && <p className="text-[11px] text-amber-600 dark:text-amber-400 flex items-start gap-1" data-testid="nearby-gps-denied"><AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />Sin permiso de ubicación. Escribe una ciudad, dirección o zona para buscar igual.</p>}
+      {gpsDenied && <p className="text-[11px] text-amber-600 dark:text-amber-400 flex items-start gap-1" data-testid="nearby-gps-denied"><AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />{__t("Sin permiso de ubicación. Escribe una ciudad, dirección o zona para buscar igual.")}</p>}
       <div className="relative">
         <MapPin className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <input value={manual} onChange={(e) => setManual(e.target.value)} placeholder="Ciudad, dirección o zona (ej. Chapinero, Bogotá)" className="w-full h-10 pl-9 pr-8 rounded-full bg-muted text-sm outline-none focus:ring-2 focus:ring-primary/40" data-testid="nearby-manual-input" />
+        <input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={__t("Ciudad, dirección o zona (ej. Chapinero, Bogotá)")} className="w-full h-10 pl-9 pr-8 rounded-full bg-muted text-sm outline-none focus:ring-2 focus:ring-primary/40" data-testid="nearby-manual-input" />
         {busy && <Loader2 className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
       </div>
       {sugs.length > 0 && (
@@ -255,7 +255,7 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
       ) : view === "saved" ? (
         <div className="flex-1 overflow-y-auto px-4 pt-1 pb-3" data-testid="nearby-saved-list">
           {sharing && <div className="mb-2"><ShareChatPicker place={sharing} token={token} onClose={() => setSharing(null)} /></div>}
-          {saved.length === 0 ? <p className="text-xs text-muted-foreground text-center py-8" data-testid="nearby-saved-empty">Aún no guardas lugares. Toca el marcador <Bookmark className="w-3 h-3 inline" /> en una recomendación para volver a ella desde aquí.</p>
+          {saved.length === 0 ? <p className="text-xs text-muted-foreground text-center py-8" data-testid="nearby-saved-empty">{__t("Aún no guardas lugares. Toca el marcador")} <Bookmark className="w-3 h-3 inline" /> en una recomendación para volver a ella desde aquí.</p>
             : <ul className="space-y-2">{saved.map((s) => <PlaceRow key={s.id} p={{ ...s, id: s.place_id, distance_m: null }} onPick={onPick} saved onToggleSave={() => toggleSave({ ...s, id: s.place_id })} onCreateCard={createCard} onShare={setSharing} />)}</ul>}
         </div>
       ) : (<>
@@ -264,7 +264,7 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
         {origin && (<>
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nombre (ej. pizza, Juan Valdez, barbería)" className="w-full h-10 pl-9 pr-8 rounded-full bg-muted text-sm outline-none focus:ring-2 focus:ring-primary/40" data-testid="nearby-search-input" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={__t("Buscar por nombre (ej. pizza, Juan Valdez, barbería)")} className="w-full h-10 pl-9 pr-8 rounded-full bg-muted text-sm outline-none focus:ring-2 focus:ring-primary/40" data-testid="nearby-search-input" />
             {query && <button onClick={() => setQuery("")} className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-background grid place-items-center" aria-label={__t("Limpiar")}><X className="w-3 h-3" /></button>}
           </div>
           <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1" data-testid="nearby-categories">
@@ -280,7 +280,7 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
 
       <div className="flex-1 overflow-y-auto px-4 pt-2 pb-3" data-testid="nearby-results">
         {!origin ? (
-          <p className="text-xs text-muted-foreground text-center py-6" data-testid="nearby-need-location">Para recomendarte lugares necesitamos saber desde dónde buscar: usa tu ubicación o escribe una zona.</p>
+          <p className="text-xs text-muted-foreground text-center py-6" data-testid="nearby-need-location">{__t("Para recomendarte lugares necesitamos saber desde dónde buscar: usa tu ubicación o escribe una zona.")}</p>
         ) : state.status === "loading" && state.items.length === 0 ? (
           <div className="grid place-items-center py-10" data-testid="nearby-loading"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
         ) : state.status === "error" ? (
