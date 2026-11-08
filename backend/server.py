@@ -2744,6 +2744,18 @@ async def auth_hardening_startup():
     except Exception as e:
         logger.error(f"search sync startup failed: {e}")
 
+@app.on_event("startup")
+async def admin_bootstrap_startup():
+    """ADMIN_BOOTSTRAP_EMAILS (coma-separado): da role=admin a esas cuentas si ya existen. Idempotente; nunca crea cuentas."""
+    emails = [e.strip().lower() for e in os.environ.get("ADMIN_BOOTSTRAP_EMAILS", "").split(",") if e.strip()]
+    for email in emails:
+        try:
+            r = await db.users.update_one({"email": email, "role": {"$nin": ["admin", "superadmin", "super_admin"]}}, {"$set": {"role": "admin"}})
+            logger.info(f"admin bootstrap {email}: {'promoted' if r.modified_count else 'already admin or not found'}")
+        except Exception as e:
+            logger.error(f"admin bootstrap failed for {email}: {e}")
+
+
 
 
 @app.on_event("shutdown")
