@@ -1033,8 +1033,10 @@ async def get_post(post_id: str, current_user: Optional[User] = Depends(get_curr
             "target_type": "post"
         })
         post["is_liked"] = like is not None
+        post["is_bookmarked"] = await db.bookmarks.find_one({"user_id": current_user.id, "post_id": post["id"]}, {"_id": 1}) is not None
     else:
         post["is_liked"] = False
+        post["is_bookmarked"] = False
     
     return post
 

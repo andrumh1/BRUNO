@@ -26,6 +26,7 @@ import ContinueWatchingRow from "@/components/reels/ContinueWatchingRow";
 import ReelsQuickRail from "@/components/reels/ReelsQuickRail";
 import { ChaptersSheet, getChapters } from "@/components/reels/LongVideoExtras";
 import { AnimatePresence, useMotionValue, animate } from "framer-motion";
+import { getMutedPref, setMutedPref } from "@/lib/soundPref";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -46,7 +47,9 @@ export default function ReelsPage() {
 
   const [tab, setTab] = useState(window.location.pathname.startsWith("/lives") ? "lives" : "for_you");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [globalMuted, setGlobalMuted] = useState(true);
+  // Sonido activo por defecto; si el usuario silencia, se respeta en los siguientes reels durante la sesión.
+  const [globalMuted, setGlobalMutedState] = useState(getMutedPref);
+  const setGlobalMuted = (next) => setGlobalMutedState((m) => { const v = typeof next === "function" ? next(m) : next; setMutedPref(v); return v; });
   const [commentsFor, setCommentsFor] = useState(null);
   const [shareFor, setShareFor] = useState(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -242,7 +245,7 @@ export default function ReelsPage() {
                   <ReelItem
                     reel={reel} isActive={index === activeIndex} isNear={Math.abs(index - activeIndex) === 1}
                     globalMuted={globalMuted} onToggleMute={() => setGlobalMuted((m) => !m)}
-                    onLike={handleLike} onFollow={handleFollow}
+                    onLike={handleLike} onFollow={handleFollow} onShare={setShareFor} onSave={handleSave}
                     onOpenComments={setCommentsFor} onMinimize={handleMinimize}
                     onOpenRemixes={(r) => setRemixesOf(r.id)} onOpenSound={setSoundFor} onOpenLikers={setLikersFor} onOpenOptions={setOptionsFor}
                     onSwipeLeft={swipeLeft} onSwipeRight={swipeRight} currentUserId={user?.id}

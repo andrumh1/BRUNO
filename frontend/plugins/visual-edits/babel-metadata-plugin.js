@@ -1721,6 +1721,8 @@ const babelMetadataPlugin = ({ types: t }) => {
           if (hasProp(openingElement, "data-ve-dynamic") || hasProp(openingElement, "x-excluded")) {
             return;
           }
+          // <video>/<audio>/<picture> only honour direct <source>/<track> children; a wrapper <span> would break playback in dev.
+          if (["video", "audio", "picture"].includes(elementName)) return;
           wrapDynamicExpressionChildren(jsxPath, t);
           return;
         }

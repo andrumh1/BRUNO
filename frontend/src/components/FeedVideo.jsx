@@ -1,22 +1,26 @@
 /**
  * FeedVideo — autoplay-on-visible video player for the main feed.
  *
- *  • Auto-plays muted when ≥60% visible (Instagram/Twitter style)
+ *  • Auto-plays WITH sound when ≥60% visible (muted only if the user chose silence this session)
+ *  • If the browser blocks unmuted autoplay → plays muted and unmutes on the user's first gesture
  *  • Pauses + rewinds when scrolled out of view
- *  • Tap toggles mute/play
+ *  • Tap toggles play; speaker button toggles sound
  *  • Multi-source: MP4 derivative → f_auto → original (cross-platform)
  *  • Honors `prefers-reduced-motion` (no autoplay)
  */
 import React, { useEffect, useRef, useState } from "react";
 import { Play, Volume2, VolumeX } from "lucide-react";
+import { getMutedPref, setMutedPref, onSoundUnlock } from "@/lib/soundPref";
 
 export default function FeedVideo({ media }) {
   const videoRef = useRef(null);
   const wrapperRef = useRef(null);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMutedState] = useState(getMutedPref);
+  const [blocked, setBlocked] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const retries = useRef(0);
+  const setMuted = (fn) => setMutedState((m) => { const v = typeof fn === "function" ? fn(m) : fn; setMutedPref(v); return v; });
 
   // Fresh uploads return 423 while Cloudinary transcodes → retry with backoff.
   const onVideoError = (e) => {
@@ -40,9 +44,9 @@ export default function FeedVideo({ media }) {
           v.muted = muted;
           const p = v.play();
           if (p && typeof p.then === "function") {
-            p.then(() => setPlaying(true)).catch(() => {
-              // Browser blocked autoplay → retry muted
-              if (!v.muted) { v.muted = true; v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); }
+            p.then(() => { setPlaying(true); setBlocked(false); }).catch(() => {
+              // Browser blocked unmuted autoplay → play muted, unmute on first user gesture
+              if (!v.muted) { v.muted = true; setBlocked(true); v.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); }
               else setPlaying(false);
             });
           }
@@ -56,16 +60,25 @@ export default function FeedVideo({ media }) {
     return () => observer.disconnect();
   }, [muted, retryKey]);
 
+  useEffect(() => onSoundUnlock(() => {
+    const v = videoRef.current;
+    if (!v || !blocked || muted) return;
+    v.muted = false; setBlocked(false);
+    if (v.paused && !v.ended) v.play().then(() => setPlaying(true)).catch(() => {});
+  }), [blocked, muted]);
+
   const handleTap = (e) => {
     e.stopPropagation();
     const v = videoRef.current;
     if (!v) return;
+    if (blocked && !muted) { v.muted = false; setBlocked(false); if (v.paused) v.play().then(() => setPlaying(true)).catch(() => {}); return; }
     if (v.paused) v.play().then(() => setPlaying(true)).catch(() => {});
     else { v.pause(); setPlaying(false); }
   };
 
+  const showMutedIcon = muted || blocked;
   return (
-    <div ref={wrapperRef} className="relative w-full h-full" onClick={handleTap}>
+    <div ref={wrapperRef} className="relative w-full h-full" onClick={handleTap} data-testid="feed-video">
       <video
         key={retryKey}
         ref={videoRef}
@@ -91,14 +104,17 @@ export default function FeedVideo({ media }) {
         </div>
       )}
 
-      <button
-        onClick={(e) => { e.stopPropagation(); setMuted((m) => !m); }}
-        className="absolute bottom-2 right-2 w-8 h-8 rounded-full bg-black/60 backdrop-blur-sm grid place-items-center"
-        data-testid="feed-video-mute"
-        aria-label={muted ? "Activar sonido" : "Silenciar"}
-      >
-        {muted ? <VolumeX className="w-4 h-4 text-white" /> : <Volume2 className="w-4 h-4 text-white" />}
-      </button>
+      <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
+        {blocked && !muted && <span className="h-8 px-2.5 rounded-full bg-black/60 text-white text-[11px] font-semibold grid place-items-center" data-testid="feed-video-sound-hint">Toca para activar el sonido</span>}
+        <button
+          onClick={(e) => { e.stopPropagation(); if (blocked && !muted) { handleTap(e); return; } setMuted((m) => !m); }}
+          className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-sm grid place-items-center"
+          data-testid="feed-video-mute"
+          aria-label={showMutedIcon ? "Activar sonido" : "Silenciar"} aria-pressed={muted}
+        >
+          {showMutedIcon ? <VolumeX className="w-4 h-4 text-white" /> : <Volume2 className="w-4 h-4 text-white" />}
+        </button>
+      </div>
     </div>
   );
 }
