@@ -6,6 +6,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import CurrencySelector from "@/components/i18n/CurrencySelector";
+import ConnectedApps from "@/components/settings/ConnectedApps";
+import { Link2 } from "lucide-react";
 import { useTheme, ACCENTS } from "@/contexts/ThemeProvider";
 import { POSE_OPTIONS, POSE_PREF_KEY } from "@/components/bruno/BrunoLoader";
 import { getCustomSeal, setCustomSeal } from "@/lib/shareHistory";
@@ -64,9 +66,9 @@ const BiometricRow = () => {
     <div className="flex items-center gap-3 py-3.5 px-1" data-testid="setting-biometric-lock">
       <Fingerprint className="w-5 h-5 shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium">Bloquear con {native ? label.toLowerCase() : "Face ID o huella"}</p>
+        <p className="text-sm font-medium">{__t("Bloquear con")} {native ? label.toLowerCase() : __t("Face ID o huella")}</p>
         <p className="text-[11px] text-muted-foreground">
-          {!native ? "Disponible en la app de BRUNO para iPhone y Android" : info.available ? __t("Pide tu biometría al abrir la app o al volver a ella") : __t("Configura una huella, rostro o código en los ajustes del teléfono")}
+          {!native ? __t("Disponible en la app de BRUNO para iPhone y Android") : info.available ? __t("Pide tu biometría al abrir la app o al volver a ella") : __t("Configura una huella, rostro o código en los ajustes del teléfono")}
         </p>
       </div>
       <button
@@ -237,6 +239,19 @@ const SettingsPage = () => {
                 <Toggle label={__t("Mensajes")} value={prefs.notifications.messages} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, messages: v } })} />
                 <Toggle label={__t("Menciones")} value={prefs.notifications.mentions} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, mentions: v } })} />
               </div>
+            </CardContent>
+          </Card>
+        ) : activeSection === "connected_apps" ? (
+          <Card data-testid="settings-connected-apps-card">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 mb-4">
+                <Button variant="ghost" size="icon" onClick={() => setActiveSection(null)} data-testid="connected-apps-back-btn">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <Link2 className="w-5 h-5 text-primary" />
+                <h2 className="font-bold">{__t("Apps conectadas")}</h2>
+              </div>
+              <ConnectedApps token={token} />
             </CardContent>
           </Card>
         ) : activeSection === "privacy" ? (
@@ -472,7 +487,8 @@ const SettingsPage = () => {
                   <OptionRow icon={Bell} label={__t("Notificaciones")} onClick={() => setActiveSection("notifications")} />
                   <OptionRow icon={Shield} label={__t("Privacidad")} onClick={() => setActiveSection("privacy")} value={prefs?.privacy?.profile_visibility === "public" ? __t("Publico") : __t("Privado")} />
                   <OptionRow icon={Eye} label={__t("Contenido")} onClick={() => setActiveSection("content")} />
-                  <OptionRow icon={Palette} label={__t("Apariencia")} onClick={() => setActiveSection("appearance")} value={theme === "dark" ? "Oscuro" : theme === "light" ? __t("Claro") : __t("Sistema")} />
+                  <OptionRow icon={Link2} label={__t("Apps conectadas")} onClick={() => setActiveSection("connected_apps")} />
+                <OptionRow icon={Palette} label={__t("Apariencia")} onClick={() => setActiveSection("appearance")} value={theme === "dark" ? "Oscuro" : theme === "light" ? __t("Claro") : __t("Sistema")} />
                 </div>
               </CardContent>
             </Card>

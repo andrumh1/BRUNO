@@ -1955,6 +1955,11 @@ async def create_or_get_chat(
     chat_doc['updated_at'] = chat_doc['updated_at'].isoformat()
     
     await db.chats.insert_one(chat_doc)
+    try:
+        from utils.sso_webhooks import emit as _sso_emit
+        await _sso_emit("conversation.created", chat_doc.get("participants", []), {"chat": {k: v for k, v in chat_doc.items() if k != "_id"}, "kind": "direct"}, idempotency_key=f"chat:{chat_doc.get('id')}")
+    except Exception as _e:
+        logger.warning(f"sso webhook failed: {_e}")
     
     # Remove _id before returning
     chat_doc.pop("_id", None)
@@ -2089,6 +2094,11 @@ async def send_message(
     # Notifications (muted participants skipped unless @mentioned)
     from utils.chat_notify import notify_chat_message
     await notify_chat_message(chat, current_user.id, current_user.name or "Alguien", message_data.content, message_data.mentions, bool(message_data.attachments))
+    try:
+        from utils.sso_webhooks import emit as _sso_emit
+        await _sso_emit("message.created", chat["participants"], {"chat_id": chat_id, "message": {k: v for k, v in message_doc.items() if k != "_id"}, "origin": "bruno"}, idempotency_key=f"msg:{message_doc['id']}")
+    except Exception as _e:
+        logger.warning(f"sso webhook failed: {_e}")
 
     # Add sender info to response
     profile = await db.user_profiles.find_one({"user_id": current_user.id}, {"_id": 0})

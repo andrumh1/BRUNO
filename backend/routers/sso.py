@@ -1,0 +1,616 @@
+"""BRUNO como Identity Provider (OAuth 2.0 Authorization Code + PKCE / OpenID Connect) para el OVC Universe."""
+import base64
+import hashlib
+import logging
+import os
+import re
+import secrets
+import time
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+from urllib.parse import urlencode, urlparse
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel
+
+import utils.security as _sec
+from models.user import User
+from utils.database import db
+from utils import sso_keys
+from utils.sso_webhooks import emit as webhook_emit, enabled as sso_enabled
+from utils.security import get_current_user, get_current_user_optional
+
+logger = logging.getLogger("bruno.sso")
+router = APIRouter(prefix="/sso", tags=["sso"])
+
+SCOPES = {"openid": "Identidad básica", "profile": "@usuario, nombre y foto", "email": "Correo verificado", "handle": "Crear tu @usuario si aún no existe",
+          "chat:read": "Leer tus chats", "chat:write": "Enviar mensajes en tu nombre", "ai:read": "Historial de Bruno IA", "offline_access": "Mantener la sesión"}
+CODE_TTL = 60
+ACCESS_TTL = 15 * 60
+REFRESH_TTL = 30 * 86400
+HANDLE_RE = re.compile(r"^[a-z0-9_.]{3,20}$")
+_rate: dict = {}
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def _iso(dt=None):
+    return (dt or _now()).isoformat()
+
+
+def _sha(s: str) -> str:
+    return hashlib.sha256(s.encode()).hexdigest()
+
+
+def _b64u(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def public_base(request: Request) -> str:
+    env = os.environ.get("SSO_PUBLIC_BASE")
+    if env:
+        return env.rstrip("/")
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or "brunocard.com"
+    return f"https://{host.split(',')[0].strip()}"
+
+
+def issuer(request: Request) -> str:
+    return f"{public_base(request)}/api/sso"
+
+
+def require_enabled():
+    if not sso_enabled():
+        raise HTTPException(status_code=404, detail="SSO no habilitado")
+
+
+def rate_limit(request: Request, bucket: str, limit: int = 60, window: int = 60):
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    key = f"{bucket}:{ip}"
+    now = time.time()
+    hits = [t for t in _rate.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        raise HTTPException(status_code=429, detail="Demasiadas solicitudes, inténtalo en un momento")
+    hits.append(now)
+    _rate[key] = hits
+
+
+def _is_admin(user: User) -> bool:
+    return getattr(user, "role", None) in ("admin", "superadmin") or getattr(user, "is_admin", False)
+
+
+async def _client(client_id: str, active_only: bool = True) -> dict:
+    c = await db.sso_clients.find_one({"client_id": client_id}, {"_id": 0})
+    if not c or (active_only and not c.get("active")):
+        raise HTTPException(status_code=400, detail={"error": "invalid_client", "error_description": "App cliente desconocida o inactiva"})
+    return c
+
+
+def _check_redirect(client: dict, redirect_uri: str):
+    if not redirect_uri or redirect_uri not in (client.get("redirect_uris") or []):
+        raise HTTPException(status_code=400, detail={"error": "invalid_redirect_uri", "error_description": f"redirect_uri no registrada para {client.get('name')}. Debe coincidir exactamente con una URL de la lista blanca."})
+
+
+def _scopes(client: dict, scope: str) -> list:
+    req = [s for s in (scope or "openid profile").split() if s]
+    bad = [s for s in req if s not in SCOPES or s not in (client.get("scopes") or [])]
+    if bad:
+        raise HTTPException(status_code=400, detail={"error": "invalid_scope", "error_description": f"Scopes no permitidos: {' '.join(bad)}"})
+    return req
+
+
+async def _audit(action: str, user_id: Optional[str], client_id: Optional[str], request: Request, extra: Optional[dict] = None):
+    await db.sso_audit.insert_one({"id": str(uuid.uuid4()), "action": action, "user_id": user_id, "client_id": client_id,
+                                   "ip": (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else None),
+                                   "ua": (request.headers.get("user-agent") or "")[:200], "created_at": _iso(), **(extra or {})})
+
+
+async def _userinfo(user_id: str, scopes: list) -> dict:
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "name": 1, "email": 1, "avatar_url": 1, "username": 1, "email_verified": 1})
+    if not u:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    prof = await db.user_profiles.find_one({"user_id": user_id}, {"_id": 0, "display_name": 1, "avatar_url": 1, "username": 1})
+    prefs = await db.user_preferences.find_one({"user_id": user_id}, {"_id": 0, "language": 1, "theme": 1})
+    handle = (u.get("username") or (prof or {}).get("username") or "").strip().lower() or None
+    out = {"sub": u["id"], "user_id": u["id"], "handle": handle, "preferred_username": handle}
+    if "profile" in scopes or "openid" in scopes:
+        out.update({"name": (prof or {}).get("display_name") or u.get("name"), "picture": (prof or {}).get("avatar_url") or u.get("avatar_url"),
+                    "locale": (prefs or {}).get("language") or "es", "theme": (prefs or {}).get("theme") or "system"})
+    if "email" in scopes:
+        out.update({"email": u.get("email") if u.get("email_verified") else None, "email_verified": bool(u.get("email_verified"))})
+    return out
+
+
+# ---------------------------------------------------------------- discovery
+@router.get("/.well-known/openid-configuration")
+async def openid_configuration(request: Request):
+    require_enabled()
+    iss, base = issuer(request), public_base(request)
+    return JSONResponse({
+        "issuer": iss, "authorization_endpoint": f"{base}/sso/authorize", "token_endpoint": f"{iss}/token", "userinfo_endpoint": f"{iss}/userinfo",
+        "jwks_uri": f"{iss}/.well-known/jwks.json", "end_session_endpoint": f"{iss}/logout", "revocation_endpoint": f"{iss}/revoke", "check_session_endpoint": f"{iss}/session",
+        "response_types_supported": ["code"], "response_modes_supported": ["query"], "grant_types_supported": ["authorization_code", "refresh_token"],
+        "subject_types_supported": ["public"], "id_token_signing_alg_values_supported": ["RS256"], "scopes_supported": list(SCOPES.keys()),
+        "token_endpoint_auth_methods_supported": ["none", "client_secret_post"], "code_challenge_methods_supported": ["S256"],
+        "claims_supported": ["sub", "handle", "preferred_username", "name", "picture", "email", "email_verified", "locale", "theme", "sid", "auth_time", "nonce"],
+        "frontchannel_logout_supported": True, "frontchannel_logout_session_supported": True,
+    }, headers={"Cache-Control": "public, max-age=300"})
+
+
+@router.get("/.well-known/jwks.json")
+async def jwks_endpoint():
+    require_enabled()
+    return JSONResponse(await sso_keys.jwks(), headers={"Cache-Control": "public, max-age=300"})
+
+
+# ---------------------------------------------------------------- authorize
+@router.get("/authorize")
+async def authorize_redirect(request: Request):
+    """Punto estándar OIDC: redirige a la pantalla de login/consentimiento de BRUNO (frontend) con la misma query."""
+    require_enabled()
+    return RedirectResponse(f"{public_base(request)}/sso/authorize?{request.url.query}", status_code=302)
+
+
+@router.get("/authorize/prepare")
+async def authorize_prepare(request: Request, client_id: str, redirect_uri: str, state: str, code_challenge: str, code_challenge_method: str = "S256",
+                            scope: str = "openid profile", nonce: Optional[str] = None, prompt: Optional[str] = None, response_type: str = "code",
+                            user: Optional[User] = Depends(get_current_user_optional), credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
+    require_enabled()
+    rate_limit(request, "authorize", 60)
+    client = await _client(client_id)
+    _check_redirect(client, redirect_uri)
+    if response_type != "code" or code_challenge_method != "S256" or not re.fullmatch(r"[A-Za-z0-9_-]{43,128}", code_challenge or ""):
+        raise HTTPException(status_code=400, detail={"error": "invalid_request", "error_description": "Se requiere response_type=code y PKCE S256"})
+    if not state or len(state) > 512:
+        raise HTTPException(status_code=400, detail={"error": "invalid_request", "error_description": "state requerido"})
+    scopes = _scopes(client, scope)
+    if not user:
+        if prompt == "none":
+            return {"redirect": f"{redirect_uri}?{urlencode({'error': 'login_required', 'state': state})}"}
+        return {"needs_login": True, "client": {"client_id": client_id, "name": client["name"], "logo_url": client.get("logo_url")}}
+    rid, csrf = str(uuid.uuid4()), secrets.token_urlsafe(24)
+    bruno_payload = _sec.decode_token(_sec.token_from_request(request, credentials) or "") or {}
+    await db.sso_authz_requests.insert_one({"id": rid, "csrf_hash": _sha(csrf), "user_id": user.id, "client_id": client_id, "redirect_uri": redirect_uri, "state": state,
+                                            "code_challenge": code_challenge, "scope": " ".join(scopes), "nonce": nonce, "bruno_fam": bruno_payload.get("fam"),
+                                            "expires_at": _now() + timedelta(minutes=10), "created_at": _iso()})
+    consent = await db.sso_consents.find_one({"user_id": user.id, "client_id": client_id, "revoked_at": None}, {"_id": 0})
+    auto = bool(consent and client.get("allow_silent", True) and set(scopes) <= set(consent.get("scopes") or []) and prompt != "consent")
+    if prompt == "none" and not auto:
+        return {"redirect": f"{redirect_uri}?{urlencode({'error': 'consent_required', 'state': state})}"}
+    info = await _userinfo(user.id, ["profile"])
+    return {"rid": rid, "csrf": csrf, "auto_approve": auto, "client": {"client_id": client_id, "name": client["name"], "logo_url": client.get("logo_url")},
+            "scopes": [{"id": s, "label": SCOPES[s]} for s in scopes], "user": {"id": user.id, "name": info.get("name"), "handle": info.get("handle"), "picture": info.get("picture")}}
+
+
+class ApproveBody(BaseModel):
+    rid: str
+    csrf: str
+    approved: bool = True
+
+
+@router.post("/authorize/approve")
+async def authorize_approve(body: ApproveBody, request: Request, user: User = Depends(get_current_user)):
+    require_enabled()
+    rate_limit(request, "approve", 30)
+    req = await db.sso_authz_requests.find_one_and_delete({"id": body.rid, "user_id": user.id, "expires_at": {"$gt": _now()}})
+    if not req or not secrets.compare_digest(req["csrf_hash"], _sha(body.csrf)):
+        raise HTTPException(status_code=400, detail={"error": "invalid_request", "error_description": "Solicitud caducada o inválida. Vuelve a intentarlo desde la app."})
+    client = await _client(req["client_id"])
+    _check_redirect(client, req["redirect_uri"])
+    if not body.approved:
+        await _audit("consent_denied", user.id, client["client_id"], request)
+        return {"redirect": f"{req['redirect_uri']}?{urlencode({'error': 'access_denied', 'state': req['state']})}"}
+    scopes = req["scope"].split()
+    sid = str(uuid.uuid4())
+    code = secrets.token_urlsafe(48)
+    await db.sso_codes.insert_one({"code_hash": _sha(code), "client_id": client["client_id"], "user_id": user.id, "redirect_uri": req["redirect_uri"], "scope": req["scope"],
+                                   "code_challenge": req["code_challenge"], "nonce": req.get("nonce"), "sid": sid, "auth_time": int(time.time()),
+                                   "expires_at": _now() + timedelta(seconds=CODE_TTL), "created_at": _iso()})
+    await db.sso_sessions.insert_one({"sid": sid, "user_id": user.id, "client_id": client["client_id"], "bruno_fam": req.get("bruno_fam"), "active": True, "created_at": _iso(), "last_seen": _iso()})
+    prev = await db.sso_consents.find_one({"user_id": user.id, "client_id": client["client_id"], "revoked_at": None}, {"_id": 0, "scopes": 1})
+    merged = sorted(set(scopes) | set((prev or {}).get("scopes") or []))
+    await db.sso_consents.update_one({"user_id": user.id, "client_id": client["client_id"], "revoked_at": None},
+                                     {"$set": {"scopes": merged, "last_used_at": _iso()}, "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": _iso(), "revoked_at": None}}, upsert=True)
+    await _audit("consent_granted" if not prev else "sso_login", user.id, client["client_id"], request, {"scopes": scopes})
+    return {"redirect": f"{req['redirect_uri']}?{urlencode({'code': code, 'state': req['state']})}"}
+
+
+# ---------------------------------------------------------------- token
+def _access_claims(iss: str, user_id: str, client_id: str, scope: str, sid: str) -> dict:
+    now = int(time.time())
+    return {"iss": iss, "sub": user_id, "aud": client_id, "azp": client_id, "scope": scope, "sid": sid, "jti": str(uuid.uuid4()), "iat": now, "exp": now + ACCESS_TTL}
+
+
+async def _issue_tokens(request: Request, user_id: str, client_id: str, scope: str, sid: str, nonce: Optional[str], auth_time: int) -> dict:
+    iss = issuer(request)
+    at = sso_keys.sign(_access_claims(iss, user_id, client_id, scope, sid), typ="at+jwt")
+    rt = secrets.token_urlsafe(64)
+    await db.sso_refresh.insert_one({"token_hash": _sha(rt), "family_id": sid, "client_id": client_id, "user_id": user_id, "scope": scope, "nonce": nonce, "auth_time": auth_time,
+                                     "expires_at": _now() + timedelta(seconds=REFRESH_TTL), "revoked_at": None, "created_at": _iso()})
+    out = {"access_token": at, "token_type": "Bearer", "expires_in": ACCESS_TTL, "refresh_token": rt, "scope": scope}
+    scopes = scope.split()
+    if "openid" in scopes:
+        info = await _userinfo(user_id, scopes)
+        now = int(time.time())
+        out["id_token"] = sso_keys.sign({"iss": iss, "sub": user_id, "aud": client_id, "iat": now, "exp": now + ACCESS_TTL, "auth_time": auth_time, "sid": sid,
+                                         **({"nonce": nonce} if nonce else {}), **{k: v for k, v in info.items() if k in ("handle", "preferred_username", "name", "picture", "email", "email_verified", "locale")}})
+    return out
+
+
+async def _client_auth(client: dict, client_secret: Optional[str]):
+    env_secret = os.environ.get(f"SSO_{client['client_id'].upper().replace('-', '_')}_CLIENT_SECRET")
+    if client.get("confidential"):
+        if not client_secret or not env_secret or not secrets.compare_digest(client_secret, env_secret):
+            raise HTTPException(status_code=401, detail={"error": "invalid_client"})
+
+
+@router.post("/token")
+async def token_endpoint(request: Request, grant_type: str = Form(...), client_id: str = Form(...), code: Optional[str] = Form(None), redirect_uri: Optional[str] = Form(None),
+                         code_verifier: Optional[str] = Form(None), refresh_token: Optional[str] = Form(None), client_secret: Optional[str] = Form(None)):
+    require_enabled()
+    rate_limit(request, "token", 60)
+    client = await _client(client_id)
+    await _client_auth(client, client_secret)
+    headers = {"Cache-Control": "no-store", "Pragma": "no-cache"}
+    if grant_type == "authorization_code":
+        if not code or not code_verifier or not redirect_uri:
+            raise HTTPException(status_code=400, detail={"error": "invalid_request"})
+        row = await db.sso_codes.find_one_and_delete({"code_hash": _sha(code), "client_id": client_id, "redirect_uri": redirect_uri, "expires_at": {"$gt": _now()}})
+        if not row or not (43 <= len(code_verifier) <= 128) or not secrets.compare_digest(_b64u(hashlib.sha256(code_verifier.encode("ascii")).digest()), row["code_challenge"]):
+            raise HTTPException(status_code=400, detail={"error": "invalid_grant", "error_description": "Código inválido, usado o caducado"})
+        await _audit("token_issued", row["user_id"], client_id, request)
+        return JSONResponse(await _issue_tokens(request, row["user_id"], client_id, row["scope"], row["sid"], row.get("nonce"), row["auth_time"]), headers=headers)
+    if grant_type == "refresh_token":
+        old = await db.sso_refresh.find_one({"token_hash": _sha(refresh_token or ""), "client_id": client_id}, {"_id": 0})
+        if not old:
+            raise HTTPException(status_code=400, detail={"error": "invalid_grant"})
+        exp = old["expires_at"] if old["expires_at"].tzinfo else old["expires_at"].replace(tzinfo=timezone.utc)
+        if old.get("revoked_at") or exp < _now():
+            await db.sso_refresh.update_many({"family_id": old["family_id"]}, {"$set": {"revoked_at": _iso(), "reason": "replay"}})
+            await db.sso_sessions.update_one({"sid": old["family_id"]}, {"$set": {"active": False, "ended_at": _iso(), "reason": "replay"}})
+            raise HTTPException(status_code=400, detail={"error": "invalid_grant", "error_description": "Refresh token reutilizado: sesión revocada"})
+        sess = await db.sso_sessions.find_one({"sid": old["family_id"]}, {"_id": 0, "active": 1})
+        if not sess or not sess.get("active"):
+            raise HTTPException(status_code=400, detail={"error": "invalid_grant", "error_description": "Sesión cerrada"})
+        await db.sso_refresh.update_one({"token_hash": old["token_hash"]}, {"$set": {"revoked_at": _iso(), "reason": "rotated"}})
+        await db.sso_sessions.update_one({"sid": old["family_id"]}, {"$set": {"last_seen": _iso()}})
+        return JSONResponse(await _issue_tokens(request, old["user_id"], client_id, old["scope"], old["family_id"], old.get("nonce"), old.get("auth_time") or int(time.time())), headers=headers)
+    raise HTTPException(status_code=400, detail={"error": "unsupported_grant_type"})
+
+
+@router.post("/revoke")
+async def revoke_endpoint(request: Request, token: str = Form(...), client_id: str = Form(...)):
+    require_enabled()
+    rate_limit(request, "revoke", 60)
+    row = await db.sso_refresh.find_one({"token_hash": _sha(token), "client_id": client_id}, {"_id": 0, "family_id": 1})
+    if row:
+        await db.sso_refresh.update_many({"family_id": row["family_id"]}, {"$set": {"revoked_at": _iso(), "reason": "revoked"}})
+        await db.sso_sessions.update_one({"sid": row["family_id"]}, {"$set": {"active": False, "ended_at": _iso(), "reason": "revoked"}})
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- bearer (token de app) -> usuario
+async def sso_claims(request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))) -> dict:
+    require_enabled()
+    tok = credentials.credentials if credentials else None
+    if not tok:
+        raise HTTPException(status_code=401, detail={"error": "invalid_token"}, headers={"WWW-Authenticate": "Bearer"})
+    claims = await sso_keys.verify(tok, issuer(request))
+    if not claims or claims.get("sub") is None or not claims.get("azp"):
+        raise HTTPException(status_code=401, detail={"error": "invalid_token"}, headers={"WWW-Authenticate": "Bearer error=\"invalid_token\""})
+    sess = await db.sso_sessions.find_one({"sid": claims.get("sid")}, {"_id": 0, "active": 1})
+    if not sess or not sess.get("active"):
+        raise HTTPException(status_code=401, detail={"error": "invalid_token", "error_description": "Sesión cerrada en BRUNO"})
+    consent = await db.sso_consents.find_one({"user_id": claims["sub"], "client_id": claims["azp"], "revoked_at": None}, {"_id": 0, "id": 1})
+    if not consent:
+        raise HTTPException(status_code=401, detail={"error": "invalid_token", "error_description": "Acceso revocado por el usuario"})
+    return claims
+
+
+def need_scope(*required):
+    async def dep(claims: dict = Depends(sso_claims)) -> dict:
+        have = set((claims.get("scope") or "").split())
+        if not set(required) <= have:
+            raise HTTPException(status_code=403, detail={"error": "insufficient_scope", "scope": " ".join(required)})
+        return claims
+    return dep
+
+
+async def sso_user(claims: dict = Depends(sso_claims)) -> User:
+    u = await db.users.find_one({"id": claims["sub"]}, {"_id": 0})
+    if not u:
+        raise HTTPException(status_code=401, detail={"error": "invalid_token"})
+    return User(**u)
+
+
+@router.get("/userinfo")
+async def userinfo(claims: dict = Depends(sso_claims)):
+    return await _userinfo(claims["sub"], (claims.get("scope") or "").split())
+
+
+@router.get("/session")
+async def session_check(claims: dict = Depends(sso_claims)):
+    """HIVE lo consulta cada 60 s / al volver a la pestaña. active=false → la app cierra sesión."""
+    await db.sso_sessions.update_one({"sid": claims["sid"]}, {"$set": {"last_seen": _iso()}})
+    info = await _userinfo(claims["sub"], ["profile"])
+    return JSONResponse({"active": True, "user_id": claims["sub"], "sid": claims["sid"], "handle": info.get("handle"), "exp": claims["exp"]}, headers={"Cache-Control": "no-store"})
+
+
+# ---------------------------------------------------------------- handle (@usuario global)
+def _norm_handle(h: str) -> str:
+    return (h or "").strip().lstrip("@").lower()
+
+
+async def _handle_taken(h: str, exclude_user: Optional[str] = None) -> bool:
+    q = {"$or": [{"username": {"$regex": f"^{re.escape(h)}$", "$options": "i"}}], }
+    if exclude_user:
+        q["id"] = {"$ne": exclude_user}
+    if await db.users.find_one(q, {"_id": 0, "id": 1}):
+        return True
+    q2 = {"username": {"$regex": f"^{re.escape(h)}$", "$options": "i"}}
+    if exclude_user:
+        q2["user_id"] = {"$ne": exclude_user}
+    return bool(await db.user_profiles.find_one(q2, {"_id": 0, "user_id": 1})) or bool(await db.sso_handle_reservations.find_one({"handle": h, "expires_at": {"$gt": _now()}, **({"user_id": {"$ne": exclude_user}} if exclude_user else {})}))
+
+
+@router.get("/handle/check")
+async def handle_check(request: Request, handle: str, claims: Optional[dict] = None):
+    require_enabled()
+    rate_limit(request, "handle", 60)
+    h = _norm_handle(handle)
+    if not HANDLE_RE.match(h):
+        return {"handle": h, "available": False, "reason": "invalid", "rule": "3-20 caracteres: letras minúsculas, números, _ o ."}
+    return {"handle": h, "available": not await _handle_taken(h)}
+
+
+class HandleBody(BaseModel):
+    handle: str
+
+
+async def _claim_handle(user_id: str, handle: str, request: Request) -> dict:
+    h = _norm_handle(handle)
+    if not HANDLE_RE.match(h):
+        raise HTTPException(status_code=400, detail="Handle inválido (3-20: a-z, 0-9, _ .)")
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "username": 1})
+    if (u or {}).get("username"):
+        raise HTTPException(status_code=409, detail={"error": "handle_already_set", "handle": u["username"]})
+    if await _handle_taken(h, exclude_user=user_id):
+        raise HTTPException(status_code=409, detail={"error": "handle_taken"})
+    await db.users.update_one({"id": user_id}, {"$set": {"username": h, "username_set_at": _iso()}})
+    await db.user_profiles.update_one({"user_id": user_id}, {"$set": {"username": h}})
+    await db.sso_handle_reservations.delete_many({"user_id": user_id})
+    await _audit("handle_claimed", user_id, None, request, {"handle": h})
+    return {"handle": h, "ok": True}
+
+
+@router.post("/handle/claim")
+async def handle_claim(body: HandleBody, request: Request, claims: dict = Depends(need_scope("profile"))):
+    rate_limit(request, "handle", 30)
+    return await _claim_handle(claims["sub"], body.handle, request)
+
+
+@router.post("/handle/claim-me")
+async def handle_claim_me(body: HandleBody, request: Request, user: User = Depends(get_current_user)):
+    rate_limit(request, "handle", 30)
+    return await _claim_handle(user.id, body.handle, request)
+
+
+# ---------------------------------------------------------------- logout único
+async def end_sso_sessions(user_id: str, bruno_fam: Optional[str] = None, reason: str = "logout") -> list:
+    q = {"user_id": user_id, "active": True}
+    if bruno_fam:
+        q["bruno_fam"] = bruno_fam
+    sids = [s["sid"] async for s in db.sso_sessions.find(q, {"_id": 0, "sid": 1})]
+    if not sids and bruno_fam:
+        q.pop("bruno_fam")
+        sids = [s["sid"] async for s in db.sso_sessions.find(q, {"_id": 0, "sid": 1})]
+    if sids:
+        await db.sso_sessions.update_many({"sid": {"$in": sids}}, {"$set": {"active": False, "ended_at": _iso(), "reason": reason}})
+        await db.sso_refresh.update_many({"family_id": {"$in": sids}, "revoked_at": None}, {"$set": {"revoked_at": _iso(), "reason": reason}})
+        await webhook_emit("session.logout", [user_id], {"user_id": user_id, "sids": sids, "reason": reason})
+    return sids
+
+
+@router.get("/logout")
+async def logout_endpoint(request: Request, response: Response, client_id: Optional[str] = None, post_logout_redirect_uri: Optional[str] = None, state: Optional[str] = None,
+                          id_token_hint: Optional[str] = None, user: Optional[User] = Depends(get_current_user_optional), credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
+    require_enabled()
+    rate_limit(request, "logout", 30)
+    base = public_base(request)
+    target = f"{base}/login"
+    hint = await sso_keys.verify(id_token_hint, issuer(request)) if id_token_hint else None
+    cid = client_id or (hint or {}).get("aud")
+    client = await db.sso_clients.find_one({"client_id": cid}, {"_id": 0}) if cid else None
+    if post_logout_redirect_uri:
+        if not client or post_logout_redirect_uri not in (client.get("post_logout_redirect_uris") or client.get("redirect_uris") or []):
+            raise HTTPException(status_code=400, detail={"error": "invalid_request", "error_description": "post_logout_redirect_uri no registrada"})
+        target = post_logout_redirect_uri + (("&" if "?" in post_logout_redirect_uri else "?") + urlencode({"state": state}) if state else "")
+    uid = user.id if user else (hint or {}).get("sub")
+    frames = []
+    if uid:
+        raw = _sec.token_from_request(request, credentials)
+        payload = _sec.decode_token(raw) if raw else None
+        sids = await end_sso_sessions(uid, (payload or {}).get("fam"), "sso_logout")
+        if raw:
+            from server import revoke_token, revoke_refresh_family  # noqa: PLC0415
+            await revoke_token(raw, uid)
+            await revoke_refresh_family((payload or {}).get("fam"))
+        async for c in db.sso_clients.find({"active": True, "frontchannel_logout_uri": {"$nin": [None, ""]}}, {"_id": 0}):
+            for sid in sids:
+                frames.append(f'<iframe src="{c["frontchannel_logout_uri"]}?{urlencode({"iss": issuer(request), "sid": sid})}" style="display:none"></iframe>')
+        await _audit("sso_logout", uid, cid, request)
+    _sec.clear_session_cookie(response)
+    _sec.clear_refresh_cookie(response)
+    html = f"""<!doctype html><html><head><meta charset="utf-8"><title>BRUNO · Cerrando sesión</title>
+<meta http-equiv="refresh" content="1;url={target}"><style>body{{font-family:system-ui;background:#FBF6EE;color:#2b2b2b;display:grid;place-items:center;height:100vh;margin:0}}</style></head>
+<body><div>Cerrando sesión… / Signing out…</div>{''.join(frames)}<script>setTimeout(function(){{location.replace({target!r})}},{800 if frames else 200});</script></body></html>"""
+    r = HTMLResponse(html, headers={"Cache-Control": "no-store"})
+    _sec.clear_session_cookie(r)
+    _sec.clear_refresh_cookie(r)
+    return r
+
+
+# ---------------------------------------------------------------- apps conectadas (usuario BRUNO)
+@router.get("/connected-apps")
+async def connected_apps(user: User = Depends(get_current_user)):
+    out = []
+    async for c in db.sso_consents.find({"user_id": user.id, "revoked_at": None}, {"_id": 0}):
+        cl = await db.sso_clients.find_one({"client_id": c["client_id"]}, {"_id": 0, "name": 1, "logo_url": 1, "homepage": 1})
+        active = await db.sso_sessions.count_documents({"user_id": user.id, "client_id": c["client_id"], "active": True})
+        out.append({"client_id": c["client_id"], "name": (cl or {}).get("name") or c["client_id"], "logo_url": (cl or {}).get("logo_url"), "homepage": (cl or {}).get("homepage"),
+                    "scopes": [{"id": s, "label": SCOPES.get(s, s)} for s in c.get("scopes") or []], "granted_at": c.get("created_at"), "last_used_at": c.get("last_used_at"), "active_sessions": active})
+    return {"apps": out, "sso_enabled": sso_enabled()}
+
+
+@router.delete("/connected-apps/{client_id}")
+async def revoke_app(client_id: str, request: Request, user: User = Depends(get_current_user)):
+    res = await db.sso_consents.update_many({"user_id": user.id, "client_id": client_id, "revoked_at": None}, {"$set": {"revoked_at": _iso()}})
+    sids = [s["sid"] async for s in db.sso_sessions.find({"user_id": user.id, "client_id": client_id, "active": True}, {"_id": 0, "sid": 1})]
+    await db.sso_sessions.update_many({"user_id": user.id, "client_id": client_id}, {"$set": {"active": False, "ended_at": _iso(), "reason": "revoked_by_user"}})
+    await db.sso_refresh.update_many({"user_id": user.id, "client_id": client_id, "revoked_at": None}, {"$set": {"revoked_at": _iso(), "reason": "revoked_by_user"}})
+    await _audit("consent_revoked", user.id, client_id, request)
+    await webhook_emit("consent.revoked", [user.id], {"user_id": user.id, "client_id": client_id, "sids": sids})
+    return {"ok": True, "revoked": res.modified_count}
+
+
+@router.post("/connected-apps/logout-all")
+async def logout_all_apps(request: Request, user: User = Depends(get_current_user)):
+    sids = await end_sso_sessions(user.id, None, "logout_all_apps")
+    await _audit("sso_logout_all", user.id, None, request)
+    return {"ok": True, "sessions_closed": len(sids)}
+
+
+# ---------------------------------------------------------------- admin: clientes y claves
+CLIENT_TEMPLATES = [
+    {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True},
+    {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "handle"], "active": False},
+    {"client_id": "meow", "name": "MEOW", "scopes": ["openid", "profile", "email", "handle"], "active": False},
+    {"client_id": "octopus", "name": "Octopus", "scopes": ["openid", "profile", "email", "handle"], "active": False},
+    {"client_id": "workops", "name": "WorkOps", "scopes": ["openid", "profile", "email", "handle"], "active": False},
+    {"client_id": "brunolito", "name": "BrunoLito", "scopes": ["openid", "profile", "email", "handle"], "active": False},
+]
+
+
+async def seed_clients() -> None:
+    hive_uris = [u.strip() for u in (os.environ.get("SSO_HIVE_REDIRECT_URIS") or "").split(",") if u.strip()]
+    for t in CLIENT_TEMPLATES:
+        doc = {**t, "allow_silent": True, "confidential": False}
+        env_uris = [u.strip() for u in (os.environ.get(f"SSO_{t['client_id'].upper()}_REDIRECT_URIS") or "").split(",") if u.strip()] or (hive_uris if t["client_id"] == "hive" else [])
+        env_hook = os.environ.get(f"SSO_{t['client_id'].upper()}_WEBHOOK_URL")
+        existing = await db.sso_clients.find_one({"client_id": t["client_id"]}, {"_id": 0})
+        if not existing:
+            await db.sso_clients.insert_one({**doc, "redirect_uris": env_uris, "post_logout_redirect_uris": env_uris, "webhook_url": env_hook or None, "created_at": _iso()})
+        else:
+            upd = {}
+            if env_uris:
+                upd["redirect_uris"] = sorted(set(existing.get("redirect_uris") or []) | set(env_uris))
+                upd["post_logout_redirect_uris"] = sorted(set(existing.get("post_logout_redirect_uris") or []) | set(env_uris))
+            if env_hook is not None and env_hook != "":
+                upd["webhook_url"] = env_hook
+            if upd:
+                await db.sso_clients.update_one({"client_id": t["client_id"]}, {"$set": upd})
+
+
+async def ensure_indexes() -> None:
+    await db.sso_codes.create_index("expires_at", expireAfterSeconds=0)
+    await db.sso_authz_requests.create_index("expires_at", expireAfterSeconds=0)
+    await db.sso_refresh.create_index("expires_at", expireAfterSeconds=0)
+    await db.sso_codes.create_index("code_hash", unique=True)
+    await db.sso_refresh.create_index("token_hash", unique=True)
+    await db.sso_clients.create_index("client_id", unique=True)
+    await db.sso_sessions.create_index([("user_id", 1), ("active", 1)])
+    await db.sso_consents.create_index([("user_id", 1), ("client_id", 1)])
+
+
+class ClientBody(BaseModel):
+    client_id: str
+    name: str
+    redirect_uris: list = []
+    post_logout_redirect_uris: Optional[list] = None
+    scopes: list = ["openid", "profile"]
+    active: bool = False
+    allow_silent: bool = True
+    confidential: bool = False
+    logo_url: Optional[str] = None
+    homepage: Optional[str] = None
+    webhook_url: Optional[str] = None
+    frontchannel_logout_uri: Optional[str] = None
+
+
+class ClientPatch(BaseModel):
+    name: Optional[str] = None
+    redirect_uris: Optional[list] = None
+    post_logout_redirect_uris: Optional[list] = None
+    scopes: Optional[list] = None
+    active: Optional[bool] = None
+    allow_silent: Optional[bool] = None
+    confidential: Optional[bool] = None
+    logo_url: Optional[str] = None
+    homepage: Optional[str] = None
+    webhook_url: Optional[str] = None
+    frontchannel_logout_uri: Optional[str] = None
+
+
+def _valid_uris(uris: list):
+    for u in uris:
+        p = urlparse(u)
+        if p.scheme != "https" and not (p.scheme == "http" and p.hostname in ("localhost", "127.0.0.1")) or not p.netloc or "*" in u or p.fragment:
+            raise HTTPException(status_code=400, detail=f"redirect_uri inválida: {u} (https exacta, sin comodines ni #fragmento)")
+
+
+@router.get("/admin/clients")
+async def admin_list_clients(user: User = Depends(get_current_user)):
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin only")
+    return {"clients": [c async for c in db.sso_clients.find({}, {"_id": 0})], "active_kid": sso_keys.active_kid(), "sso_enabled": sso_enabled()}
+
+
+@router.post("/admin/clients")
+async def admin_create_client(body: ClientBody, user: User = Depends(get_current_user)):
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin only")
+    if not re.fullmatch(r"[a-z0-9_-]{2,40}", body.client_id):
+        raise HTTPException(status_code=400, detail="client_id inválido")
+    _valid_uris(body.redirect_uris)
+    if await db.sso_clients.find_one({"client_id": body.client_id}):
+        raise HTTPException(status_code=409, detail="client_id ya existe")
+    doc = body.model_dump()
+    doc["post_logout_redirect_uris"] = doc["post_logout_redirect_uris"] or doc["redirect_uris"]
+    doc["created_at"] = _iso()
+    await db.sso_clients.insert_one(dict(doc))
+    return doc
+
+
+@router.patch("/admin/clients/{client_id}")
+async def admin_patch_client(client_id: str, body: ClientPatch, user: User = Depends(get_current_user)):
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin only")
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "redirect_uris" in upd:
+        _valid_uris(upd["redirect_uris"])
+    if "scopes" in upd and any(s not in SCOPES for s in upd["scopes"]):
+        raise HTTPException(status_code=400, detail="scope desconocido")
+    res = await db.sso_clients.update_one({"client_id": client_id}, {"$set": {**upd, "updated_at": _iso()}})
+    if not res.matched_count:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    return await db.sso_clients.find_one({"client_id": client_id}, {"_id": 0})
+
+
+@router.post("/admin/keys/rotate")
+async def admin_rotate_key(request: Request, user: User = Depends(get_current_user)):
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin only")
+    kid = await sso_keys.rotate_key()
+    await _audit("key_rotated", user.id, None, request, {"kid": kid})
+    return {"active_kid": kid, "note": "La clave anterior sigue publicada en JWKS 7 días para validar tokens vigentes."}
+
+
+@router.get("/admin/audit")
+async def admin_audit(limit: int = 100, user: User = Depends(get_current_user)):
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="Admin only")
+    return {"items": [a async for a in db.sso_audit.find({}, {"_id": 0}).sort("created_at", -1).limit(min(limit, 500))]}

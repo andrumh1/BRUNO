@@ -49,6 +49,7 @@ import FloatingBackButton from "@/components/FloatingBackButton";
 const LandingPage = lazyPage(() => import("@/pages/LandingPage"));
 import LoginPage from "@/pages/LoginPage";
 const RegisterPage = lazyPage(() => import("@/pages/RegisterPage"));
+const SsoAuthorizePage = lazyPage(() => import("@/pages/SsoAuthorizePage"));
 import AuthCallback from "@/pages/AuthCallback";
 const Dashboard = lazyPage(() => import("@/pages/Dashboard"));
 const CardBuilderPage = lazyPage(() => import("@/pages/CardBuilderPage"));
@@ -194,6 +195,7 @@ function AppRouter() {
       <Route path="/paquete/:token" element={<PackageClaimPage />} />
       <Route path="/bruno" element={<BrunoWebsite />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/sso/authorize" element={<SsoAuthorizePage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/help" element={<HelpPage />} />

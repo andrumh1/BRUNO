@@ -859,11 +859,20 @@ async def logout(request: Request, response: Response, current_user: Optional[Us
     raw_refresh = (body.refresh_token if body else None) or request.cookies.get(_sec.REFRESH_COOKIE)
     if all_devices and current_user:
         await revoke_all_user_tokens(current_user.id)
+        try:
+            await _sso_end(current_user.id, None, "bruno_logout_all")
+        except Exception as e:
+            logger.warning(f"sso end sessions failed: {e}")
     else:
         if raw:
             await revoke_token(raw, current_user.id if current_user else None)
             payload = _sec.decode_token(raw) or {}
             await revoke_refresh_family(payload.get("fam"))
+            if current_user:
+                try:
+                    await _sso_end(current_user.id, payload.get("fam"), "bruno_logout")
+                except Exception as e:
+                    logger.warning(f"sso end sessions failed: {e}")
         await revoke_refresh_token_value(raw_refresh)
     _sec.clear_session_cookie(response); _sec.clear_refresh_cookie(response)
     if not current_user:
@@ -2252,6 +2261,10 @@ async def websocket_chat(websocket: WebSocket, token: str):
                 
                 # Send to all participants
                 await ws_manager.broadcast_to_users(message_response, chat["participants"])
+                try:
+                    await _sso_emit("message.created", chat["participants"], {"chat_id": chat_id, "message": message_response["message"], "origin": "bruno"}, idempotency_key=f"msg:{message_id}")
+                except Exception as e:
+                    logger.warning(f"sso webhook failed: {e}")
                 if message_type == "audio" and attachments:
                     from routers.chat_extras import transcribe_message_audio
                     asyncio.create_task(transcribe_message_audio(message_id))
@@ -2303,6 +2316,10 @@ async def websocket_chat(websocket: WebSocket, token: str):
                         "chat_id": chat_id,
                         "read_by": user.id
                     }, other_participants)
+                    try:
+                        await _sso_emit("message.read", chat["participants"], {"chat_id": chat_id, "read_by": user.id, "at": datetime.now(timezone.utc).isoformat()})
+                    except Exception as e:
+                        logger.warning(f"sso webhook failed: {e}")
             
             elif action == "ping":
                 await websocket.send_json({"type": "pong"})
@@ -2544,6 +2561,12 @@ from routers.chat_extras import router as chat_extras_router
 api_router.include_router(chat_extras_router)
 from routers.chat_ai import router as chat_ai_router
 api_router.include_router(chat_ai_router)
+from routers.sso import router as sso_router, seed_clients as _sso_seed, ensure_indexes as _sso_indexes, end_sso_sessions as _sso_end  # noqa: E402
+from routers.sso_chat import router as sso_chat_router  # noqa: E402
+from utils import sso_keys as _sso_keys  # noqa: E402
+from utils.sso_webhooks import emit as _sso_emit  # noqa: E402
+api_router.include_router(sso_router)
+api_router.include_router(sso_chat_router)
 from routers.polls import router as polls_router
 api_router.include_router(polls_router)
 from routers.reel_share import router as reel_share_router
@@ -2663,6 +2686,29 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 logging.getLogger("passlib").setLevel(logging.ERROR)  # aviso benigno bcrypt 4.x / passlib 1.7
+
+@app.on_event("startup")
+async def sso_startup():
+    if os.environ.get("SSO_ENABLED", "false").lower() in ("1", "true", "yes"):
+        try:
+            await _sso_keys.ensure_keys()
+            await _sso_indexes()
+            await _sso_seed()
+            logger.info(f"SSO ready (kid={_sso_keys.active_kid()})")
+        except Exception as e:
+            logger.error(f"SSO startup failed: {e}")
+
+
+@app.middleware("http")
+async def sso_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/sso"):
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
 
 @app.on_event("startup")
 async def auth_hardening_startup():

@@ -1915,3 +1915,9 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 ## 2026-06 — Capa global 3D (preview, NO publicado)
 - `index.css` sección "BRUNO 3D": relieve (highlight superior + sombra inferior), sombras en capas, glow naranja en botones primarios, elevación al hover (solo pointer fino) y hundimiento al tocar (translate/scale, no `transform`, para no romper centrados). Selectores `:where()` (especificidad 0) sobre botones, tabs, chips, tarjetas/paneles, diálogos, barra inferior, avatares/miniaturas, marcadores y popups del mapa, rail de Reels y controles de cámara. Respeta `prefers-reduced-motion`. Clase de escape: `.b3d-off`.
 - Verificado en preview (login, perfil, mapa, Reels claro/oscuro, 390px y 1920px).
+
+## 2026-06 — BRUNO ID: SSO (OAuth2 code+PKCE / OIDC) para OVC Universe (preview, NO publicado) ✅ 10/10 tests (tests/test_iteration127_sso.py)
+- Backend: `routers/sso.py` (discovery, JWKS, authorize/prepare+approve con CSRF, token con PKCE + refresh rotativo + replay, userinfo, session, logout único con front-channel, handle check/claim, connected-apps, admin clients/keys/audit), `routers/sso_chat.py` (API chat/IA para apps + inbound HMAC), `utils/sso_keys.py` (RS256, kid, rotación), `utils/sso_webhooks.py` (HMAC, reintentos, idempotencia). Hooks: WS/REST message.created, message.read, conversation.created, call.incoming, logout BRUNO → cierra sesiones SSO. Bandera `SSO_ENABLED`.
+- Frontend: `/sso/authorize` (SsoAuthorizePage, consentimiento BRUNO ES/EN, frame-busting), Configuración › Apps conectadas (`components/settings/ConnectedApps.jsx`).
+- Clientes: hive (activo, redirect preview por env `SSO_HIVE_REDIRECT_URIS`), deal/meow/octopus/workops/brunolito inactivos.
+- Docs: `/app/memory/SSO_HIVE.md`. Env nuevas en backend/.env (clave RSA generada; copiar a producción como secreto).

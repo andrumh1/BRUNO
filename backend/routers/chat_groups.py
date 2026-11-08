@@ -96,6 +96,11 @@ async def create_group(data: GroupCreate, current_user: User = Depends(get_curre
     chat["other_participants"] = [members[i] for i in ids if i in members]
     chat["is_muted"] = False
     chat["unread_count"] = 0
+    try:
+        from utils.sso_webhooks import emit as _sso_emit
+        await _sso_emit("conversation.created", participants, {"chat": {k: v for k, v in chat.items() if k not in ("_id", "members", "other_participants")}, "kind": "group"}, idempotency_key=f"chat:{chat.get('id')}")
+    except Exception:
+        pass
     return chat
 
 

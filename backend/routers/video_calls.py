@@ -251,6 +251,11 @@ async def start_video_call(
         "ended_at": None,
     }
     await db.video_calls.insert_one(call_doc)
+    try:
+        from utils.sso_webhooks import emit as _sso_emit
+        await _sso_emit("call.incoming", chat.get("participants", []), {"call_id": call_id, "chat_id": chat.get("id"), "caller_id": current_user.id, "room_name": room_name, "signaling_only": True}, idempotency_key=f"call:{call_id}")
+    except Exception:
+        pass
 
     other_participants = [p for p in chat["participants"] if p != current_user.id]
 
