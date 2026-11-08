@@ -1931,3 +1931,10 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Verificado preview claro/oscuro sin errores: /c/{id}, /cards/new, /cards/examples + empresarial/personal/mascotas/servicios, detalle desde lista del mapa.
 - Siembra: `POST /api/admin/cards/seed-places` (admin, idempotente por título+país, CSVs en backend/data/). Preview (owner newtest@bruno.com): run1 creadas 1000 / existían 0 / borradores 22 (USA 2, COL 20) / fallidas 0; run2 creadas 0 / existían 1000. Diseño cream glass, sin fotos, sin coordenadas inventadas; pins visibles (Bozeman 42, Medellín 200).
 - Producción: ejecutar el endpoint con `owner_email: bruno@brunocard.com` (cuenta no existe en preview) tras publicar.
+
+## 2026-06 — 4 ítems Andru (preview ✅, deploy lanzado)
+- Banner sin foto: degradado suave crema (CardHeader.jsx) en lugar de gris oscuro; con foto se mantiene el velo oscuro + crédito.
+- Wikimedia Commons: `GET /api/media/wikimedia/search` (solo licencias libres) + `WikimediaPicker` en Multimedia del builder; guarda `banner_credit`/`gallery_credits` y muestra crédito en la tarjeta.
+- Coordenadas para borradores: `LocationPanel` (Contenido) con geocoding OSM + mapa clic; al asignar coords reales a un `por_verificar` el backend publica (is_draft false). Verificado con Roosevelt Arch (preview).
+- Settings › Equipo BRUNO › "Sembrar lugares" (admin) ejecuta el endpoint idempotente con owner configurable.
+- Live: deploy enviado; siembra en Live pendiente de ejecutar con cuenta admin (owner bruno@brunocard.com).

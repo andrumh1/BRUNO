@@ -49,12 +49,19 @@ export const CardHeader = ({ data, design, onChat, pad, narrow = true }) => {
   const avatarOn = design.components.avatar && design.avatar.enabled;
   const pos = design.avatar.position;
   const center = design.layout.align === "center" || pos === "center";
-  const bannerBg = design.banner.style === "image" && data.banner_url ? undefined : design.banner.style === "color" ? design.colors.accent : `linear-gradient(135deg, ${design.colors.accent}, ${rgba(design.colors.accent, 0.55)})`;
+  const hasBannerImage = design.banner.style === "image" && !!data.banner_url;
+  // Sin foto: degradado suave en tonos del fondo (crema) con un velo mínimo del acento; nunca gris oscuro ni transparente.
+  const bannerBg = hasBannerImage ? undefined : design.banner.style === "color" ? design.colors.accent : `linear-gradient(135deg, ${rgba(design.colors.accent, 0.16)} 0%, ${rgba(design.colors.accent, 0.06)} 55%, ${rgba(design.colors.accent, 0.12)} 100%), ${design.colors.background}`;
 
   const banner = bannerOn && (
     <div className={`relative w-full overflow-hidden ${pos === "inBanner" ? "" : BANNER_H[design.banner.height] || BANNER_H.md}`} style={{ background: bannerBg }} data-testid="card-banner">
-      {design.banner.style === "image" && data.banner_url && <img src={data.banner_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/35" />
+      {hasBannerImage && <img src={data.banner_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+      {hasBannerImage ? <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/35" /> : <div className="absolute inset-0 bg-gradient-to-b from-white/30 via-transparent to-black/[0.04]" />}
+      {hasBannerImage && data.banner_credit?.author && (
+        <a href={data.banner_credit.source_url || "#"} target="_blank" rel="noreferrer" className="absolute bottom-1.5 right-2 max-w-[70%] truncate rounded-full bg-black/45 px-2 py-0.5 text-[9px] text-white/90" data-testid="banner-credit">
+          {data.banner_credit.author} · {data.banner_credit.license}{data.banner_credit.source ? ` · ${data.banner_credit.source}` : ""}
+        </a>
+      )}
       {pos === "inBanner" && (
         <div className={`relative ${{ sm: "pt-24", md: "pt-36 sm:pt-44", lg: "pt-44 sm:pt-56 lg:pt-64" }[design.banner.height] || "pt-36"} pb-4`} style={{ paddingLeft: pad, paddingRight: pad }}>
           <Surface design={{ ...design, glass: { ...design.glass, enabled: true } }} strong className="p-4 sm:p-5">

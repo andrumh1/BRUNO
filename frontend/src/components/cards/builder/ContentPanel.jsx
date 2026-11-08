@@ -1,10 +1,11 @@
 import React from "react";
+import LocationPanel from "./LocationPanel";
 import { Section, TextField, Choice, ToggleRow, Field } from "./controls";
 import { CARD_TYPES } from "@/lib/cardDesign";
 import BubbleSelect from "@/components/BubbleSelect";
 import { t as __t } from "@/contexts/LanguageContext";
 
-const ContentPanel = ({ card, update, design }) => {
+const ContentPanel = ({ card, update, design, token }) => {
   const ci = card.contact_info || {};
   const sc = card.showcase || {};
   const showcase = (design?.layout?.header || "classic") !== "classic";
@@ -43,6 +44,7 @@ const ContentPanel = ({ card, update, design }) => {
         </div>
         <TextField label={__t("Dirección")} value={ci.address} onChange={(v) => setCI("address", v)} placeholder={__t("Calle, ciudad")} testId="input-address" />
       </Section>
+      <LocationPanel card={card} update={update} token={token} />
       <Section title={__t("Contacto por finalidad")} defaultOpen={showcase || !!(sc.booking || sc.collab || sc.press)} testId="section-purpose">
         <p className="text-xs text-muted-foreground -mt-1">{__t("Correo, teléfono o enlace. Solo se muestran los que rellenes.")}</p>
         <TextField label={__t("Contrataciones")} value={sc.booking} onChange={(v) => setSC("booking", v)} placeholder="booking@correo.com" testId="input-purpose-booking" />

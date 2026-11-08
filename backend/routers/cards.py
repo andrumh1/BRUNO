@@ -63,7 +63,10 @@ class Card(BaseModel):
     description: Optional[str] = None
     avatar_url: Optional[str] = None
     banner_url: Optional[str] = None
+    banner_credit: Optional[dict] = None
+    verification_status: Optional[str] = None
     gallery_photos: List[str] = []
+    gallery_credits: Optional[dict] = None
     background_color: str = "#FF6B35"
     text_color: str = "#FFFFFF"
     social_links: Optional[List[SocialLink]] = []
@@ -93,7 +96,10 @@ class CardCreate(BaseModel):
     description: Optional[str] = None
     avatar_url: Optional[str] = None
     banner_url: Optional[str] = None
+    banner_credit: Optional[dict] = None
+    verification_status: Optional[str] = None
     gallery_photos: List[str] = []
+    gallery_credits: Optional[dict] = None
     background_color: str = "#FF6B35"
     text_color: str = "#FFFFFF"
     social_links: Optional[List[SocialLink]] = []
@@ -118,7 +124,10 @@ class CardUpdate(BaseModel):
     description: Optional[str] = None
     avatar_url: Optional[str] = None
     banner_url: Optional[str] = None
+    banner_credit: Optional[dict] = None
+    verification_status: Optional[str] = None
     gallery_photos: Optional[List[str]] = None
+    gallery_credits: Optional[dict] = None
     background_color: Optional[str] = None
     text_color: Optional[str] = None
     social_links: Optional[List[SocialLink]] = None
@@ -266,6 +275,11 @@ async def update_card(
         raise HTTPException(status_code=404, detail="Card not found")
 
     update_data = {k: v for k, v in card_input.model_dump().items() if v is not None}
+    loc = update_data.get("location")
+    if isinstance(loc, dict) and isinstance(loc.get("lat"), (int, float)) and isinstance(loc.get("lng"), (int, float)) and -90 <= loc["lat"] <= 90 and -180 <= loc["lng"] <= 180:
+        loc.pop("pending_verification", None)
+        if existing.get("verification_status") == "por_verificar":
+            update_data.update({"is_draft": False, "is_public": True, "show_in_feed": True, "verification_status": None})
     if "card_design" in update_data:
         update_data["card_design_version"] = DESIGN_VERSION
         if not existing.get("legacy_template"):

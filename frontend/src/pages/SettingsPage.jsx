@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import CurrencySelector from "@/components/i18n/CurrencySelector";
 import ConnectedApps from "@/components/settings/ConnectedApps";
+import SeedPlacesRow from "@/components/settings/SeedPlacesRow";
 import { Link2 } from "lucide-react";
 import { useTheme, ACCENTS } from "@/contexts/ThemeProvider";
 import { POSE_OPTIONS, POSE_PREF_KEY } from "@/components/bruno/BrunoLoader";
@@ -502,6 +503,7 @@ const SettingsPage = () => {
                     {staffAccess && <OptionRow icon={Package} label={__t("Pedidos · Creamos tu tarjeta")} onClick={() => navigate("/admin/pedidos")} />}
                     {advisorAccess && <OptionRow icon={Package} label={__t("Área de asesores · Perfil + 3 tarjetas")} onClick={() => navigate("/asesores")} />}
                     {commerceAdmin && <OptionRow icon={Store} label={__t("Comercio · Tarjetas inteligentes")} onClick={() => navigate("/admin/comercio")} />}
+                    {staffAccess && <SeedPlacesRow token={token} />}
                   </div>
                 </CardContent>
               </Card>

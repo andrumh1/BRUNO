@@ -2565,6 +2565,8 @@ from routers.sso import router as sso_router, seed_clients as _sso_seed, ensure_
 from routers.sso_chat import router as sso_chat_router  # noqa: E402
 from utils import sso_keys as _sso_keys  # noqa: E402
 from utils.sso_webhooks import emit as _sso_emit  # noqa: E402
+from routers.wikimedia import router as wikimedia_router  # noqa: E402
+api_router.include_router(wikimedia_router)
 api_router.include_router(sso_router)
 api_router.include_router(sso_chat_router)
 from routers.polls import router as polls_router

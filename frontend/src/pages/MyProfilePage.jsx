@@ -825,7 +825,7 @@ const MyProfilePage = () => {
                   >
                     <div className="h-16 relative" style={{ background: card.banner_url ? undefined : `linear-gradient(135deg, ${card.background_color || '#f97316'}, ${card.background_color || '#ea580c'}dd)` }}>
                       {card.banner_url && <img src={card.banner_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                      {card.is_draft && <span className="absolute top-1 left-1 rounded-full bg-amber-500 text-white text-[8px] font-bold px-1.5 py-0.5" data-testid={`card-draft-badge-${card.id}`}>{__t("Borrador")}</span>}
+                      {card.is_draft && <span className="absolute top-1 left-1 rounded-full bg-amber-500 text-white text-[8px] font-bold px-1.5 py-0.5" data-testid={`card-draft-badge-${card.id}`}>{card.verification_status === "por_verificar" ? __t("Por verificar") : __t("Borrador")}</span>}
                     </div>
                     <div className="p-2">
                       <h4 className="text-[10px] font-bold truncate">{card.title || (card.is_draft ? __t("Sin título") : __t("Tarjeta"))}</h4>

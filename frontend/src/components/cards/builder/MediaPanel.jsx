@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { Upload, Trash2, ImagePlus, Loader2 } from "lucide-react";
+import { Upload, Trash2, ImagePlus, Loader2, BadgeCheck } from "lucide-react";
+import WikimediaPicker from "./WikimediaPicker";
 import ImageEditor from "@/components/ImageEditor";
 import { Section, SliderField, TextField } from "./controls";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -32,6 +33,7 @@ const Drop = ({ label, hint, url, onPick, onClear, uploading, shape = "wide", te
 const MediaPanel = ({ card, update, token, design, updateDesign }) => {
   const [editing, setEditing] = useState(null); // {type, src}
   const [busy, setBusy] = useState("");
+  const [wiki, setWiki] = useState(null);
   const auth = { headers: { Authorization: `Bearer ${token}` } };
   const header = design?.layout?.header || "classic";
   const showcase = header !== "classic";
@@ -62,6 +64,11 @@ const MediaPanel = ({ card, update, token, design, updateDesign }) => {
           <Drop label={__t("Avatar")} hint="400×400" url={card.avatar_url} onPick={pick("avatar")} onClear={() => update({ avatar_url: "" })} uploading={busy === "avatar"} shape="square" testId="drop-avatar" />
           <div className="flex-1 min-w-0"><Drop label={showcase ? __t("Fotografía principal") : __t("Banner")} hint={showcase ? "Vertical 4:5 · tu foto" : "1200×400"} url={card.banner_url} onPick={pick("banner")} onClear={() => update({ banner_url: "" })} uploading={busy === "banner"} testId="drop-banner" /></div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setWiki("banner")} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium border border-border hover:border-primary/50" data-testid="wikimedia-banner-btn"><BadgeCheck className="w-3.5 h-3.5 text-primary" />{__t("Foto verificada (Wikimedia Commons)")}</button>
+          {card.banner_credit?.author && <span className="text-[10px] text-muted-foreground truncate" data-testid="banner-credit-label">{__t("Crédito")}: {card.banner_credit.author} · {card.banner_credit.license}</span>}
+        </div>
+        <WikimediaPicker open={!!wiki} onOpenChange={(o) => !o && setWiki(null)} token={token} initialQuery={card.title || ""} onPick={({ url, credit }) => { if (wiki === "gallery") update({ gallery_photos: [...(card.gallery_photos || []), url], gallery_credits: { ...(card.gallery_credits || {}), [url]: credit } }); else update({ banner_url: url, banner_credit: credit }); }} />
         {showcase && !card.banner_url && <p className="text-[11px] text-muted-foreground">{__t("Sin fotografía se muestra un fondo elegante. Nunca usamos fotos de otras personas.")}</p>}
       </Section>
       {design && (showcase || ["image", "fullimage"].includes(design.background.type)) && (
