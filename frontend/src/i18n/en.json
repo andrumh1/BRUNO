@@ -2914,5 +2914,12 @@
   "CONEXIONES": "CONNECTIONS",
   "Incluye coincidencias parecidas:": "Includes similar matches:",
   "Resume lo que encontraste sobre": "Summarize what you found about",
-  "citando las fuentes": "citing the sources"
+  "citando las fuentes": "citing the sources",
+  "No se pudo abrir la cámara nativa": "Couldn't open the native camera",
+  "Usaremos la cámara web mientras tanto.": "We'll use the web camera for now.",
+  "Captura nativa activada": "Native capture on",
+  "Captura web activada": "Web capture on",
+  "Nativa": "Native",
+  "automática": "automatic",
+  "Inicio del recorte": "Start"
 }

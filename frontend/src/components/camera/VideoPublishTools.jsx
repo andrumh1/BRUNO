@@ -18,10 +18,10 @@ export function VideoTrimCover({ src, trim, onTrim, coverAt, onCover }) {
       <div className="flex gap-3">
         <video ref={vRef} src={src} muted playsInline preload="metadata" onLoadedMetadata={(e) => setDur(e.target.duration || 0)} className="w-16 h-24 rounded-lg object-cover bg-black shrink-0" data-testid="video-trim-preview" />
         <div className="flex-1 space-y-2 min-w-0">
-          <p className="text-[11px] font-semibold inline-flex items-center gap-1"><Scissors className="w-3 h-3" /> Recortar · {fmt(trim.start)} → {fmt(end)} ({fmt(Math.max(0, end - trim.start))})</p>
-          <label className="block text-[10px] text-white/70">{t("Inicio")}<input type="range" min={0} max={Math.max(0, dur - 1)} step={0.1} value={trim.start} onChange={(e) => { const s = Math.min(+e.target.value, end - 1); onTrim({ ...trim, start: s }); seek(s); }} className="w-full accent-orange-500" data-testid="video-trim-start" /></label>
+          <p className="text-[11px] font-semibold inline-flex items-center gap-1"><Scissors className="w-3 h-3" /> {t("Recortar")} · {fmt(trim.start)} → {fmt(end)} ({fmt(Math.max(0, end - trim.start))})</p>
+          <label className="block text-[10px] text-white/70">{t("Inicio del recorte")}<input type="range" min={0} max={Math.max(0, dur - 1)} step={0.1} value={trim.start} onChange={(e) => { const s = Math.min(+e.target.value, end - 1); onTrim({ ...trim, start: s }); seek(s); }} className="w-full accent-orange-500" data-testid="video-trim-start" /></label>
           <label className="block text-[10px] text-white/70">{t("Fin")}<input type="range" min={1} max={dur || 1} step={0.1} value={end} onChange={(e) => { const en = Math.max(+e.target.value, trim.start + 1); onTrim({ ...trim, end: en >= dur - 0.05 ? 0 : en }); seek(en); }} className="w-full accent-orange-500" data-testid="video-trim-end" /></label>
-          <p className="text-[11px] font-semibold inline-flex items-center gap-1"><ImageIcon className="w-3 h-3" /> Portada · {coverAt == null ? "automática" : fmt(coverAt)}</p>
+          <p className="text-[11px] font-semibold inline-flex items-center gap-1"><ImageIcon className="w-3 h-3" /> {t("Portada")} · {coverAt == null ? t("automática") : fmt(coverAt)}</p>
           <input type="range" min={0} max={dur || 1} step={0.1} value={coverAt ?? trim.start} onChange={(e) => { onCover(+e.target.value); seek(+e.target.value); }} className="w-full accent-orange-500" data-testid="video-cover-at" />
         </div>
       </div>

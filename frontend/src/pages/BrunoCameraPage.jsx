@@ -51,6 +51,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { t } from "@/contexts/LanguageContext";
+import { isNativePlatform, nativeCaptureEnabled, setNativeCaptureEnabled, captureNativePhoto, captureNativeVideo } from "@/lib/nativeCapture";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -156,6 +157,8 @@ const BrunoCameraPage = () => {
   const [isRecording, setIsRecording] = useState(false);
   const [recordedChunks, setRecordedChunks] = useState([]);
   const [mode, setMode] = useState("photo");
+  const [nativeCapture, setNativeCapture] = useState(nativeCaptureEnabled);
+  const [nativeBusy, setNativeBusy] = useState(false);
   const [flashOn, setFlashOn] = useState(false);
   const [recordProgress, setRecordProgress] = useState(0);
   const [recordTime, setRecordTime] = useState(0);
@@ -793,7 +796,40 @@ const BrunoCameraPage = () => {
     }
   };
 
+  const acceptNativeFile = async (file, isVideo) => {
+    if (isVideo) { const lim = await getUploadLimits(token).catch(() => null); if (lim?.video_max_bytes) setVideoLimit(lim.video_max_bytes); if (videoTooLarge(file)) { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.error(t("Video demasiado grande"), { description: videoTooLargeMsg() }); return; } }
+    setPreviewError(null); setUpload({ pct: 0, phase: null, error: null });
+    setCapturedMedia({ type: isVideo ? "video" : "photo", data: URL.createObjectURL(file), blob: file, fileKey: `${file.size}_${file.lastModified || Date.now()}`, lastModified: file.lastModified || Date.now(), ext: fileExt(file) || (isVideo ? "mp4" : "jpg"), native: true });
+  };
+
+  const nativeCaptureFlow = async () => {
+    if (nativeBusy) return;
+    setNativeBusy(true);
+    const isVideo = mode !== "photo";
+    try {
+      if (stream) { stream.getTracks().forEach((tr) => tr.stop()); setStream(null); }
+      const file = isVideo ? await captureNativeVideo(facingMode) : await captureNativePhoto(facingMode);
+      await acceptNativeFile(file, isVideo);
+    } catch (e) {
+      if (!e?.cancelled) {
+        const { brunoToast } = await import("@/components/bruno/BrunoToast");
+        brunoToast.error(t("No se pudo abrir la cámara nativa"), { description: t("Usaremos la cámara web mientras tanto.") });
+        setNativeCapture(false); setNativeCaptureEnabled(false);
+      }
+      startCamera();
+    } finally {
+      setNativeBusy(false);
+    }
+  };
+
+  const toggleNativeCapture = () => {
+    const next = !nativeCapture;
+    setNativeCapture(next); setNativeCaptureEnabled(next);
+    if (!next && !stream) startCamera();
+  };
+
   const handleCapture = () => {
+    if (isNativePlatform() && nativeCapture) return nativeCaptureFlow();
     if (mode === "photo") capturePhoto();
     else isRecording ? stopRecording() : startRecording();
   };
@@ -1197,6 +1233,11 @@ const BrunoCameraPage = () => {
               </div>
 
               {/* Flip */}
+              {isNativePlatform() && (
+                <button onClick={toggleNativeCapture} title={nativeCapture ? t("Captura nativa activada") : t("Captura web activada")} className={`absolute left-4 bottom-[88px] px-2.5 h-7 rounded-full text-[10px] font-semibold tracking-wide backdrop-blur-xl border ${nativeCapture ? "bg-[#FF6A00]/80 border-white/40 text-white" : "bg-white/10 border-white/30 text-white/80"}`} data-testid="camera-native-toggle">
+                  {nativeCapture ? t("Nativa") : t("Web")}
+                </button>
+              )}
               <button onClick={flipCamera} className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center" data-testid="camera-flip-bottom-btn">
                 <FlipHorizontal className="w-5 h-5 text-white/70" />
               </button>
@@ -1253,7 +1294,7 @@ const BrunoCameraPage = () => {
                 data-testid="camera-caption-toggle"
               >
                 <Type className="w-4 h-4" />
-                <span className="text-xs">{caption || "Pie de foto..."}</span>
+                <span className="text-xs">{caption || t("Pie de foto...")}</span>
               </button>
 
               {/* Publish */}

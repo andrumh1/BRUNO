@@ -1896,3 +1896,7 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Cámara: visor a pantalla completa, controles glass superpuestos (sin franjas negras), swipe-up abre `CameraGallerySheet` (galería teléfono + galería BRUNO), selección de 1 archivo auto-confirma.
 - Sombreado superior en Reels aligerado.
 - PENDIENTE / NO verificado: captura nativa con plugin Capacitor (requiere integration_expert + build Android/iOS), pruebas en dispositivo real, capturas del usuario para otros sombreados, migración de 3 tarjetas en producción (bloqueada por credenciales admin).
+
+## 2026-06 — Captura nativa Capacitor (preview, NO publicado)
+- `frontend/src/lib/nativeCapture.js`: en Android/iOS (Capacitor.isNativePlatform) la cámara usa `@capacitor/camera` (`Camera.getPhoto`, source Camera, dirección según facing) para fotos y la cámara del sistema (`<input capture>`) para video; convierte a File y entra al mismo flujo de preview/publicación. Fallback automático a la cámara web (getUserMedia/MediaRecorder) ante error; toggle `camera-native-toggle` (Nativa/Web, persistido). Permisos ya presentes en AndroidManifest e Info.plist.
+- Verificado en preview con `window.__brunoForceNative` (hook de prueba): flujo video → preview → Publish OK. NO probado en dispositivo real; requiere `npx cap sync` + build Android/iOS.
