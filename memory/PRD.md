@@ -1900,3 +1900,8 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 ## 2026-06 — Captura nativa Capacitor (preview, NO publicado)
 - `frontend/src/lib/nativeCapture.js`: en Android/iOS (Capacitor.isNativePlatform) la cámara usa `@capacitor/camera` (`Camera.getPhoto`, source Camera, dirección según facing) para fotos y la cámara del sistema (`<input capture>`) para video; convierte a File y entra al mismo flujo de preview/publicación. Fallback automático a la cámara web (getUserMedia/MediaRecorder) ante error; toggle `camera-native-toggle` (Nativa/Web, persistido). Permisos ya presentes en AndroidManifest e Info.plist.
 - Verificado en preview con `window.__brunoForceNative` (hook de prueba): flujo video → preview → Publish OK. NO probado en dispositivo real; requiere `npx cap sync` + build Android/iOS.
+
+## 2026-06 — Filtros en vivo grabados (preview, NO publicado)
+- `frontend/src/lib/filterCompositor.js`: canvas compositor (video + filtro CSS + overlay AR de face-api) → `captureStream` → MediaRecorder. Antes los filtros de color/belleza/AR solo se veían en el visor y no quedaban en el video/foto.
+- `BrunoCameraPage`: grabación usa el compositor cuando hay filtros activos (cambiar filtro durante la grabación se aplica en vivo), foto hornea el filtro de color + AR, badge `camera-live-filter-badge`, en modo nativo con filtros usa el pipeline web. Verificado en preview: píxeles del video grabado reflejan el filtro "Drama".
+- No probado: detección facial con rostro real en dispositivo (misma ruta de overlay ya existente).

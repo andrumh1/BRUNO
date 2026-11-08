@@ -2921,5 +2921,7 @@
   "Captura web activada": "Web capture on",
   "Nativa": "Native",
   "automática": "automatic",
-  "Inicio del recorte": "Start"
+  "Inicio del recorte": "Start",
+  "Grabando con filtros": "Recording with filters",
+  "solo AR": "AR only"
 }

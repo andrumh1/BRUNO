@@ -51,6 +51,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { t } from "@/contexts/LanguageContext";
+import { canComposite, startCompositor } from "@/lib/filterCompositor";
 import { isNativePlatform, nativeCaptureEnabled, setNativeCaptureEnabled, captureNativePhoto, captureNativeVideo } from "@/lib/nativeCapture";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -148,6 +149,7 @@ const BrunoCameraPage = () => {
   const canvasRef = useRef(null);
   const overlayCanvasRef = useRef(null);
   const mediaRecorderRef = useRef(null);
+  const compositorRef = useRef(null);
   const animationFrameRef = useRef(null);
   const recordingTimerRef = useRef(null);
 
@@ -600,9 +602,11 @@ const BrunoCameraPage = () => {
     c.height = v.videoHeight;
     const ctx = c.getContext("2d");
     if (facingMode === "user") { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+    if ("filter" in ctx) ctx.filter = getFilterStyle().filter || "none";
     ctx.drawImage(v, 0, 0);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if ("filter" in ctx) ctx.filter = "none";
     if (overlayCanvasRef.current) ctx.drawImage(overlayCanvasRef.current, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     setCapturedMedia({ type: "photo", data: c.toDataURL("image/jpeg", 0.92) });
   };
 
@@ -632,6 +636,13 @@ const BrunoCameraPage = () => {
     }
     // Mix borrowed sound + mic into one audio track (the recording carries the sound)
     let recStream = stream;
+    if (liveFiltersActive() && canComposite() && videoRef.current) {
+      try {
+        compositorRef.current?.stop();
+        compositorRef.current = startCompositor({ video: videoRef.current, overlay: overlayCanvasRef.current, filter: getFilterStyle().filter || "", mirror: facingMode === "user" });
+        recStream = new MediaStream([...compositorRef.current.stream.getVideoTracks(), ...stream.getAudioTracks()]);
+      } catch (_) { compositorRef.current = null; recStream = stream; }
+    }
     if (sound?.url) {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -655,6 +666,7 @@ const BrunoCameraPage = () => {
     try {
       mr = new MediaRecorder(recStream, { mimeType: supported });
     } catch (err) {
+      compositorRef.current?.stop(); compositorRef.current = null;
       console.error("MediaRecorder init failed:", err);
       setCameraError("No pudimos iniciar la grabación. Intenta cambiar el modo o reiniciar la app.");
       return;
@@ -664,6 +676,7 @@ const BrunoCameraPage = () => {
     mediaRecorderRef.current._ext = ext; // remembered for the upload step
     mr.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
     mr.onstop = () => {
+      compositorRef.current?.stop(); compositorRef.current = null;
       const blob = new Blob(chunks, { type: supported.split(";")[0] });
       setCapturedMedia({ type: "video", data: URL.createObjectURL(blob), ext, fileKey: Date.now() });
     };
@@ -829,10 +842,16 @@ const BrunoCameraPage = () => {
   };
 
   const handleCapture = () => {
-    if (isNativePlatform() && nativeCapture) return nativeCaptureFlow();
+    if (isNativePlatform() && nativeCapture && !liveFiltersActive()) return nativeCaptureFlow();
     if (mode === "photo") capturePhoto();
     else isRecording ? stopRecording() : startRecording();
   };
+
+  const liveFiltersActive = () => colorFilter !== "none" || beautyLevel > 0 || arFilter !== "none";
+
+  useEffect(() => {
+    if (compositorRef.current) compositorRef.current.setFilter(getFilterStyle().filter || "");
+  }, [colorFilter, beautyLevel]);
 
   const getFilterStyle = () => {
     const cf = COLOR_FILTERS.find((f) => f.id === colorFilter);
@@ -1169,6 +1188,7 @@ const BrunoCameraPage = () => {
                       key={f.id}
                       onClick={() => setColorFilter(f.id)}
                       className="flex flex-col items-center gap-0.5 flex-shrink-0"
+                      data-testid={`quick-filter-${f.id}`}
                     >
                       <div className={`w-9 h-9 rounded-full border-2 transition-all ${colorFilter === f.id ? "border-white scale-110" : "border-white/15"}`}>
                         <div className="w-full h-full rounded-full" style={{ background: `linear-gradient(135deg, ${f.color}, ${f.color}88)`, filter: f.filter }} />
@@ -1213,6 +1233,12 @@ const BrunoCameraPage = () => {
                   ))}
                 </div>
 
+                {isRecording && liveFiltersActive() && (
+                  <div className="px-2.5 h-6 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-[10px] text-white whitespace-nowrap flex items-center gap-1" data-testid="camera-live-filter-badge">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                    {t("Grabando con filtros")}{compositorRef.current && !compositorRef.current.filterSupported ? ` · ${t("solo AR")}` : ""}
+                  </div>
+                )}
                 {/* Capture Button */}
                 <button
                   onClick={handleCapture}
