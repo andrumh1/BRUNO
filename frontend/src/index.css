@@ -1615,3 +1615,138 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
 .bruno-service-promo--icon{padding:6px 12px;font-size:12px;height:32px}
 .dark .bruno-service-promo{background:linear-gradient(135deg,#ffffff1f,#ffb36c2e);border-color:#ffffff40;box-shadow:inset 0 1px 0 #ffffff33}
 @media (max-width:420px){.bruno-service-promo--icon .bruno-service-promo__text{display:none}.bruno-service-promo--icon{width:32px;justify-content:center;padding:0}}
+
+/* ============================================================
+   BRUNO 3D — capa global de relieve, elevación y hundimiento.
+   Selectores :where() (especificidad 0) para no pisar utilidades.
+   ============================================================ */
+:root {
+  --b3d-hi: rgba(255, 255, 255, 0.55);
+  --b3d-lo: rgba(0, 0, 0, 0.14);
+  --b3d-sh1: 0 1px 2px rgba(0, 0, 0, 0.14);
+  --b3d-sh2: 0 6px 14px -4px rgba(0, 0, 0, 0.22);
+  --b3d-sh3: 0 14px 28px -10px rgba(0, 0, 0, 0.30);
+  --b3d-glow: 0 10px 24px -8px hsl(25 100% 50% / 0.55);
+  --b3d-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dark {
+  --b3d-hi: rgba(255, 255, 255, 0.16);
+  --b3d-lo: rgba(0, 0, 0, 0.45);
+  --b3d-sh1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --b3d-sh2: 0 8px 18px -6px rgba(0, 0, 0, 0.60);
+  --b3d-sh3: 0 18px 34px -12px rgba(0, 0, 0, 0.70);
+}
+
+/* --- Botones y cuadros de acción (con fondo) --- */
+:where(button, [role="button"], [role="tab"], a[data-testid$="-btn"], a[data-testid$="-button"]):where(:not(.b3d-off):not([role="switch"]):not([role="slider"]):not([data-radix-collection-item][role="menuitem"])) {
+  transition: translate 0.18s var(--b3d-ease), scale 0.18s var(--b3d-ease), box-shadow 0.22s var(--b3d-ease), filter 0.22s var(--b3d-ease);
+}
+:where(button, [role="button"], [role="tab"], a[data-testid$="-btn"]):where([class*=" bg-"], [class^="bg-"]):where(:not([class*="bg-transparent"]):not(.b3d-off):not([role="switch"])) {
+  box-shadow: inset 0 1px 0 var(--b3d-hi), inset 0 -1px 0 var(--b3d-lo), var(--b3d-sh1), var(--b3d-sh2);
+}
+:where(button, [role="button"], a[data-testid$="-btn"]):where([class*="bg-primary"], [class*="bg-[#FF6A00]"], [class*="bg-orange-5"]):where(:not(.b3d-off)) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.18), var(--b3d-sh1), var(--b3d-glow);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(button, [role="button"], [role="tab"], a[data-testid$="-btn"]):where(:not(:disabled):not(.b3d-off):not([role="switch"])):hover {
+    translate: 0 -2px;
+  }
+  :where(button, [role="button"], [role="tab"], a[data-testid$="-btn"]):where([class*=" bg-"], [class^="bg-"]):where(:not([class*="bg-transparent"]):not(:disabled):not(.b3d-off):not([role="switch"])):hover {
+    box-shadow: inset 0 1px 0 var(--b3d-hi), inset 0 -1px 0 var(--b3d-lo), var(--b3d-sh1), var(--b3d-sh3);
+  }
+  :where(button, [role="button"], a[data-testid$="-btn"]):where([class*="bg-primary"], [class*="bg-[#FF6A00]"], [class*="bg-orange-5"]):where(:not(:disabled):not(.b3d-off)):hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(0, 0, 0, 0.18), var(--b3d-sh1), 0 16px 32px -10px hsl(25 100% 50% / 0.7);
+  }
+}
+:where(button, [role="button"], [role="tab"], a[data-testid$="-btn"]):where(:not(:disabled):not(.b3d-off):not([role="switch"])):active {
+  translate: 0 1px;
+  scale: 0.96;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition-duration: 0.07s;
+}
+/* Pestaña activa: realce */
+:where([role="tab"][data-state="active"], [role="tab"][aria-selected="true"]) {
+  box-shadow: inset 0 1px 0 var(--b3d-hi), var(--b3d-sh1), var(--b3d-sh2);
+}
+
+/* --- Tarjetas y paneles --- */
+:where([class*="bg-card"][class*="rounded"], [class*="bg-background/"][class*="backdrop-blur"][class*="rounded"], [class*="bg-white/"][class*="backdrop-blur"][class*="rounded-2xl"], [class*="bg-white/"][class*="backdrop-blur"][class*="rounded-3xl"]):where(:not(.b3d-off):not(button):not(header):not(nav)) {
+  box-shadow: inset 0 1px 0 var(--b3d-hi), var(--b3d-sh1), var(--b3d-sh2);
+  transition: translate 0.25s var(--b3d-ease), box-shadow 0.3s var(--b3d-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(a, [role="link"], [data-testid*="card-"], [data-testid*="post-card"], [data-testid*="reel-card"]) > :where([class*="bg-card"][class*="rounded"]):hover,
+  :where([class*="bg-card"][class*="rounded"][class*="cursor-pointer"]):where(:not(.b3d-off)):hover {
+    translate: 0 -3px;
+    box-shadow: inset 0 1px 0 var(--b3d-hi), var(--b3d-sh1), var(--b3d-sh3);
+  }
+}
+:where([role="dialog"], [data-radix-popper-content-wrapper] > *, [data-sonner-toast]) {
+  box-shadow: inset 0 1px 0 var(--b3d-hi), 0 2px 4px rgba(0, 0, 0, 0.18), 0 24px 60px -16px rgba(0, 0, 0, 0.45);
+}
+
+/* --- Barra de navegación inferior --- */
+:where([data-testid="mobile-bottom-nav"] [class*="backdrop-blur-2xl"][class*="rounded-2xl"]) {
+  box-shadow: inset 0 1px 0 var(--b3d-hi), inset 0 -1px 0 var(--b3d-lo), 0 2px 4px rgba(0, 0, 0, 0.16), 0 18px 40px -14px rgba(0, 0, 0, 0.5) !important;
+}
+:where([data-testid="mobile-bottom-nav"] button svg, [data-testid="mobile-bottom-nav"] a svg) {
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+  transition: translate 0.2s var(--b3d-ease), scale 0.2s var(--b3d-ease), filter 0.2s var(--b3d-ease);
+}
+:where([data-testid="mobile-bottom-nav"] :where(button, a):active svg) {
+  translate: 0 1px;
+  scale: 0.9;
+  filter: drop-shadow(0 0 0 rgba(0, 0, 0, 0));
+}
+:where([data-testid="mobile-bottom-nav"] :where(button, a)[aria-current], [data-testid="mobile-bottom-nav"] :where(button, a)[data-active="true"]) svg {
+  translate: 0 -1px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+}
+
+/* --- Avatares y miniaturas --- */
+:where([class*="rounded-full"]:has(> img), img[class*="rounded-full"], [class*="aspect-[9/"][class*="rounded"], [class*="aspect-square"][class*="rounded"][class*="overflow-hidden"]):where(:not(.b3d-off):not(button)) {
+  box-shadow: inset 0 0 0 1px var(--b3d-hi), 0 2px 3px rgba(0, 0, 0, 0.18), 0 8px 16px -6px rgba(0, 0, 0, 0.35);
+  transition: translate 0.2s var(--b3d-ease), box-shadow 0.25s var(--b3d-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(a, button) :where([class*="rounded-full"]:has(> img), [class*="aspect-[9/"][class*="rounded"]):hover {
+    translate: 0 -2px;
+    box-shadow: inset 0 0 0 1px var(--b3d-hi), 0 3px 5px rgba(0, 0, 0, 0.2), 0 14px 26px -8px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* --- Mapa --- */
+:where(.gm-style [role="button"] > div, .leaflet-marker-icon) {
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28)) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.22));
+  transition: translate 0.2s var(--b3d-ease), scale 0.2s var(--b3d-ease), filter 0.2s var(--b3d-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(.gm-style [role="button"] > div, .leaflet-marker-icon):hover {
+    translate: 0 -4px;
+    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.3)) drop-shadow(0 18px 22px rgba(0, 0, 0, 0.28));
+  }
+}
+:where(.gm-style [role="button"] > div, .leaflet-marker-icon):active {
+  translate: 0 1px;
+  scale: 0.94;
+}
+:where(.gm-style, .leaflet-container) {
+  box-shadow: inset 0 0 0 1px var(--b3d-hi), inset 0 10px 24px -12px rgba(0, 0, 0, 0.35), inset 0 -10px 24px -12px rgba(0, 0, 0, 0.35);
+}
+:where(.gm-style-iw, .leaflet-popup-content-wrapper) {
+  box-shadow: inset 0 1px 0 var(--b3d-hi), 0 2px 4px rgba(0, 0, 0, 0.18), 0 20px 44px -14px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* --- Rail de Reels y controles de cámara (vidrio) --- */
+:where(.reel-chrome, [data-testid^="reel-"][class*="rounded-full"], [data-testid^="camera-"][class*="rounded-full"], [data-testid^="camera-"][class*="rounded-xl"]):where(button, [role="button"], div) {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 2px 3px rgba(0, 0, 0, 0.3), 0 10px 20px -8px rgba(0, 0, 0, 0.55);
+}
+
+/* Accesibilidad / rendimiento */
+@media (prefers-reduced-motion: reduce) {
+  :where(button, [role="button"], [role="tab"], a, [class*="bg-card"], .leaflet-marker-icon, .gm-style [role="button"] > div) {
+    transition: none !important;
+    translate: 0 0 !important;
+    scale: 1 !important;
+  }
+}

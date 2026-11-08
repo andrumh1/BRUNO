@@ -1911,3 +1911,7 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - `routers/places.py`: `__import__("datetime")` → import estático.
 - Tests: 100 archivos sin contraseña literal; `tests/_creds.py` lee `TEST_USER_PASSWORD` o `/app/memory/test_credentials.md`. 37 tests de regresión en verde.
 - Descartados con justificación: `is None/is False` en utils/security.py (idioma correcto, no literales); `random` en posts_feed (barajado determinista del feed, no criptográfico); "50 variables indefinidas" (ruff F821 limpio); refactors de complejidad en pagos/IA (riesgo sin beneficio funcional).
+
+## 2026-06 — Capa global 3D (preview, NO publicado)
+- `index.css` sección "BRUNO 3D": relieve (highlight superior + sombra inferior), sombras en capas, glow naranja en botones primarios, elevación al hover (solo pointer fino) y hundimiento al tocar (translate/scale, no `transform`, para no romper centrados). Selectores `:where()` (especificidad 0) sobre botones, tabs, chips, tarjetas/paneles, diálogos, barra inferior, avatares/miniaturas, marcadores y popups del mapa, rail de Reels y controles de cámara. Respeta `prefers-reduced-motion`. Clase de escape: `.b3d-off`.
+- Verificado en preview (login, perfil, mapa, Reels claro/oscuro, 390px y 1920px).
