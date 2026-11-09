@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import axios from "axios";
 import { isNative } from "@/native/capacitor";
-import { NATIVE_AUTH_DONE_LINK } from "@/lib/googleLogin";
+import { NATIVE_AUTH_DONE_LINK, takePostLoginNext } from "@/lib/googleLogin";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -53,8 +53,8 @@ const AuthCallback = () => {
         const token = response.data.access_token || response.data.session_token;
         await login(response.data.user, token, true, response.data.refresh_token || null);
         
-        // Redirect to dashboard
-        navigate('/dashboard', { replace: true });
+        // Retoma el destino pendiente (p. ej. autorización SSO de HIVE) o va al perfil
+        navigate(takePostLoginNext() || '/dashboard', { replace: true });
       } catch (err) {
         const msg = err?.response?.data?.detail || (err?.code === 'ERR_NETWORK' ? 'Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.' : 'No se pudo completar el inicio de sesión con Google.');
         setError(typeof msg === 'string' ? msg : 'No se pudo completar el inicio de sesión con Google.');

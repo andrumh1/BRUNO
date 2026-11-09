@@ -62,8 +62,24 @@ function scheduleNativePoll() {
   pending.timer = setTimeout(async () => { if (!(await pollNativeHandoffNow())) scheduleNativePoll(); }, POLL_MS);
 }
 
+const NEXT_KEY = 'bruno:post_login_next';
+const safeNext = (v) => (v && /^\/[^/\\]/.test(v) ? v : null);
+
+/** Guarda el destino (?next= / ?redirect=, p. ej. /sso/authorize?…) para retomarlo tras volver de Google. */
+export function rememberPostLoginNext() {
+  const q = new URLSearchParams(window.location.search);
+  const next = safeNext(q.get('next') || q.get('redirect'));
+  try { if (next) sessionStorage.setItem(NEXT_KEY, next); else sessionStorage.removeItem(NEXT_KEY); } catch { /* storage bloqueado */ }
+}
+
+/** Devuelve y borra el destino pendiente (o null). */
+export function takePostLoginNext() {
+  try { const v = safeNext(sessionStorage.getItem(NEXT_KEY)); sessionStorage.removeItem(NEXT_KEY); return v; } catch { return null; }
+}
+
 export async function startGoogleLogin() {
   if (!isNative()) {
+    rememberPostLoginNext();
     // REMINDER: DO NOT HARDCODE THE URL, OR ADD ANY FALLBACKS OR REDIRECT URLS, THIS BREAKS THE AUTH
     window.location.href = `${EMERGENT_AUTH}${encodeURIComponent(window.location.origin + '/dashboard')}`;
     return;

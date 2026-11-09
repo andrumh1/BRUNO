@@ -147,7 +147,7 @@ const LoginPage = () => {
             <div className="mb-4 p-3 rounded-xl border border-primary/30 bg-primary/5 text-sm space-y-2" data-testid="existing-session-banner">
               <p>{__t("Ya tienes sesión iniciada como")} <strong data-testid="existing-session-name">{sessionUser.name || sessionUser.email}</strong>.</p>
               <div className="flex gap-2">
-                <Button type="button" size="sm" className="rounded-full flex-1" onClick={() => navigate("/my-profile")} data-testid="existing-session-continue">{__t("Continuar")}</Button>
+                <Button type="button" size="sm" className="rounded-full flex-1" onClick={() => navigate(safeRedirect())} data-testid="existing-session-continue">{__t("Continuar")}</Button>
                 <Button type="button" size="sm" variant="outline" className="rounded-full flex-1" onClick={async () => { if (!isNative()) await logout(); setSwitching(true); setFormData({ email: "", password: "" }); }} data-testid="existing-session-switch">{isNative() ? __t("Añadir otra cuenta") : __t("Cambiar de cuenta")}</Button>
               </div>
             </div>

@@ -523,7 +523,8 @@ async def logout_all_apps(request: Request, user: User = Depends(get_current_use
 
 # ---------------------------------------------------------------- admin: clientes y claves
 CLIENT_TEMPLATES = [
-    {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True, "first_party": True},
+    {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True, "first_party": True,
+     "default_redirect_uris": ["https://hivemsn.com/auth/callback"]},
     {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "handle"], "active": False},
     {"client_id": "meow", "name": "MEOW", "scopes": ["openid", "profile", "email", "handle"], "active": False},
     {"client_id": "octopus", "name": "Octopus", "scopes": ["openid", "profile", "email", "handle"], "active": False},
@@ -533,12 +534,22 @@ CLIENT_TEMPLATES = [
 
 
 async def seed_clients() -> None:
-    """Crea/actualiza las apps cliente. Las listas de URIs vienen de env (lista blanca EXACTA: reemplaza, no suma)."""
+    """Crea/actualiza las apps cliente. Las listas de URIs vienen de env (lista blanca EXACTA: reemplaza, no suma) más las
+    redirect_uris de producción fijas de la plantilla (default_redirect_uris), que siempre se conservan."""
     def _csv(name):
         return [u.strip() for u in (os.environ.get(name) or "").split(",") if u.strip()]
-    for t in CLIENT_TEMPLATES:
+
+    def _union(*lists):
+        out = []
+        for lst in lists:
+            out += [u for u in (lst or []) if u not in out]
+        return out
+    for tpl in CLIENT_TEMPLATES:
+        defaults = tpl.get("default_redirect_uris") or []
+        t = {k: v for k, v in tpl.items() if k != "default_redirect_uris"}
         cid = t["client_id"].upper()
-        redirect = _csv(f"SSO_{cid}_REDIRECT_URIS")
+        env_redirect = _csv(f"SSO_{cid}_REDIRECT_URIS")
+        redirect = _union(env_redirect, defaults)
         post_logout = _csv(f"SSO_{cid}_POST_LOGOUT_URIS")
         webhook = os.environ.get(f"SSO_{cid}_WEBHOOK_URL")
         backchannel = os.environ.get(f"SSO_{cid}_BACKCHANNEL_LOGOUT_URL")
@@ -548,8 +559,10 @@ async def seed_clients() -> None:
                                              "post_logout_redirect_uris": post_logout or redirect, "webhook_url": webhook or None, "backchannel_logout_uri": backchannel or None, "created_at": _iso()})
             continue
         upd = {"first_party": bool(t.get("first_party")) or bool(existing.get("first_party"))}
-        if redirect:
+        if env_redirect:
             upd["redirect_uris"] = redirect
+        elif defaults:
+            upd["redirect_uris"] = _union(existing.get("redirect_uris"), defaults)
         if post_logout:
             upd["post_logout_redirect_uris"] = post_logout
         if webhook is not None:
