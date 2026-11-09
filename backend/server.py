@@ -2569,6 +2569,8 @@ from routers.wikimedia import router as wikimedia_router  # noqa: E402
 api_router.include_router(wikimedia_router)
 api_router.include_router(sso_router)
 api_router.include_router(sso_chat_router)
+from routers.ovc_inbound import router as ovc_inbound_router, ensure_indexes as _ovc_indexes  # noqa: E402
+api_router.include_router(ovc_inbound_router)
 from routers.polls import router as polls_router
 api_router.include_router(polls_router)
 from routers.reel_share import router as reel_share_router
@@ -2743,6 +2745,14 @@ async def auth_hardening_startup():
         asyncio.get_event_loop().create_task(sync_loop())
     except Exception as e:
         logger.error(f"search sync startup failed: {e}")
+
+@app.on_event("startup")
+async def ovc_indexes_startup():
+    try:
+        await _ovc_indexes()
+    except Exception as e:
+        logger.warning(f"ovc indexes: {e}")
+
 
 @app.on_event("startup")
 async def admin_bootstrap_startup():
