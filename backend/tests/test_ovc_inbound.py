@@ -7,19 +7,25 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import uuid
 
 import pytest
 import requests
-from dotenv import dotenv_values
-
-from _creds import TEST_PASSWORD  # noqa: E402
 
 BASE = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 URL = f"{BASE}/api/ovc/inbound"
-SECRET = dotenv_values("/app/backend/.env").get("OVC_WEBHOOK_SECRET") or os.environ.get("OVC_WEBHOOK_SECRET") or ""
+SECRET = os.environ.get("OVC_WEBHOOK_SECRET") or ""
 pytestmark = pytest.mark.skipif(not SECRET, reason="OVC_WEBHOOK_SECRET not configured yet")
 SENDER, RECIPIENT = "testa@brunoqa.com", "testb@brunoqa.com"
+
+
+def _qa_password() -> str:
+    m = re.search(r"testa@brunoqa\.com\s*/\s*(\S+)", open("/app/memory/test_credentials.md", encoding="utf-8").read())
+    return m.group(1)
+
+
+QA_PASSWORD = _qa_password()
 
 
 def _sign(body: bytes, secret: str = None) -> str:
@@ -38,7 +44,7 @@ def _post(ev, sig=None, secret=None):
 
 
 def _login(email):
-    r = requests.post(f"{BASE}/api/auth/login", json={"email": email, "password": TEST_PASSWORD}, timeout=30)
+    r = requests.post(f"{BASE}/api/auth/login", json={"email": email, "password": QA_PASSWORD}, timeout=30)
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
