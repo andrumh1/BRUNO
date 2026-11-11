@@ -17,6 +17,7 @@ import io
 import base64
 import requests
 import re
+from pymongo.errors import DuplicateKeyError
 import cloudinary
 import cloudinary.uploader
 from pathlib import Path
@@ -92,6 +93,13 @@ class User(BaseModel):
     email_verified: Optional[bool] = None  # None = cuenta anterior a la verificación (no se bloquea)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
+    # Identidad única OVC (@usuario) y teléfono verificado
+    username: Optional[str] = None
+    username_set_at: Optional[str] = None
+    email_login_disabled: Optional[bool] = None
+    phone: Optional[str] = None
+    phone_verified: Optional[bool] = None
+    avatar_url: Optional[str] = None
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -99,9 +107,12 @@ class UserCreate(BaseModel):
     name: str
     role: str = UserRole.PERSONAL
     platform: Optional[str] = None
+    username: Optional[str] = None
 
 class UserLogin(BaseModel):
-    email: EmailStr
+    """Login por @usuario o teléfono verificado (+ contraseña). `email` solo sirve para cuentas que aún no eligieron su @."""
+    identifier: Optional[str] = None
+    email: Optional[str] = None
     password: str
     platform: Optional[str] = "web"  # "web" | "mobile" | "native"
     remember: Optional[bool] = True
@@ -707,6 +718,7 @@ async def get_current_user_from_token(token: str) -> Optional[User]:
 
 @api_router.post("/auth/register", response_model=Token, status_code=status.HTTP_201_CREATED)
 async def register(user_input: UserCreate, request: Request, response: Response):
+    from utils import handles as _handles  # noqa: PLC0415
     # Check if user exists
     existing_user = await db.users.find_one({"email": user_input.email})
     if existing_user:
@@ -714,9 +726,14 @@ async def register(user_input: UserCreate, request: Request, response: Response)
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered"
         )
+    username = _handles.normalize_username(user_input.username or "")
+    if username:
+        chk = await _handles.check_username(username)
+        if not chk["available"]:
+            raise HTTPException(status_code=400, detail={"error": f"username_{chk.get('reason') or 'taken'}", "message": {"invalid": _handles.USERNAME_RULE, "reserved": "Ese @usuario está reservado.", None: "Ese @usuario ya está en uso."}.get(chk.get("reason"))})
     
     # Create user
-    user_dict = user_input.model_dump(exclude={'password'})
+    user_dict = user_input.model_dump(exclude={'password', 'username'})
     user_obj = User(**user_dict)
     
     # Hash password and store
@@ -725,29 +742,66 @@ async def register(user_input: UserCreate, request: Request, response: Response)
     user_doc['hashed_password'] = hashed_password
     user_doc['created_at'] = user_doc['created_at'].isoformat()
     user_doc['email_verified'] = False
+    if username:
+        user_doc.update({"username": username, "username_set_at": datetime.now(timezone.utc).isoformat(), "email_login_disabled": True})
     
-    await db.users.insert_one(user_doc)
+    try:
+        await db.users.insert_one(user_doc)
+    except DuplicateKeyError:
+        raise HTTPException(status_code=400, detail={"error": "username_taken", "message": "Ese @usuario ya está en uso."})
+    if username:
+        await db.user_profiles.update_one({"user_id": user_doc["id"]}, {"$set": {"username": username}})
     
     sess = await _start_session(response, request, user_doc, user_input.platform)
     await _ev.send_verification(user_doc, client_ip(request))  # el registro no falla si el correo no sale: se puede reenviar
     await _ev.note_login_device(user_doc, request, user_input.platform or "web")
     return Token(user=User(**user_doc), **sess)
 
+
+async def resolve_login_user(identifier: str) -> tuple:
+    """Resuelve @usuario / teléfono verificado / correo (solo cuentas sin @). Devuelve (user_dict | None, kind)."""
+    from utils import handles as _handles  # noqa: PLC0415
+    from utils.sms import normalize_phone, looks_like_phone  # noqa: PLC0415
+    ident = (identifier or "").strip()
+    if "@" in ident[1:]:
+        email = ident.lower()
+        u = await db.users.find_one({"email": email}, {"_id": 0}) or await db.users.find_one({"email": ident}, {"_id": 0})
+        if u and (u.get("username") or u.get("email_login_disabled")):
+            return None, "email_disabled"
+        return u, "email"
+    if looks_like_phone(ident):
+        e164 = normalize_phone(ident)
+        if not e164:
+            return None, "phone"
+        return await db.users.find_one({"phone": e164, "phone_verified": True}, {"_id": 0}), "phone"
+    h = _handles.normalize_username(ident)
+    if not h:
+        return None, "username"
+    return await db.users.find_one({"username": {"$regex": f"^{re.escape(h)}$", "$options": "i"}}, {"_id": 0}), "username"
+
+
+LOGIN_GENERIC_ERROR = "Usuario o contraseña incorrectos"
+
+
 @api_router.post("/auth/login", response_model=Token)
 async def login(user_input: UserLogin, request: Request, response: Response):
+    from utils.login_audit import record_login  # noqa: PLC0415
     ip = client_ip(request)
-    email = user_input.email.strip().lower()
-    await check_login_allowed(email, ip)
-    user_dict = await db.users.find_one({"email": email}, {"_id": 0})
-    if not user_dict:
-        user_dict = await db.users.find_one({"email": user_input.email.strip()}, {"_id": 0})
-    # Same message whether the account exists or not; never issue a token on failure.
+    identifier = (user_input.identifier or user_input.email or "").strip()
+    if not identifier:
+        raise HTTPException(status_code=422, detail="identifier requerido")
+    await check_login_allowed(identifier, ip)
+    user_dict, kind = await resolve_login_user(identifier)
+    # Mismo mensaje exista o no la cuenta (o si el correo ya no sirve como identificador); nunca se emite token en fallo.
     if not user_dict or not verify_password(user_input.password, user_dict.get('hashed_password') or ""):
-        await record_login_failure(email, ip)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Correo o contraseña incorrectos")
+        await record_login_failure(identifier, ip)
+        await record_login(request, user_id=(user_dict or {}).get("id"), identifier=identifier, method="password" if kind != "phone" else "phone", success=False,
+                           reason="email_login_disabled" if kind == "email_disabled" else "bad_credentials")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=LOGIN_GENERIC_ERROR)
     if user_dict.get("is_active") is False:
+        await record_login(request, user_id=user_dict["id"], identifier=identifier, method="password", success=False, reason="inactive")
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cuenta desactivada")
-    await clear_login_failures(email, ip)
+    await clear_login_failures(identifier, ip)
 
     if isinstance(user_dict.get('created_at'), str):
         user_dict['created_at'] = datetime.fromisoformat(user_dict['created_at'])
@@ -757,6 +811,7 @@ async def login(user_input: UserLogin, request: Request, response: Response):
     await _ev.note_login_device(user_dict, request, user_input.platform or "web")
     await db.users.update_one({"id": user_obj.id}, {"$set": {"last_login": datetime.now(timezone.utc).isoformat()}})
     await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user_obj.id, "action": "login", "ip": ip, "platform": user_input.platform or "web", "created_at": datetime.now(timezone.utc).isoformat()})
+    await record_login(request, user_id=user_obj.id, identifier=identifier, method="phone" if kind == "phone" else "password", success=True)
     # Seguridad: aviso de nuevo inicio de sesión (in-app + push categoría account_security, 1 por dispositivo/día vía dedupe)
     try:
         sec_notif = {"id": str(uuid.uuid4()), "user_id": user_obj.id, "type": "security", "message": f"Nuevo inicio de sesión en BRUNO ({user_input.platform or 'web'}). Si no fuiste tú, cambia tu contraseña.",
@@ -2571,6 +2626,8 @@ api_router.include_router(sso_router)
 api_router.include_router(sso_chat_router)
 from routers.ovc_inbound import router as ovc_inbound_router, ensure_indexes as _ovc_indexes  # noqa: E402
 api_router.include_router(ovc_inbound_router)
+from routers.identity import router as identity_router, ensure_indexes as _identity_indexes  # noqa: E402
+api_router.include_router(identity_router)
 from routers.polls import router as polls_router
 api_router.include_router(polls_router)
 from routers.reel_share import router as reel_share_router
@@ -2750,8 +2807,9 @@ async def auth_hardening_startup():
 async def ovc_indexes_startup():
     try:
         await _ovc_indexes()
+        await _identity_indexes()
     except Exception as e:
-        logger.warning(f"ovc indexes: {e}")
+        logger.warning(f"ovc/identity indexes: {e}")
 
 
 @app.on_event("startup")

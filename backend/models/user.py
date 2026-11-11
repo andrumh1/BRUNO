@@ -22,6 +22,13 @@ class User(BaseModel):
     email_verified: Optional[bool] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     is_active: bool = True
+    # Identidad única OVC (@usuario) y teléfono verificado
+    username: Optional[str] = None
+    username_set_at: Optional[str] = None
+    email_login_disabled: Optional[bool] = None
+    phone: Optional[str] = None
+    phone_verified: Optional[bool] = None
+    avatar_url: Optional[str] = None
 
 
 class UserCreate(BaseModel):
@@ -30,10 +37,13 @@ class UserCreate(BaseModel):
     name: str
     role: str = UserRole.PERSONAL
     platform: Optional[str] = None
+    username: Optional[str] = None
 
 
 class UserLogin(BaseModel):
-    email: EmailStr
+    """Login por @usuario o teléfono verificado (+ contraseña). `email` se acepta solo para cuentas que aún no eligieron su @."""
+    identifier: Optional[str] = None
+    email: Optional[str] = None
     password: str
     platform: Optional[str] = None
     remember: Optional[bool] = True

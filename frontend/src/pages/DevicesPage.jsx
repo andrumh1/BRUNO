@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import BrunoModal from "@/components/bruno/BrunoModal";
+import SessionsPanel from "@/components/settings/SessionsPanel";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -134,6 +135,8 @@ export default function DevicesPage() {
             {__t("Actual")}
           </span>
         </motion.div>
+
+        <SessionsPanel />
 
         {loading ? (
           <div className="grid place-items-center py-12">

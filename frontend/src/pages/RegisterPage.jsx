@@ -10,6 +10,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
 import { startGoogleLogin } from "@/lib/googleLogin";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
+import UsernameField from "@/components/auth/UsernameField";
 import { Mail, Lock, User, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
@@ -19,7 +20,8 @@ const API = `${BACKEND_URL}/api`;
 const RegisterPage = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [formData, setFormData] = useState({ name: "", email: new URLSearchParams(window.location.search).get("email") || "", password: "" });
+  const [formData, setFormData] = useState({ name: "", email: new URLSearchParams(window.location.search).get("email") || "", password: "", username: "" });
+  const [usernameOk, setUsernameOk] = useState(null);
   const redirectTo = (() => { const q = new URLSearchParams(window.location.search); const r = q.get("next") || q.get("redirect"); return r && /^\/[^/\\]/.test(r) ? r : "/my-profile"; })();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,14 +42,20 @@ const RegisterPage = () => {
       setLoading(false);
       return;
     }
+    if (!usernameOk) {
+      setError(__t("Elige un @usuario disponible para continuar"));
+      setLoading(false);
+      return;
+    }
 
     try {
       const response = await axios.post(`${API}/auth/register`, { ...formData, platform: isNative() ? "native" : "web" }, { withCredentials: true, __skipAuthRetry: true });
       await login(response.data.user, response.data.access_token, true, response.data.refresh_token || null);
-      brunoToast.success(`Te enviamos un correo a ${response.data.user.email} para confirmar tu cuenta`);
+      brunoToast.success(`@${response.data.user.username} · Te enviamos un correo a ${response.data.user.email} para confirmar tu cuenta`);
       navigate(redirectTo);
     } catch (err) {
-      setError(!err.response && err.code !== "ERR_CANCELED" ? "No se pudo conectar con BRUNO. Revisa tu internet e inténtalo de nuevo." : (err.response?.data?.detail || "Error al registrarse"));
+      const d = err.response?.data?.detail;
+      setError(!err.response && err.code !== "ERR_CANCELED" ? "No se pudo conectar con BRUNO. Revisa tu internet e inténtalo de nuevo." : (typeof d === "string" ? d : d?.message || "Error al registrarse"));
     } finally {
       setLoading(false);
     }
@@ -71,7 +79,7 @@ const RegisterPage = () => {
           </div>
           <CardTitle className="text-3xl font-bold text-center">{__t("Crear Cuenta")}</CardTitle>
           <CardDescription className="text-center">
-            {__t("Comienza a crear tu identidad digital")}
+            {__t("Tu @usuario único para BRUNO, HIVE, DEAL y MEOW")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -95,9 +103,12 @@ const RegisterPage = () => {
                   onChange={handleChange}
                   className="pl-10"
                   required
+                  data-testid="register-name-input"
                 />
               </div>
             </div>
+
+            <UsernameField value={formData.username} onChange={(v) => { setFormData((f) => ({ ...f, username: v })); setError(""); }} name={formData.name} onStatus={setUsernameOk} testid="register-username" />
 
             <div className="space-y-2">
               <label className="text-sm font-medium">{__t("Email")}</label>

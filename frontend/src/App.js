@@ -7,6 +7,7 @@ import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeProvider";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import RequireUsername from "@/components/auth/RequireUsername";
 import { LanguageProvider, LanguageRemount } from "@/contexts/LanguageContext";
 import LanguageProfileSync from "@/components/i18n/LanguageProfileSync";
 import { NotificationProvider } from "@/contexts/NotificationContext";
@@ -134,6 +135,9 @@ const CouponLandingPage = lazyPage(() => import("@/pages/CouponLandingPage"));
 const AdminMoneyPage = lazyPage(() => import("@/pages/AdminMoneyPage"));
 const HashtagPage = lazyPage(() => import("@/pages/HashtagPage"));
 const UsernameRedirect = lazyPage(() => import("@/pages/UsernameRedirect"));
+const AtHandleRoute = lazyPage(() => import("@/pages/UsernameRedirect").then((m) => ({ default: m.AtHandleRoute })));
+const ChooseUsernamePage = lazyPage(() => import("@/pages/ChooseUsernamePage"));
+const PhonePage = lazyPage(() => import("@/pages/PhonePage"));
 const SavedPostsPage = lazyPage(() => import("@/pages/SavedPostsPage"));
 const SettingsPage = lazyPage(() => import("@/pages/SettingsPage"));
 const PartnerDashboardPage = lazyPage(() => import("@/pages/PartnerDashboardPage"));
@@ -168,9 +172,12 @@ function AppRouter() {
   
   return (
     <Suspense fallback={<BrunoLoader />}>
+    <RequireUsername>
     <Routes>
       {/* Public routes */}
       <Route path="/" element={<Navigate to="/reels" replace />} />
+      <Route path="/choose-username" element={<ChooseUsernamePage />} />
+      <Route path="/settings/phone" element={<ProtectedRoute><PhonePage /></ProtectedRoute>} />
       <Route path="/feed" element={<Navigate to="/reels" replace />} />
       <Route path="/compose" element={<ProtectedRoute><ComposePage /></ProtectedRoute>} />
       <Route path="/post/:postId" element={<PostDetailPage />} />
@@ -285,9 +292,12 @@ function AppRouter() {
       <Route path="/lives/:liveId/summary" element={<ProtectedRoute><LiveSummaryPage /></ProtectedRoute>} />
       <Route path="/lives/:liveId" element={<LiveViewerPage />} />
       
+      {/* /@usuario → perfil (identidad OVC) */}
+      <Route path="/:atHandle" element={<AtHandleRoute />} />
       {/* Fallback */}
       <Route path="*" element={<Navigate to="/reels" replace />} />
     </Routes>
+    </RequireUsername>
     </Suspense>
   );
 }

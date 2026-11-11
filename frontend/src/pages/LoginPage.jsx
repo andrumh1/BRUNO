@@ -12,7 +12,7 @@ import { authenticateBiometric, biometricInfo } from "@/native/biometric";
 import { isNative } from "@/native/capacitor";
 import { startGoogleLogin } from "@/lib/googleLogin";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
-import { Mail, Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { AtSign, Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -24,7 +24,7 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const { login, logout, user: sessionUser, isAuthenticated, isLoading: authLoading } = useAuth();
   const [switching, setSwitching] = useState(new URLSearchParams(window.location.search).get("add") === "1"); // ?add=1: añadir otra cuenta sin cerrar la actual
-  const [formData, setFormData] = useState({ email: new URLSearchParams(window.location.search).get("email") || "", password: "" });
+  const [formData, setFormData] = useState({ identifier: new URLSearchParams(window.location.search).get("email") || new URLSearchParams(window.location.search).get("u") || "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -45,7 +45,7 @@ const LoginPage = () => {
     })();
   }, []);
 
-  const pickAccount = (a) => { setPicked(a); setFormData((p) => ({ ...p, email: a.email, password: "" })); setShowPicker(false); setError(""); };
+  const pickAccount = (a) => { setPicked(a); setFormData((p) => ({ ...p, identifier: a.username || a.email, password: "" })); setShowPicker(false); setError(""); };
   const removeAccount = async (a) => { const list = await forgetAccount(a.id); setAccounts(list); if (list.length === 0) setShowPicker(false); };
   const biometricLogin = async () => {
     if (!picked) return;
@@ -69,9 +69,9 @@ const LoginPage = () => {
   // Restore remembered email on mount
   useEffect(() => {
     try {
-      const rememberedEmail = localStorage.getItem("bruno_remembered_email");
+      const rememberedEmail = localStorage.getItem("bruno_remembered_identifier") || localStorage.getItem("bruno_remembered_email");
       if (rememberedEmail) {
-        setFormData((p) => ({ ...p, email: rememberedEmail }));
+        setFormData((p) => ({ ...p, identifier: rememberedEmail }));
         setRememberMe(true);
       }
     } catch (_) { /* no-op */ }
@@ -90,7 +90,8 @@ const LoginPage = () => {
     try {
       const isMobile = /iPhone|iPad|iPod|Android|webOS|BlackBerry|Opera Mini|IEMobile/i.test(navigator.userAgent);
       const payload = {
-        ...formData,
+        identifier: formData.identifier.trim(),
+        password: formData.password,
         platform: isNative() ? "native" : isMobile ? "mobile" : "web",
         keep_session_active: keepActive,
         remember: keepActive,
@@ -102,10 +103,11 @@ const LoginPage = () => {
       // Persist preferences
       try {
         if (rememberMe) {
-          localStorage.setItem("bruno_remembered_email", formData.email);
+          localStorage.setItem("bruno_remembered_identifier", formData.identifier);
         } else {
-          localStorage.removeItem("bruno_remembered_email");
+          localStorage.removeItem("bruno_remembered_identifier");
         }
+        localStorage.removeItem("bruno_remembered_email");
         localStorage.setItem("bruno_keep_session_active", keepActive ? "1" : "0");
       } catch (_) { /* no-op */ }
       await login(response.data.user, response.data.access_token, keepActive, response.data.refresh_token || null);
@@ -114,7 +116,7 @@ const LoginPage = () => {
     } catch (err) {
       const status = err.response?.status;
       const offline = !err.response && err.code !== "ERR_CANCELED";
-      setError(offline ? "No se pudo conectar con BRUNO. Revisa tu internet e inténtalo de nuevo." : status === 429 ? (err.response?.data?.detail || "Demasiados intentos. Espera unos minutos.") : status === 401 ? "Correo o contraseña incorrectos" : (err.response?.data?.detail || "No se pudo iniciar sesión. Inténtalo de nuevo."));
+      setError(offline ? "No se pudo conectar con BRUNO. Revisa tu internet e inténtalo de nuevo." : status === 429 ? (err.response?.data?.detail || "Demasiados intentos. Espera unos minutos.") : status === 401 ? __t("Usuario o contraseña incorrectos") : (typeof err.response?.data?.detail === "string" ? err.response.data.detail : "No se pudo iniciar sesión. Inténtalo de nuevo."));
     } finally {
       setLoading(false);
     }
@@ -174,20 +176,24 @@ const LoginPage = () => {
             )}
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">{__t("Email")}</label>
+              <label className="text-sm font-medium">{__t("@usuario o teléfono")}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                 <Input
-                  name="email"
-                  type="email"
-                  placeholder="tu@email.com"
-                  value={formData.email}
+                  name="identifier"
+                  type="text"
+                  placeholder="juan.perez · +57 300 123 4567"
+                  value={formData.identifier}
                   onChange={handleChange}
                   className="pl-10"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
                   data-testid="login-email-input"
                 />
               </div>
+              <p className="text-[11px] text-muted-foreground" data-testid="login-legacy-hint">{__t("¿Aún no tienes @usuario? Entra con tu correo una última vez para elegirlo.")}</p>
             </div>
 
             <div className="space-y-2">
@@ -229,7 +235,7 @@ const LoginPage = () => {
                   className="h-4 w-4 rounded border-orange-300 text-primary accent-orange-500 focus:ring-2 focus:ring-orange-400"
                   data-testid="login-remember-me"
                 />
-                <span className="text-sm">{__t("Recordar mi correo")}</span>
+                <span className="text-sm">{__t("Recordar mi usuario")}</span>
               </label>
               <label className="flex items-center gap-2.5 cursor-pointer select-none">
                 <input

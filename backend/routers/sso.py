@@ -26,12 +26,12 @@ from utils.security import get_current_user, get_current_user_optional
 logger = logging.getLogger("bruno.sso")
 router = APIRouter(prefix="/sso", tags=["sso"])
 
-SCOPES = {"openid": "Identidad básica", "profile": "@usuario, nombre y foto", "email": "Correo verificado", "handle": "Crear tu @usuario si aún no existe",
+SCOPES = {"openid": "Identidad básica", "profile": "@usuario, nombre y foto", "email": "Correo verificado", "phone": "Teléfono verificado", "handle": "Crear tu @usuario si aún no existe",
           "chat:read": "Leer tus chats", "chat:write": "Enviar mensajes en tu nombre", "ai:read": "Historial de Bruno IA", "offline_access": "Mantener la sesión"}
 CODE_TTL = 60
 ACCESS_TTL = 15 * 60
 REFRESH_TTL = 30 * 86400
-HANDLE_RE = re.compile(r"^[a-z0-9_.]{3,20}$")
+HANDLE_RE = re.compile(r"^[a-z][a-z0-9_.]{2,19}$")
 _rate: dict = {}
 
 
@@ -110,18 +110,22 @@ async def _audit(action: str, user_id: Optional[str], client_id: Optional[str], 
 
 
 async def _userinfo(user_id: str, scopes: list) -> dict:
-    u = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "name": 1, "email": 1, "avatar_url": 1, "username": 1, "email_verified": 1})
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "id": 1, "name": 1, "email": 1, "avatar_url": 1, "username": 1, "email_verified": 1, "phone": 1, "phone_verified": 1})
     if not u:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     prof = await db.user_profiles.find_one({"user_id": user_id}, {"_id": 0, "display_name": 1, "avatar_url": 1, "username": 1})
     prefs = await db.user_preferences.find_one({"user_id": user_id}, {"_id": 0, "language": 1, "theme": 1})
     handle = (u.get("username") or (prof or {}).get("username") or "").strip().lower() or None
-    out = {"sub": u["id"], "user_id": u["id"], "handle": handle, "preferred_username": handle}
+    # `username` es el claim canónico del @ único OVC; `handle`/`preferred_username` se mantienen por compatibilidad (HIVE).
+    out = {"sub": u["id"], "user_id": u["id"], "username": handle, "handle": handle, "preferred_username": handle}
     if "profile" in scopes or "openid" in scopes:
         out.update({"name": (prof or {}).get("display_name") or u.get("name"), "picture": (prof or {}).get("avatar_url") or u.get("avatar_url"),
                     "locale": (prefs or {}).get("language") or "es", "theme": (prefs or {}).get("theme") or "system"})
     if "email" in scopes:
         out.update({"email": u.get("email") if u.get("email_verified") else None, "email_verified": bool(u.get("email_verified"))})
+    if "phone" in scopes:
+        verified = bool(u.get("phone_verified")) and bool(u.get("phone"))
+        out.update({"phone_number": u.get("phone") if verified else None, "phone_number_verified": verified})
     return out
 
 
@@ -136,7 +140,8 @@ async def openid_configuration(request: Request):
         "response_types_supported": ["code"], "response_modes_supported": ["query"], "grant_types_supported": ["authorization_code", "refresh_token"],
         "subject_types_supported": ["public"], "id_token_signing_alg_values_supported": ["RS256"], "scopes_supported": list(SCOPES.keys()),
         "token_endpoint_auth_methods_supported": ["none", "client_secret_post"], "code_challenge_methods_supported": ["S256"],
-        "claims_supported": ["sub", "handle", "preferred_username", "name", "picture", "email", "email_verified", "locale", "theme", "sid", "auth_time", "nonce"],
+        "claims_supported": ["sub", "username", "handle", "preferred_username", "name", "picture", "email", "email_verified", "phone_number", "phone_number_verified", "locale", "theme", "sid", "auth_time", "nonce"],
+        "credentials_endpoint": f"{iss}/credentials",
         "frontchannel_logout_supported": True, "frontchannel_logout_session_supported": True,
     }, headers={"Cache-Control": "public, max-age=300"})
 
@@ -225,14 +230,16 @@ async def authorize_approve(body: ApproveBody, request: Request, user: User = De
 
 
 # ---------------------------------------------------------------- token
-def _access_claims(iss: str, user_id: str, client_id: str, scope: str, sid: str) -> dict:
+def _access_claims(iss: str, user_id: str, client_id: str, scope: str, sid: str, username: Optional[str] = None) -> dict:
     now = int(time.time())
-    return {"iss": iss, "sub": user_id, "aud": client_id, "azp": client_id, "scope": scope, "sid": sid, "jti": str(uuid.uuid4()), "iat": now, "exp": now + ACCESS_TTL}
+    return {"iss": iss, "sub": user_id, "aud": client_id, "azp": client_id, "scope": scope, "sid": sid, "jti": str(uuid.uuid4()), "iat": now, "exp": now + ACCESS_TTL,
+            **({"username": username} if username else {})}
 
 
 async def _issue_tokens(request: Request, user_id: str, client_id: str, scope: str, sid: str, nonce: Optional[str], auth_time: int) -> dict:
     iss = issuer(request)
-    at = sso_keys.sign(_access_claims(iss, user_id, client_id, scope, sid), typ="at+jwt")
+    uname = (await db.users.find_one({"id": user_id}, {"_id": 0, "username": 1}) or {}).get("username")
+    at = sso_keys.sign(_access_claims(iss, user_id, client_id, scope, sid, uname), typ="at+jwt")
     rt = secrets.token_urlsafe(64)
     await db.sso_refresh.insert_one({"token_hash": _sha(rt), "family_id": sid, "client_id": client_id, "user_id": user_id, "scope": scope, "nonce": nonce, "auth_time": auth_time,
                                      "expires_at": _now() + timedelta(seconds=REFRESH_TTL), "revoked_at": None, "created_at": _iso()})
@@ -242,7 +249,7 @@ async def _issue_tokens(request: Request, user_id: str, client_id: str, scope: s
         info = await _userinfo(user_id, scopes)
         now = int(time.time())
         out["id_token"] = sso_keys.sign({"iss": iss, "sub": user_id, "aud": client_id, "iat": now, "exp": now + ACCESS_TTL, "auth_time": auth_time, "sid": sid,
-                                         **({"nonce": nonce} if nonce else {}), **{k: v for k, v in info.items() if k in ("handle", "preferred_username", "name", "picture", "email", "email_verified", "locale")}})
+                                         **({"nonce": nonce} if nonce else {}), **{k: v for k, v in info.items() if k in ("username", "handle", "preferred_username", "name", "picture", "email", "email_verified", "phone_number", "phone_number_verified", "locale")}})
     return out
 
 
@@ -337,6 +344,49 @@ async def userinfo(claims: dict = Depends(sso_claims)):
     return await _userinfo(claims["sub"], (claims.get("scope") or "").split())
 
 
+# ---------------------------------------------------------------- validación directa de credenciales (apps propias: DEAL, MEOW)
+@router.post("/credentials")
+async def credentials_grant(request: Request, client_id: str = Form(...), client_secret: str = Form(...), identifier: str = Form(...), password: str = Form(...),
+                            scope: str = Form("openid profile email phone")):
+    """@usuario/teléfono + contraseña validados por BRUNO para clientes REGISTRADOS y CONFIDENCIALES (client_secret). Devuelve los mismos
+    tokens que el flujo OIDC. Errores genéricos: nunca revela si el @ existe. Rate limit estricto + bloqueo progresivo por identificador/IP."""
+    require_enabled()
+    rate_limit(request, "credentials", 20)
+    from server import resolve_login_user  # noqa: PLC0415
+    from utils.login_audit import record_login  # noqa: PLC0415
+    client = await _client(client_id)
+    if not client.get("confidential") or not client.get("credentials_grant", True):
+        raise HTTPException(status_code=401, detail={"error": "invalid_client", "error_description": "Solo clientes confidenciales registrados"})
+    await _client_auth(client, client_secret)
+    ip = _sec.client_ip(request)
+    await _sec.check_login_allowed(identifier, ip, scope=f"cred:{client_id}")
+    user_doc, kind = await resolve_login_user(identifier)
+    if kind == "email" and user_doc:
+        user_doc = None  # el correo no es identificador de login en las apps OVC
+    if not user_doc or not _sec.verify_password(password, user_doc.get("hashed_password") or ""):
+        await _sec.record_login_failure(identifier, ip, scope=f"cred:{client_id}")
+        await record_login(request, user_id=(user_doc or {}).get("id"), identifier=identifier, method="credentials_grant", success=False, reason="bad_credentials", client_id=client_id)
+        raise HTTPException(status_code=400, detail={"error": "invalid_grant", "error_description": "Usuario o contraseña incorrectos"})
+    if user_doc.get("is_active") is False:
+        raise HTTPException(status_code=400, detail={"error": "invalid_grant", "error_description": "Cuenta no disponible"})
+    if not user_doc.get("username"):
+        await record_login(request, user_id=user_doc["id"], identifier=identifier, method="credentials_grant", success=False, reason="username_required", client_id=client_id)
+        raise HTTPException(status_code=403, detail={"error": "username_required", "error_description": "La cuenta debe elegir su @usuario en BRUNO antes de usarse en otras apps"})
+    await _sec.clear_login_failures(identifier, ip, scope=f"cred:{client_id}")
+    scopes = _scopes(client, scope)
+    sid = str(uuid.uuid4())
+    await db.sso_sessions.insert_one({"sid": sid, "user_id": user_doc["id"], "client_id": client_id, "bruno_fam": None, "active": True, "via": "credentials", "created_at": _iso(), "last_seen": _iso()})
+    prev = await db.sso_consents.find_one({"user_id": user_doc["id"], "client_id": client_id, "revoked_at": None}, {"_id": 0, "scopes": 1})
+    merged = sorted(set(scopes) | set((prev or {}).get("scopes") or []))
+    await db.sso_consents.update_one({"user_id": user_doc["id"], "client_id": client_id, "revoked_at": None},
+                                     {"$set": {"scopes": merged, "last_used_at": _iso()}, "$setOnInsert": {"id": str(uuid.uuid4()), "created_at": _iso(), "revoked_at": None}}, upsert=True)
+    await _audit("credentials_grant", user_doc["id"], client_id, request, {"scopes": scopes, "kind": kind})
+    await record_login(request, user_id=user_doc["id"], identifier=identifier, method="credentials_grant", success=True, client_id=client_id)
+    tokens = await _issue_tokens(request, user_doc["id"], client_id, " ".join(scopes), sid, None, int(time.time()))
+    tokens["user"] = await _userinfo(user_doc["id"], scopes)
+    return JSONResponse(tokens, headers={"Cache-Control": "no-store", "Pragma": "no-cache"})
+
+
 @router.get("/session")
 async def session_check(claims: dict = Depends(sso_claims)):
     """HIVE lo consulta cada 60 s / al volver a la pestaña. active=false → la app cierra sesión."""
@@ -347,7 +397,8 @@ async def session_check(claims: dict = Depends(sso_claims)):
 
 # ---------------------------------------------------------------- handle (@usuario global)
 def _norm_handle(h: str) -> str:
-    return (h or "").strip().lstrip("@").lower()
+    from utils.handles import normalize_username  # noqa: PLC0415
+    return normalize_username(h)
 
 
 async def _handle_taken(h: str, exclude_user: Optional[str] = None) -> bool:
@@ -366,10 +417,9 @@ async def _handle_taken(h: str, exclude_user: Optional[str] = None) -> bool:
 async def handle_check(request: Request, handle: str, claims: Optional[dict] = None):
     require_enabled()
     rate_limit(request, "handle", 60)
-    h = _norm_handle(handle)
-    if not HANDLE_RE.match(h):
-        return {"handle": h, "available": False, "reason": "invalid", "rule": "3-20 caracteres: letras minúsculas, números, _ o ."}
-    return {"handle": h, "available": not await _handle_taken(h)}
+    from utils.handles import check_username  # noqa: PLC0415
+    res = await check_username(handle)
+    return {"handle": res["username"], **{k: v for k, v in res.items() if k != "username"}}
 
 
 class HandleBody(BaseModel):
@@ -377,19 +427,17 @@ class HandleBody(BaseModel):
 
 
 async def _claim_handle(user_id: str, handle: str, request: Request) -> dict:
-    h = _norm_handle(handle)
-    if not HANDLE_RE.match(h):
-        raise HTTPException(status_code=400, detail="Handle inválido (3-20: a-z, 0-9, _ .)")
-    u = await db.users.find_one({"id": user_id}, {"_id": 0, "username": 1})
-    if (u or {}).get("username"):
-        raise HTTPException(status_code=409, detail={"error": "handle_already_set", "handle": u["username"]})
-    if await _handle_taken(h, exclude_user=user_id):
-        raise HTTPException(status_code=409, detail={"error": "handle_taken"})
-    await db.users.update_one({"id": user_id}, {"$set": {"username": h, "username_set_at": _iso()}})
-    await db.user_profiles.update_one({"user_id": user_id}, {"$set": {"username": h}})
-    await db.sso_handle_reservations.delete_many({"user_id": user_id})
-    await _audit("handle_claimed", user_id, None, request, {"handle": h})
-    return {"handle": h, "ok": True}
+    """Mismas reglas y efecto que /auth/username/claim: @ único OVC, una sola vez; desactiva el login por correo de esa cuenta."""
+    from utils.handles import USERNAME_RULE, claim_username  # noqa: PLC0415
+    res = await claim_username(user_id, handle)
+    if not res["ok"]:
+        if res["error"] == "already_set":
+            raise HTTPException(status_code=409, detail={"error": "handle_already_set", "handle": res["username"]})
+        if res["error"] == "taken":
+            raise HTTPException(status_code=409, detail={"error": "handle_taken"})
+        raise HTTPException(status_code=400, detail={"error": "invalid_handle" if res["error"] == "invalid" else "handle_reserved", "rule": USERNAME_RULE})
+    await _audit("handle_claimed", user_id, None, request, {"handle": res["username"]})
+    return {"handle": res["username"], "ok": True}
 
 
 @router.post("/handle/claim")
@@ -525,8 +573,8 @@ async def logout_all_apps(request: Request, user: User = Depends(get_current_use
 CLIENT_TEMPLATES = [
     {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True, "first_party": True,
      "default_redirect_uris": ["https://hivemsn.com/auth/callback"]},
-    {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "handle"], "active": False},
-    {"client_id": "meow", "name": "MEOW", "scopes": ["openid", "profile", "email", "handle"], "active": False},
+    {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "phone", "handle", "offline_access"], "active": False, "confidential": True, "first_party": True},
+    {"client_id": "meow", "name": "MEOW", "scopes": ["openid", "profile", "email", "phone", "handle", "offline_access"], "active": False, "confidential": True, "first_party": True},
     {"client_id": "octopus", "name": "Octopus", "scopes": ["openid", "profile", "email", "handle"], "active": False},
     {"client_id": "workops", "name": "WorkOps", "scopes": ["openid", "profile", "email", "handle"], "active": False},
     {"client_id": "brunolito", "name": "BrunoLito", "scopes": ["openid", "profile", "email", "handle"], "active": False},
@@ -555,10 +603,12 @@ async def seed_clients() -> None:
         backchannel = os.environ.get(f"SSO_{cid}_BACKCHANNEL_LOGOUT_URL")
         existing = await db.sso_clients.find_one({"client_id": t["client_id"]}, {"_id": 0})
         if not existing:
-            await db.sso_clients.insert_one({**t, "allow_silent": True, "confidential": False, "first_party": bool(t.get("first_party")), "redirect_uris": redirect,
+            await db.sso_clients.insert_one({**t, "allow_silent": True, "confidential": bool(t.get("confidential")), "first_party": bool(t.get("first_party")), "redirect_uris": redirect,
                                              "post_logout_redirect_uris": post_logout or redirect, "webhook_url": webhook or None, "backchannel_logout_uri": backchannel or None, "created_at": _iso()})
             continue
         upd = {"first_party": bool(t.get("first_party")) or bool(existing.get("first_party"))}
+        if not existing.get("active") and t["client_id"] != "hive":
+            upd.update({"scopes": t["scopes"], "confidential": bool(t.get("confidential")), "name": t["name"]})
         if env_redirect:
             upd["redirect_uris"] = redirect
         elif defaults:

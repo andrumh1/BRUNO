@@ -30,7 +30,8 @@ REFRESH_REUSE_GRACE_SECONDS = 60  # reintentos de red con el token recién rotad
 REFRESH_COOKIE = "bruno_refresh"
 
 LOGIN_MAX_ATTEMPTS = 5
-LOGIN_LOCK_MINUTES = 15
+LOGIN_LOCK_MINUTES = 15  # compat
+LOCK_SCHEDULE_MINUTES = (1, 5, 15, 60)  # bloqueo progresivo: cada 5 fallos sube un escalón; se reinicia con un login correcto o 24 h sin fallos
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 security = HTTPBearer(auto_error=False)
@@ -241,35 +242,42 @@ def client_ip(request: Optional[Request]) -> str:
     return request.client.host if request.client else "unknown"
 
 
-async def check_login_allowed(email: str, ip: str) -> None:
-    """Raise 429 when the account or the IP is temporarily locked after repeated failures."""
+def _lock_keys(identifier: str, ip: str, scope: str = "login") -> list:
+    ident = (identifier or "").strip().lower()
+    return [(f"{scope}:id:{ident}", LOGIN_MAX_ATTEMPTS), (f"{scope}:ip:{ip}", LOGIN_MAX_ATTEMPTS * 4)]
+
+
+async def check_login_allowed(identifier: str, ip: str, scope: str = "login") -> None:
+    """429 si la cuenta (@/teléfono/correo) o la IP están bloqueadas por fallos repetidos (bloqueo progresivo 1→5→15→60 min)."""
     now = datetime.now(timezone.utc)
-    for key in (f"email:{email.lower()}", f"ip:{ip}"):
+    for key, _limit in _lock_keys(identifier, ip, scope):
         doc = await db.login_attempts.find_one({"key": key}, {"_id": 0})
         if not doc:
             continue
         locked_until = _parse_dt(doc.get("locked_until"))
         if locked_until and locked_until > now:
             minutes = max(1, int((locked_until - now).total_seconds() // 60) + 1)
-            raise HTTPException(status_code=429, detail=f"Demasiados intentos. Inténtalo de nuevo en {minutes} min.")
+            raise HTTPException(status_code=429, detail=f"Demasiados intentos. Inténtalo de nuevo en {minutes} min.", headers={"Retry-After": str(int((locked_until - now).total_seconds()) + 1)})
 
 
-async def record_login_failure(email: str, ip: str) -> None:
+async def record_login_failure(identifier: str, ip: str, scope: str = "login") -> None:
     now = datetime.now(timezone.utc)
-    window_start = now - timedelta(minutes=LOGIN_LOCK_MINUTES)
-    for key, limit in ((f"email:{email.lower()}", LOGIN_MAX_ATTEMPTS), (f"ip:{ip}", LOGIN_MAX_ATTEMPTS * 4)):
-        doc = await db.login_attempts.find_one({"key": key}, {"_id": 0})
-        last = _parse_dt((doc or {}).get("last_failure_at"))
-        count = (doc or {}).get("count", 0) if last and last > window_start else 0
+    for key, limit in _lock_keys(identifier, ip, scope):
+        doc = await db.login_attempts.find_one({"key": key}, {"_id": 0}) or {}
+        last = _parse_dt(doc.get("last_failure_at"))
+        stale = not last or (now - last) > timedelta(hours=24)
+        count = 0 if stale else int(doc.get("count", 0))
+        level = 0 if stale else int(doc.get("lock_level", 0))
         count += 1
-        update = {"key": key, "count": count, "last_failure_at": now}
+        update = {"key": key, "count": count, "last_failure_at": now, "lock_level": level}
         if count >= limit:
-            update["locked_until"] = (now + timedelta(minutes=LOGIN_LOCK_MINUTES)).isoformat()
+            minutes = LOCK_SCHEDULE_MINUTES[min(level, len(LOCK_SCHEDULE_MINUTES) - 1)]
+            update.update({"locked_until": (now + timedelta(minutes=minutes)).isoformat(), "lock_level": level + 1, "count": 0})
         await db.login_attempts.update_one({"key": key}, {"$set": update}, upsert=True)
 
 
-async def clear_login_failures(email: str, ip: str) -> None:
-    await db.login_attempts.delete_many({"key": {"$in": [f"email:{email.lower()}", f"ip:{ip}"]}})
+async def clear_login_failures(identifier: str, ip: str, scope: str = "login") -> None:
+    await db.login_attempts.delete_many({"key": {"$in": [k for k, _ in _lock_keys(identifier, ip, scope)]}})
 
 
 SESSION_COOKIE = "bruno_session"
@@ -287,10 +295,31 @@ def clear_session_cookie(response) -> None:
     response.delete_cookie(SESSION_COOKIE, path="/api", httponly=True, secure=True, samesite="lax")
 
 
+def _origin_ok(request: Request) -> bool:
+    """CSRF (defensa en profundidad además de SameSite=Lax): con autenticación por cookie en métodos que cambian estado,
+    el Origin del navegador debe coincidir con el host de la petición."""
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return True
+    origin = request.headers.get("origin")
+    if not origin:
+        return True  # peticiones sin Origin (misma página sin CORS, clientes nativos) no son formularios cross-site
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip().lower()
+    try:
+        from urllib.parse import urlparse  # noqa: PLC0415
+        return (urlparse(origin).netloc or "").lower() == host
+    except Exception:
+        return False
+
+
 def token_from_request(request: Optional[Request], credentials: Optional[HTTPAuthorizationCredentials]) -> Optional[str]:
     if credentials and credentials.credentials:
         return credentials.credentials
-    return request.cookies.get(SESSION_COOKIE) if request is not None else None
+    if request is None:
+        return None
+    cookie = request.cookies.get(SESSION_COOKIE)
+    if cookie and not _origin_ok(request):
+        return None
+    return cookie
 
 
 async def get_current_user_optional(

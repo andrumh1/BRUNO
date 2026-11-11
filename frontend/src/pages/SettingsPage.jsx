@@ -8,7 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import CurrencySelector from "@/components/i18n/CurrencySelector";
 import ConnectedApps from "@/components/settings/ConnectedApps";
 import SeedPlacesRow from "@/components/settings/SeedPlacesRow";
-import { Link2 } from "lucide-react";
+import SsoClientsAdmin from "@/components/settings/SsoClientsAdmin";
+import { Link2, Phone } from "lucide-react";
 import { useTheme, ACCENTS } from "@/contexts/ThemeProvider";
 import { POSE_OPTIONS, POSE_PREF_KEY } from "@/components/bruno/BrunoLoader";
 import { getCustomSeal, setCustomSeal } from "@/lib/shareHistory";
@@ -476,6 +477,7 @@ const SettingsPage = () => {
                   <BiometricRow />
                   <OptionRow icon={Shield} label={__t("Usuarios bloqueados")} onClick={() => navigate("/settings/blocked")} />
                   <OptionRow icon={Smartphone} label={__t("Dispositivos y sesiones")} onClick={() => navigate("/settings/devices")} />
+                  <OptionRow icon={Phone} label={__t("Teléfono verificado")} value={user?.phone_verified ? user?.phone : __t("Añadir")} onClick={() => navigate("/settings/phone")} />
                 </div>
               </CardContent>
             </Card>
@@ -505,6 +507,7 @@ const SettingsPage = () => {
                     {commerceAdmin && <OptionRow icon={Store} label={__t("Comercio · Tarjetas inteligentes")} onClick={() => navigate("/admin/comercio")} />}
                     {staffAccess && <SeedPlacesRow token={token} />}
                   </div>
+                  {staffAccess && <div className="pt-3 mt-2 border-t"><SsoClientsAdmin token={token} /></div>}
                 </CardContent>
               </Card>
             )}
