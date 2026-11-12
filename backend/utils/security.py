@@ -234,11 +234,16 @@ def clear_refresh_cookie(response) -> None:
 
 
 def client_ip(request: Optional[Request]) -> str:
+    """IP real del cliente detrás del ingress: X-Real-IP (lo fija el proxy) o el ÚLTIMO salto de X-Forwarded-For (el que añade
+    el ingress). El primer valor de XFF lo controla el cliente y no debe usarse para bloqueos ni auditoría."""
     if request is None:
         return "unknown"
+    real = request.headers.get("x-real-ip")
+    if real:
+        return real.strip()
     fwd = request.headers.get("x-forwarded-for")
     if fwd:
-        return fwd.split(",")[0].strip()
+        return fwd.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
 
 

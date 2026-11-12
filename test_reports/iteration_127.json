@@ -1,0 +1,50 @@
+{
+  "summary": "Identidad única OVC Etapa 1, tested end to end in Preview. Backend: 28 HTTP pytest checks against the public URL, with 24 passing on the first run. A test-side bug in the missing-username case was fixed; that test then failed on a real bug (201 instead of 400/422). Real failures: username/check returns no reason 'taken'; register returns 400 instead of 409 for a taken or reserved username; register WITHOUT username still creates an account (201). The in-process suites passed: test_identity_etapa1.py 11/11 and test_sso_hive_whitelist.py 5/5, each run in its own pytest process. Also verified: login by @username, by '@username' and by verified phone; email login blocked once the account has a username, with the generic 401; progressive lockout (429 'Inténtalo de nuevo en 1 min.' after 5 failures, identical text for a non-existent identifier); phone OTP unsent and revealed by admin; 5 wrong codes then 429; duplicate verified phone gives 409; SMS recovery (old password fails, new works, old refresh and access tokens get 401); email_only and generic recovery responses; sessions list and revoke (revoked refresh gets 401); login history; /api/ovc/inbound unsigned gives 401; /api/auth/google exists (GET 405, POST 422). Frontend: register (suggestions, Disponible hint, red hint for reserved, lands on /my-profile), login (label, legacy hint, generic error, remembered identifier, redirect to /my-profile), legacy gate for viewer3 (redirects to /choose-username, bounces back from /my-profile and /settings, claim gives a toast and goes to next; afterwards email login fails and viewer.tres works), forgot-password email, SMS email_only and SMS form + unsent note, /settings/phone (unconfigured banner, code form, unsent note), /settings/devices (current badge, history, revoke works), admin SSO clients (hive Activo with no toggle; deal and meow Inactivo with pending box; toggle without URIs shows the error toast and stays Inactivo), bruno-login-button renders, /@viewerdos and /u/viewerdos redirect to the profile, /zzz-unknown goes to /reels. One frontend bug: on /@nonexistent.user, 'User not found' shows for only about 900 ms, then navigate(-1) leaves the app or goes back to the previous page.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/auth/register", "issue": "Registering without 'username' still returns 201 and creates an account with no username. UserCreate.username is Optional and server.py only validates it when it is truthy (`if username:`). An empty string or whitespace also bypasses validation. The spec says the username is required: return 400/422.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/auth/username/check", "issue": "For a taken handle the response is {username, available:false} with NO 'reason' key. The spec expects reason:'taken' (utils/handles.check_username line 55)."},
+      {"endpoint": "POST /api/auth/register", "issue": "A taken username (including a different case) and a reserved username both return 400 (detail.error username_taken / username_reserved). The spec expects 409 (claim already uses 409 for taken)."},
+      {"endpoint": "utils/security.client_ip (lockout + login_audit)", "issue": "The first value of the client-supplied X-Forwarded-For is trusted. Sending a random XFF on every request bypasses the per-IP lockout, and the login-history IPs are spoofable. Confirmed: login_audit stored the random 10.x.x.x IPs the tests sent. Use the IP the ingress appends (the last trusted hop) instead."},
+      {"endpoint": "POST /api/auth/register", "issue": "The email is stored with its original case (e.g. idqa+IDQA...@brunoqa.com) and the duplicate check is case-sensitive, so different casing can create duplicate accounts. Lowercase the email before the check and the insert."},
+      {"endpoint": "POST /api/auth/recovery/verify-sms", "issue": "Requires new_password of at least 8 characters, while register allows 6 ('At least 6 characters'). Inconsistent password policy."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "UsernameRedirect (/@nonexistent.user)", "issue": "'Usuario no encontrado' is shown for only about 900 ms, then navigate(-1) runs. On a direct link this leaves the app (about:blank); with history it silently returns to the previous page, so the not-found screen is never actually visible. Fall back to /reels, or keep the not-found screen with a CTA.", "selector": "[data-testid='username-not-found']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/choose-username", "issues": ["The bottom nav bar and the floating BRUNO and chat bubbles are visible on this non-skippable screen. Tapping them just bounces the user back, which is confusing; hide the global nav here."]},
+      {"screen": "/forgot-password SMS form", "issues": ["Says 'Código enviado a +57•••13' even though delivery is 'unsent', with the note 'El SMS no pudo entregarse' directly below. The wording contradicts itself; when delivery is unsent, say the code was not sent."]},
+      {"screen": "/settings/phone", "issues": ["The phone-code-unsent note shows the raw technical value 'SMS no entregado: sms_not_configured'; show a human-readable message instead."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_identity_etapa1_http.py", "/app/test_reports/pytest/identity_http.xml", "/app/backend/tests/test_identity_etapa1.py", "/app/backend/tests/test_sso_hive_whitelist.py"],
+  "action_items": [
+    "Make username mandatory in POST /api/auth/register (400/422 when it is missing, empty or whitespace)",
+    "Return reason:'taken' from /api/auth/username/check",
+    "Return 409 for a taken or reserved username on register (or update the spec)",
+    "Fix the /@unknown handle not-found behaviour (no navigate(-1) that leaves the app)",
+    "Stop trusting the client-supplied first X-Forwarded-For value in client_ip",
+    "Lowercase the email on register",
+    "Align the password minimum between register (6) and SMS recovery (8)",
+    "Optional UX: hide the nav on /choose-username; fix the 'Código enviado' wording when unsent; humanize 'sms_not_configured'"
+  ],
+  "critical_code_review_comments": [
+    "server.py register: the `if username:` guard means validation is skipped entirely when the username is falsy, so the requirement is not enforced on the backend",
+    "server.py resolve_login_user uses a regex case-insensitive lookup for username, while handles stores lowercase. This works, but an exact match on the lowercased value would be cheaper and could use the index",
+    "identity.py recovery_start swallows the HTTPException from the OTP send limit and returns a generic response without a channel. That is fine for anti-enumeration, but the UI then shows the email-sent screen even though no email was sent",
+    "UsernameRedirect: navigate(-1) on failure is unsafe for deep links"
+  ],
+  "updated_files": ["/app/backend/tests/test_identity_etapa1_http.py (new)"],
+  "success_rate": {"backend": "85% (24/28 HTTP on first run; the missing-username test was then fixed and confirmed failing on the 201 bug; in-process 16/16)", "frontend": "95% (all flows pass except the /@nonexistent not-found behaviour)"},
+  "test_credentials": "Usernames claimed: viewer2@bruno.com -> @viewerdos (Test1234!), viewer3@bruno.com -> @viewer.tres (Test1234!), testc@brunoqa.com (admin) -> @testc.admin (Prueba1234!). Email login is now DISABLED for these three. newtest/testa/testb remain legacy (not migrated). New test users kept: @idqa.ui372679 / Clave1234! (idqa+ui372679@brunoqa.com); @idqa.ph4372613 / NuevaClave123 (phone +573004372613 VERIFIED; password changed through SMS recovery).",
+  "seed_data_creation": "Created TEST users idqa.* through registration. Deleted the throwaway ones by id (idqa.4372613, idqa.lk4372613, idqa.ph24372613, and the no-username account idqa+nouser63606). Kept idqa.ui372679 and idqa.ph4372613. A pending unsent OTP for +573009998877 belongs to idqa.ui372679 (phone not verified).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the HTTP suite with: cd /app/backend && REACT_APP_BACKEND_URL=... python -m pytest tests/test_identity_etapa1_http.py -p no:xdist -q -s. It sends a random X-Forwarded-For per request to avoid IP lockouts. ADMIN in the file already uses 'testc.admin' (testc's email login is disabled now). TestLegacyMigration will skip because viewer2 is already migrated. The phone tests use a per-run phone (+57300<ts>). The welcome tour overlay blocks clicks for new users; click 'Omitir tour'."
+}

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import { smsUnsentMessage } from "@/lib/smsMessages";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -32,7 +33,7 @@ export default function PhonePage() {
       const r = await axios.post(`${API}/auth/phone/start`, { phone }, H);
       setSent(r.data); setStep("code");
       if (r.data.delivery === "sent") brunoToast.success(__t("Te enviamos un código por SMS"));
-      else brunoToast.error(__t("No pudimos enviar el SMS ahora. El código quedó registrado para verificación manual por soporte."));
+      else brunoToast.error(smsUnsentMessage(r.data.detail));
     } catch (err) { brunoToast.error(detail(err, __t("No se pudo iniciar la verificación"))); }
     finally { setBusy(false); }
   };
@@ -90,7 +91,7 @@ export default function PhonePage() {
               <form onSubmit={verify} className="bg-card border border-border/60 rounded-2xl p-4 space-y-3" data-testid="phone-code-form">
                 <label className="text-sm font-medium">{__t("Código recibido")} {sent?.phone_masked || status.pending ? `· ${sent?.phone_masked || status.pending}` : ""}</label>
                 <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="123456" inputMode="numeric" autoComplete="one-time-code" required data-testid="phone-code-input" />
-                {sent?.delivery === "unsent" && <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="phone-code-unsent">{__t("SMS no entregado")}: {sent.detail}</p>}
+                {sent?.delivery === "unsent" && <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="phone-code-unsent">{smsUnsentMessage(sent.detail)}</p>}
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" className="rounded-full flex-1" onClick={() => { setStep("idle"); setCode(""); }} data-testid="phone-code-back">{__t("Cambiar número")}</Button>
                   <Button type="submit" className="rounded-full flex-1" disabled={busy || code.length !== 6} data-testid="phone-verify">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Verificar")}</Button>

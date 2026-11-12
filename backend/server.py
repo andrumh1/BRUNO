@@ -18,6 +18,7 @@ import base64
 import requests
 import re
 from pymongo.errors import DuplicateKeyError
+from utils.mentions import resolve_mentions as _resolve_mentions
 import cloudinary
 import cloudinary.uploader
 from pathlib import Path
@@ -720,20 +721,24 @@ async def get_current_user_from_token(token: str) -> Optional[User]:
 async def register(user_input: UserCreate, request: Request, response: Response):
     from utils import handles as _handles  # noqa: PLC0415
     # Check if user exists
-    existing_user = await db.users.find_one({"email": user_input.email})
+    email_norm = user_input.email.strip().lower()
+    existing_user = await db.users.find_one({"email": {"$in": [user_input.email, email_norm]}})
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered"
         )
     username = _handles.normalize_username(user_input.username or "")
-    if username:
-        chk = await _handles.check_username(username)
-        if not chk["available"]:
-            raise HTTPException(status_code=400, detail={"error": f"username_{chk.get('reason') or 'taken'}", "message": {"invalid": _handles.USERNAME_RULE, "reserved": "Ese @usuario está reservado.", None: "Ese @usuario ya está en uso."}.get(chk.get("reason"))})
+    if not username:
+        raise HTTPException(status_code=400, detail={"error": "username_required", "message": "Elige tu @usuario para crear la cuenta."})
+    chk = await _handles.check_username(username)
+    if not chk["available"]:
+        reason = chk.get("reason") or "taken"
+        raise HTTPException(status_code=400 if reason == "invalid" else 409, detail={"error": f"username_{reason}", "message": {"invalid": _handles.USERNAME_RULE, "reserved": "Ese @usuario está reservado.", "taken": "Ese @usuario ya está en uso."}[reason]})
     
     # Create user
     user_dict = user_input.model_dump(exclude={'password', 'username'})
+    user_dict["email"] = email_norm
     user_obj = User(**user_dict)
     
     # Hash password and store
@@ -742,15 +747,13 @@ async def register(user_input: UserCreate, request: Request, response: Response)
     user_doc['hashed_password'] = hashed_password
     user_doc['created_at'] = user_doc['created_at'].isoformat()
     user_doc['email_verified'] = False
-    if username:
-        user_doc.update({"username": username, "username_set_at": datetime.now(timezone.utc).isoformat(), "email_login_disabled": True})
+    user_doc.update({"username": username, "username_set_at": datetime.now(timezone.utc).isoformat(), "email_login_disabled": True})
     
     try:
         await db.users.insert_one(user_doc)
     except DuplicateKeyError:
-        raise HTTPException(status_code=400, detail={"error": "username_taken", "message": "Ese @usuario ya está en uso."})
-    if username:
-        await db.user_profiles.update_one({"user_id": user_doc["id"]}, {"$set": {"username": username}})
+        raise HTTPException(status_code=409, detail={"error": "username_taken", "message": "Ese @usuario ya está en uso."})
+    await db.user_profiles.update_one({"user_id": user_doc["id"]}, {"$set": {"username": username}})
     
     sess = await _start_session(response, request, user_doc, user_input.platform)
     await _ev.send_verification(user_doc, client_ip(request))  # el registro no falla si el correo no sale: se puede reenviar
@@ -2264,7 +2267,7 @@ async def websocket_chat(websocket: WebSocket, token: str):
                     "content": content,
                     "message_type": message_type,
                     "attachments": attachments,
-                    "mentions": [m for m in mentions if m in chat["participants"]],
+                    "mentions": sorted((set(mentions) | {u["id"] for u in await _resolve_mentions(content, exclude_ids={user.id})}) & set(chat["participants"])),
                     "reply_to": reply_to if isinstance(reply_to, dict) else None,
                     "forwarded": bool(data.get("forwarded")),
                     "forwarded_from": (data.get("forwarded_from") or "")[:80] if data.get("forwarded") else None,

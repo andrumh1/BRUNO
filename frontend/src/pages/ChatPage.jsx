@@ -28,7 +28,7 @@ import NewChatModal from "@/components/chat/NewChatModal";
 import NewGroupModal from "@/components/chat/NewGroupModal";
 import GroupInfoSheet from "@/components/chat/GroupInfoSheet";
 import MuteMenu, { formatMutedUntil } from "@/components/chat/MuteMenu";
-import MentionPicker, { mentionHandle } from "@/components/chat/MentionPicker";
+import { useMentionSuggest, MentionSuggestions, MentionText, handleOf } from "@/components/mentions/Mentions";
 import LocationMessagePreview from "@/components/chat/LocationMessagePreview";
 import axios from "axios";
 import { 
@@ -154,19 +154,14 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const [muteState, setMuteState] = useState({ muted: !!chat?.is_muted, until: chat?.muted_until || null });
   const [showGroupInfo, setShowGroupInfo] = useState(false);
   const [groupMembers, setGroupMembers] = useState([]);
-  const mentionsRef = useRef([]); // [{id, handle}]
   useEffect(() => {
     if (!isGroup || !chat?.id) { setGroupMembers([]); return; }
     axios.get(`${API}/chats/${chat.id}/info`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setGroupMembers(r.data?.members || [])).catch(() => {});
   }, [isGroup, chat?.id, chat?.members_count, token]);
-  const mentionMatch = isGroup ? /(?:^|\s)@([^\s@]*)$/.exec(newMessage || "") : null;
-  const mentionQuery = mentionMatch ? mentionMatch[1] : null;
-  const pickMention = (m) => {
-    const handle = mentionHandle(m);
-    setNewMessage((prev) => prev.replace(/(^|\s)@[^\s@]*$/, `$1@${handle} `));
-    if (!mentionsRef.current.some((x) => x.id === m.id)) mentionsRef.current.push({ id: m.id, handle });
-  };
-  const collectMentions = (text) => mentionsRef.current.filter((x) => (text || "").includes(`@${x.handle}`)).map((x) => x.id);
+  const mentionPool = isGroup ? groupMembers : [participant];
+  const mention = useMentionSuggest(newMessage, token, mentionPool, { excludeId: currentUserId });
+  const pickMention = (m) => mention.insert(m, setNewMessage);
+  const collectMentions = (text) => mention.collect(text);
 
   // Offline outbox: messages typed without internet are queued and sent when back online
   const outbox = useChatOutbox({
@@ -184,12 +179,13 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
     return () => clearTimeout(t);
   }, [wsConnected]);
 
-  // @mention → profile of the right member (group members or the 1:1 participant)
+  // @mention → profile of the right member (group members or the 1:1 participant); unknown handles resolve via /@usuario
   const mentionTarget = (handle, message) => {
     const pool = isGroup ? groupMembers : [participant];
     const ids = message?.mentions || [];
-    const byMention = pool.find((m) => m && ids.includes(m.id) && mentionHandle(m).toLowerCase() === handle.toLowerCase());
-    const byHandle = pool.find((m) => m && mentionHandle(m).toLowerCase() === handle.toLowerCase());
+    const h = handle.toLowerCase();
+    const byMention = pool.find((m) => m && ids.includes(m.id) && handleOf(m).toLowerCase() === h);
+    const byHandle = pool.find((m) => m && handleOf(m).toLowerCase() === h);
     return (byMention || byHandle)?.id || null;
   };
 
@@ -512,7 +508,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
         mentions: collectMentions(newMessage),
         ...(replyTo ? { reply_to: { id: replyTo.id, sender_name: replyTo.name, preview: replyTo.preview, content: replyTo.body } } : {})
       };
-      mentionsRef.current = [];
+      mention.reset();
       
       if (!navigator.onLine) {
         outbox.queue({ ...messageData, sender_id: currentUserId });
@@ -927,19 +923,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                       {/* Text content with @mention parsing */}
                       {message.content && message.message_type !== 'audio' && message.message_type !== 'sticker' && message.message_type !== 'card' && message.message_type !== 'location_share' && message.message_type !== 'reel' && message.message_type !== 'poll' && (
                         <p className="text-sm whitespace-pre-wrap break-words">
-                          {message.content.split(/(@[\p{L}\p{N}_]+)/gu).map((part, pi) => {
-                            if (part.startsWith("@")) {
-                              const uname = part.slice(1);
-                              const targetId = mentionTarget(uname, message);
-                              if (!targetId) return <span key={`m-${pi}-${uname}`} className="font-semibold">{part}</span>;
-                              return (
-                                <Link key={`m-${pi}-${uname}`} to={`/profile/${targetId}`} className={`font-semibold underline decoration-1 underline-offset-2 ${isOwn ? "text-primary-foreground" : "text-primary"}`} data-testid={`mention-link-${targetId}`}>
-                                  {part}
-                                </Link>
-                              );
-                            }
-                            return <span key={`t-${pi}`}>{part}</span>;
-                          })}
+                          <MentionText text={message.content} hashtags={false} resolve={(h) => mentionTarget(h, message)} linkClass={`font-semibold underline decoration-1 underline-offset-2 ${isOwn ? "text-primary-foreground" : "text-primary"}`} />
                         </p>
                       )}
                       
@@ -1091,7 +1075,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
 
       {/* Bruno Pill Input */}
       <div className="border-t bg-background/80 backdrop-blur-xl">
-        {isGroup && <MentionPicker members={groupMembers} query={mentionQuery} onPick={pickMention} currentUserId={currentUserId} />}
+        {mention.results.length > 0 && <div className="mx-3 mb-1"><MentionSuggestions results={mention.results} onPick={pickMention} testid="mention-picker" /></div>}
         <BrunoPillInput
           value={newMessage}
           onChange={setNewMessage}

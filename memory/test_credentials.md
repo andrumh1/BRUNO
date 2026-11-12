@@ -80,3 +80,10 @@
 
 ## Live (brunocard.com) — cuenta QA
 - testa@brunoqa.com / Prueba1234! (creada 2026-11-09 05:40 UTC solo para probar SSO HIVE en Live; borrable desde Ajustes → Zona de peligro). Ninguna otra cuenta QA existe en Live.
+
+## Identidad única OVC · Etapa 1 (2026-06) — login ahora por @usuario o teléfono verificado
+- Migrados (email login DESACTIVADO; entrar con identifier=@usuario): viewer2@bruno.com → @viewerdos / Test1234! · viewer3@bruno.com → @viewer.tres / Test1234! · testc@brunoqa.com (admin) → @testc.admin / Prueba1234!
+- Legacy SIN @ (login por correo sigue funcionando; la UI fuerza /choose-username): newtest@bruno.com, testa@brunoqa.com, testb@brunoqa.com, viewer4/5@bruno.com.
+- Nuevos: @idqa.ui372679 / Clave1234! · @idqa.ph4372613 / NuevaClave123 (teléfono +573004372613 VERIFICADO; sirve para login por teléfono y recuperación SMS).
+- Twilio NO configurado en Preview: /auth/phone/start devuelve delivery:"unsent"; el admin lee el código en GET /api/auth/admin/otp/pending + POST /api/auth/admin/otp/{id}/reveal.
+- Bloqueo: 5 fallos → 429 1 min, luego 5/15/60 (por identificador+IP).

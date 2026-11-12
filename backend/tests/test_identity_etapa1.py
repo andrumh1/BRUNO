@@ -75,9 +75,9 @@ def test_register_with_username_and_login_by_username(client):
 # ---------------------------------------------------------------- Aceptación 2: duplicado y reservado rechazados con mensaje claro
 def test_duplicate_and_reserved_rejected(client):
     dup = client.post("/api/auth/register", json={"name": "Otro", "email": f"otro.{TAG}@brunoqa.com", "password": PW, "username": NEW_USER})
-    assert dup.status_code == 400 and dup.json()["detail"]["error"] == "username_taken", dup.text
+    assert dup.status_code == 409 and dup.json()["detail"]["error"] == "username_taken", dup.text
     res = client.post("/api/auth/register", json={"name": "Otro", "email": f"otro2.{TAG}@brunoqa.com", "password": PW, "username": "bruno"})
-    assert res.status_code == 400 and res.json()["detail"]["error"] == "username_reserved"
+    assert res.status_code == 409 and res.json()["detail"]["error"] == "username_reserved"
     assert client.get("/api/auth/username/check", params={"u": NEW_USER}).json()["available"] is False
 
 

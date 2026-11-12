@@ -52,7 +52,8 @@ async def check_username(value: str, exclude_user: Optional[str] = None) -> dict
     reason = validate_username(h)
     if reason:
         return {"username": h, "available": False, "reason": reason, "rule": USERNAME_RULE}
-    return {"username": h, "available": not await username_taken(h, exclude_user)}
+    taken = await username_taken(h, exclude_user)
+    return {"username": h, "available": not taken, **({"reason": "taken"} if taken else {})}
 
 
 def _slug(name: str) -> str:

@@ -199,7 +199,7 @@ async def recovery_start(body: RecoveryStartBody, request: Request):
             res = await _issue_otp(user["id"], user["phone"], "recovery", request)
         except HTTPException:
             return GENERIC_RECOVERY
-        return {**GENERIC_RECOVERY, "channel": "sms", "delivery": res["delivery"], "phone_masked": res["phone_masked"], "expires_in": res["expires_in"]}
+        return {**GENERIC_RECOVERY, "channel": "sms", "delivery": res["delivery"], "detail": res["detail"], "phone_masked": res["phone_masked"], "expires_in": res["expires_in"]}
     from routers.password_reset import ForgotBody, forgot_password  # noqa: PLC0415
     await forgot_password(ForgotBody(email=user["email"]), request)
     return {**GENERIC_RECOVERY, "channel": "email"}

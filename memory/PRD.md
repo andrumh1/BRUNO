@@ -1938,3 +1938,15 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Coordenadas para borradores: `LocationPanel` (Contenido) con geocoding OSM + mapa clic; al asignar coords reales a un `por_verificar` el backend publica (is_draft false). Verificado con Roosevelt Arch (preview).
 - Settings › Equipo BRUNO › "Sembrar lugares" (admin) ejecuta el endpoint idempotente con owner configurable.
 - Live: deploy enviado; siembra en Live pendiente de ejecutar con cuenta admin (owner bruno@brunocard.com).
+
+## 2026-06 — Identidad única OVC · Etapa 1 (Preview, NO publicado) ✅ testing agent iteration_127 (backend 27/28 → hallazgos corregidos; frontend OK) + tests/test_identity_etapa1.py 11/11 + test_sso_hive_whitelist.py 5/5
+- @usuario global inmutable (utils/handles.py: reglas, reservados, índice único `uniq_username`, sugerencias por nombre). Registro exige username (400 inválido/ausente, 409 ocupado/reservado). Email se guarda en minúsculas.
+- Login `POST /api/auth/login {identifier,password}`: @usuario, teléfono verificado o correo (solo cuentas sin @). Error genérico "Usuario o contraseña incorrectos"; bloqueo progresivo 5 fallos → 1/5/15/60 min (utils/security.py LOCK_SCHEDULE_MINUTES). client_ip usa X-Real-IP / último salto XFF (no spoofeable).
+- Gate frontend `RequireUsername` (App.js): cuenta sin @ → `/choose-username?next=` (no saltable; nav/burbujas ocultas). Tras elegir: `email_login_disabled=true`.
+- Teléfono (routers/identity.py): /auth/phone, /phone/start, /phone/verify (OTP 6 díg., 10 min, 5 intentos, hash en `phone_otps`, índice `uniq_verified_phone`). Twilio en utils/sms.py (TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER o TWILIO_MESSAGING_SERVICE_SID) — SIN configurar en Preview: `delivery:"unsent"` honesto; admin revela OTP (/auth/admin/otp/pending, /reveal).
+- Recuperación: /auth/recovery/start (email|sms; sms solo con teléfono verificado → si no `email_only`), /auth/recovery/verify-sms (revoca sesiones). UI /forgot-password con canal.
+- Sesiones: /auth/sessions (familias refresh, actual), DELETE /auth/sessions/{fam}, /auth/login-history; UI en /settings/devices (SessionsPanel). Auditoría `login_audit`.
+- OIDC: claims username/phone_number(+verified) en userinfo e id_token; scope `phone`; `POST /api/sso/credentials` (solo clientes confidenciales activos; DEAL/MEOW registrados INACTIVOS sin URIs); admin GET/PATCH /api/sso/admin/clients + UI en Ajustes → Equipo BRUNO (SsoClientsAdmin). HIVE intacto.
+- Botón oficial `components/brand/BrunoLoginButton.jsx` (+CSS embebible). Rutas `/@usuario` (AtHandleRoute) y `/u/:username`.
+- Docs + datos que DEAL debe entregar para Etapa 2: `docs/OVC_IDENTITY_ETAPA1.md`.
+- Pendiente: claves Twilio vía Secrets (trial caducado → envío real puede fallar; se reporta tal cual). NO desplegar sin aprobación.

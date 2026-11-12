@@ -26,36 +26,18 @@ import {
 , MapPin } from "lucide-react";
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { t as __t } from "@/contexts/LanguageContext";
+import { useMentionSuggest, MentionSuggestions, MentionText } from "@/components/mentions/Mentions";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 const REACTIONS = BRUNO_REACTIONS; // legacy fallback - same emoji list
 
-// Render content with clickable hashtags and @mentions
+// Render content with clickable hashtags and @mentions (→ /@usuario)
 const RenderContent = ({ content }) => {
   if (!content) return null;
-  
-  const parts = content.split(/(#\w+|@\w+)/g);
   return (
     <p className="px-4 pb-3 text-sm whitespace-pre-wrap">
-      {parts.map((part, i) => {
-        if (part.startsWith("#")) {
-          return (
-            <Link key={`h-${i}-${part}`} to={`/hashtag/${part.slice(1)}`} className="text-primary font-medium hover:underline" data-testid={`hashtag-${part.slice(1)}`}>
-              {part}
-            </Link>
-          );
-        }
-        if (part.startsWith("@")) {
-          const username = part.slice(1);
-          return (
-            <Link key={`m-${i}-${username}`} to={`/profile/${username}`} className="text-sky-500 font-medium hover:underline" data-testid={`mention-${username}`}>
-              {part}
-            </Link>
-          );
-        }
-        return <span key={`t-${i}`}>{part}</span>;
-      })}
+      <MentionText text={content} linkClass="text-primary font-medium hover:underline" />
     </p>
   );
 };
@@ -90,6 +72,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState("");
+  const mention = useMentionSuggest(newComment, token, [post?.author, post?.user, ...comments.map((c) => c.user)].filter(Boolean), { excludeId: user?.id });
   const [loadingComments, setLoadingComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [currentReaction, setCurrentReaction] = useState(post.user_reaction || null);
@@ -494,8 +477,9 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
         {showComments && (
           <div className="border-t px-4 py-3 space-y-3">
             {token && (
-              <form onSubmit={handleComment} className="flex gap-2">
-                <Input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Escribe un comentario... usa @usuario para mencionar" className="flex-1 h-9 text-sm" data-testid="comment-input" />
+              <form onSubmit={(e) => { if (mention.results.length) { e.preventDefault(); mention.insert(mention.results[0], setNewComment); return; } mention.reset(); handleComment(e); }} className="relative flex gap-2">
+                {mention.results.length > 0 && <div className="absolute left-0 right-0 top-full mt-1 z-20"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setNewComment)} testid="post-comment-mention-picker" /></div>}
+                <Input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Escribe un comentario... usa @usuario para mencionar" className="flex-1 h-9 text-sm" autoComplete="off" data-testid="comment-input" />
                 <Button type="submit" size="sm" disabled={!newComment.trim()} data-testid="comment-submit"><Send className="w-4 h-4" /></Button>
               </form>
             )}

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
-import { brunoToast } from "@/components/bruno/BrunoToast";
+import { Button } from "@/components/ui/button";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -16,9 +16,18 @@ export default function UsernameRedirect({ handle }) {
   useEffect(() => {
     axios.get(`${API}/users/by-username/${encodeURIComponent(username)}`)
       .then((r) => navigate(`/profile/${r.data.id}`, { replace: true }))
-      .catch(() => { setFailed(true); brunoToast.error(`No encontramos a @${username}`); setTimeout(() => navigate(-1), 900); });
+      .catch(() => setFailed(true));
   }, [username]); // eslint-disable-line react-hooks/exhaustive-deps
-  return failed ? <div className="min-h-screen grid place-items-center text-sm text-muted-foreground" data-testid="username-not-found">{__t("Usuario no encontrado")}</div> : <BrunoLoader />;
+  if (!failed) return <BrunoLoader />;
+  return (
+    <div className="min-h-screen grid place-items-center p-6" data-testid="username-not-found">
+      <div className="text-center space-y-3 max-w-xs">
+        <p className="text-4xl font-black text-primary">@{username}</p>
+        <p className="text-sm text-muted-foreground">{__t("Usuario no encontrado. Puede que haya cambiado o que el enlace esté mal escrito.")}</p>
+        <Link to="/reels"><Button className="rounded-full mt-2" data-testid="username-not-found-home">{__t("Ir a BRUNO")}</Button></Link>
+      </div>
+    </div>
+  );
 }
 
 /** Último segmento comodín: solo resuelve si empieza por "@"; el resto cae al fallback (/reels). */

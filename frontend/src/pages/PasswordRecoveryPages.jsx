@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
+import { smsUnsentMessage } from "@/lib/smsMessages";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -76,8 +77,11 @@ export function ForgotPasswordPage() {
       ) : step === "sms" ? (
         <form onSubmit={submitSms} className="space-y-4" data-testid="forgot-sms-form">
           {state.error && <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" data-testid="forgot-error"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />{state.error}</div>}
-          <p className="text-sm">{__t("Código enviado a")} <strong>{res?.phone_masked}</strong>. {__t("Caduca en 10 minutos.")}</p>
-          {res?.delivery === "unsent" && <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="forgot-sms-unsent">{__t("El SMS no pudo entregarse ahora. Prueba por correo o contacta a soporte.")}</p>}
+          {res?.delivery === "unsent" ? (
+            <p className="text-sm" data-testid="forgot-sms-unsent"><span className="font-semibold text-amber-700 dark:text-amber-300">{__t("El código NO pudo enviarse a")} {res?.phone_masked}.</span> {smsUnsentMessage(res?.detail)} {__t("Si ya tienes un código, puedes usarlo aquí.")}</p>
+          ) : (
+            <p className="text-sm">{__t("Código enviado a")} <strong>{res?.phone_masked}</strong>. {__t("Caduca en 10 minutos.")}</p>
+          )}
           <Input value={sms.code} onChange={(e) => setSms((s) => ({ ...s, code: e.target.value.replace(/\D/g, "").slice(0, 6) }))} placeholder="123456" inputMode="numeric" autoComplete="one-time-code" required data-testid="forgot-sms-code" />
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

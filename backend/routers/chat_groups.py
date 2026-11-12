@@ -44,7 +44,7 @@ async def _users_brief(ids: List[str]) -> dict:
         if not u:
             continue
         username = u.get("name") or (u.get("email") or "Usuario").split("@")[0]
-        out[uid] = {"id": uid, "username": username, "display_name": p.get("display_name") or username, "avatar_url": p.get("avatar_url") or u.get("avatar_url")}
+        out[uid] = {"id": uid, "username": username, "handle": u.get("username"), "display_name": p.get("display_name") or username, "avatar_url": p.get("avatar_url") or u.get("avatar_url")}
     return out
 
 

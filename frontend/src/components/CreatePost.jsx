@@ -21,6 +21,7 @@ import {
   CalendarClock
 } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
+import { handleOf } from "@/components/mentions/Mentions";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -239,9 +240,9 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                       <button
                         key={u.id}
                         type="button"
-                        onClick={() => insertMention(u.username)}
+                        onClick={() => insertMention(handleOf(u))}
                         className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted transition-colors text-left"
-                        data-testid={`mention-option-${u.username}`}
+                        data-testid={`mention-option-${u.id}`}
                       >
                         {u.avatar_url ? (
                           <img src={u.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
@@ -252,7 +253,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                         )}
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate">{u.display_name || u.username}</p>
-                          <p className="text-xs text-muted-foreground truncate">@{u.username}</p>
+                          <p className="text-xs text-muted-foreground truncate">@{handleOf(u)}</p>
                         </div>
                         <AtSign className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                       </button>

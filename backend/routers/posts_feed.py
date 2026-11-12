@@ -1176,6 +1176,8 @@ async def create_comment(
     comment_doc = comment.model_dump()
     comment_doc['created_at'] = comment_doc['created_at'].isoformat()
     comment_doc['updated_at'] = comment_doc['updated_at'].isoformat()
+    mentioned = await resolve_mentions(comment_data.content, exclude_ids={current_user.id})
+    comment_doc["mentions"] = [u["id"] for u in mentioned]
     
     await db.comments.insert_one(comment_doc)
     try:
@@ -1221,12 +1223,13 @@ async def create_comment(
     comment_doc["user"] = {
         "id": current_user.id,
         "username": username,
+        "handle": getattr(current_user, "username", None),
         "avatar_url": profile.get("avatar_url") if profile else None,
         "display_name": display_name or username
     }
     
-    # Process @mentions in comment
-    await _notify_mentions(comment_data.content, current_user.id, current_user.name or "Alguien", post_id, "comment")
+    # @menciones del comentario (ya resueltas antes de guardar): avisar fuera de los ya notificados
+    await notify_mentions([u for u in mentioned if u["id"] not in notified], current_user.id, current_user.name or "Alguien", comment.id, "comment", "un comentario", preview)
     
     return comment_doc
 
@@ -1254,6 +1257,7 @@ async def get_comments(post_id: str, skip: int = 0, limit: int = 50):
         comment["user"] = {
             "id": user["id"] if user else None,
             "username": username,
+            "handle": (user or {}).get("username"),
             "avatar_url": profile.get("avatar_url") if profile else None,
             "display_name": display_name or username
         }
@@ -1270,7 +1274,9 @@ async def get_comments(post_id: str, skip: int = 0, limit: int = 50):
                 reply_profile = await db.user_profiles.find_one({"user_id": reply["user_id"]}, {"_id": 0})
                 reply["user"] = {
                     "id": reply_user["id"] if reply_user else None,
-                    "username": reply_user.get("username") if reply_user else "Unknown",
+                    "username": (reply_user.get("name") or reply_user.get("email", "Unknown").split("@")[0]) if reply_user else "Unknown",
+                    "handle": (reply_user or {}).get("username"),
+                    "display_name": (reply_profile or {}).get("display_name") or ((reply_user or {}).get("name")),
                     "avatar_url": reply_profile.get("avatar_url") if reply_profile else None
                 }
             
@@ -1362,67 +1368,37 @@ async def mention_search(
     limit: int = 8,
     current_user: User = Depends(get_current_user)
 ):
-    """Quick search for @mention autocomplete (min 1 char)"""
+    """Autocompletado de @menciones: @usuario (prioridad), nombre o nombre visible. Primero la gente que sigues."""
+    q = q.strip().lstrip("@").lower()
     if len(q) < 1:
         return []
-    
-    users = await db.users.find({
-        "$and": [
-            {"id": {"$ne": current_user.id}},
-            {"name": {"$regex": f"^{q}", "$options": "i"}}
-        ]
-    }, {"_id": 0, "hashed_password": 0}).limit(limit).to_list(limit)
-    
+    limit = max(1, min(limit, 12))
+    rx = {"$regex": f"^{re.escape(q)}", "$options": "i"}
+    following = {f["following_id"] async for f in db.follows.find({"follower_id": current_user.id}, {"_id": 0, "following_id": 1}).limit(2000)}
+    prof_ids = [p["user_id"] async for p in db.user_profiles.find({"display_name": rx}, {"_id": 0, "user_id": 1}).limit(limit * 3)]
+    users = await db.users.find(
+        {"id": {"$ne": current_user.id}, "$or": [{"username": rx}, {"name": rx}, {"id": {"$in": prof_ids}}]},
+        {"_id": 0, "id": 1, "username": 1, "name": 1, "email": 1, "avatar_url": 1},
+    ).limit(limit * 4).to_list(limit * 4)
+    profiles = {p["user_id"]: p async for p in db.user_profiles.find({"user_id": {"$in": [u["id"] for u in users]}}, {"_id": 0, "user_id": 1, "display_name": 1, "avatar_url": 1})}
+
+    def rank(u):
+        return (0 if (u.get("username") or "").startswith(q) else 1, 0 if u["id"] in following else 1, 0 if u.get("username") else 1, (u.get("username") or u.get("name") or ""))
+
     result = []
-    for u in users:
-        profile = await db.user_profiles.find_one({"user_id": u["id"]}, {"_id": 0})
-        username = u.get("name") or u.get("email", "Unknown").split("@")[0]
-        result.append({
-            "id": u["id"],
-            "username": username,
-            "display_name": profile.get("display_name") if profile else username,
-            "avatar_url": profile.get("avatar_url") if profile else None,
-        })
-    
+    for u in sorted(users, key=rank)[:limit]:
+        p = profiles.get(u["id"], {})
+        name = u.get("name") or u.get("email", "Unknown").split("@")[0]
+        result.append({"id": u["id"], "username": name, "handle": u.get("username"), "display_name": p.get("display_name") or name,
+                       "avatar_url": p.get("avatar_url") or u.get("avatar_url"), "is_following": u["id"] in following})
     return result
 
 # -------------------- @MENTION NOTIFICATION --------------------
 
 async def _notify_mentions(content: str, actor_id: str, actor_name: str, target_id: str, target_type: str):
-    """Parse @mentions from content and send notifications"""
-    if not content:
-        return
-    mentions = re_module.findall(r'@(\w+)', content)
-    if not mentions:
-        return
-    
-    for mention_name in set(mentions):
-        mentioned_user = await db.users.find_one(
-            {"name": {"$regex": f"^{mention_name}$", "$options": "i"}},
-            {"_id": 0}
-        )
-        if mentioned_user and mentioned_user["id"] != actor_id:
-            notif = {
-                "id": str(uuid.uuid4()),
-                "user_id": mentioned_user["id"],
-                "actor_id": actor_id,
-                "type": "mention",
-                "target_id": target_id,
-                "target_type": target_type,
-                "message": f"{actor_name} te mencionó en una publicación",
-                "is_read": False,
-                "created_at": datetime.now(timezone.utc).isoformat()
-            }
-            await db.notifications.insert_one(notif)
-            await emit_notification_ws(notif)
-            
-            from routers.push_notifications import send_push_notification, NotificationPayload
-            await send_push_notification(mentioned_user["id"], NotificationPayload(
-                title="Te mencionaron",
-                body=f"{actor_name} te mencionó",
-                url="/feed",
-                tag="mention"
-            ))
+    """@menciones en publicaciones: resuelve @usuario (o nombre legado) y avisa."""
+    users = await resolve_mentions(content, exclude_ids={actor_id})
+    await notify_mentions(users, actor_id, actor_name, target_id, target_type, "una publicación", (content or "")[:80])
 
 # -------------------- USER SEARCH --------------------
 
@@ -1895,7 +1871,7 @@ async def get_chats(current_user: User = Depends(get_current_user)):
             return None
         profile = profiles_map.get(uid, {})
         username = user.get("name") or user.get("email", "Unknown").split("@")[0]
-        return {"id": uid, "username": username, "avatar_url": profile.get("avatar_url") or user.get("avatar_url"), "display_name": profile.get("display_name") or username}
+        return {"id": uid, "username": username, "handle": user.get("username"), "avatar_url": profile.get("avatar_url") or user.get("avatar_url"), "display_name": profile.get("display_name") or username}
 
     from utils.chat_mute import active_mutes
     for chat in chats:
@@ -2065,7 +2041,7 @@ async def send_message(
     )
     
     message_doc = message.model_dump()
-    message_doc["mentions"] = [m for m in (message_data.mentions or []) if m in chat["participants"]]
+    message_doc["mentions"] = sorted((set(message_data.mentions or []) | {u["id"] for u in await resolve_mentions(message_data.content, exclude_ids={current_user.id})}) & set(chat["participants"]))
     if message_data.forwarded:
         message_doc["forwarded"] = True
         message_doc["forwarded_from"] = (message_data.forwarded_from or "")[:80]
@@ -2256,6 +2232,7 @@ async def get_unread_count(current_user: User = Depends(get_current_user)):
 # ============================================================================
 
 from utils.notification_realtime import emit_notification_ws, enrich_notification
+from utils.mentions import resolve_mentions, notify_mentions
 
 # Store active AI chat sessions
 ai_chat_sessions = {}

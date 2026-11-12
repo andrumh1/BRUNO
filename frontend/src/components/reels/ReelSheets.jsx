@@ -14,6 +14,7 @@ import { renderReelCover, shareBlob } from "@/lib/cardShareImage";
 import { canWatermarkInBrowser, watermarkVideo } from "@/lib/videoWatermark";
 import { getCustomSeal } from "@/lib/shareHistory";
 import { t as __t } from "@/contexts/LanguageContext";
+import { useMentionSuggest, MentionSuggestions, MentionText, handleOf } from "@/components/mentions/Mentions";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -50,6 +51,8 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  const mention = useMentionSuggest(text, token, [reel?.author, ...comments.map((c) => c.user)].filter(Boolean), { excludeId: currentUserId });
+  const resolveMention = (h) => [reel?.author, ...comments.map((c) => c.user)].find((u) => u && handleOf(u).toLowerCase() === h.toLowerCase())?.id || null;
 
   useEffect(() => {
     if (!reel) return;
@@ -69,7 +72,7 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
     try {
       const r = await axios.post(`${API}/posts/${reel.id}/comments`, { content: text.trim() }, { headers });
       setComments((p) => [{ ...r.data, user: r.data.user || { username: "Tú" } }, ...p]);
-      setText(""); onPosted?.(reel.id);
+      setText(""); mention.reset(); onPosted?.(reel.id);
     } catch (_) { brunoToast.error(__t("No se pudo comentar")); }
     setSending(false);
   };
@@ -85,8 +88,8 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
                 {c.user?.avatar_url ? <img src={c.user.avatar_url} alt="" className="w-full h-full object-cover" /> : <User className="w-4 h-4 text-foreground/60" />}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-foreground/80">{c.user?.display_name || c.user?.username || "Usuario"}</p>
-                <p className="text-sm leading-snug break-words">{c.content}</p>
+                <p className="text-xs font-semibold text-foreground/80">{c.user?.display_name || c.user?.username || "Usuario"}{c.user?.handle && <span className="ml-1 font-normal text-muted-foreground">@{c.user.handle}</span>}</p>
+                <p className="text-sm leading-snug break-words"><MentionText text={c.content} resolve={resolveMention} /></p>
                 <TranslateButton text={c.content} compact testId={`translate-comment-${c.id}`} />
               </div>
               {token && (c.user_id === currentUserId || (reel.author?.id || reel.user_id) === currentUserId) && (
@@ -107,8 +110,9 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
             </div>
           ))}
       </div>
-      <div className="px-3 py-2 border-t border-foreground/10 flex items-center gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={token ? __t("Añade un comentario…") : __t("Inicia sesión para comentar")} disabled={!token}
+      <div className="relative px-3 py-2 border-t border-foreground/10 flex items-center gap-2">
+        {mention.results.length > 0 && <div className="absolute left-3 right-3 bottom-full mb-1 z-10"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setText)} testid="reel-comment-mention-picker" /></div>}
+        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (mention.results.length) mention.insert(mention.results[0], setText); else send(); }} placeholder={token ? __t("Añade un comentario… usa @ para mencionar") : __t("Inicia sesión para comentar")} disabled={!token}
           className="flex-1 h-10 rounded-full px-4 text-sm bg-foreground/[0.06] outline-none focus:ring-2 ring-primary/40" data-testid="reel-comment-input" />
         <button onClick={send} disabled={sending || !text.trim()} className="w-10 h-10 rounded-full bg-primary text-white grid place-items-center disabled:opacity-40" data-testid="reel-comment-send">
           {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
