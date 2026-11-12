@@ -67,8 +67,10 @@ export function useReelsFeed({ token, mode, profileUserId, initialReelId, series
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
 
   const cycleRef = useRef(0); // nº de "vueltas" al reciclar contenido ya visto (claves únicas por vuelta)
+  const orderRef = useRef([]); // ids en el orden mostrado (incluye reciclados) → el servidor evita repetir lo más reciente
   const fetchPage = useCallback(async (reset = false) => {
-    const exclude = reset ? [] : [...seenRef.current].slice(-EXCLUDE_MAX);
+    if (reset) orderRef.current = [];
+    const exclude = reset ? [] : orderRef.current.slice(-EXCLUDE_MAX);
     const url = profileUserId
       ? `${API}/posts?user_id=${profileUserId}&media_only=true&limit=60`
       : seriesId
@@ -81,27 +83,33 @@ export function useReelsFeed({ token, mode, profileUserId, initialReelId, series
       .map(normalizeReel)
       .filter((r) => r.video_url || r.image_url || (r.content || "").trim() || r.card_id);
     if (profileUserId) list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-    // Reciclados (ya vistos hace tiempo): se aceptan con una clave distinta por vuelta; lo nuevo se deduplica contra lo visto
-    const recycled = list.filter((r) => r.recycled && !reset && seenRef.current.has(r.id));
+    // Ya vistos en esta sesión (marcados `recycled` por el servidor o fuera de la ventana de exclude): vuelven con clave por vuelta.
+    const recycled = reset ? [] : list.filter((r) => seenRef.current.has(r.id));
     list = list.filter((r) => reset || !seenRef.current.has(r.id));
     list.forEach((r) => seenRef.current.add(r.id));
-    if (recycled.length) { cycleRef.current += 1; recycled.forEach((r) => list.push({ ...r, _key: `${r.id}#${cycleRef.current}` })); }
+    if (recycled.length) { cycleRef.current += 1; recycled.forEach((r) => list.push({ ...r, recycled: true, _key: `${r.id}#${cycleRef.current}` })); }
+    orderRef.current.push(...list.map((r) => r.id));
     return list;
   }, [token, mode, profileUserId, seriesId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clave de la última carga: si el feed vino de caché y la clave no cambió, no refetch (seguro ante StrictMode).
   const depsKey = `${cacheKey}|${initialReelId || ""}`;
   const fetchedKey = useRef(fresh ? depsKey : null);
+  const inflight = useRef(null); // { key, promise } → una misma primera página se reutiliza si el efecto se re-ejecuta
   useEffect(() => {
     if (fetchedKey.current === depsKey) return;
     fetchedKey.current = depsKey;
     let cancelled = false, completed = false;
-    seenRef.current = new Set();
-    seedRef.current = Math.floor(Math.random() * 1e9);
+    if (!inflight.current || inflight.current.key !== depsKey) {
+      seenRef.current = new Set();
+      seedRef.current = Math.floor(Math.random() * 1e9);
+      inflight.current = { key: depsKey, promise: fetchPage(true) };
+    }
     setLoading(true); setDone(false);
     (async () => {
-      const first = await fetchPage(true);
+      const first = await inflight.current.promise;
       if (cancelled) return;
+      inflight.current = null;
       // Deep-link: make sure the requested reel is first
       if (initialReelId && !first.some((r) => r.id === initialReelId)) {
         const one = await axios.get(`${API}/posts/${initialReelId}`, { headers }).then((r) => normalizeReel(r.data)).catch(() => null);

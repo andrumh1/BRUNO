@@ -403,6 +403,7 @@ async def _hydrate_video_posts(posts: list, user_id: Optional[str]):
 
 
 VIDEO_QUERY = {"$or": [{"media.type": "video"}, {"post_type": "video"}, {"video_url": {"$exists": True, "$ne": None}}]}
+RENDERABLE_QUERY = {"$or": [{"content": {"$nin": [None, ""]}}, {"media.0": {"$exists": True}}, {"video_url": {"$nin": [None, ""]}}, {"card_id": {"$nin": [None, ""]}}]}
 
 
 @router.get("/posts/recommended-videos")
@@ -425,7 +426,9 @@ async def get_recommended_videos(
     """
     import random as _random
     user_id = current_user.id if current_user else None
-    exclude_ids = set([x for x in (exclude or "").split(",") if x])
+    exclude_list = [x for x in (exclude or "").split(",") if x]  # en orden: lo último es lo más reciente en pantalla
+    exclude_ids = set(exclude_list)
+    hidden_ids: set = set()  # "No me interesa": nunca vuelve, ni reciclado
 
     viewed_ids: set = set()
     recent_view_ids: list = []   # más recientes primero (para no repetir enseguida al reciclar)
@@ -437,7 +440,7 @@ async def get_recommended_videos(
     if user_id:
         # "No me interesa" + bloqueos (en ambos sentidos) nunca aparecen en el feed
         async for h in db.hidden_posts.find({"user_id": user_id}, {"_id": 0, "post_id": 1}):
-            exclude_ids.add(h["post_id"])
+            exclude_ids.add(h["post_id"]); hidden_ids.add(h["post_id"])
         async for b in db.blocks.find({"$or": [{"blocker_id": user_id}, {"blocked_id": user_id}]}, {"_id": 0, "blocker_id": 1, "blocked_id": 1}):
             hidden_authors.add(b["blocked_id"] if b["blocker_id"] == user_id else b["blocker_id"])
         skipped_posts: list = []
@@ -464,16 +467,18 @@ async def get_recommended_videos(
                 elif p["id"] in skipped_set and p.get("user_id"):
                     skipped_authors[p["user_id"]] = skipped_authors.get(p["user_id"], 0) + 1
 
-    base_q = {"visibility": "public"} if kind == "all" else {"visibility": "public", **VIDEO_QUERY}
+    base_q = {"visibility": "public", "is_deleted": {"$ne": True}} if kind == "all" else {"visibility": "public", "is_deleted": {"$ne": True}, **VIDEO_QUERY}
     # Reels are short-form: long videos (≥ 3 min, HLS) stay in the feed/profile/long-video player, not in the vertical swipe feed.
     base_q["media.duration"] = {"$gte": 180} if long else {"$not": {"$gte": 180}}
+    # Solo publicaciones renderizables (con texto, media, video o tarjeta)
+    base_q = {"$and": [base_q, RENDERABLE_QUERY]}
     if mode == "following":
         if not follow_ids:
             return []
-        base_q["user_id"] = {"$in": list(follow_ids)}
+        base_q["$and"].append({"user_id": {"$in": list(follow_ids)}})
 
     if hidden_authors:
-        base_q["user_id"] = {**(base_q.get("user_id") or {}), "$nin": list(hidden_authors)}
+        base_q["$and"].append({"user_id": {"$nin": list(hidden_authors)}})
 
     pool: list = []
     light = {"_id": 0, "id": 1, "user_id": 1, "created_at": 1, "likes_count": 1, "comments_count": 1, "views_count": 1, "post_type": 1, "media.type": 1, "hashtags": 1}
@@ -484,18 +489,23 @@ async def get_recommended_videos(
             pool.append(p)
 
     if not pool and mode != "following" and not long:
-        async for p in db.posts.find({"visibility": "public", "media": {"$ne": []}, **({"user_id": {"$nin": list(hidden_authors)}} if hidden_authors else {})}, light).sort("created_at", -1).limit(100):
-            all_rows.append(p)
+        known = {p["id"] for p in all_rows}
+        fb_q = {"$and": [{"visibility": "public", "is_deleted": {"$ne": True}, "media.0": {"$exists": True}, "media.duration": {"$not": {"$gte": 180}}}, *( [{"user_id": {"$nin": list(hidden_authors)}}] if hidden_authors else [] )]}
+        async for p in db.posts.find(fb_q, light).sort("created_at", -1).limit(100):
+            if p["id"] in known:
+                continue
+            known.add(p["id"]); all_rows.append(p)
             if p.get("id") not in exclude_ids: pool.append(p)
 
-    # Feed infinito: si el contenido nuevo se agota, reciclamos lo visto hace más tiempo (nunca lo recién visto)
+    # Feed infinito: si el contenido nuevo se agota, reciclamos lo visto hace más tiempo (nunca lo recién visto ni lo ocultado)
     recycled_ids: set = set()
     if len(pool) < limit and all_rows:
-        recent_block = set(recent_view_ids[:limit * 3]) | set(list(exclude_ids)[-limit * 3:])
+        recent_block = set(recent_view_ids[:limit * 3]) | set(exclude_list[-limit * 3:])
         rank = {pid: i for i, pid in enumerate(recent_view_ids)}  # menor índice = visto más recientemente
-        candidates = [p for p in all_rows if p["id"] in exclude_ids and p["id"] not in recent_block]
+        pool_ids = {p["id"] for p in pool}
+        candidates = [p for p in all_rows if p["id"] in exclude_ids and p["id"] not in hidden_ids and p["id"] not in recent_block and p["id"] not in pool_ids]
         if not candidates and len(all_rows) > limit:
-            candidates = [p for p in all_rows if p["id"] in exclude_ids]
+            candidates = [p for p in all_rows if p["id"] in exclude_ids and p["id"] not in hidden_ids and p["id"] not in pool_ids]
         candidates.sort(key=lambda p: -rank.get(p["id"], 10**6))  # visto hace más tiempo primero
         for p in candidates[: max(0, limit - len(pool)) + limit]:
             recycled_ids.add(p["id"])
@@ -570,7 +580,7 @@ async def get_recommended_videos(
                 pos = min(len(page) - 1, pos + 1)
             page.insert(pos, pk)
         page = page[:limit]
-    sliced_ids = [p["id"] for p in page]
+    sliced_ids = list(dict.fromkeys(p["id"] for p in page))  # sin duplicados en la página
     full = {p["id"]: p async for p in db.posts.find({"id": {"$in": sliced_ids}}, {"_id": 0})}
     sliced = [full[i] for i in sliced_ids if i in full]
     for p in sliced:
@@ -834,11 +844,9 @@ async def track_video_view(
     now = datetime.now(timezone.utc)
     now_iso = now.isoformat()
     is_valid = ev.kind == "valid" and (ev.watched_pct or 0) >= VALID_VIEW_MIN_PCT
-    viewer_key = {"user_id": current_user.id} if current_user else ({"anon_id": ev.anon_id} if ev.anon_id else None)
+    viewer_key = {"user_id": current_user.id} if current_user else ({"anon_id": ev.anon_id[:64]} if ev.anon_id else None)
     if not viewer_key:
-        if is_valid:
-            await db.posts.update_one({"id": post_id}, {"$inc": {"views_count": 1}})
-        return {"status": "ok", "counted": is_valid}
+        return {"status": "ok", "counted": False}  # sin identidad ni anon_id no hay forma de deduplicar → no suma
     row = await db.video_views.find_one({**viewer_key, "post_id": post_id}, {"_id": 0, "last_valid_at": 1})
     counted = False
     if is_valid:

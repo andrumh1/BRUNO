@@ -1,0 +1,45 @@
+{
+  "summary": "Reels Infinito: backend view-rules OK (impression/valid/30%/62%/rewatch gap/legacy/anon all correct, video_views rows coherent). recommended-videos paging, partial exclude, 80-id URL (3094 chars), learning by liked hashtag (avg position 44 -> 12.6) OK. FAILURES: (1) CRITICAL frontend: the /reels feed DOES end — after ~91 items (≈12 pages) loadMore stops forever; (2) backend: exclude=<all ids> returns duplicate ids in one page + long videos (>=180s) leak in via fallback query. Deep link and Siguiendo tab work.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/posts/recommended-videos?exclude=<all>", "issue": "Duplicate ids in the same page (seeds 1,2,3: 2 ids repeated each). RCA: when pool is empty the fallback query (line ~487) appends to all_rows posts that are ALREADY in all_rows; the recycling candidates are built from all_rows so the same post is recycled twice. Fix: skip already-seen ids when appending in fallback (or dedupe candidates by id).", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/posts/recommended-videos (fallback branch)", "issue": "Fallback query {visibility:public, media != []} has no media.duration filter, so long videos (>=180s, e.g. 'Charla larga: cómo monetizar tus lives #tutorial') leak into the short reels feed when exclude covers the pool (5 of 12 items in the exclude-all test)."},
+      {"endpoint": "GET /api/posts/recommended-videos", "issue": "Returns posts with no content and no media (e.g. 80fc00c8, 69101064, 9556d536, 8ed934e7 — ~3 of 12 per page). Frontend filters them out so the first page shows 9 items instead of 12 and every page loses ~25%. Filter unrenderable posts server-side."},
+      {"endpoint": "GET /api/posts/recommended-videos (recycling)", "issue": "recent_block uses list(exclude_ids)[-limit*3:] — exclude_ids is a set so this is an arbitrary subset, not the most recent excluded ids. Also exclude_ids contains hidden_posts ('No me interesa'), so hidden posts are eligible as recycled candidates (not reproduced in 7 seeds but possible by code)."},
+      {"endpoint": "POST /api/posts/{id}/view", "issue": "Anonymous valid view WITHOUT anon_id increments views_count every call (no dedupe) — easy to inflate views. Also a kind:'valid' with pct<50 is counted as +1 impression (semantics)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "useReelsFeed / ReelsPage (/reels)", "issue": "Feed ends. 170 programmatic scrolls: items 9→32→48→72→87→91 then stuck at 91 from step ~90 onward; no more recommended-videos requests after the 22nd call. RCA: client only sends the last 80 seen ids in exclude; the server then returns posts seen earlier in the session (not in exclude, so NOT flagged recycled). fetchPage drops them because seenRef has them and r.recycled is false (useReelsFeed.js line 85-86) → empty page ×3 → emptyRounds>=3 → setDone(true) → loadMore never fires again. Fix: accept server items already in seenRef but outside the exclude window as recycled (give them a cycle _key), or have server mark items in viewed_ids as recycled, and never set done for for_you mode.", "selector": "[data-testid=reels-scroller]", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [
+      {"flow": "Reels mount", "issue": "Initial recommended-videos request fires 3 times on mount (identical URLs, exclude empty).", "affected_selectors": ["[data-testid=reels-scroller]"]},
+      {"flow": "Deep link + Siguiendo", "issue": "With /reels?id=X, switching to Siguiendo shows the deep-linked reel X (author not followed, 'Seguir' button) because initialReelId is injected in every mode; following API itself returns []. Minor.", "affected_selectors": ["[data-testid=reels-tab-following]"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_reels_infinite.py", "/app/test_reports/pytest/reels_infinite.xml"],
+  "action_items": [
+    "CRITICAL: make /reels for_you truly infinite — handle server items already in seenRef (outside the 80-id exclude window) as recycled instead of dropping them; do not setDone in for_you mode",
+    "Backend: dedupe recycling candidates / don't re-append existing rows in fallback branch of get_recommended_videos (duplicate ids per page)",
+    "Backend: add media.duration filter to fallback query so long videos don't leak into reels",
+    "Backend: exclude posts without content/media from recommended-videos",
+    "Backend: never recycle hidden_posts; use ordered list for recent_block instead of set slicing",
+    "Frontend: avoid triple initial fetch on /reels"
+  ],
+  "critical_code_review_comments": [
+    "posts_feed.py is 2334 lines — split reels/recommendation & view tracking into its own module",
+    "useReelsFeed.js line 88: recycled items get the same _key `${id}#${cycle}` — if the server returns a duplicate id (backend bug above) React would see duplicate keys; dedupe within `more` too",
+    "track_video_view: no post existence check — views on non-existent post ids upsert video_views rows"
+  ],
+  "updated_files": ["/app/backend/tests/test_reels_infinite.py"],
+  "success_rate": {"backend": "89% (8/9)", "frontend": "60%"},
+  "seed_data_creation": "None. Side effects: views_count +1 on post 89734ea6 (viewerdos valid view) and +1 from anon test (anon video_views row deleted); testa liked then unliked a #bruno post; testa hidden_posts row created and deleted by _id. UI scrolling created impression rows for viewerdos.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run `cd /app/backend && python -m pytest tests/test_reels_infinite.py -v -s -p no:xdist -o addopts=''`. To repro the feed end: login viewerdos on mobile viewport, /reels, scrollBy clientHeight ~170 times at 450ms — item count stalls at ~91. Login uses {identifier,password}, token in access_token. 'tutorial' tag posts are long videos (not in reels pool); use 'bruno' tag for learning test.",
+  "rca of the issue": "Feed end: EXCLUDE_MAX=80 window + client-side seenRef filter + server only flags 'recycled' for ids in exclude → after ~106 posts the server's 'fresh' (non-excluded) items are all already seen client-side, get dropped, 3 empty rounds set done=true."
+}

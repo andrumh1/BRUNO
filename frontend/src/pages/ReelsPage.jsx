@@ -38,7 +38,7 @@ export default function ReelsPage() {
   useShareHit("reel");
   const longMode = !!videoId || window.location.pathname.startsWith("/video");
   const seriesId = longMode ? searchParams.get("series") : null;
-  const initialReelId = videoId || searchParams.get("id");
+  const initialReelIdRaw = videoId || searchParams.get("id");
   const [autoNext, setAutoNext] = useState(null); // { toIndex, secondsLeft }
   const profileMode = !!profileUserId;
   const [chaptersFor, setChaptersFor] = useState(null); // { reel, seek }
@@ -46,6 +46,7 @@ export default function ReelsPage() {
   const { addMinimizedItem } = useNavScroll();
 
   const [tab, setTab] = useState(window.location.pathname.startsWith("/lives") ? "lives" : "for_you");
+  const initialReelId = tab === "following" ? null : initialReelIdRaw; // el deep link no se inyecta en "Siguiendo"
   const [activeIndex, setActiveIndex] = useState(0);
   // Sonido activo por defecto; si el usuario silencia, se respeta en los siguientes reels durante la sesión.
   const [globalMuted, setGlobalMutedState] = useState(getMutedPref);
