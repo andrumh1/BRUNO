@@ -268,19 +268,19 @@ export default function NotificationsPage() {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2 flex-1">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
             <BrunoHeaderMark />
             {unreadCount > 0 ? (
               <BellRing className="w-4 h-4 text-orange-500" />
             ) : (
               <Bell className="w-4 h-4 text-orange-500" />
             )}
-            <h1 className="font-bold text-base">{__t("Notificaciones")}</h1>
+            <h1 className="font-bold text-base truncate">{__t("Notificaciones")}</h1>
             {realtimeConnected && (
               <span
                 title={__t("Conectado en tiempo real")}
                 data-testid="realtime-status"
-                className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-500/15 rounded-full px-1.5 py-0.5"
+                className="hidden min-[360px]:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-500/15 rounded-full px-1.5 py-0.5"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 {__t("LIVE")}
@@ -297,7 +297,7 @@ export default function NotificationsPage() {
               onClick={handleMarkAll}
               disabled={marking}
               data-testid="notifs-mark-all"
-              className="text-xs font-semibold text-orange-600 hover:text-orange-700 inline-flex items-center gap-1 disabled:opacity-50"
+              className="text-xs font-semibold text-orange-600 hover:text-orange-700 inline-flex items-center gap-1 disabled:opacity-50 shrink-0 whitespace-nowrap"
             >
               {marking ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCheck className="h-3 w-3" />}
               {__t("Marcar todas")}

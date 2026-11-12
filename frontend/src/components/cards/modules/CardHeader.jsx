@@ -27,7 +27,7 @@ const NameBlock = ({ data, design, center }) => {
   return (
     <div className={`min-w-0 ${center ? "text-center" : ""}`}>
       <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wide mb-1.5" style={{ backgroundColor: rgba(design.colors.accent, 0.18), color: design.glass.enabled ? design.colors.text : design.colors.accent }} data-testid="card-type-chip">{cardTypeLabel(data.card_type)}</span>
-      <h1 className={`${sizes[t.titleSize] || sizes[2]} leading-tight break-words`} style={{ fontFamily: FONT_FAMILIES[t.family], fontWeight: t.weight, letterSpacing: `${t.letterSpacing}px` }} data-testid="card-title">{data.title || "Tu nombre"}</h1>
+      <h1 className={`${sizes[t.titleSize] || sizes[2]} leading-tight break-words [overflow-wrap:anywhere]`} style={{ fontFamily: FONT_FAMILIES[t.family], fontWeight: t.weight, letterSpacing: `${t.letterSpacing}px` }} data-testid="card-title">{data.title || "Tu nombre"}</h1>
       {(data.subtitle || company) && (
         <p className="text-sm sm:text-base font-medium mt-1 opacity-85">{data.subtitle}{data.subtitle && company ? " · " : ""}{company}</p>
       )}

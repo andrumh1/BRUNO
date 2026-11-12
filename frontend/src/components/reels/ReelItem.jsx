@@ -77,7 +77,20 @@ export default function ReelItem({
   const [scrub, setScrub] = useState(null);
   const [minOpen, setMinOpen] = useState(false);
   const [landscape, setLandscape] = useState(false);
+  const [contain, setContain] = useState(false); // proporción original: si el video no "cabe" en la pantalla (±12 %), no se recorta
   const [fullscreen, setFullscreen] = useState(false);
+  const computeFit = () => {
+    const v = videoRef.current, st = stageRef.current;
+    if (!v?.videoWidth || !v?.videoHeight || !st?.clientWidth || !st?.clientHeight) return;
+    const vr = v.videoWidth / v.videoHeight, sr = st.clientWidth / st.clientHeight;
+    setLandscape(vr > 1);
+    setContain(Math.abs(vr - sr) / sr > 0.06);
+  };
+  useEffect(() => {
+    const onResize = () => computeFit();
+    window.addEventListener("resize", onResize); window.addEventListener("orientationchange", onResize);
+    return () => { window.removeEventListener("resize", onResize); window.removeEventListener("orientationchange", onResize); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // 16:9 → pantalla completa girada (como Facebook); al salir se restaura la orientación.
   const toggleFullscreen = async () => {
     const v = videoRef.current, stage = stageRef.current;
@@ -318,14 +331,14 @@ export default function ReelItem({
         <video
           key={retryKey}
           ref={videoRef}
-          className={`absolute inset-0 h-full w-full ${landscape || fullscreen ? "object-contain" : "object-cover"}`}
-          data-landscape={landscape ? "true" : "false"}
+          className={`absolute inset-0 h-full w-full ${contain || fullscreen ? "object-contain" : "object-cover"}`}
+          data-landscape={landscape ? "true" : "false"} data-fit={contain || fullscreen ? "contain" : "cover"}
           loop={!noLoop} playsInline muted={globalMuted}
           onEnded={() => onEnded?.()}
           preload={isActive || isNear ? "auto" : "metadata"}
           poster={reel.poster_url || reel.thumbnail_url || undefined}
           onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) { setProgress((v.currentTime / v.duration) * 100); setTime({ cur: v.currentTime, dur: v.duration }); if (isActive) { resume.onProgress(v.currentTime, v.duration); noteWatch(v.currentTime, v.duration); } } }}
-          onLoadedMetadata={(e) => { const v = e.currentTarget; setTime({ cur: v.currentTime, dur: v.duration || 0 }); v.playbackRate = rateRef.current; setLandscape(v.videoWidth > v.videoHeight); resume.applyResume(); }}
+          onLoadedMetadata={(e) => { const v = e.currentTarget; setTime({ cur: v.currentTime, dur: v.duration || 0 }); v.playbackRate = rateRef.current; computeFit(); resume.applyResume(); }}
           onWaiting={() => setBuffering(true)}
           onPlaying={() => { setBuffering(false); setError(false); setProcessing(false); autoRetries.current = 0; }}
           onCanPlay={() => { setBuffering(false); setProcessing(false); }}

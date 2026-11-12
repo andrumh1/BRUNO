@@ -1367,7 +1367,7 @@ const ChatPage = () => {
       style={{ top: "var(--app-vv-top, 0px)", height: "var(--app-vh, 100dvh)" }}
     >
       {/* Chat List - Hidden on mobile when chat is selected */}
-      <div className={`${isMobile && selectedChat ? "hidden" : "flex"} w-full md:w-96 border-r`}>
+      <div className={`${isMobile && selectedChat ? "hidden" : "flex"} w-full md:w-96 min-w-0 border-r`}>
         <ChatList
           chats={chats}
           onSelectChat={handleSelectChat}

@@ -9,13 +9,40 @@
  *  • Honors `prefers-reduced-motion` (no autoplay)
  */
 import React, { useEffect, useRef, useState } from "react";
-import { Play, Volume2, VolumeX } from "lucide-react";
+import { Play, Volume2, VolumeX, Maximize2, Minimize2 } from "lucide-react";
 import { getMutedPref, setMutedPref, onSoundUnlock } from "@/lib/soundPref";
 import { t as __t } from "@/contexts/LanguageContext";
 
-export default function FeedVideo({ media }) {
+const clampRatio = (r) => Math.min(16 / 9, Math.max(4 / 5, r)); // el marco va de 4:5 (vertical) a 16:9 (horizontal); dentro, el video no se recorta
+
+export default function FeedVideo({ media, fit = "natural" }) {
   const videoRef = useRef(null);
   const wrapperRef = useRef(null);
+  const [ratio, setRatio] = useState(media?.width && media?.height ? media.width / media.height : null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const natural = fit === "natural";
+  const toggleFullscreen = async (e) => {
+    e.stopPropagation();
+    const v = videoRef.current, w = wrapperRef.current;
+    if (!v) return;
+    try {
+      if (document.fullscreenElement || v.webkitDisplayingFullscreen) {
+        if (document.exitFullscreen) await document.exitFullscreen(); else v.webkitExitFullscreen?.();
+        try { window.screen.orientation?.unlock?.(); } catch (_) { /* ignore */ }
+        return;
+      }
+      const target = w?.requestFullscreen ? w : v;
+      if (target.requestFullscreen) await target.requestFullscreen({ navigationUI: "hide" });
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      if ((ratio || 1) > 1) { try { await window.screen.orientation?.lock?.("landscape"); } catch (_) { /* iOS no permite bloquear */ } }
+      if (v.paused) v.play().then(() => setPlaying(true)).catch(() => {});
+    } catch (_) { /* sin soporte */ }
+  };
+  useEffect(() => {
+    const onFs = () => { const on = !!document.fullscreenElement; setFullscreen(on); if (!on) { try { window.screen.orientation?.unlock?.(); } catch (_) { /* ignore */ } } };
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
   const [muted, setMutedState] = useState(getMutedPref);
   const [blocked, setBlocked] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -79,17 +106,19 @@ export default function FeedVideo({ media }) {
 
   const showMutedIcon = muted || blocked;
   return (
-    <div ref={wrapperRef} className="relative w-full h-full" onClick={handleTap} data-testid="feed-video">
+    <div ref={wrapperRef} className={`relative w-full ${natural ? "bg-black" : "h-full"}`} style={natural && !fullscreen ? { aspectRatio: String(clampRatio(ratio || 16 / 9)) } : natural ? { height: "100%" } : undefined} onClick={handleTap} data-testid="feed-video" data-ratio={ratio ? ratio.toFixed(2) : undefined}>
+      {natural && media.poster_url && <div className="absolute inset-0 bg-center bg-cover opacity-50" style={{ backgroundImage: `url(${media.poster_url})`, filter: "blur(28px)", transform: "scale(1.1)" }} aria-hidden="true" />}
       <video
         key={retryKey}
         ref={videoRef}
-        className="w-full h-full object-cover"
+        className={`relative w-full h-full ${natural || fullscreen ? "object-contain" : "object-cover"}`}
         loop
         muted={muted}
         playsInline
         preload="metadata"
         poster={media.poster_url || undefined}
         onError={onVideoError}
+        onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && v.videoHeight) setRatio(v.videoWidth / v.videoHeight); }}
       >
         {media.mp4_url && <source src={media.mp4_url} type="video/mp4" />}
         {media.f_auto_url && <source src={media.f_auto_url} type="video/mp4" />}
@@ -107,6 +136,9 @@ export default function FeedVideo({ media }) {
 
       <div className="absolute bottom-2 right-2 flex items-center gap-1.5">
         {blocked && !muted && <span className="h-8 px-2.5 rounded-full bg-black/60 text-white text-[11px] font-semibold grid place-items-center" data-testid="feed-video-sound-hint">{__t("Toca para activar el sonido")}</span>}
+        <button onClick={toggleFullscreen} className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-sm grid place-items-center" data-testid="feed-video-fullscreen" aria-label={fullscreen ? __t("Salir de pantalla completa") : __t("Pantalla completa")}>
+          {fullscreen ? <Minimize2 className="w-4 h-4 text-white" /> : <Maximize2 className="w-4 h-4 text-white" />}
+        </button>
         <button
           onClick={(e) => { e.stopPropagation(); if (blocked && !muted) { handleTap(e); return; } setMuted((m) => !m); }}
           className="w-9 h-9 rounded-full bg-black/60 backdrop-blur-sm grid place-items-center"

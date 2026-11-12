@@ -70,7 +70,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
     : chats;
 
   return (
-    <div className="h-full flex flex-col bg-background">
+    <div className="h-full w-full min-w-0 flex flex-col bg-background">
       <div className="px-4 pt-4 pb-3">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">

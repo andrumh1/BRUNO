@@ -8,6 +8,7 @@ import { useBrunoCamera } from "@/contexts/BrunoCameraContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
 import BrunoAvatar from "@/components/bruno/BrunoAvatar";
+import PhotoEditor from "@/components/photo/PhotoEditor";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -116,7 +117,10 @@ export default function EditProfilePage() {
     }
   };
 
-  const uploadAvatar = async (file) => {
+  // Toda foto nueva pasa primero por el editor (recorte, zoom, posición, giro) y luego se sube
+  const [pendingPhoto, setPendingPhoto] = useState(null);
+  const uploadAvatar = (file) => { if (file) setPendingPhoto(file); };
+  const uploadEditedAvatar = async (file) => {
     setUploadingAvatar(true);
     try {
       const form = new FormData();
@@ -208,6 +212,7 @@ export default function EditProfilePage() {
 
   return (
     <div className="min-h-screen bg-background pb-24" data-testid="edit-profile-page">
+      <PhotoEditor file={pendingPhoto} title={__t("Foto de perfil")} onCancel={() => setPendingPhoto(null)} onDone={(f) => { setPendingPhoto(null); uploadEditedAvatar(f); }} />
       <header className="sticky top-0 z-30 border-b bg-card/80 backdrop-blur-xl">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
           <button

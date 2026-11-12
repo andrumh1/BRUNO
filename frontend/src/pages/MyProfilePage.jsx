@@ -508,22 +508,22 @@ const MyProfilePage = () => {
 
           {/* Stats */}
           <div className="flex-1">
-            <div className="flex justify-around mb-4">
-              <div className="text-center">
+            <div className="grid grid-cols-4 gap-1 mb-4">
+              <div className="text-center min-w-0">
                 <p className="text-xl font-bold">{posts.length}</p>
-                <p className="text-xs text-muted-foreground">{__t("Posts")}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{__t("Posts")}</p>
               </div>
-              <button className="text-center hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("followers")} data-testid="my-followers-count">
+              <button className="text-center min-w-0 hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("followers")} data-testid="my-followers-count">
                 <p className="text-xl font-bold">{profile?.followers_count || 0}</p>
-                <p className="text-xs text-muted-foreground">{__t("Seguidores")}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{__t("Seguidores")}</p>
               </button>
-              <button className="text-center hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("following")} data-testid="my-following-count">
+              <button className="text-center min-w-0 hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("following")} data-testid="my-following-count">
                 <p className="text-xl font-bold">{profile?.following_count || 0}</p>
-                <p className="text-xs text-muted-foreground">{__t("Siguiendo")}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{__t("Siguiendo")}</p>
               </button>
-              <button className="text-center hover:opacity-70 transition-opacity" onClick={() => setShowLikes(true)} data-testid="my-likes-count">
+              <button className="text-center min-w-0 hover:opacity-70 transition-opacity" onClick={() => setShowLikes(true)} data-testid="my-likes-count">
                 <p className="text-xl font-bold text-orange-500">{likesCount}</p>
-                <p className="text-xs text-muted-foreground">{__t("Likes")}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{__t("Likes")}</p>
               </button>
             </div>
           </div>

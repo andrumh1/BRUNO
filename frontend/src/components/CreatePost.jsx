@@ -221,7 +221,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
               )}
             </div>
             
-            <div className="flex-1 space-y-3">
+            <div className="flex-1 min-w-0 space-y-3">
               <div className="relative">
                 <textarea
                   ref={textareaRef}
@@ -324,8 +324,8 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                 </div>
               )}
               {/* Actions */}
-              <div className="flex items-center justify-between pt-2 border-t">
-                <div className="flex items-center gap-1">
+              <div className="flex items-center justify-between gap-2 pt-2 border-t flex-wrap">
+                <div className="flex items-center gap-1 flex-wrap">
                   <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple onChange={handleFileSelect} className="hidden" />
                   
                   <Button type="button" variant="ghost" size="sm" onClick={() => { if (fileInputRef.current) fileInputRef.current.accept = "image/*,video/*"; fileInputRef.current?.click(); }} disabled={uploading} className="text-primary" data-testid="create-post-image-btn">

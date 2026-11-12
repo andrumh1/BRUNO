@@ -370,11 +370,11 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
         {post.media && post.media.length > 0 && (
           <div className={`grid gap-1 ${post.media.length === 1 ? '' : 'grid-cols-2'}`}>
             {post.media.slice(0, 4).map((media, i) => (
-              <div key={`media-${i}`} className={`relative ${post.media.length === 1 ? (media.type === 'video' ? 'aspect-video' : (media.width && media.height ? '' : 'aspect-[4/5]')) : 'aspect-square'} bg-muted overflow-hidden`} style={post.media.length === 1 && media.type !== 'video' && media.width && media.height ? { aspectRatio: `${media.width} / ${Math.min(media.height, media.width * 1.25)}` } : undefined} data-testid="post-media-frame">
+              <div key={`media-${i}`} className={`relative ${post.media.length === 1 ? (media.type === 'video' ? '' : (media.width && media.height ? '' : 'aspect-[4/5]')) : 'aspect-square'} bg-muted overflow-hidden`} style={post.media.length === 1 && media.type !== 'video' && media.width && media.height ? { aspectRatio: `${media.width} / ${Math.min(media.height, media.width * 1.25)}` } : undefined} data-testid="post-media-frame">
                 {media.type === "image" ? (
                   <img src={media.url} alt="" className="w-full h-full object-cover" loading="lazy" />
                 ) : media.type === "video" ? (
-                  <FeedVideo media={media} />
+                  <FeedVideo media={media} fit={post.media.length === 1 ? "natural" : "cover"} />
                 ) : null}
                 {i === 3 && post.media.length > 4 && (
                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xl font-bold">+{post.media.length - 4}</div>
