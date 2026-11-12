@@ -396,7 +396,7 @@ async def get_public_cards(skip: int = 0, limit: int = 50, q: Optional[str] = No
     if q and q.strip():
         import re as _re
         rx = {"$regex": _re.escape(q.strip()), "$options": "i"}
-        query = {"$and": [query, {"$or": [{"title": rx}, {"subtitle": rx}, {"description": rx}, {"location.address": rx}, {"location.city": rx}]}]}
+        query = {"$and": [query, {"$or": [{"title": rx}, {"subtitle": rx}, {"description": rx}, {"tags": rx}, {"location.address": rx}, {"location.city": rx}]}]}
     if card_type and card_type != "all":
         query = {"$and": [query, {"card_type": card_type}]}
     near = lat is not None and lng is not None
@@ -405,7 +405,7 @@ async def get_public_cards(skip: int = 0, limit: int = 50, q: Optional[str] = No
         dlat = radius_km / 111.32
         dlng = radius_km / (111.32 * max(_m.cos(_m.radians(lat)), 0.01))
         query = {"$and": [query, {"location.lat": {"$gte": lat - dlat, "$lte": lat + dlat}, "location.lng": {"$gte": lng - dlng, "$lte": lng + dlng}}]}
-    order = [("views_count", -1), ("created_at", -1)] if sort == "popular" else [("created_at", -1)]
+    order = [("views", -1), ("created_at", -1)] if sort == "popular" else [("created_at", -1)]
     fetch = limit * 4 if near else limit
     cards = await db.cards.find(query, {"_id": 0}).sort(order).skip(skip).limit(fetch).to_list(fetch)
     if near:

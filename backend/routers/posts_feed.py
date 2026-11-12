@@ -428,6 +428,9 @@ async def get_recommended_videos(
     exclude_ids = set([x for x in (exclude or "").split(",") if x])
 
     viewed_ids: set = set()
+    recent_view_ids: list = []   # más recientes primero (para no repetir enseguida al reciclar)
+    skipped_authors: dict = {}   # autor → nº de reels saltados rápido (<15 %)
+    liked_tags: dict = {}        # hashtag → peso (gustos + vistos completos)
     follow_ids: set = set()
     affinity_authors: set = set()
     hidden_authors: set = set()
@@ -437,14 +440,29 @@ async def get_recommended_videos(
             exclude_ids.add(h["post_id"])
         async for b in db.blocks.find({"$or": [{"blocker_id": user_id}, {"blocked_id": user_id}]}, {"_id": 0, "blocker_id": 1, "blocked_id": 1}):
             hidden_authors.add(b["blocked_id"] if b["blocker_id"] == user_id else b["blocker_id"])
-        async for v in db.video_views.find({"user_id": user_id}, {"_id": 0, "post_id": 1}).sort("created_at", -1).limit(500):
+        skipped_posts: list = []
+        completed_posts: list = []
+        async for v in db.video_views.find({"user_id": user_id}, {"_id": 0, "post_id": 1, "max_pct": 1, "watch_count": 1}).sort("created_at", -1).limit(800):
             viewed_ids.add(v["post_id"])
+            recent_view_ids.append(v["post_id"])
+            mp = v.get("max_pct")
+            if mp is not None and mp < 15 and not v.get("watch_count"):
+                skipped_posts.append(v["post_id"])
+            elif (mp or 0) >= 80 or (v.get("watch_count") or 0) >= 2:
+                completed_posts.append(v["post_id"])
         async for f in db.follows.find({"follower_id": user_id}, {"_id": 0, "following_id": 1}):
             follow_ids.add(f["following_id"])
         liked_ids = [lk["target_id"] async for lk in db.likes.find({"user_id": user_id, "target_type": "post"}, {"_id": 0, "target_id": 1}).sort("created_at", -1).limit(100)]
-        if liked_ids:
-            async for p in db.posts.find({"id": {"$in": liked_ids}}, {"_id": 0, "user_id": 1}):
-                if p.get("user_id"): affinity_authors.add(p["user_id"])
+        signal_ids = list({*liked_ids, *completed_posts[:150], *skipped_posts[:150]})
+        if signal_ids:
+            liked_set, skipped_set = set(liked_ids) | set(completed_posts), set(skipped_posts)
+            async for p in db.posts.find({"id": {"$in": signal_ids}}, {"_id": 0, "id": 1, "user_id": 1, "hashtags": 1}):
+                if p["id"] in liked_set:
+                    if p.get("user_id"): affinity_authors.add(p["user_id"])
+                    for tg in (p.get("hashtags") or [])[:8]:
+                        liked_tags[str(tg).lower()] = liked_tags.get(str(tg).lower(), 0) + (2 if p["id"] in set(liked_ids) else 1)
+                elif p["id"] in skipped_set and p.get("user_id"):
+                    skipped_authors[p["user_id"]] = skipped_authors.get(p["user_id"], 0) + 1
 
     base_q = {"visibility": "public"} if kind == "all" else {"visibility": "public", **VIDEO_QUERY}
     # Reels are short-form: long videos (≥ 3 min, HLS) stay in the feed/profile/long-video player, not in the vertical swipe feed.
@@ -458,14 +476,30 @@ async def get_recommended_videos(
         base_q["user_id"] = {**(base_q.get("user_id") or {}), "$nin": list(hidden_authors)}
 
     pool: list = []
-    light = {"_id": 0, "id": 1, "user_id": 1, "created_at": 1, "likes_count": 1, "comments_count": 1, "views_count": 1, "post_type": 1, "media.type": 1}
+    light = {"_id": 0, "id": 1, "user_id": 1, "created_at": 1, "likes_count": 1, "comments_count": 1, "views_count": 1, "post_type": 1, "media.type": 1, "hashtags": 1}
+    all_rows: list = []
     async for p in db.posts.find(base_q, light).sort("created_at", -1).limit(600):
+        all_rows.append(p)
         if p.get("id") not in exclude_ids:
             pool.append(p)
 
     if not pool and mode != "following" and not long:
         async for p in db.posts.find({"visibility": "public", "media": {"$ne": []}, **({"user_id": {"$nin": list(hidden_authors)}} if hidden_authors else {})}, light).sort("created_at", -1).limit(100):
+            all_rows.append(p)
             if p.get("id") not in exclude_ids: pool.append(p)
+
+    # Feed infinito: si el contenido nuevo se agota, reciclamos lo visto hace más tiempo (nunca lo recién visto)
+    recycled_ids: set = set()
+    if len(pool) < limit and all_rows:
+        recent_block = set(recent_view_ids[:limit * 3]) | set(list(exclude_ids)[-limit * 3:])
+        rank = {pid: i for i, pid in enumerate(recent_view_ids)}  # menor índice = visto más recientemente
+        candidates = [p for p in all_rows if p["id"] in exclude_ids and p["id"] not in recent_block]
+        if not candidates and len(all_rows) > limit:
+            candidates = [p for p in all_rows if p["id"] in exclude_ids]
+        candidates.sort(key=lambda p: -rank.get(p["id"], 10**6))  # visto hace más tiempo primero
+        for p in candidates[: max(0, limit - len(pool)) + limit]:
+            recycled_ids.add(p["id"])
+            pool.append(p)
 
     # Follower counts for small-creator boost
     author_ids = list({p.get("user_id") for p in pool if p.get("user_id")})
@@ -486,6 +520,11 @@ async def get_recommended_videos(
         if user_id and p.get("id") not in viewed_ids: s *= 5.0
         if user_id and p.get("user_id") in follow_ids: s *= 3.0
         if user_id and p.get("user_id") in affinity_authors: s *= 2.0
+        if liked_tags:
+            hit = sum(liked_tags.get(str(tg).lower(), 0) for tg in (p.get("hashtags") or []))
+            if hit: s *= min(2.0, 1.0 + 0.25 * hit)
+        if skipped_authors.get(p.get("user_id")): s *= max(0.4, 1.0 - 0.15 * skipped_authors[p.get("user_id")])
+        if p.get("id") in recycled_ids: s *= 0.3
         try:
             created = datetime.fromisoformat((p.get("created_at") or "").replace("Z", "+00:00"))
             age_h = max(1, (now - created).total_seconds() / 3600)
@@ -518,9 +557,25 @@ async def get_recommended_videos(
             last_author = d.get("user_id")
     ordered.extend(deferred)
 
-    sliced_ids = [p["id"] for p in ordered[skip: skip + limit]]
+    # Descubrimiento: ~20 % de cada página son reels poco expuestos elegidos al azar (fuera del top)
+    page = ordered[skip: skip + limit]
+    tail = [p for p in ordered[skip + limit:] if p["id"] not in recycled_ids]
+    if tail and len(page) >= 5:
+        tail.sort(key=lambda p: (p.get("views_count", 0) or 0))
+        n_disc = max(1, limit // 5)
+        picks = rng.sample(tail[: max(n_disc * 4, 10)], min(n_disc, len(tail[: max(n_disc * 4, 10)])))
+        for i, pk in enumerate(picks):
+            pos = min(len(page) - 1, (i + 1) * (len(page) // (len(picks) + 1)) + 1)
+            if pos > 0 and page[pos - 1].get("user_id") == pk.get("user_id"):
+                pos = min(len(page) - 1, pos + 1)
+            page.insert(pos, pk)
+        page = page[:limit]
+    sliced_ids = [p["id"] for p in page]
     full = {p["id"]: p async for p in db.posts.find({"id": {"$in": sliced_ids}}, {"_id": 0})}
     sliced = [full[i] for i in sliced_ids if i in full]
+    for p in sliced:
+        if p["id"] in recycled_ids:
+            p["recycled"] = True
     return await _hydrate_video_posts(sliced, user_id)
 
 
@@ -755,25 +810,57 @@ async def dismiss_progress(post_id: str, current_user: User = Depends(get_curren
     return {"deleted": True}
 
 
+VALID_VIEW_MIN_PCT = 50          # una vista cuenta con ≥50 % del video visto (bucles automáticos no cuentan)
+VALID_VIEW_REWATCH_GAP_MIN = 10  # el mismo usuario vuelve a contar si lo ve de nuevo en otro momento (≥10 min después)
+
+
+class ViewEvent(BaseModel):
+    kind: Optional[str] = "impression"   # impression | valid
+    watched_pct: Optional[float] = None  # % máximo alcanzado en esta activación (sin acumular bucles)
+    watched_s: Optional[float] = None
+    duration: Optional[float] = None
+    anon_id: Optional[str] = None        # dedupe para visitantes sin sesión
+
+
 @router.post("/posts/{post_id}/view")
 async def track_video_view(
     post_id: str,
+    ev: Optional[ViewEvent] = None,
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
-    """Record that the current user watched this video. Used by the reels
-    algorithm to avoid re-showing the same content and to boost what they
-    skip vs. dwell on."""
-    if not current_user:
-        # Track anonymous globally — increments view counter only
+    """Impresión (el reel pasó por pantalla → señal 'ya visto' para el algoritmo) o vista válida
+    (≥50 % visto en una activación; los bucles no suman; re-visionado ≥10 min después vuelve a contar)."""
+    ev = ev or ViewEvent()
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    is_valid = ev.kind == "valid" and (ev.watched_pct or 0) >= VALID_VIEW_MIN_PCT
+    viewer_key = {"user_id": current_user.id} if current_user else ({"anon_id": ev.anon_id} if ev.anon_id else None)
+    if not viewer_key:
+        if is_valid:
+            await db.posts.update_one({"id": post_id}, {"$inc": {"views_count": 1}})
+        return {"status": "ok", "counted": is_valid}
+    row = await db.video_views.find_one({**viewer_key, "post_id": post_id}, {"_id": 0, "last_valid_at": 1})
+    counted = False
+    if is_valid:
+        last = row.get("last_valid_at") if row else None
+        try:
+            gap_ok = not last or (now - datetime.fromisoformat(last.replace("Z", "+00:00"))).total_seconds() >= VALID_VIEW_REWATCH_GAP_MIN * 60
+        except Exception:
+            gap_ok = True
+        counted = gap_ok
+    upd = {"$set": {**viewer_key, "post_id": post_id, "created_at": now_iso, "last_pct": round(float(ev.watched_pct or 0), 1)},
+           "$inc": {"impressions": 1} if not is_valid else {}}
+    if counted:
+        upd["$set"]["last_valid_at"] = now_iso
+        upd["$inc"] = {**upd.get("$inc", {}), "watch_count": 1}
+    if ev.watched_pct is not None:
+        upd["$max"] = {"max_pct": round(float(ev.watched_pct), 1)}
+    if not upd["$inc"]:
+        upd.pop("$inc")
+    await db.video_views.update_one({**viewer_key, "post_id": post_id}, upd, upsert=True)
+    if counted:
         await db.posts.update_one({"id": post_id}, {"$inc": {"views_count": 1}})
-        return {"status": "ok"}
-    await db.video_views.update_one(
-        {"user_id": current_user.id, "post_id": post_id},
-        {"$set": {"created_at": datetime.now(timezone.utc).isoformat()}, "$inc": {"watch_count": 1}},
-        upsert=True,
-    )
-    await db.posts.update_one({"id": post_id}, {"$inc": {"views_count": 1}})
-    return {"status": "ok"}
+    return {"status": "ok", "counted": counted}
 
 @router.get("/posts")
 async def get_posts(

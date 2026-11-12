@@ -29,7 +29,7 @@ const haversineKm = (a, b) => {
 export const fmtKm = (km) => (km == null ? null : km < 1 ? `${Math.round(km * 1000)} m` : km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km)} km`);
 
 const DistanceBadge = ({ km, className = "" }) => (km == null ? null : (
-  <span className={`inline-flex items-center gap-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 px-1.5 py-0.5 text-[9px] font-semibold ${className}`} data-testid="card-distance">
+  <span className={`inline-flex items-center gap-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 px-1.5 py-0.5 text-[9px] font-semibold whitespace-nowrap ${className}`} data-testid="card-distance">
     <Navigation className="w-2.5 h-2.5" />{fmtKm(km)}
   </span>
 ));

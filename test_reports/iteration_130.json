@@ -1,0 +1,46 @@
+{
+  "summary": "Tested the 'Mapa Limpio' phase on backend and frontend. Backend: 19 pytest cases, 16 passed and 3 failed; all 3 failures are gaps against the spec, not crashes. The core map flows work. Opening /map shows 8 nearby markers, the user dot and the summary '8 cerca de ti'. Chip Lugares shows clusters plus individual markers. Clicking a cluster zooms in and the clusters disappear. Clicking a marker opens a popup with 'Ver tarjeta'. Search 'museo', Limpiar and Guardados all work. No refetch loop: exactly 1 request to /api/map/explore in the 3s after selecting a category, and 1 after a cluster click. On mobile (390x844) the page does not overflow horizontally. CardsExplorer is NOT on /search; it lives in the /reels rail (reels-rail-explore). There it shows 12 suggestions plus the hint text; search, category, clear and 'Cerca de mí' all filter on the server.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/public/cards", "issue": "Called with no params it returns 50 cards ordered by created_at (code defaults limit=50 and sort='recent'). The spec says the default is 12 cards ordered by views desc. The UI is not affected because CardsExplorer sends limit=12&sort=popular explicitly."},
+      {"endpoint": "GET /api/public/cards?sort=popular", "issue": "Sorts on the DB field views_count, but the Card model returns a different field, 'views'. The returned order is therefore not monotonic by the 'views' value the client sees (e.g. 8,9,15,6,28)."},
+      {"endpoint": "GET /api/public/cards?q=", "issue": "q searches title/subtitle/description/location.address/location.city but not tags. The spec says tags should be searched too."},
+      {"endpoint": "GET /api/map/explore", "issue": "Without q or category it returns {items:[], total:0}. The spec says it should still return the area's items (max 300). The code docstring deliberately says 'vacío (mapa limpio)'. Decide which is intended and align spec and code."},
+      {"endpoint": "GET /api/map/explore", "issue": "zoom is validated as ge=1, so zoom=0 returns 422. The spec range is 0-22. Values 23 and -1 correctly return 422."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "OsmFallbackMap cardIcon", "issue": "Card markers look like blank white circles. The seeded place cards have background_color #FAF8F3 and no avatar, so the white initial letter is invisible on the near-white background. Markers and nearby suggestions cannot be told apart.", "selector": "[data-testid^=map-card-marker-]", "priority": "MEDIUM"},
+      {"component": "MapPage search", "issue": "Search results are limited to the current viewport. After a cluster click zooms to 19, searching 'museo' gives '0 resultados en esta zona' with no hint to zoom out or widen the area. From the initial zoom the same search returns 4-5 results. Limpiar also does not re-center on the user, so the 8 nearby markers can end up off-screen.", "selector": "[data-testid=map-search-input]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/map bottom bar (MapProfilesBar)", "issues": ["Badge reads 'PIUP N' even when every item is a card.", "In Guardados mode with 0 items the empty text says 'Activa la ubicación para aparecer aquí', which is misleading.", "The summary says '25 resultados en esta zona' while the bar says '19 elementos en el mapa' (clustered items are not counted). This can confuse users."]},
+      {"screen": "/map mobile 390x844", "issues": ["The map-summary pill sits at the end of the chip bar, off-screen, so mobile users don't see the count without scrolling the chips.", "A cluster can render under the floating locate button at the bottom right."]},
+      {"screen": "CardsExplorer compact (mobile)", "issues": ["The distance badge wraps onto 2 lines ('92 / m') in compact cards.", "Place cards have empty near-white banners."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_map_clean_explore.py", "/app/test_reports/pytest/pytest_map_clean.xml"],
+  "action_items": [
+    "Card markers: use a contrasting initial color, or a fallback brand color when background_color is light (#FAF8F3).",
+    "/api/public/cards: make defaults match the spec (limit=12, popular order) or update the spec; make sort=popular order by the same field the client gets ('views' vs 'views_count'); add tags to the q search.",
+    "/api/map/explore: decide the behavior with no q/category (spec says area items; code returns empty) and allow zoom>=0.",
+    "Map UX: when search returns 0 in a zoomed-in viewport, offer 'buscar en un área más amplia' or zoom out automatically; on Limpiar, pan back to the origin.",
+    "Spec/docs: CardsExplorer is at /reels > rail 'Explorar', not /search."
+  ],
+  "critical_code_review_comments": [
+    "map_explore._query_items applies the limit separately to cards and to pins, so up to 2x the limit can be returned; 'total' is capped at the limit, so the count shown in the UI is not a real total.",
+    "public/cards near mode fetches limit*4 sorted by created_at before the distance filter, so close cards can be missed when there are many in the bbox.",
+    "explore cards query uses is_public $ne False while public/cards uses is_public True, which is inconsistent.",
+    "useMapExplore.setOriginAndSuggest closes over 'mode', so a stale closure is possible if the GPS fix arrives after the user picked a category (mode is not 'clean' then; this is the correct guard, but it depends on the render timing)."
+  ],
+  "updated_files": ["/app/backend/tests/test_map_clean_explore.py"],
+  "success_rate": {"backend": "84% (16/19)", "frontend": "95%"},
+  "test_credentials": "viewerdos / Test1234! (login API uses field 'identifier', not 'email'; viewer2@bruno.com as email is rejected).",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Set sessionStorage bruno-map-osm=1 before going to /map to get the OSM fallback immediately. Grant geolocation 45.68,-111.04. viewerdos has 0 saved items. CardsExplorer: /reels -> [data-testid=reels-rail-explore], cards are [data-testid^=compact-card-]. Run the backend tests with: pytest tests/test_map_clean_explore.py -p no:xdist -o addopts=''."
+}

@@ -220,7 +220,7 @@ export default function MapPage() {
           )}
         </div>
 
-        <MapProfilesBar cardItems={mapCards.items} onSelect={(it) => { if (it?.lat != null && it?.lng != null) mapRef.current?.panTo({ lat: it.lat, lng: it.lng }); }} />
+        <MapProfilesBar cardItems={mapCards.items} emptyText={explore.mode === "saved" ? __t("Aún no has guardado tarjetas ni lugares.") : explore.mode === "search" ? __t("Sin resultados en esta zona: aleja el mapa o cambia la búsqueda.") : explore.mode === "nearby" ? __t("No hay tarjetas cerca de este punto todavía.") : __t("Busca, elige una categoría o activa tu ubicación.")} onSelect={(it) => { if (it?.lat != null && it?.lng != null) mapRef.current?.panTo({ lat: it.lat, lng: it.lng }); }} />
 
         <AnimatePresence>
           {nearbyOpen && (

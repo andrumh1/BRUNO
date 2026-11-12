@@ -66,7 +66,7 @@ export default function ReelsPage() {
   const itemRefs = useRef([]);
 
   const feedMode = longMode ? "long" : tab === "following" ? "following" : "for_you";
-  const { reels, loading, loadingMore, loadMore, trackView, patchReel, removeReel, removeByAuthor, restoredIndex, cacheKey } = useReelsFeed({ token, mode: feedMode, profileUserId, initialReelId, seriesId });
+  const { reels, loading, loadingMore, loadMore, trackView, trackValidView, patchReel, removeReel, removeByAuthor, restoredIndex, cacheKey } = useReelsFeed({ token, mode: feedMode, profileUserId, initialReelId, seriesId });
   // Serie: empezar en el video pedido (orden de la serie) y autoplay del siguiente con cuenta atrás cancelable
   const seriesStarted = useRef(false);
   useEffect(() => {
@@ -241,7 +241,7 @@ export default function ReelsPage() {
         ) : (
           <div ref={containerRef} onScroll={onReelsScroll} className="h-full overflow-y-scroll snap-y snap-mandatory scrollbar-none" style={{ WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }} data-testid="reels-scroller">
             {reels.map((reel, index) => (
-              <div key={reel.id} ref={(el) => (itemRefs.current[index] = el)} data-index={index} className="h-full w-full snap-start snap-always">
+              <div key={reel._key || reel.id} ref={(el) => (itemRefs.current[index] = el)} data-index={index} className="h-full w-full snap-start snap-always">
                 {Math.abs(index - activeIndex) <= 2 ? (
                   <ReelItem
                     reel={reel} isActive={index === activeIndex} isNear={Math.abs(index - activeIndex) === 1}
@@ -251,7 +251,7 @@ export default function ReelsPage() {
                     onOpenRemixes={(r) => setRemixesOf(r.id)} onOpenSound={setSoundFor} onOpenLikers={setLikersFor} onOpenOptions={setOptionsFor}
                     onSwipeLeft={swipeLeft} onSwipeRight={swipeRight} currentUserId={user?.id}
                     longMode={longMode} token={token} onOpenChapters={(r, seek) => setChaptersFor({ reel: r, seek })}
-                    noLoop={!!seriesId} onEnded={() => onEndedInSeries(index)} suspended={railSheetOpen}
+                    noLoop={!!seriesId} onEnded={() => onEndedInSeries(index)} suspended={railSheetOpen} onValidView={trackValidView}
                   />
                 ) : (
                   <div className="h-full w-full reels-surface bg-center bg-cover opacity-70" style={{ backgroundImage: reel.poster_url || reel.thumbnail_url ? `url(${reel.poster_url || reel.thumbnail_url})` : undefined }} />

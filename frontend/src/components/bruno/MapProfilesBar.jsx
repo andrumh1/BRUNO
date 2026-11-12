@@ -128,6 +128,7 @@ export default function MapProfilesBar({
   nearbyUsers = [],
   cards: cardsProp = [],
   cardItems = null, // si el padre la provee, es la lista exacta de tarjetas del mapa (sin re-fetch)
+  emptyText = null, // texto de vacío según el modo del mapa (lo pasa MapPage)
   onSelect,
   currentUserId,
   testId = "map-profiles-bar",
@@ -324,7 +325,7 @@ export default function MapProfilesBar({
             </span>
             <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-orange-600 bg-orange-500/15 rounded-full px-1.5 py-0.5">
               <MapPin className="w-2.5 h-2.5" />
-              PIUP {counts.piup}
+              {__t("Lugares")} {counts.piup}
             </span>
             {counts.stories > 0 && (
               <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-fuchsia-600 bg-fuchsia-500/15 rounded-full px-1.5 py-0.5">
@@ -385,7 +386,7 @@ export default function MapProfilesBar({
                   {filter === "near" && meState === "asking" && <p className="px-3 pb-1 text-[10px] text-zinc-500" data-testid={`${testId}-near-asking`}>{__t("Obteniendo tu ubicación…")}</p>}
                   {filtered.length === 0 ? (
                     <div className="text-center py-3 text-xs text-zinc-500 dark:text-zinc-400">
-                      Nada por aqui todavia. {filter === "piup" ? "Reclama tu primera PIUP en el mapa." : filter === "stories" ? "Publica una historia con ubicacion." : filter === "near" ? __t("No hay historias con lugar cerca por ahora.") : __t("Activa la ubicacion para aparecer aqui.")}
+                      Nada por aqui todavia. {filter === "piup" ? "Reclama tu primera PIUP en el mapa." : filter === "stories" ? "Publica una historia con ubicacion." : filter === "near" ? __t("No hay historias con lugar cerca por ahora.") : (emptyText || __t("Activa la ubicacion para aparecer aqui."))}
                     </div>
                   ) : (
                     <div className="overflow-x-auto scrollbar-none -mx-1">

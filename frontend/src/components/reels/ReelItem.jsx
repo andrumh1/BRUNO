@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChaptersStrip, useResume, getChapters, isLongVideo, fmtClock } from "@/components/reels/LongVideoExtras";
+import { VALID_VIEW_PCT } from "@/components/reels/useReelsFeed";
 import { Clapperboard , MapPin } from "lucide-react";
 import { Heart, MessageCircle, Music2, Play, User, Plus, Minimize2, Maximize2, RotateCcw, Scissors, Columns2, MoreHorizontal, Share2, Bookmark, Volume2, VolumeX } from "lucide-react";
 import { onSoundUnlock } from "@/lib/soundPref";
@@ -29,13 +30,27 @@ const fmt = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1
 export default function ReelItem({
   reel, isActive, isNear, globalMuted, onToggleMute, onLike, onFollow, onShare, onSave,
   onOpenComments, onOpenRemixes, onOpenSound, onOpenLikers, onOpenOptions, onSwipeLeft, onSwipeRight, onMinimize, hideChrome, currentUserId,
-  longMode = false, onOpenChapters, token, noLoop = false, onEnded, suspended = false,
+  longMode = false, onOpenChapters, token, noLoop = false, onEnded, suspended = false, onValidView,
 }) {
   const [expanded, setExpanded] = useState(false);
   const videoRef = useRef(null);
   const navigate = useNavigate();
   const chapters = longMode ? getChapters(reel) : [];
   const resume = useResume({ reel, videoRef, token, enabled: longMode || !!reel?.video_url });
+  // Vista válida: máximo alcanzado en ESTA activación (los bucles reinician currentTime pero no el máximo) → se envía una sola vez
+  const watchRef = useRef({ max: 0, sent: false, dwell: null });
+  useEffect(() => {
+    watchRef.current = { max: 0, sent: false, dwell: null };
+    if (isActive && reel?.kind !== "video" && onValidView) {
+      watchRef.current.dwell = setTimeout(() => { if (!watchRef.current.sent) { watchRef.current.sent = true; onValidView(reel.id, 100, 2, null); } }, 2000);
+    }
+    return () => clearTimeout(watchRef.current.dwell);
+  }, [isActive, reel?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const noteWatch = (t, dur) => {
+    const w = watchRef.current; if (w.sent || !isActive || !dur) return;
+    if (t > w.max) w.max = t;
+    if (w.max / dur * 100 >= VALID_VIEW_PCT) { w.sent = true; onValidView?.(reel.id, w.max / dur * 100, w.max, dur); }
+  };
   // "Continuar viendo": al dejar de estar activo guarda el punto exacto (cortos y largos)
   useEffect(() => { if (!isActive) { const v = videoRef.current; if (v && v.duration && v.currentTime > 3) resume.onProgress(v.currentTime, v.duration, true); } }, [isActive]); // eslint-disable-line
   const seekAbs = (t) => { const v = videoRef.current; if (!v) return; v.currentTime = Math.max(0, Math.min(t, (v.duration || t) - 0.05)); v.play?.().catch(() => {}); };
@@ -309,7 +324,7 @@ export default function ReelItem({
           onEnded={() => onEnded?.()}
           preload={isActive || isNear ? "auto" : "metadata"}
           poster={reel.poster_url || reel.thumbnail_url || undefined}
-          onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) { setProgress((v.currentTime / v.duration) * 100); setTime({ cur: v.currentTime, dur: v.duration }); if (isActive) resume.onProgress(v.currentTime, v.duration); } }}
+          onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) { setProgress((v.currentTime / v.duration) * 100); setTime({ cur: v.currentTime, dur: v.duration }); if (isActive) { resume.onProgress(v.currentTime, v.duration); noteWatch(v.currentTime, v.duration); } } }}
           onLoadedMetadata={(e) => { const v = e.currentTarget; setTime({ cur: v.currentTime, dur: v.duration || 0 }); v.playbackRate = rateRef.current; setLandscape(v.videoWidth > v.videoHeight); resume.applyResume(); }}
           onWaiting={() => setBuffering(true)}
           onPlaying={() => { setBuffering(false); setError(false); setProcessing(false); autoRetries.current = 0; }}

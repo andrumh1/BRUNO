@@ -121,7 +121,7 @@ INDEXES = {
     "notifications": [[("user_id", 1), ("created_at", -1)], [("user_id", 1), ("is_read", 1)]],
     "interactions": [[("user_id", 1), ("created_at", -1)], [("post_id", 1), ("interaction_type", 1)]],
     "feed_interactions": [[("user_id", 1), ("created_at", -1)]],
-    "video_views": [[("user_id", 1), ("post_id", 1)], [("post_id", 1)]],
+    "video_views": [[("user_id", 1), ("post_id", 1)], [("post_id", 1)], [("user_id", 1), ("created_at", -1)], [("anon_id", 1), ("post_id", 1)]],
     "video_progress": [[("user_id", 1), ("post_id", 1)], [("user_id", 1), ("updated_at", -1)]],
     "series_follows": [[("series_id", 1), ("user_id", 1)], [("user_id", 1), ("created_at", -1)]],
     "service_requests": [[("id", 1)], [("email_status", 1), ("created_at", -1)], [("user_id", 1), ("created_at", -1)], [("production_status", 1), ("created_at", -1)]],

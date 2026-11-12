@@ -3074,5 +3074,10 @@
   "Cerca de mí": "Near me",
   "Mis guardados": "My saved",
   "Mis tarjetas y lugares guardados": "My cards and saved places",
-  "Sugerencias para ti. Busca o elige una categoría para ver más.": "Suggestions for you. Search or pick a category to see more."
+  "Sugerencias para ti. Busca o elige una categoría para ver más.": "Suggestions for you. Search or pick a category to see more.",
+  "Sin resultados aquí: aleja el mapa o cambia la búsqueda": "No results here: zoom out or change your search",
+  "Aún no has guardado tarjetas ni lugares.": "You have not saved any cards or places yet.",
+  "Sin resultados en esta zona: aleja el mapa o cambia la búsqueda.": "No results in this area: zoom out or change your search.",
+  "No hay tarjetas cerca de este punto todavía.": "No cards near this point yet.",
+  "Busca, elige una categoría o activa tu ubicación.": "Search, pick a category or turn on your location."
 }

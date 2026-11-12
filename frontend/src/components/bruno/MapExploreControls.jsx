@@ -28,9 +28,10 @@ function Chips({ explore, onNearby }) {
   const [cats, setCats] = useState([]);
   useEffect(() => { axios.get(`${API}/map-pins/categories`).then((r) => { const list = r.data?.categories || Object.entries(r.data || {}).map(([id, v]) => ({ id, ...v })); setCats([{ id: "places", label: "Lugares", icon: "🏞", color: "#10B981" }, ...list.filter((c) => c.id !== "other")]); }).catch(() => {}); }, []);
   const active = explore.mode;
-  const summary = active === "nearby" ? `${explore.items.length} ${__t("cerca de ti")}` : active === "search" ? `${explore.total} ${__t("resultados en esta zona")}` : active === "saved" ? `${explore.items.length} ${__t("guardados")}` : "";
+  const summary = active === "nearby" ? `${explore.items.length} ${__t("cerca de ti")}` : active === "search" ? (explore.total === 0 && !explore.loading ? __t("Sin resultados aquí: aleja el mapa o cambia la búsqueda") : `${explore.total} ${__t("resultados en esta zona")}`) : active === "saved" ? `${explore.items.length} ${__t("guardados")}` : "";
   return (
     <div className="pointer-events-auto mt-2 px-3 flex items-center gap-1.5 overflow-x-auto scrollbar-none" data-testid="map-chips">
+      {summary && <span className="shrink-0 text-[10px] font-semibold text-foreground/80 bg-background/80 backdrop-blur-md rounded-full px-2 h-6 inline-flex items-center shadow" data-testid="map-summary">{summary}</span>}
       <button type="button" onClick={onNearby} className={`h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 backdrop-blur-md shadow ${active === "nearby" ? "bg-primary text-white" : "bg-background/90 text-foreground"}`} data-testid="map-chip-nearby">
         <LocateFixed className="w-3.5 h-3.5" />{__t("Cerca de mí")}
       </button>
@@ -40,7 +41,6 @@ function Chips({ explore, onNearby }) {
           <span aria-hidden="true">{c.icon}</span>{c.label}
         </button>
       ))}
-      {summary && <span className="shrink-0 ml-1 text-[10px] font-semibold text-foreground/80 bg-background/80 backdrop-blur-md rounded-full px-2 h-6 inline-flex items-center shadow" data-testid="map-summary">{summary}</span>}
       {(active === "search" || active === "saved") && (
         <button type="button" onClick={() => explore.clear()} className="h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 bg-background/90 backdrop-blur-md shadow text-muted-foreground" data-testid="map-chip-clear"><X className="w-3.5 h-3.5" />{__t("Limpiar")}</button>
       )}

@@ -102,7 +102,7 @@ async def _query_items(bbox: dict, q: Optional[str], category: Optional[str], li
 async def explore(
     min_lat: float = Query(..., ge=-90, le=90), max_lat: float = Query(..., ge=-90, le=90),
     min_lng: float = Query(..., ge=-180, le=180), max_lng: float = Query(..., ge=-180, le=180),
-    zoom: float = Query(14, ge=1, le=22),
+    zoom: float = Query(14, ge=0, le=22),
     q: Optional[str] = Query(None, max_length=80), category: Optional[str] = None,
     limit: int = Query(300, ge=1, le=600),
 ):

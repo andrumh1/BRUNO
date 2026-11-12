@@ -58,7 +58,7 @@ export function useMapExplore({ mapRef, token, forceUnclustered = false }) {
   };
   const showSaved = () => { setQuery(""); setCategory(null); setMode("saved"); loadSaved(); };
   const showNearby = (o) => { const at = o || origin; setQuery(""); setCategory(null); setMode("nearby"); if (at) loadNearby(at); };
-  const clear = () => { ctl.current?.abort(); seq.current += 1; setQuery(""); setCategory(null); setMode(origin ? "nearby" : "clean"); setLoading(false); if (origin) loadNearby(origin); else setItems([]); };
+  const clear = () => { ctl.current?.abort(); seq.current += 1; setQuery(""); setCategory(null); setMode(origin ? "nearby" : "clean"); setLoading(false); if (origin) { loadNearby(origin); mapRef.current?.panTo?.({ lat: origin.lat, lng: origin.lng }); } else setItems([]); };
 
   // Primer origen (GPS o centro del mapa) → sugerencias discretas
   const setOriginAndSuggest = useCallback((o) => { setOrigin(o); if (mode === "clean" || mode === "nearby") { setMode("nearby"); loadNearby(o); } }, [mode, loadNearby]);

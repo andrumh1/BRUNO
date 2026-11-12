@@ -53,6 +53,7 @@ function MapBridge({ mapRef, onBounds, pendingRef, onIdle }) {
   return null;
 }
 
+const isLightHex = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return false; const v = parseInt(m[1], 16); const r = v >> 16, g = (v >> 8) & 255, b = v & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 200; };
 const clusterIconCache = new Map();
 const clusterIcon = (c) => {
   if (clusterIconCache.has(c.id)) return clusterIconCache.get(c.id);
@@ -73,7 +74,7 @@ const cardIcon = (card, sz = 44) =>
     iconAnchor: [sz / 2, sz + 8],
     popupAnchor: [0, -48],
     html: `<div style="display:flex;flex-direction:column;align-items:center">
-      <div data-testid="map-card-marker-${card.id}" style="width:${sz}px;height:${sz}px;border-radius:9999px;border:3px solid #fff;background:${card.background_color || "#FF5A00"};overflow:hidden;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)">${card.avatar_url || card.banner_url ? `<img src="${card.avatar_url || card.banner_url}" style="width:100%;height:100%;object-fit:cover" alt="" />` : `<span style="color:#fff;font-weight:700;font-size:16px">${(card.title || card.name || "B").charAt(0).toUpperCase()}</span>`}</div>
+      <div data-testid="map-card-marker-${card.id}" style="width:${sz}px;height:${sz}px;border-radius:9999px;border:3px solid ${isLightHex(card.background_color) ? "#FF5A00" : "#fff"};background:${card.background_color || "#FF5A00"};overflow:hidden;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)">${card.avatar_url || card.banner_url ? `<img src="${card.avatar_url || card.banner_url}" style="width:100%;height:100%;object-fit:cover" alt="" />` : `<span style="color:${isLightHex(card.background_color) ? "#474747" : "#fff"};font-weight:700;font-size:${Math.round(sz * 0.38)}px">${(card.title || card.name || "B").charAt(0).toUpperCase()}</span>`}</div>
       <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${card.background_color || "#FF5A00"};margin-top:-2px"></div>
     </div>`,
   });
