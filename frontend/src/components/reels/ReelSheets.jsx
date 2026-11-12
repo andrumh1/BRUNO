@@ -14,7 +14,7 @@ import { renderReelCover, shareBlob } from "@/lib/cardShareImage";
 import { canWatermarkInBrowser, watermarkVideo } from "@/lib/videoWatermark";
 import { getCustomSeal } from "@/lib/shareHistory";
 import { t as __t } from "@/contexts/LanguageContext";
-import { useMentionSuggest, MentionSuggestions, MentionText, handleOf } from "@/components/mentions/Mentions";
+import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -51,8 +51,8 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
-  const mention = useMentionSuggest(text, token, [reel?.author, ...comments.map((c) => c.user)].filter(Boolean), { excludeId: currentUserId });
-  const resolveMention = (h) => [reel?.author, ...comments.map((c) => c.user)].find((u) => u && handleOf(u).toLowerCase() === h.toLowerCase())?.id || null;
+  const mentionPool = [reel?.author, ...comments.map((c) => c.user)].filter(Boolean);
+  const mention = useMentionSuggest(text, token, mentionPool, { excludeId: currentUserId });
 
   useEffect(() => {
     if (!reel) return;
@@ -70,7 +70,7 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
     if (!text.trim() || !token) return;
     setSending(true);
     try {
-      const r = await axios.post(`${API}/posts/${reel.id}/comments`, { content: text.trim() }, { headers });
+      const r = await axios.post(`${API}/posts/${reel.id}/comments`, { content: text.trim(), mentions: mention.collect(text) }, { headers });
       setComments((p) => [{ ...r.data, user: r.data.user || { username: "Tú" } }, ...p]);
       setText(""); mention.reset(); onPosted?.(reel.id);
     } catch (_) { brunoToast.error(__t("No se pudo comentar")); }
@@ -89,7 +89,7 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-foreground/80">{c.user?.display_name || c.user?.username || "Usuario"}{c.user?.handle && <span className="ml-1 font-normal text-muted-foreground">@{c.user.handle}</span>}</p>
-                <p className="text-sm leading-snug break-words"><MentionText text={c.content} resolve={resolveMention} /></p>
+                <p className="text-sm leading-snug break-words"><MentionText text={c.content} resolve={resolverFor(c.mentions_map, mentionPool)} /></p>
                 <TranslateButton text={c.content} compact testId={`translate-comment-${c.id}`} />
               </div>
               {token && (c.user_id === currentUserId || (reel.author?.id || reel.user_id) === currentUserId) && (

@@ -14,10 +14,7 @@ logger = logging.getLogger(__name__)
 
 async def notify_chat_message(chat: dict, sender_id: str, sender_name: str, content: str, mentions: Optional[List[str]] = None, has_attachment: bool = False):
     from routers.push_notifications import notify_new_message
-    from utils.mentions import resolve_mentions
-    participants = set(chat.get("participants") or [])
-    typed = {u["id"] for u in await resolve_mentions(content, exclude_ids={sender_id})}
-    mentions = (set(mentions or []) | typed) & participants
+    mentions = set(mentions or []) & set(chat.get("participants") or [])  # ya resueltos por el emisor (REST/WS) con build_mentions
     muted = muted_user_ids(chat)
     group_name = chat.get("name") if chat.get("is_group") else None
     sender_label = f"{sender_name} · {group_name}" if group_name else sender_name

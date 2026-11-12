@@ -18,7 +18,7 @@ import base64
 import requests
 import re
 from pymongo.errors import DuplicateKeyError
-from utils.mentions import resolve_mentions as _resolve_mentions
+from utils.mentions import build_mentions as _build_mentions
 import cloudinary
 import cloudinary.uploader
 from pathlib import Path
@@ -2260,6 +2260,7 @@ async def websocket_chat(websocket: WebSocket, token: str):
                 message_id = str(uuid.uuid4())
                 created_at = datetime.now(timezone.utc).isoformat()
                 
+                mention_ids, mentions_map = await _build_mentions(content, mentions, exclude_ids={user.id}, restrict_to=chat["participants"])
                 message_doc = {
                     "id": message_id,
                     "chat_id": chat_id,
@@ -2267,7 +2268,8 @@ async def websocket_chat(websocket: WebSocket, token: str):
                     "content": content,
                     "message_type": message_type,
                     "attachments": attachments,
-                    "mentions": sorted((set(mentions) | {u["id"] for u in await _resolve_mentions(content, exclude_ids={user.id})}) & set(chat["participants"])),
+                    "mentions": mention_ids,
+                    "mentions_map": mentions_map,
                     "reply_to": reply_to if isinstance(reply_to, dict) else None,
                     "forwarded": bool(data.get("forwarded")),
                     "forwarded_from": (data.get("forwarded_from") or "")[:80] if data.get("forwarded") else None,
@@ -2308,6 +2310,7 @@ async def websocket_chat(websocket: WebSocket, token: str):
                         "message_type": message_type,
                         "attachments": attachments,
                         "mentions": message_doc["mentions"],
+                        "mentions_map": message_doc["mentions_map"],
                         "reply_to": message_doc["reply_to"],
                         "forwarded": message_doc["forwarded"],
                         "forwarded_from": message_doc["forwarded_from"],

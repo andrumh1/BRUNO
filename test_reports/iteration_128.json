@@ -1,0 +1,45 @@
+{
+  "summary": "@mentions feature (iteration 128). Backend: 9 pytest checks (mention-search, comments mentions + notifications, chat mentions, chats/info handles). 8/9 passed at first; /api/chats returned handle=null for every participant because the projection left out 'username'. Fixed that one line and it now passes 9/9. Frontend (390x844), tested end to end: reel comments picker, Enter inserting the first suggestion, sending, the mention link going to the profile, post comment picker, 1:1 chat picker and bubble link, group chat picker, and viewer.tres seeing 'Menciones' notifications. Clicking a comment notification opens /post?comment= with the comment highlighted; clicking a chat notification opens /chat/<id>. Remaining bugs: the post comment picker gets cut off by the card's overflow-hidden; for legacy users the inserted @ doesn't always match what the backend can resolve; legacy @ links in comments open 'Usuario no encontrado'.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/chats", "issue": "FIXED BY TESTER: users_map projection had no 'username', so other_participants[].handle was always null. Effect on the 1:1 chat: the picker inserted @viewer3 (compacted name) instead of @viewer.tres. Added 'username': 1 to the projection (routers/posts_feed.py get_chats)."},
+      {"endpoint": "utils/mentions.resolve_mentions (legacy fallback)", "issue": "The legacy fallback only matches users.name. It ignores user_profiles.display_name and the frontend's 2-word truncation. Example: newtest has name='Test User' and display_name='New Test User'. The picker inserts @NewTest, and neither @NewTest nor @NewTestUser resolves (mentions=[] when tested). In comments and posts, which rely only on server-side resolution, picking such a user gives no link target and sends no notification. Chat still works because the client sends picked ids."},
+      {"endpoint": "utils/mentions.resolve_mentions", "issue": "Legacy names are ambiguous. 4 users are named 'TEST Viewer' and 4 'Andru Mieles' (3 legacy). find_one picks an arbitrary one, so the wrong person can be notified."},
+      {"endpoint": "utils/chat_notify.notify_chat_message", "issue": "Runs resolve_mentions again even though the caller already resolved the content (REST and WS both do). That doubles the DB queries per message. Pass the resolved ids instead."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PostCard comment mention picker", "issue": "The picker is placed absolute top-full inside <Card className='overflow-hidden'>. On posts with 0-1 comments it gets clipped: only the 'MENCIONAR' header and part of the first option show (seen on /post/0c7f236e... at 390px). Options 2+ can't be reached. Fix: open it above the input (bottom-full), or drop overflow-hidden on the card, or use a portal/popover.", "selector": "[data-testid='post-comment-mention-picker']", "priority": "HIGH"},
+      {"component": "MentionText in ReelCommentsSheet / PostCard comments", "issue": "Legacy mentions such as @Viewer4 link to /@Viewer4, and AtHandleRoute shows 'Usuario no encontrado'. This happens even though comment.mentions already holds Viewer 4's id. resolveMention only looks at the author and commenter pool. Fix: resolve through comment.mentions ids (for example, have the backend return mention objects [{id,handle}]), or make AtHandleRoute fall back to legacy compact names.", "selector": "[data-testid='mention-Viewer4']", "priority": "MEDIUM"},
+      {"component": "MentionText", "issue": "Handles that didn't resolve (@nadie.inexistente) and self mentions still render as orange links to a 'not found' page. Only link handles that appear in mentions or are known.", "selector": "[data-testid='mention-nadie.inexistente']", "priority": "LOW"},
+      {"component": "UserProfilePage header", "issue": "Viewer 3's profile shows '@Viewer 3' instead of '@viewer.tres' under the name (seen after navigating from a mention).", "selector": "profile header handle", "priority": "MEDIUM"},
+      {"component": "Group chat picker", "issue": "On the first run, typing '@' right after the group chat opened (while messages were still loading) showed no picker. With a 6 s wait it worked. Probably a race before chat/info has loaded. Flaky, about 1 in 2 runs.", "selector": "[data-testid='mention-picker']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mention picker (all)", "issues": ["A bare '@' sends q='a', so random global users (4x 'Andru Mieles') appear mixed in with the participants or group members. When the query is empty, consider showing only the local pool.", "Legacy handles keep their capitals (@Viewer4, @TESTViewer) while real handles are lowercase, which looks inconsistent."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_mentions_iter128.py", "/app/test_reports/pytest/pytest_iter128.xml"],
+  "action_items": [
+    "Fix the post comment picker being clipped by Card overflow-hidden (open it above the input, or use a portal).",
+    "Make the frontend handleOf and the backend legacy resolution agree: return a server-computed 'mention_handle' from mention-search, chat brief and group info, and resolve it the same way in resolve_mentions (or also match display_name).",
+    "Mention links in comments should use comment.mentions ids so legacy users open their profile instead of 'Usuario no encontrado'. Alternatively, AtHandleRoute could resolve legacy compact names.",
+    "Profile header should show the real @username (viewer.tres), not '@Viewer 3'.",
+    "Optional: don't link unresolved handles; empty '@' should show only local members; avoid running resolve_mentions twice in chat_notify."
+  ],
+  "critical_code_review_comments": [
+    "posts_feed.get_chats projection was missing username (fixed). Check other brief or projection helpers (for example the get_messages sender brief) for the same omission.",
+    "Legacy name fallback is ambiguous when names repeat; it may notify the wrong user.",
+    "Mention notify happens after the response object is built, but it is awaited inline. Push latency for many mentions blocks the comment response; consider a background task."
+  ],
+  "updated_files": ["/app/backend/routers/posts_feed.py (get_chats projection: added username)", "/app/backend/tests/test_mentions_iter128.py"],
+  "success_rate": {"backend": "100% after fix (8/9 before)", "frontend": "~80% (reel comments, chat 1:1, group, notifications OK; post picker clipped; legacy links broken)"},
+  "seed_data_creation": "Comments created by the tests were deleted by id. These chat messages from viewerdos stay because there is no REST delete endpoint: 4 in direct chat 3bb5f1cb-d2ad-4cc3-8d81-78881424b442 ('TEST_ oye @viewer.tres mira', 'TEST_ mensaje normal', 'TEST_ hola @viewer.tres', 'TEST_ normal sin arroba') and 2 in group 655d23d2 ('TEST_ hola @NewTest', 'TEST_ hola @NewTestUser'). Mention notifications for viewer.tres also remain. The direct chat viewerdos<->viewer.tres was created or reused.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login with identifier 'viewerdos' or 'viewer.tres' / Test1234! (platform native returns a bearer token). Run: cd /app/backend && python -m pytest tests/test_mentions_iter128.py -p no:xdist -o addopts=''. Text post with an @ in its content: 0c7f236e-d54d-4870-97c3-3f2f44dc9841 (newtest). The group the users share is 'Equipo BRUNO' 655d23d2. Chat composer testids: pill-textarea and pill-send-btn. Notifications filter: notif-filter-mentions.",
+  "rca of the issue": "Chat handle null: get_chats built users_map with projection {id,name,email,avatar_url}, so brief() got username=None. The frontend handleOf() then fell back to the compacted display name (@viewer3), which doesn't resolve to the real @viewer.tres. Fixed by adding username to the projection. Legacy mismatch: handleOf uses display_name || username (the first 2 words, compacted), while resolve_mentions compares against users.name in full. The two drift apart whenever display_name differs from name or the name has 3+ words."
+}

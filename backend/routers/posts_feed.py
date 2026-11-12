@@ -107,6 +107,7 @@ class Comment(BaseModel):
 class CommentCreate(BaseModel):
     content: str
     parent_id: Optional[str] = None
+    mentions: List[str] = []  # ids elegidos en el selector de @ (desambiguan nombres repetidos)
 
 class Follow(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -1176,8 +1177,9 @@ async def create_comment(
     comment_doc = comment.model_dump()
     comment_doc['created_at'] = comment_doc['created_at'].isoformat()
     comment_doc['updated_at'] = comment_doc['updated_at'].isoformat()
-    mentioned = await resolve_mentions(comment_data.content, exclude_ids={current_user.id})
-    comment_doc["mentions"] = [u["id"] for u in mentioned]
+    mention_ids, mentions_map = await build_mentions(comment_data.content, comment_data.mentions, exclude_ids={current_user.id})
+    comment_doc["mentions"] = mention_ids
+    comment_doc["mentions_map"] = mentions_map
     
     await db.comments.insert_one(comment_doc)
     try:
@@ -1229,7 +1231,7 @@ async def create_comment(
     }
     
     # @menciones del comentario (ya resueltas antes de guardar): avisar fuera de los ya notificados
-    await notify_mentions([u for u in mentioned if u["id"] not in notified], current_user.id, current_user.name or "Alguien", comment.id, "comment", "un comentario", preview)
+    await notify_mentions([{"id": i} for i in mention_ids if i not in notified], current_user.id, current_user.name or "Alguien", comment.id, "comment", "un comentario", preview)
     
     return comment_doc
 
@@ -1305,9 +1307,10 @@ async def get_user_profile(user_id: str, current_user: Optional[User] = Depends(
     # Combine user and profile data
     result = {
         "id": user["id"],
-        "username": user.get("username"),
         "email": user.get("email") if current_user and current_user.id == user_id else None,
-        **profile
+        **profile,
+        "username": user.get("username") or profile.get("username"),
+        "handle": user.get("username"),
     }
     
     # Check if current user follows this profile
@@ -1488,6 +1491,7 @@ async def get_user_public_profile(user_id: str, request: Request = None, current
         "name": user.get("name"),
         "email": user.get("email"),
         "username": username,
+        "handle": user.get("username"),
         "display_name": profile.get("display_name") if profile else username,
         "avatar_url": profile.get("avatar_url") if profile else None,
         "banner_url": profile.get("banner_url") if profile else None,
@@ -1862,7 +1866,7 @@ async def get_chats(current_user: User = Depends(get_current_user)):
     
     # Batch-load every participant once
     all_ids = list({p for c in chats for p in c.get("participants", [])})
-    users_map = {u["id"]: u async for u in db.users.find({"id": {"$in": all_ids}}, {"_id": 0, "id": 1, "name": 1, "email": 1, "avatar_url": 1})}
+    users_map = {u["id"]: u async for u in db.users.find({"id": {"$in": all_ids}}, {"_id": 0, "id": 1, "name": 1, "username": 1, "email": 1, "avatar_url": 1})}
     profiles_map = {p["user_id"]: p async for p in db.user_profiles.find({"user_id": {"$in": all_ids}}, {"_id": 0, "user_id": 1, "display_name": 1, "avatar_url": 1})}
 
     def brief(uid):
@@ -2041,7 +2045,7 @@ async def send_message(
     )
     
     message_doc = message.model_dump()
-    message_doc["mentions"] = sorted((set(message_data.mentions or []) | {u["id"] for u in await resolve_mentions(message_data.content, exclude_ids={current_user.id})}) & set(chat["participants"]))
+    message_doc["mentions"], message_doc["mentions_map"] = await build_mentions(message_data.content, message_data.mentions, exclude_ids={current_user.id}, restrict_to=chat["participants"])
     if message_data.forwarded:
         message_doc["forwarded"] = True
         message_doc["forwarded_from"] = (message_data.forwarded_from or "")[:80]
@@ -2069,7 +2073,7 @@ async def send_message(
 
     # Notifications (muted participants skipped unless @mentioned)
     from utils.chat_notify import notify_chat_message
-    await notify_chat_message(chat, current_user.id, current_user.name or "Alguien", message_data.content, message_data.mentions, bool(message_data.attachments))
+    await notify_chat_message(chat, current_user.id, current_user.name or "Alguien", message_data.content, message_doc["mentions"], bool(message_data.attachments))
     try:
         from utils.sso_webhooks import emit as _sso_emit
         await _sso_emit("message.created", chat["participants"], {"chat_id": chat_id, "message": {k: v for k, v in message_doc.items() if k != "_id"}, "origin": "bruno"}, idempotency_key=f"msg:{message_doc['id']}")
@@ -2232,7 +2236,7 @@ async def get_unread_count(current_user: User = Depends(get_current_user)):
 # ============================================================================
 
 from utils.notification_realtime import emit_notification_ws, enrich_notification
-from utils.mentions import resolve_mentions, notify_mentions
+from utils.mentions import resolve_mentions, notify_mentions, build_mentions
 
 # Store active AI chat sessions
 ai_chat_sessions = {}

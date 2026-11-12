@@ -47,6 +47,26 @@ async def resolve_mentions(content: Optional[str], exclude_ids: Iterable[str] = 
     return out
 
 
+def legacy_handle(u: dict) -> str:
+    """@ con el que el cliente inserta a una cuenta: su @usuario o, si no tiene, su nombre compactado en minúsculas."""
+    return (u.get("username") or re.sub(r"\s+", "", u.get("name") or "")).lower()
+
+
+async def build_mentions(content: Optional[str], picked_ids: Iterable[str] = (), exclude_ids: Iterable[str] = (), restrict_to: Optional[Iterable[str]] = None):
+    """(ids, {handle: id}) uniendo los @ escritos (resueltos) con los ids elegidos en el selector (desambigua nombres repetidos)."""
+    excl = set(exclude_ids)
+    users = await resolve_mentions(content, excl)
+    mp = {u["handle"]: u["id"] for u in users}
+    picked = [i for i in dict.fromkeys(picked_ids or []) if i not in excl]
+    if picked:
+        async for u in db.users.find({"id": {"$in": picked}}, USER_FIELDS):
+            mp[legacy_handle(u)] = u["id"]  # el elegido en el selector manda sobre un homónimo resuelto por nombre
+    if restrict_to is not None:
+        allowed = set(restrict_to)
+        mp = {h: i for h, i in mp.items() if i in allowed}
+    return sorted(set(mp.values())), mp
+
+
 async def notify_mentions(users: List[dict], actor_id: str, actor_name: str, target_id: str, target_type: str, context: str, preview: str = "") -> None:
     """Una notificación 'mention' por mencionado (se refresca si se repite) + push respetando sus preferencias."""
     from routers.push_notifications import NotificationPayload, send_push_notification  # noqa: PLC0415

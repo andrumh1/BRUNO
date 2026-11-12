@@ -360,7 +360,7 @@ const UserProfilePage = () => {
           {/* Name & Username */}
           <div className="mb-2">
             <h2 className="text-lg font-bold" data-testid="profile-name">{profile.display_name || profile.name}</h2>
-            <p className="text-sm text-muted-foreground">@{profile.username || profile.email?.split("@")[0]}</p>
+            <p className="text-sm text-muted-foreground" data-testid="profile-handle">@{profile.handle || profile.username || profile.email?.split("@")[0]}</p>
           </div>
 
           {/* Bio */}

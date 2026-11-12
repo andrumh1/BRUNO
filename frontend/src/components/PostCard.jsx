@@ -26,7 +26,7 @@ import {
 , MapPin } from "lucide-react";
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { t as __t } from "@/contexts/LanguageContext";
-import { useMentionSuggest, MentionSuggestions, MentionText } from "@/components/mentions/Mentions";
+import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -72,7 +72,8 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState("");
-  const mention = useMentionSuggest(newComment, token, [post?.author, post?.user, ...comments.map((c) => c.user)].filter(Boolean), { excludeId: user?.id });
+  const mentionPool = [post?.author, post?.user, ...comments.map((c) => c.user)].filter(Boolean);
+  const mention = useMentionSuggest(newComment, token, mentionPool, { excludeId: user?.id });
   const [loadingComments, setLoadingComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [currentReaction, setCurrentReaction] = useState(post.user_reaction || null);
@@ -214,6 +215,8 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
     e.preventDefault();
     if (!newComment.trim() || !token) return;
     const text = newComment.trim();
+    const pickedMentions = mention.collect(text);
+    mention.reset();
     setNewComment("");
     // Optimistic comment: render immediately with a temp id
     const tempId = `temp-${Date.now()}`;
@@ -226,7 +229,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
     setComments(prev => [optimistic, ...prev]);
     setCommentsCount(c => c + 1);
     try {
-      const res = await axios.post(`${API}/posts/${post.id}/comments`, { content: text }, {
+      const res = await axios.post(`${API}/posts/${post.id}/comments`, { content: text, mentions: pickedMentions }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setComments(prev => prev.map(c => c.id === tempId ? res.data : c));
@@ -477,8 +480,8 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
         {showComments && (
           <div className="border-t px-4 py-3 space-y-3">
             {token && (
-              <form onSubmit={(e) => { if (mention.results.length) { e.preventDefault(); mention.insert(mention.results[0], setNewComment); return; } mention.reset(); handleComment(e); }} className="relative flex gap-2">
-                {mention.results.length > 0 && <div className="absolute left-0 right-0 top-full mt-1 z-20"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setNewComment)} testid="post-comment-mention-picker" /></div>}
+              <form onSubmit={(e) => { if (mention.results.length) { e.preventDefault(); mention.insert(mention.results[0], setNewComment); return; } handleComment(e); }} className="relative flex gap-2">
+                {mention.results.length > 0 && <div className="absolute left-0 right-0 bottom-full mb-1 z-20"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setNewComment)} testid="post-comment-mention-picker" /></div>}
                 <Input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Escribe un comentario... usa @usuario para mencionar" className="flex-1 h-9 text-sm" autoComplete="off" data-testid="comment-input" />
                 <Button type="submit" size="sm" disabled={!newComment.trim()} data-testid="comment-submit"><Send className="w-4 h-4" /></Button>
               </form>
@@ -504,7 +507,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
                       <Link to={`/profile/${c.user?.id}`} className="font-medium text-sm hover:underline">
                         {c.user?.display_name || c.user?.username}
                       </Link>
-                      <RenderContent content={c.content} />
+                      <p className="text-sm whitespace-pre-wrap"><MentionText text={c.content} resolve={resolverFor(c.mentions_map, mentionPool)} linkClass="text-primary font-medium hover:underline" /></p>
                       <TranslateButton text={c.content} compact testId={`translate-comment-${c.id}`} />
                     </div>
                   </div>

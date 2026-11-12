@@ -9,8 +9,17 @@ const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const AT_TAIL = /(^|\s)@([A-Za-z0-9_.]*)$/;
 export const MENTION_SPLIT = /(@[A-Za-z][A-Za-z0-9_.]*)/g;
 
-/** @ de una persona: su @usuario global o, para cuentas sin @, su nombre compactado (legado). */
-export const handleOf = (u) => (u?.handle || u?.username_handle || "").toLowerCase() || (u?.display_name || u?.username || u?.name || "usuario").trim().split(/\s+/).slice(0, 2).join("");
+/** @ de una persona: su @usuario global o, para cuentas sin @, su nombre compactado en minúsculas (mismo criterio que el backend). */
+export const handleOf = (u) => (u?.handle || "").toLowerCase() || (u?.username || u?.name || u?.display_name || "usuario").trim().replace(/\s+/g, "").toLowerCase();
+
+/** Resuelve un @ a id con el mapa guardado en el comentario/mensaje (`mentions_map`) y, si no, con una lista de usuarios conocidos. */
+export const resolverFor = (map, pool = []) => (h) => {
+  const k = (h || "").toLowerCase();
+  if (map && map[k]) return map[k];
+  return (pool || []).find((u) => u && handleOf(u) === k)?.id || null;
+};
+
+const REAL_HANDLE = /^[a-z][a-z0-9_.]{2,19}$/;
 
 /** Detecta "@abc" al final del texto, busca sugerencias (pool local primero, luego global) y devuelve cómo insertar. */
 export function useMentionSuggest(text, token, pool = [], { excludeId } = {}) {
@@ -19,12 +28,12 @@ export function useMentionSuggest(text, token, pool = [], { excludeId } = {}) {
   const [remote, setRemote] = useState([]);
   const picked = useRef([]); // [{id, handle}]
   useEffect(() => {
-    if (query === null || !token) { setRemote([]); return undefined; }
+    if (query === null || !token || !query) { setRemote([]); return undefined; }
     const ctl = new AbortController();
     const t = setTimeout(() => {
-      axios.get(`${API}/users/mention-search`, { params: { q: query || "a", limit: 6 }, headers: { Authorization: `Bearer ${token}` }, signal: ctl.signal })
+      axios.get(`${API}/users/mention-search`, { params: { q: query, limit: 6 }, headers: { Authorization: `Bearer ${token}` }, signal: ctl.signal })
         .then((r) => setRemote(r.data || [])).catch(() => {});
-    }, query ? 160 : 0);
+    }, 160);
     return () => { clearTimeout(t); ctl.abort(); };
   }, [query, token]);
   const results = useMemo(() => {
@@ -32,7 +41,7 @@ export function useMentionSuggest(text, token, pool = [], { excludeId } = {}) {
     const q = query.toLowerCase();
     const local = (pool || []).filter((u) => u && u.id !== excludeId && (handleOf(u).includes(q) || (u.display_name || u.username || "").toLowerCase().includes(q)));
     const ids = new Set(local.map((u) => u.id));
-    return [...local, ...remote.filter((u) => !ids.has(u.id) && u.id !== excludeId)].slice(0, 7);
+    return [...local, ...(q ? remote : []).filter((u) => !ids.has(u.id) && u.id !== excludeId)].slice(0, 7);
   }, [query, pool, remote, excludeId]);
   const insert = (u, setText) => {
     const h = handleOf(u);
@@ -75,6 +84,7 @@ export function MentionText({ text, resolve, className = "", linkClass = "font-s
           const h = part.slice(1).replace(/\.+$/, "");
           const trail = part.slice(1 + h.length);
           const id = resolve?.(h);
+          if (!id && !REAL_HANDLE.test(h)) return <React.Fragment key={`m-${i}`}>{part}</React.Fragment>;
           return (
             <React.Fragment key={`m-${i}`}>
               <Link to={id ? `/profile/${id}` : `/@${h}`} className={linkClass} onClick={(e) => e.stopPropagation()} data-testid={`mention-${h}`}>@{h}</Link>{trail}

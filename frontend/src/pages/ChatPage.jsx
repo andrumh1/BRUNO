@@ -28,7 +28,7 @@ import NewChatModal from "@/components/chat/NewChatModal";
 import NewGroupModal from "@/components/chat/NewGroupModal";
 import GroupInfoSheet from "@/components/chat/GroupInfoSheet";
 import MuteMenu, { formatMutedUntil } from "@/components/chat/MuteMenu";
-import { useMentionSuggest, MentionSuggestions, MentionText, handleOf } from "@/components/mentions/Mentions";
+import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
 import LocationMessagePreview from "@/components/chat/LocationMessagePreview";
 import axios from "axios";
 import { 
@@ -179,15 +179,8 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
     return () => clearTimeout(t);
   }, [wsConnected]);
 
-  // @mention → profile of the right member (group members or the 1:1 participant); unknown handles resolve via /@usuario
-  const mentionTarget = (handle, message) => {
-    const pool = isGroup ? groupMembers : [participant];
-    const ids = message?.mentions || [];
-    const h = handle.toLowerCase();
-    const byMention = pool.find((m) => m && ids.includes(m.id) && handleOf(m).toLowerCase() === h);
-    const byHandle = pool.find((m) => m && handleOf(m).toLowerCase() === h);
-    return (byMention || byHandle)?.id || null;
-  };
+  // @mention → profile: mapa guardado en el mensaje, luego miembros del grupo / participante; lo demás resuelve vía /@usuario
+  const mentionTarget = (handle, message) => resolverFor(message?.mentions_map, isGroup ? groupMembers : [participant])(handle);
 
   // Tap on a quote → jump to (and flash) the original message
   const jumpToMessage = (id) => {
