@@ -19,6 +19,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import BrunoModal from "@/components/bruno/BrunoModal";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
 import { t as __t } from "@/contexts/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 /* ─── Step bodies ──────────────────────────────────────────────────────── */
 
@@ -343,6 +344,8 @@ export default function WelcomePage() {
           </span>
           <span className="hidden sm:inline-flex"><OvcAttribution variant="inline" /></span>
         </div>
+        <div className="flex items-center gap-2">
+        <LanguageSwitcher variant="pill" />
         {step < STEPS.length - 1 && (
           <button
             type="button"
@@ -353,6 +356,7 @@ export default function WelcomePage() {
             {__t("Saltar")}
           </button>
         )}
+        </div>
       </div>
 
       {/* Step content */}

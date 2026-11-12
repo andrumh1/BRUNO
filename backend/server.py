@@ -2614,6 +2614,8 @@ from routers.share_og import router as share_og_router
 api_router.include_router(share_og_router)
 from routers.map_pins import router as map_pins_router
 api_router.include_router(map_pins_router)
+from routers.map_explore import router as map_explore_router, ensure_indexes as _map_explore_indexes
+api_router.include_router(map_explore_router)
 from routers.video_calls import router as video_calls_router
 api_router.include_router(video_calls_router)
 from routers.chat_groups import router as chat_groups_router
@@ -2814,6 +2816,7 @@ async def ovc_indexes_startup():
     try:
         await _ovc_indexes()
         await _identity_indexes()
+        await _map_explore_indexes()
     except Exception as e:
         logger.warning(f"ovc/identity indexes: {e}")
 

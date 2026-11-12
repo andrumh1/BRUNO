@@ -13,6 +13,7 @@ import {
   Sparkles, BarChart3, Music2, Layers, Move, RotateCcw
 } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
+import { useMentionSuggest, MentionSuggestions } from "@/components/mentions/Mentions";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -206,6 +207,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
   
   // Publish
   const [caption, setCaption] = useState("");
+  const captionMention = useMentionSuggest(caption, token, [], {});
   const [visibility, setVisibility] = useState("public");
   const [place, setPlace] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -323,6 +325,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
             media_url: s.url || "",
             media_type: s.url ? s.type : (pollId && i === 0 ? "poll" : "text"),
             caption: i === 0 ? (caption || pollQuestion || "") : "",
+            ...(i === 0 && caption ? { mentions: captionMention.collect(caption), mentions_map: captionMention.collectMap(caption) } : {}),
             visibility,
             duration: s.type === "video" ? 15 : 5,
             ...(i === 0 ? { poll_id: pollId, overlays: overlaysMeta, location: place } : {}),
@@ -687,12 +690,17 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
             >
               <div className="w-8 h-1 bg-muted-foreground/30 rounded-full mx-auto" />
               <h3 className="font-bold text-lg">{__t("Publicar historia")}</h3>
-              <Input
-                value={caption}
-                onChange={(e) => setCaption(e.target.value)}
-                placeholder={__t("Agrega un texto...")}
-                data-testid="story-publish-caption"
-              />
+              <div className="relative">
+                {captionMention.results.length > 0 && <div className="absolute left-0 right-0 bottom-full mb-1 z-30"><MentionSuggestions results={captionMention.results} onPick={(u) => captionMention.insert(u, setCaption)} testid="story-caption-mention-picker" /></div>}
+                <Input
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter" && captionMention.results.length) { e.preventDefault(); captionMention.insert(captionMention.results[0], setCaption); } }}
+                  placeholder={__t("Agrega un texto... usa @ para etiquetar amigos")}
+                  autoComplete="off"
+                  data-testid="story-publish-caption"
+                />
+              </div>
               <div>
                 <label className="text-sm font-medium mb-2 block">{__t("Visibilidad")}</label>
                 <div className="flex gap-2">

@@ -49,9 +49,25 @@ export default function CardsExplorer({ compact = false }) {
   const [locating, setLocating] = useState(false);
   const press = useRef({ timer: null, at: 0 });
 
+  // Explorar limpio: sin búsqueda ni categoría solo una muestra corta de sugerencias (populares); con búsqueda/categoría/cerca → filtra en servidor.
+  const ctlRef = useRef(null);
   useEffect(() => {
-    axios.get(`${API}/public/cards`).then((r) => setCards(Array.isArray(r.data) ? r.data : [])).catch(() => {}).finally(() => setLoading(false));
-  }, []);
+    ctlRef.current?.abort();
+    const ctl = new AbortController(); ctlRef.current = ctl;
+    setLoading(true);
+    const q = query.trim();
+    const params = q || filter !== "all" || (nearby && me)
+      ? { limit: 60, ...(q ? { q } : {}), ...(filter !== "all" ? { card_type: filter } : {}), ...(nearby && me ? { lat: me.lat, lng: me.lng, radius_km: 5 } : {}) }
+      : { limit: 12, sort: "popular" };
+    const t = setTimeout(() => {
+      axios.get(`${API}/public/cards`, { params, signal: ctl.signal })
+        .then((r) => setCards(Array.isArray(r.data) ? r.data : []))
+        .catch((e) => { if (!axios.isCancel?.(e) && e?.name !== "CanceledError") setCards([]); })
+        .finally(() => { if (!ctl.signal.aborted) setLoading(false); });
+    }, q ? 250 : 0);
+    return () => { clearTimeout(t); ctl.abort(); };
+  }, [query, filter, nearby, me]);
+  const isSuggestions = !query.trim() && filter === "all" && !(nearby && me);
 
   const toggleNearby = () => {
     if (nearby) { setNearby(false); return; }
@@ -65,15 +81,9 @@ export default function CardsExplorer({ compact = false }) {
     );
   };
 
-  const filtered = useMemo(() => {
-    const q = query.toLowerCase();
-    let list = cards.filter((c) => (c.title || "").toLowerCase().includes(q) || (c.subtitle || "").toLowerCase().includes(q))
-      .filter((c) => filter === "all" || c.card_type === filter)
-      .filter((c) => c.show_in_feed !== false)
-      .map((c) => ({ ...c, distance_km: me && c.location?.lat != null && c.location?.lng != null ? haversineKm(me, c.location) : null }));
-    if (nearby && me) list = list.filter((c) => c.distance_km != null).sort((a, b) => a.distance_km - b.distance_km);
-    return list;
-  }, [cards, query, filter, nearby, me]);
+  const filtered = useMemo(() => cards
+    .filter((c) => c.show_in_feed !== false)
+    .map((c) => ({ ...c, distance_km: me && c.location?.lat != null && c.location?.lng != null ? haversineKm(me, c.location) : null })), [cards, me]);
 
   const typeLabel = (type) => ({
     personal: __t("cards.types.personal"), empresarial: __t("cards.types.empresarial"), negocio: __t("cards.types.negocio"),
@@ -117,6 +127,7 @@ export default function CardsExplorer({ compact = false }) {
         </div>
       )}
 
+      {!loading && isSuggestions && filtered.length > 0 && <p className="text-[11px] text-muted-foreground px-1" data-testid="cards-suggestions-hint">{__t("Sugerencias para ti. Busca o elige una categoría para ver más.")}</p>}
       {loading && <div className="py-12 text-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" /></div>}
       {!loading && filtered.length === 0 && (
         <div className="text-center py-12 text-sm text-muted-foreground" data-testid="cards-empty">{nearby ? "Ninguna tarjeta cercana tiene ubicación todavía" : query ? `No hay resultados para "${query}"` : __t("feed.noResults")}</div>

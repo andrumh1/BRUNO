@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import StoryInsightsModal from "@/components/bruno/StoryInsightsModal";
 import { t as __t } from "@/contexts/LanguageContext";
+import { MentionText, resolverFor } from "@/components/mentions/Mentions";
 
 /**
  * BrunoStoryViewer — Instagram/TikTok-style story viewer with:
@@ -294,8 +295,8 @@ export default function BrunoStoryViewer({
                 animate={{ opacity: 1, y: 0 }}
                 className="absolute left-4 right-4 bottom-40 sm:bottom-32 text-center"
               >
-                <p className="inline-block text-white text-sm font-medium bg-black/40 backdrop-blur-sm rounded-2xl px-3 py-2 max-w-full">
-                  {story.caption}
+                <p className="inline-block text-white text-sm font-medium bg-black/40 backdrop-blur-sm rounded-2xl px-3 py-2 max-w-full pointer-events-auto" data-testid="story-caption">
+                  <MentionText text={story.caption} resolve={resolverFor(story.mentions_map, [])} linkClass="font-bold underline decoration-1 underline-offset-2 text-white" />
                 </p>
               </motion.div>
             )}

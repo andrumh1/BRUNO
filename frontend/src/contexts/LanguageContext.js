@@ -666,14 +666,44 @@ const LanguageContext = createContext();
 const STORAGE_KEY = "bruno_language";
 const SUPPORTED_UI = ["es", "en"];
 const listeners = new Set();
+
+/** Idioma inicial: preferencia guardada → idiomas del navegador/dispositivo en orden (es-* → es, en-* → en; EE. UU. → en) → es. */
+export function detectDeviceLanguage() {
+  if (typeof navigator === "undefined") return "es";
+  const list = [...(navigator.languages || []), navigator.language || navigator.userLanguage].filter(Boolean).map((l) => String(l).toLowerCase());
+  for (const l of list) {
+    if (l.startsWith("es")) return "es";
+    if (l.startsWith("en")) return "en";
+  }
+  const region = list.map((l) => l.split("-")[1]).find(Boolean);
+  if (region === "us") return "en";
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Indiana|Kentucky|Juneau|Honolulu)/.test(tz) || tz === "Pacific/Honolulu") return "en";
+  } catch { /* ignore */ }
+  return "es";
+}
+
 let currentLanguage = (() => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (SUPPORTED_UI.includes(saved)) return saved;
   } catch { /* ignore */ }
-  const browserLang = (typeof navigator !== "undefined" && (navigator.language || navigator.userLanguage)) || "es";
-  return browserLang.startsWith("en") ? "en" : "es";
+  return detectDeviceLanguage();
 })();
+
+/** En Capacitor el idioma del sistema puede diferir del WebView: se consulta una vez y, si el usuario no eligió nada, se aplica. */
+export async function applyNativeDeviceLanguage() {
+  try {
+    if (localStorage.getItem(STORAGE_KEY)) return;
+    const cap = window.Capacitor;
+    if (!cap?.isNativePlatform?.()) return;
+    const { Device } = await import("@capacitor/device");
+    const { value } = await Device.getLanguageCode();
+    const lang = String(value || "").toLowerCase().startsWith("en") ? "en" : String(value || "").toLowerCase().startsWith("es") ? "es" : null;
+    if (lang && lang !== currentLanguage) { currentLanguage = lang; document.documentElement.lang = lang; listeners.forEach((fn) => fn(lang)); }
+  } catch { /* plugin ausente o no nativo */ }
+}
 
 export const getLanguage = () => currentLanguage;
 export const SUPPORTED_UI_LANGUAGES = SUPPORTED_UI;

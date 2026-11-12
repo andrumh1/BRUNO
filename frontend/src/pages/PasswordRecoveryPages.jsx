@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
 import { smsUnsentMessage } from "@/lib/smsMessages";
 import { t as __t } from "@/contexts/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const detail = (e, fb) => { const d = e?.response?.data?.detail; return typeof d === "string" ? d : Array.isArray(d) ? d.map((x) => x.msg).join(" ") : fb; };
@@ -20,6 +21,7 @@ const Shell = ({ title, description, children, testid }) => (
       <div className="absolute bottom-20 right-10 w-80 h-80 bg-accent/15 rounded-full blur-3xl" />
     </div>
     <Card className="w-full max-w-md relative z-10 backdrop-blur-xl bg-card/95 shadow-2xl">
+      <div className="absolute top-3 right-3 z-20"><LanguageSwitcher variant="pill" /></div>
       <CardHeader className="space-y-1">
         <div className="flex items-center justify-center mb-4"><img src="/bruno-mascot.png" alt="BRUNO" className="h-20" /></div>
         <CardTitle className="text-2xl font-bold text-center">{title}</CardTitle>

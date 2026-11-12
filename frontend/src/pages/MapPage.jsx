@@ -24,10 +24,11 @@ import MapStyleSocial from "@/components/bruno/MapStyleSocial";
 import SharedLocationsLayer from "@/components/bruno/SharedLocationsLayer";
 import OsmFallbackMap from "@/components/bruno/OsmFallbackMap";
 import NearbyPlacesPanel from "@/components/bruno/NearbyPlacesPanel";
-import { useMapCardItems } from "@/hooks/useMapCardItems";
+import { useMapExplore } from "@/hooks/useMapExplore";
+import MapExploreControls from "@/components/bruno/MapExploreControls";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { ArrowLeft, MapPin as MapPinIcon, Plus, Layers, Crosshair, ExternalLink, KeyRound, Search, User as UserIcon, Flame } from "lucide-react";
+import { ArrowLeft, MapPin as MapPinIcon, Plus, Bookmark, Crosshair, ExternalLink, KeyRound, Search, User as UserIcon, Flame } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -43,22 +44,24 @@ export default function MapPage() {
   const nearbyOpen = searchParams.get("nearby") === "1";
   const nearbyView = searchParams.get("view") === "popular" ? "popular" : "search";
   const setNearby = (open, view) => setSearchParams(open ? (view === "popular" ? { nearby: "1", view: "popular" } : { nearby: "1" }) : {}, { replace: true });
-  // Marcadores del mapa == tarjetas de la barra (misma fuente de datos)
-  const mapCards = useMapCardItems();
-
   const [initialCenter] = useState(BOGOTA);   // used only as the map's default center
   const [showClaim, setShowClaim] = useState(false);
   const [selectedPin, setSelectedPin] = useState(null);
-  const [showPiupLayer, setShowPiupLayer] = useState(true);
   const mapRef = useRef(null);
   const pendingUserCenterRef = useRef(null);
   // Google failed (billing / key / network) → switch to free OSM layer automatically
   const [googleFailed, setGoogleFailed] = useState(() => sessionStorage.getItem("bruno-map-osm") === "1");
   const tilesOkRef = useRef(false);
+  const lastPanRef = useRef(null); // último destino (GPS/foco) para re-aplicarlo si Google falla y entra OSM
+  // Mapa limpio: nada al abrir; cercanos discretos; resultados solo al buscar/categoría; guardados bajo demanda
+  const explore = useMapExplore({ mapRef, token });
+  const [userPos, setUserPos] = useState(null);
+  const [zoom, setZoom] = useState(14);
+  const mapCards = { items: explore.markers };
 
   useEffect(() => {
     if (!GOOGLE_KEY || googleFailed) return;
-    const fail = () => { sessionStorage.setItem("bruno-map-osm", "1"); setGoogleFailed(true); };
+    const fail = () => { sessionStorage.setItem("bruno-map-osm", "1"); if (lastPanRef.current) pendingUserCenterRef.current = lastPanRef.current; setGoogleFailed(true); };
     window.gm_authFailure = fail;
     const origErr = console.error;
     console.error = (...args) => {
@@ -76,20 +79,30 @@ export default function MapPage() {
   useEffect(() => {
     if (!hasFocus) return;
     const c = { lat: focusLat, lng: focusLng };
+    lastPanRef.current = c;
     if (mapRef.current) mapRef.current.panTo(c); else pendingUserCenterRef.current = c;
   }, [hasFocus, focusLat, focusLng]);
 
+  const originFromMapCenter = () => {
+    const c = mapRef.current?.getCenter?.();
+    const o = c ? { lat: c.lat(), lng: c.lng(), source: "map" } : { ...initialCenter, source: "map" };
+    explore.setOriginAndSuggest(o);
+  };
   useEffect(() => {
-    if (!navigator.geolocation || hasFocus) return;
+    if (hasFocus) { setTimeout(() => explore.setOriginAndSuggest({ lat: focusLat, lng: focusLng, source: "manual" }), 600); return; }
+    if (!navigator.geolocation) { setTimeout(originFromMapCenter, 1200); return; }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         // Pan to user location ONCE — without controlling `center` (which would
         // freeze the map). If the map isn't ready yet, queue it.
         const userCenter = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setUserPos(userCenter);
+        lastPanRef.current = userCenter;
         if (mapRef.current) mapRef.current.panTo(userCenter);
         else pendingUserCenterRef.current = userCenter;
+        explore.setOriginAndSuggest({ ...userCenter, source: "gps" });
       },
-      () => { /* keep default */ },
+      () => { setTimeout(originFromMapCenter, 800); },
       { timeout: 5000, maximumAge: 60000, enableHighAccuracy: false }
     );
   }, []);
@@ -113,10 +126,7 @@ export default function MapPage() {
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <button onClick={() => setNearby(!nearbyOpen)} className={`flex-1 h-10 rounded-full backdrop-blur-md shadow flex items-center px-4 gap-2 text-xs font-semibold transition-colors ${nearbyOpen ? "bg-primary text-white" : "bg-background/90 text-muted-foreground"}`} data-testid="map-nearby-btn">
-              <Search className="w-4 h-4 shrink-0" />
-              <span className="truncate">{nearbyOpen ? (nearbyView === "popular" ? __t("Lugares populares") : __t("Recomendaciones cerca de ti")) : "Buscar restaurantes, negocios y servicios cerca"}</span>
-            </button>
+            <MapExploreControls explore={explore} onOpenPlaces={() => setNearby(!nearbyOpen)} placesOpen={nearbyOpen} />
             <button
               onClick={() => setNearby(!(nearbyOpen && nearbyView === "popular"), "popular")}
               className={`w-10 h-10 rounded-full backdrop-blur-md shadow flex items-center justify-center ${nearbyOpen && nearbyView === "popular" ? "bg-primary text-white" : "bg-background/90 text-foreground"}`}
@@ -126,22 +136,25 @@ export default function MapPage() {
             >
               <Flame className="w-5 h-5" />
             </button>
-            <button
-              onClick={() => setShowPiupLayer((v) => !v)}
-              className={`w-10 h-10 rounded-full backdrop-blur-md shadow flex items-center justify-center ${
-                showPiupLayer ? "bg-primary text-white" : "bg-background/90 text-foreground"
-              }`}
-              data-testid="map-toggle-piup-layer"
-              aria-label={__t("Toggle PIUP layer")}
-              title={showPiupLayer ? __t("Ocultar PIUP") : __t("Mostrar PIUP")}
-            >
-              <Layers className="w-5 h-5" />
-            </button>
+            {token && (
+              <button
+                onClick={() => (explore.mode === "saved" ? explore.clear() : explore.showSaved())}
+                className={`w-10 h-10 rounded-full backdrop-blur-md shadow flex items-center justify-center ${explore.mode === "saved" ? "bg-primary text-white" : "bg-background/90 text-foreground"}`}
+                data-testid="map-toggle-piup-layer"
+                aria-label={__t("Mis guardados")}
+                title={__t("Mis tarjetas y lugares guardados")}
+              >
+                <Bookmark className="w-5 h-5" />
+              </button>
+            )}
           </div>
+          <MapExploreControls.Chips explore={explore} onNearby={() => (userPos ? explore.showNearby({ ...userPos, source: "gps" }) : originFromMapCenter())} />
         </div>
 
         {useOsm ? (
-          <OsmFallbackMap center={initialCenter} mapRef={mapRef} pendingRef={pendingUserCenterRef} showPins={showPiupLayer} navigate={navigate} items={mapCards.items} />
+          <OsmFallbackMap center={initialCenter} mapRef={mapRef} pendingRef={pendingUserCenterRef} showPins navigate={navigate} items={mapCards.items} clusters={explore.clusters} userPos={userPos}
+            markerSize={markerSize(zoom, explore.mode === "nearby")} onIdle={(z) => { setZoom(z); explore.onIdle(); }}
+            onCluster={(c) => zoomIntoCluster(mapRef.current, c, (m, b) => m.fitBounds(b))} />
         ) : (
         <Map
           mapId={MAP_ID}
@@ -156,9 +169,12 @@ export default function MapPage() {
           streetViewControl={false}
           fullscreenControl={false}
           onTilesLoaded={() => { tilesOkRef.current = true; }}
+          onIdle={(e) => { setZoom(e.map.getZoom?.() ?? 14); explore.onIdle(); }}
         >
           <MapInstanceCapture mapRef={mapRef} pendingUserCenterRef={pendingUserCenterRef} />
-          {showPiupLayer && <CardMarkersLayer items={mapCards.items} onSelect={(p) => setSelectedPin(p)} />}
+          {userPos && <AdvancedMarker position={userPos} zIndex={5}><div className="relative" data-testid="map-user-dot"><span className="absolute -inset-3 rounded-full bg-sky-400/25 animate-ping" /><span className="block w-4 h-4 rounded-full bg-sky-500 border-[3px] border-white shadow-lg" /></div></AdvancedMarker>}
+          <CardMarkersLayer items={explore.markers} clusters={explore.clusters} zoom={zoom} discreet={explore.mode === "nearby"} onSelect={(p) => setSelectedPin(p)}
+            onCluster={(c) => zoomIntoCluster(mapRef.current, c, (m, b) => m.fitBounds(new window.google.maps.LatLngBounds({ lat: b.min_lat, lng: b.min_lng }, { lat: b.max_lat, lng: b.max_lng }), 60))} />
           <SharedLocationsLayer onSelect={(s) => mapRef.current?.panTo({ lat: s.last_lat, lng: s.last_lng })} />
 
           {selectedPin && (
@@ -250,39 +266,68 @@ function MapInstanceCapture({ mapRef, pendingUserCenterRef }) {
   return null;
 }
 
-function CardMarkersLayer({ items, onSelect }) {
+const markerSize = (zoom, discreet) => (discreet ? 34 : zoom < 11 ? 28 : zoom < 14 ? 36 : 44);
+
+// Clic en un grupo: encuadra sus elementos; si están (casi) en el mismo punto, acerca 2 niveles (máx. 18)
+function zoomIntoCluster(m, c, fit) {
+  if (!m) return;
+  const b = c.bbox;
+  const span = b ? Math.max(b.max_lat - b.min_lat, b.max_lng - b.min_lng) : 0;
+  if (b && span > 0.0005) { fit(m, b); return; }
+  m.panTo({ lat: c.lat, lng: c.lng });
+  m.setZoom(Math.min((m.getZoom?.() ?? 12) + 2, 18));
+}
+
+function CardMarkersLayer({ items, clusters = [], zoom = 14, discreet = false, onSelect, onCluster }) {
+  const size = markerSize(zoom, discreet);
   return (
     <>
+      {clusters.map((c) => (
+        <AdvancedMarker key={c.id} position={{ lat: c.lat, lng: c.lng }} onClick={() => onCluster?.(c)} title={`${c.count}`}>
+          <ClusterBubble count={c.count} />
+        </AdvancedMarker>
+      ))}
       {items.map((p) => (
         <AdvancedMarker key={`${p.kind}-${p.id}`} position={{ lat: p.lat, lng: p.lng }} onClick={() => onSelect(p)} title={p.title || p.name}>
-          {p.kind === "piup" ? <BrunoPin pin={p} /> : <CardBubble card={p} />}
+          {p.kind === "piup" ? <BrunoPin pin={p} size={size} /> : <CardBubble card={p} size={size} discreet={discreet} />}
         </AdvancedMarker>
       ))}
     </>
   );
 }
 
-function CardBubble({ card }) {
-  const avatar = card.avatar_url || card.banner_url;
+function ClusterBubble({ count }) {
+  const d = count >= 100 ? 56 : count >= 20 ? 48 : 40;
   return (
-    <div data-testid={`map-card-marker-${card.id}`} className="relative flex flex-col items-center cursor-pointer group">
-      <div className="w-11 h-11 rounded-full border-[3px] border-white shadow-xl overflow-hidden grid place-items-center group-hover:scale-110 transition-transform" style={{ backgroundColor: card.background_color || "#FF5A00" }}>
-        {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : <UserIcon className="w-5 h-5 text-white" />}
+    <div className="grid place-items-center rounded-full text-white font-bold shadow-xl border-[3px] border-white cursor-pointer hover:scale-110 transition-transform"
+         style={{ width: d, height: d, background: "radial-gradient(circle at 30% 30%, #FF8C42, #FF5A00)", fontSize: count >= 100 ? 13 : 12 }} data-testid="map-cluster">
+      {count}
+    </div>
+  );
+}
+
+function CardBubble({ card, size = 44, discreet = false }) {
+  const avatar = card.avatar_url || card.banner_url;
+  const light = (card.background_color || "").toLowerCase() === "#faf8f3";
+  return (
+    <div data-testid={`map-card-marker-${card.id}`} className={`relative flex flex-col items-center cursor-pointer group ${discreet ? "opacity-90" : ""}`}>
+      <div className="rounded-full border-[3px] border-white shadow-xl overflow-hidden grid place-items-center group-hover:scale-110 transition-transform" style={{ width: size, height: size, backgroundColor: card.background_color || "#FF5A00" }}>
+        {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : card.kind === "saved" ? <Bookmark className="w-4 h-4 text-white" /> : <UserIcon className={`w-5 h-5 ${light ? "text-[#474747]" : "text-white"}`} />}
       </div>
       <div className="w-0 h-0 -mt-1" style={{ borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: `8px solid ${card.background_color || "#FF5A00"}`, filter: "drop-shadow(0 1px 1px rgba(0,0,0,.25))" }} />
     </div>
   );
 }
 
-function BrunoPin({ pin }) {
+function BrunoPin({ pin, size = 44 }) {
   return (
     <div
       data-testid={`map-piup-pin-${pin.id}`}
       className="relative flex flex-col items-center group cursor-pointer"
     >
       <div
-        className="w-11 h-11 rounded-full border-[3px] border-white shadow-xl grid place-items-center text-base group-hover:scale-110 transition-transform"
-        style={{ backgroundColor: pin.category_color || "#FF6A00" }}
+        className="rounded-full border-[3px] border-white shadow-xl grid place-items-center text-base group-hover:scale-110 transition-transform"
+        style={{ width: size, height: size, backgroundColor: pin.category_color || "#FF6A00" }}
       >
         <span className="leading-none">{pin.category_icon || "📍"}</span>
       </div>

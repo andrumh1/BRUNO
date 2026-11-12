@@ -441,7 +441,7 @@ const FloatingChatBubble = () => {
     [openChats]
   );
 
-  const hiddenPaths = ['/camera', '/login', '/register', '/landing', '/website', '/bruno', '/chat/', '/video/', '/sso/', '/choose-username'];
+  const hiddenPaths = ['/camera', '/login', '/register', '/landing', '/website', '/bruno', '/chat/', '/video/', '/sso/', '/choose-username', '/stories/'];
   const shouldHide = hiddenPaths.some(p => location.pathname.startsWith(p));
 
   const fetchChats = useCallback(async () => {

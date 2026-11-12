@@ -14,6 +14,7 @@ import { startGoogleLogin } from "@/lib/googleLogin";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
 import { AtSign, Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -134,6 +135,7 @@ const LoginPage = () => {
       </div>
 
       <Card className="w-full max-w-md relative z-10 backdrop-blur-xl bg-card/95 shadow-2xl">
+        <div className="absolute top-3 right-3 z-20"><LanguageSwitcher variant="pill" /></div>
         <CardHeader className="space-y-1">
           <div className="flex items-center justify-center mb-4">
             <img src="/bruno-mascot.png" alt="BRUNO" className="h-20" />
@@ -293,7 +295,7 @@ const LoginPage = () => {
           <div className="mt-3"><GoogleNativeStatus /></div>
 
           <p className="text-center text-sm text-muted-foreground mt-6">
-            ¿No tienes una cuenta?{" "}
+            {__t("¿No tienes una cuenta?")}{" "}
             <Link to={`/register${window.location.search}`} className="text-primary font-medium hover:underline">
               {__t("Regístrate")}
             </Link>
@@ -301,7 +303,7 @@ const LoginPage = () => {
 
           <p className="text-center text-sm text-muted-foreground mt-4">
             <Link to="/" className="hover:text-primary transition-colors">
-              ← Volver al inicio
+              ← {__t("Volver al inicio")}
             </Link>
           </p>
           <OvcAttribution className="mt-6 pt-5 border-t border-border/60" />

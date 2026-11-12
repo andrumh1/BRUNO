@@ -13,50 +13,72 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-const pinIcon = (pin) =>
+const pinIcon = (pin, sz = 44) =>
   L.divIcon({
     className: "bruno-osm-pin",
-    iconSize: [44, 52],
-    iconAnchor: [22, 52],
+    iconSize: [sz, sz + 8],
+    iconAnchor: [sz / 2, sz + 8],
     popupAnchor: [0, -48],
     html: `<div style="display:flex;flex-direction:column;align-items:center">
-      <div style="width:44px;height:44px;border-radius:9999px;border:3px solid #fff;background:${pin.category_color || "#FF6A00"};display:grid;place-items:center;font-size:18px;box-shadow:0 6px 16px rgba(0,0,0,.25)">${pin.category_icon || "📍"}</div>
+      <div style="width:${sz}px;height:${sz}px;border-radius:9999px;border:3px solid #fff;background:${pin.category_color || "#FF6A00"};display:grid;place-items:center;font-size:18px;box-shadow:0 6px 16px rgba(0,0,0,.25)">${pin.category_icon || "📍"}</div>
       <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${pin.category_color || "#FF6A00"};margin-top:-2px"></div>
     </div>`,
   });
 
-function MapBridge({ mapRef, onBounds, pendingRef }) {
+function MapBridge({ mapRef, onBounds, pendingRef, onIdle }) {
   const map = useMap();
+  // Callbacks en refs: el efecto se suscribe una sola vez por mapa (evita bucles de recarga por cambios de identidad)
+  const cbRef = useRef({ onBounds, onIdle });
+  cbRef.current = { onBounds, onIdle };
   useEffect(() => {
+    // Misma interfaz mínima que Google Maps (panTo/getCenter/getBounds/getZoom/setZoom/fitBounds) para el hook de exploración
     mapRef.current = {
       panTo: (c) => map.panTo([c.lat, c.lng]),
       getCenter: () => { const c = map.getCenter(); return { lat: () => c.lat, lng: () => c.lng }; },
+      getZoom: () => map.getZoom(),
+      setZoom: (z) => map.setZoom(z),
+      getBounds: () => { const b = map.getBounds(); return { getNorthEast: () => ({ lat: () => b.getNorth(), lng: () => b.getEast() }), getSouthWest: () => ({ lat: () => b.getSouth(), lng: () => b.getWest() }) }; },
+      fitBounds: (bb) => map.fitBounds([[bb.min_lat, bb.min_lng], [bb.max_lat, bb.max_lng]], { padding: [60, 60] }),
     };
     if (pendingRef?.current) { map.panTo([pendingRef.current.lat, pendingRef.current.lng]); pendingRef.current = null; }
-    const fire = () => {
+    const bounds = () => {
       const b = map.getBounds();
-      onBounds({ min_lat: b.getSouth(), max_lat: b.getNorth(), min_lng: b.getWest(), max_lng: b.getEast() });
+      cbRef.current.onBounds({ min_lat: b.getSouth(), max_lat: b.getNorth(), min_lng: b.getWest(), max_lng: b.getEast() });
     };
+    const fire = () => { bounds(); cbRef.current.onIdle?.(map.getZoom()); };
     map.on("moveend", fire);
-    fire();
+    bounds();
     return () => map.off("moveend", fire);
-  }, [map, mapRef, onBounds, pendingRef]);
+  }, [map, mapRef, pendingRef]);
   return null;
 }
 
-const cardIcon = (card) =>
+const clusterIconCache = new Map();
+const clusterIcon = (c) => {
+  if (clusterIconCache.has(c.id)) return clusterIconCache.get(c.id);
+  const d = c.count >= 100 ? 56 : c.count >= 20 ? 48 : 40;
+  const icon = L.divIcon({ className: "bruno-osm-cluster", iconSize: [d, d], iconAnchor: [d / 2, d / 2],
+    html: `<div data-testid="map-cluster" style="width:${d}px;height:${d}px;border-radius:9999px;border:3px solid #fff;background:radial-gradient(circle at 30% 30%,#FF8C42,#FF5A00);color:#fff;font-weight:700;font-size:12px;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)">${c.count}</div>` });
+  if (clusterIconCache.size > 500) clusterIconCache.clear();
+  clusterIconCache.set(c.id, icon);
+  return icon;
+};
+const userIcon = L.divIcon({ className: "bruno-osm-user", iconSize: [18, 18], iconAnchor: [9, 9],
+  html: `<div data-testid="map-user-dot" style="width:18px;height:18px;border-radius:9999px;background:#0ea5e9;border:3px solid #fff;box-shadow:0 0 0 6px rgba(14,165,233,.25)"></div>` });
+
+const cardIcon = (card, sz = 44) =>
   L.divIcon({
     className: "bruno-osm-pin",
-    iconSize: [44, 52],
-    iconAnchor: [22, 52],
+    iconSize: [sz, sz + 8],
+    iconAnchor: [sz / 2, sz + 8],
     popupAnchor: [0, -48],
     html: `<div style="display:flex;flex-direction:column;align-items:center">
-      <div style="width:44px;height:44px;border-radius:9999px;border:3px solid #fff;background:${card.background_color || "#FF5A00"};overflow:hidden;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)">${card.avatar_url || card.banner_url ? `<img src="${card.avatar_url || card.banner_url}" style="width:100%;height:100%;object-fit:cover" alt="" />` : `<span style="color:#fff;font-weight:700;font-size:16px">${(card.title || card.name || "B").charAt(0).toUpperCase()}</span>`}</div>
+      <div data-testid="map-card-marker-${card.id}" style="width:${sz}px;height:${sz}px;border-radius:9999px;border:3px solid #fff;background:${card.background_color || "#FF5A00"};overflow:hidden;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)">${card.avatar_url || card.banner_url ? `<img src="${card.avatar_url || card.banner_url}" style="width:100%;height:100%;object-fit:cover" alt="" />` : `<span style="color:#fff;font-weight:700;font-size:16px">${(card.title || card.name || "B").charAt(0).toUpperCase()}</span>`}</div>
       <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${card.background_color || "#FF5A00"};margin-top:-2px"></div>
     </div>`,
   });
 
-export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, navigate, items }) {
+export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, navigate, items, clusters = [], userPos = null, onIdle, onCluster, markerSize = 44 }) {
   const [fetched, setFetched] = useState([]);
   const lastRef = useRef(0);
   const pins = items || fetched;
@@ -76,9 +98,13 @@ export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, n
     <div className="absolute inset-0 no-glass" data-testid="map-osm-fallback">
       <MapContainer center={[center.lat, center.lng]} zoom={14} zoomControl={false} style={{ width: "100%", height: "100%" }} attributionControl={false}>
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" subdomains="abc" maxZoom={19} className="bruno-osm-tiles" />
-        <MapBridge mapRef={mapRef} onBounds={fetchPins} pendingRef={pendingRef} />
+        <MapBridge mapRef={mapRef} onBounds={fetchPins} pendingRef={pendingRef} onIdle={onIdle} />
+        {userPos && <Marker position={[userPos.lat, userPos.lng]} icon={userIcon} interactive={false} />}
+        {clusters.map((c) => (
+          <Marker key={c.id} position={[c.lat, c.lng]} icon={clusterIcon(c)} eventHandlers={{ click: () => onCluster?.(c) }} />
+        ))}
         {showPins && pins.map((p) => (
-          <Marker key={`${p.kind || "piup"}-${p.id}`} position={[p.lat, p.lng]} icon={p.kind === "card" ? cardIcon(p) : pinIcon(p)}>
+          <Marker key={`${p.kind || "piup"}-${p.id}`} position={[p.lat, p.lng]} icon={p.kind === "card" ? cardIcon(p, markerSize) : pinIcon(p, markerSize)}>
             <Popup>
               <div className="w-[220px]" data-testid={p.kind === "card" ? `map-card-detail-${p.id}` : `map-piup-detail-${p.id}`}>
                 <div className="flex items-center gap-2">

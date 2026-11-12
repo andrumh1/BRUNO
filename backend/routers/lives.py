@@ -8,7 +8,7 @@ code that only the host can see/share.
 
 from fastapi import APIRouter, HTTPException, Depends, Header, WebSocket, WebSocketDisconnect, Query
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime, timezone, timedelta
 import os
 import re
@@ -17,6 +17,7 @@ import uuid
 import secrets
 import string
 import httpx
+from utils.mentions import build_mentions, notify_mentions
 
 router = APIRouter(tags=["lives"])
 
@@ -101,6 +102,8 @@ async def _reap_stale_lives():
 
 class LiveComment(BaseModel):
     text: str
+    mentions: List[str] = []  # ids elegidos en el selector de @
+    mentions_map: Optional[dict] = None  # {handle: id}
 
 
 class LiveGift(BaseModel):
@@ -660,9 +663,11 @@ async def post_comment(live_id: str, comment: LiveComment, current_user: dict = 
         "text": comment.text[:200],
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    comment_doc["mentions"], comment_doc["mentions_map"] = await build_mentions(comment_doc["text"], comment.mentions, exclude_ids={current_user["id"]}, picked_map=comment.mentions_map)
     await db.live_comments.insert_one(dict(comment_doc))
     await db.lives.update_one({"id": live_id}, {"$inc": {"comments_count": 1}})
     await _broadcast(live_id, {"type": "new_comment", "comment": comment_doc})
+    await notify_mentions([{"id": i} for i in comment_doc["mentions"] if i not in (live.get("banned_user_ids") or [])], current_user["id"], current_user.get("name") or "Alguien", live_id, "live", f"el live de {live.get('host_name') or 'BRUNO'}", comment_doc["text"])
     return comment_doc
 
 

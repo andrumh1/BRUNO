@@ -381,8 +381,10 @@ public_router = APIRouter(prefix="/public", tags=["cards"])
 
 
 @public_router.get("/cards")
-async def get_public_cards(skip: int = 0, limit: int = 50):
-    """Public cards for the Feed."""
+async def get_public_cards(skip: int = 0, limit: int = 50, q: Optional[str] = None, card_type: Optional[str] = None,
+                           lat: Optional[float] = None, lng: Optional[float] = None, radius_km: float = 5.0, sort: str = "recent"):
+    """Public cards for the Feed/Explorar. Sin filtros devuelve solo una muestra (limit); con q / card_type / lat,lng filtra en servidor."""
+    limit = max(1, min(limit, 60))
     query = {
         "is_public": True,
         **NOT_DRAFT,
@@ -391,5 +393,28 @@ async def get_public_cards(skip: int = 0, limit: int = 50):
             {"show_in_feed": {"$exists": False}},
         ],
     }
-    cards = await db.cards.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
+    if q and q.strip():
+        import re as _re
+        rx = {"$regex": _re.escape(q.strip()), "$options": "i"}
+        query = {"$and": [query, {"$or": [{"title": rx}, {"subtitle": rx}, {"description": rx}, {"location.address": rx}, {"location.city": rx}]}]}
+    if card_type and card_type != "all":
+        query = {"$and": [query, {"card_type": card_type}]}
+    near = lat is not None and lng is not None
+    if near:
+        import math as _m
+        dlat = radius_km / 111.32
+        dlng = radius_km / (111.32 * max(_m.cos(_m.radians(lat)), 0.01))
+        query = {"$and": [query, {"location.lat": {"$gte": lat - dlat, "$lte": lat + dlat}, "location.lng": {"$gte": lng - dlng, "$lte": lng + dlng}}]}
+    order = [("views_count", -1), ("created_at", -1)] if sort == "popular" else [("created_at", -1)]
+    fetch = limit * 4 if near else limit
+    cards = await db.cards.find(query, {"_id": 0}).sort(order).skip(skip).limit(fetch).to_list(fetch)
+    if near:
+        import math as _m
+        def _km(c):
+            loc = c.get("location") or {}
+            p1, p2 = _m.radians(lat), _m.radians(loc.get("lat", 0))
+            dp, dl = _m.radians(loc.get("lat", 0) - lat), _m.radians(loc.get("lng", 0) - lng)
+            a = _m.sin(dp / 2) ** 2 + _m.cos(p1) * _m.cos(p2) * _m.sin(dl / 2) ** 2
+            return 2 * 6371 * _m.asin(_m.sqrt(a))
+        cards = sorted([c for c in cards if _km(c) <= radius_km], key=_km)[:limit]
     return [Card(**_deserialize(c)) for c in cards]

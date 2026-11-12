@@ -6,6 +6,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 
 import LiveGiftSheet from "@/components/live/LiveGiftSheet";
 import { t as __t } from "@/contexts/LanguageContext";
+import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const GIFTS = [
   { id: "rose", emoji: "🌹", label: __t("Rosa"), value: 1 },
@@ -33,7 +34,7 @@ export function LiveEvents({ events, hearts }) {
           <div key={e.id} className="inline-flex max-w-full items-start gap-2 rounded-2xl bg-black/35 backdrop-blur-sm px-3 py-1.5 text-white text-[12px]">
             {e.kind === "join" && <span className="text-white/70">{e.user_name || "Alguien"} se unió 👋</span>}
             {e.kind === "gift" && <span><b className="text-amber-300">{e.user_name}</b> envió {giftEmoji(e.gift_type, e.emoji)} {e.name || ""} ×{e.amount}</span>}
-            {e.kind === "comment" && <span className="break-words"><b className="text-white/80 mr-1">{e.user_name}</b>{e.text}</span>}
+            {e.kind === "comment" && <span className="break-words pointer-events-auto"><b className="text-white/80 mr-1">{e.user_name}</b><MentionText text={e.text} resolve={resolverFor(e.mentions_map, [])} linkClass="font-semibold text-amber-300 underline decoration-1 underline-offset-2" /></span>}
           </div>
         ))}
       </div>
@@ -46,11 +47,13 @@ export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, 
   const [sending, setSending] = useState(false);
   const [giftsOpen, setGiftsOpen] = useState(false);
   const headers = { Authorization: `Bearer ${token}` };
+  const mention = useMentionSuggest(text, token, [], {});
 
   const send = async () => {
     if (!text.trim()) return;
+    if (mention.results.length) { mention.insert(mention.results[0], setText); return; }
     setSending(true);
-    try { await axios.post(`${API}/lives/${liveId}/comment`, { text: text.trim() }, { headers }); setText(""); }
+    try { await axios.post(`${API}/lives/${liveId}/comment`, { text: text.trim(), mentions: mention.collect(text), mentions_map: mention.collectMap(text) }, { headers }); setText(""); mention.reset(); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo enviar"); }
     setSending(false);
   };
@@ -58,9 +61,10 @@ export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, 
   return (
     <div className="absolute inset-x-0 z-30 px-3" style={{ bottom: "calc(var(--safe-bottom) + 14px)" }}>
       {giftsOpen && <LiveGiftSheet liveId={liveId} onClose={() => setGiftsOpen(false)} />}
+      {mention.results.length > 0 && <div className="mb-1"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setText)} testid="live-comment-mention-picker" /></div>}
       <div className="flex items-center gap-2">
         <div className="flex-1 flex items-center bruno-glass rounded-full border h-11 px-4">
-          <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={allowComments === false && !isHost ? __t("Comentarios desactivados por el anfitrión") : __t("Di algo…")} disabled={allowComments === false && !isHost} className="flex-1 bg-transparent outline-none text-sm disabled:opacity-60" data-testid="live-comment-input" />
+          <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={allowComments === false && !isHost ? __t("Comentarios desactivados por el anfitrión") : __t("Di algo… @ para mencionar")} disabled={allowComments === false && !isHost} className="flex-1 bg-transparent outline-none text-sm disabled:opacity-60" data-testid="live-comment-input" />
           <button onClick={send} disabled={sending || !text.trim()} className="text-primary disabled:opacity-40" data-testid="live-comment-send">{sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}</button>
         </div>
         {!isHost && allowGifts && (

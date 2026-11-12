@@ -10,6 +10,7 @@ sys.path.insert(0, '/app/backend')
 
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
+from utils.mentions import build_mentions, notify_mentions
 from models.user import User
 
 router = APIRouter(prefix="/stories", tags=["stories"])
@@ -30,6 +31,8 @@ class StoryCreate(BaseModel):
     music: Optional[dict] = None  # { trackId, title, url, volume, start, end }
     location: Optional[dict] = None  # { lat, lng, name, address } — for map display
     scheduled_at: Optional[str] = None  # ISO datetime → se publica por cron a esa hora
+    mentions: List[str] = []  # ids elegidos en el selector de @ del texto
+    mentions_map: Optional[dict] = None  # {handle: id}
 
 
 class CardStoryCreate(BaseModel):
@@ -54,6 +57,7 @@ async def create_story(
     """Create a new 24h story (or schedule it for later)"""
     data = story.model_dump()
     scheduled_at = data.pop("scheduled_at", None)
+    data["mentions"], data["mentions_map"] = await build_mentions(data.get("caption"), data.pop("mentions", None), exclude_ids={current_user.id}, picked_map=data.pop("mentions_map", None))
     if scheduled_at:
         try:
             when = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
@@ -79,6 +83,7 @@ async def create_story(
     }
     
     await db.stories.insert_one(story_doc)
+    await notify_mentions([{"id": i} for i in story_doc.get("mentions") or []], current_user.id, current_user.name or "Alguien", story_doc["id"], "story", "una historia", story_doc.get("caption") or "")
 
     # Fire-and-forget: notify the publisher + their followers so avatars light up
     import asyncio
@@ -105,6 +110,7 @@ async def publish_due_scheduled_stories() -> int:
         await db.stories.insert_one(st)
         try:
             await _broadcast_story_published(st["user_id"], st["id"])
+            await notify_mentions([{"id": i} for i in st.get("mentions") or []], st["user_id"], st.get("user_name") or "Alguien", st["id"], "story", "una historia", st.get("caption") or "")
         except Exception:
             pass
         published += 1
@@ -753,6 +759,28 @@ async def answer_story_question(
         asyncio.create_task(_notify())
 
     return {"status": "answered"}
+
+
+@router.get("/{story_id}")
+async def get_story(story_id: str, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Una historia por id (deep link de notificaciones: menciones, reacciones). Respeta visibilidad y caducidad."""
+    story = await db.stories.find_one({"id": story_id, "expires_at": {"$gt": datetime.now(timezone.utc).isoformat()}}, {"_id": 0})
+    if not story:
+        raise HTTPException(status_code=404, detail="La historia ya no está disponible")
+    owner = story["user_id"]
+    me = current_user.id if current_user else None
+    if me != owner and story.get("visibility") != "public":
+        if story.get("visibility") == "followers":
+            if not me or not await db.follows.find_one({"follower_id": me, "following_id": owner}):
+                raise HTTPException(status_code=403, detail="Historia solo para seguidores")
+        else:
+            raise HTTPException(status_code=403, detail="Historia privada")
+    user = await db.users.find_one({"id": owner}, {"_id": 0, "name": 1, "avatar_url": 1, "username": 1})
+    profile = await db.user_profiles.find_one({"user_id": owner}, {"_id": 0, "avatar_url": 1})
+    story["is_seen"] = bool(me and me in story.get("views", []))
+    return {"user_id": owner, "user_name": (user or {}).get("name", ""), "handle": (user or {}).get("username"),
+            "avatar_url": (profile or {}).get("avatar_url") or (user or {}).get("avatar_url"), "stories": [story]}
+
 
 
 @router.get("/{story_id}/insights")
