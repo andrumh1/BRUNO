@@ -49,8 +49,13 @@ export default function PhotoEditor({ file, onDone, onCancel, shape = "circle", 
     return () => { if (prev) document.documentElement.dataset.overlay = prev; else delete document.documentElement.dataset.overlay; };
   }, [file]);
 
+  const [wide, setWide] = useState(false); // apaisado: controles a la derecha del lienzo
   useEffect(() => {
-    const fit = () => setBox(Math.min(360, window.innerWidth - 32, window.innerHeight - 300));
+    const fit = () => {
+      const landscape = window.innerWidth > window.innerHeight && window.innerHeight < 600;
+      setWide(landscape);
+      setBox(landscape ? Math.min(360, window.innerHeight - 88, window.innerWidth - 320) : Math.min(360, window.innerWidth - 32, window.innerHeight - 300));
+    };
     fit(); window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, []);
@@ -163,6 +168,21 @@ export default function PhotoEditor({ file, onDone, onCancel, shape = "circle", 
     } finally { setBusy(false); }
   };
 
+  const controls = (
+  <div className={`shrink-0 space-y-3 w-full ${wide ? "max-w-xs px-2" : "max-w-md mx-auto px-6 pb-6 pt-3"}`} data-testid="photo-editor-controls">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => setZoomAt(zoom / 1.15)} className="w-9 h-9 rounded-full bg-white/10 grid place-items-center" aria-label={__t("Alejar")} data-testid="photo-editor-zoom-out"><Minus className="w-4 h-4" /></button>
+        <input type="range" min={MIN_ZOOM} max={MAX_ZOOM} step={0.01} value={zoom} onChange={(e) => setZoomAt(parseFloat(e.target.value))} className="flex-1 accent-orange-500" aria-label={__t("Zoom")} data-testid="photo-editor-zoom" />
+        <button type="button" onClick={() => setZoomAt(zoom * 1.15)} className="w-9 h-9 rounded-full bg-white/10 grid place-items-center" aria-label={__t("Acercar")} data-testid="photo-editor-zoom-in"><Plus className="w-4 h-4" /></button>
+    </div>
+      <div className="flex items-center justify-center gap-6 text-xs">
+        <button type="button" onClick={rotate} className="inline-flex flex-col items-center gap-1 text-white/90" data-testid="photo-editor-rotate"><span className="w-10 h-10 rounded-full bg-white/10 grid place-items-center"><RotateCw className="w-4 h-4" /></span>{__t("Girar")}</button>
+        <button type="button" onClick={reset} className="inline-flex flex-col items-center gap-1 text-white/90" data-testid="photo-editor-reset"><span className="w-10 h-10 rounded-full bg-white/10 grid place-items-center"><RefreshCcw className="w-4 h-4" /></span>{__t("Restablecer")}</button>
+    </div>
+      <p className="text-center text-[11px] text-white/60">{__t("Arrastra para encuadrar · pellizca o usa la rueda para acercar")}</p>
+  </div>
+  );
+
   if (!file) return null;
   return createPortal(
     <div className="fixed inset-0 z-[200] bg-black/90 backdrop-blur-sm flex flex-col text-white" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }} data-testid="photo-editor">
@@ -174,8 +194,8 @@ export default function PhotoEditor({ file, onDone, onCancel, shape = "circle", 
         </button>
       </div>
 
-      <div className="flex-1 min-h-0 grid place-items-center px-4">
-        <div className="relative select-none" style={{ width: box, height: box }}>
+      <div className={`flex-1 min-h-0 ${wide ? "flex items-center justify-center gap-6 px-4" : "grid place-items-center px-4"}`}>
+        <div className="relative select-none shrink-0" style={{ width: box, height: box }}>
           {error ? (
             <div className="absolute inset-0 grid place-items-center text-center text-sm text-white/80 px-6" data-testid="photo-editor-error">{__t("No se pudo abrir esta imagen. Usa JPG, PNG o WebP.")}</div>
           ) : !img ? (
@@ -190,20 +210,10 @@ export default function PhotoEditor({ file, onDone, onCancel, shape = "circle", 
             <div className={`absolute inset-0 ${shape === "circle" ? "rounded-full" : "rounded-xl"} border-2 border-white/90`} style={{ boxShadow: "0 0 0 9999px rgba(0,0,0,.55)" }} />
           </div>
         </div>
+        {wide && controls}
       </div>
 
-      <div className="shrink-0 px-6 pb-6 pt-3 space-y-3 max-w-md w-full mx-auto">
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={() => setZoomAt(zoom / 1.15)} className="w-9 h-9 rounded-full bg-white/10 grid place-items-center" aria-label={__t("Alejar")} data-testid="photo-editor-zoom-out"><Minus className="w-4 h-4" /></button>
-          <input type="range" min={MIN_ZOOM} max={MAX_ZOOM} step={0.01} value={zoom} onChange={(e) => setZoomAt(parseFloat(e.target.value))} className="flex-1 accent-orange-500" aria-label={__t("Zoom")} data-testid="photo-editor-zoom" />
-          <button type="button" onClick={() => setZoomAt(zoom * 1.15)} className="w-9 h-9 rounded-full bg-white/10 grid place-items-center" aria-label={__t("Acercar")} data-testid="photo-editor-zoom-in"><Plus className="w-4 h-4" /></button>
-        </div>
-        <div className="flex items-center justify-center gap-6 text-xs">
-          <button type="button" onClick={rotate} className="inline-flex flex-col items-center gap-1 text-white/90" data-testid="photo-editor-rotate"><span className="w-10 h-10 rounded-full bg-white/10 grid place-items-center"><RotateCw className="w-4 h-4" /></span>{__t("Girar")}</button>
-          <button type="button" onClick={reset} className="inline-flex flex-col items-center gap-1 text-white/90" data-testid="photo-editor-reset"><span className="w-10 h-10 rounded-full bg-white/10 grid place-items-center"><RefreshCcw className="w-4 h-4" /></span>{__t("Restablecer")}</button>
-        </div>
-        <p className="text-center text-[11px] text-white/60">{__t("Arrastra para encuadrar · pellizca o usa la rueda para acercar")}</p>
-      </div>
+      {!wide && controls}
     </div>,
     document.body,
   );

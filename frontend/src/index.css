@@ -472,7 +472,7 @@ code {
    Modal & Dialog Glass Effect
    ============================================ */
 
-[role="dialog"] > div:first-child,
+[role="dialog"]:not(.bruno-dialog) > div:first-child,
 .dialog-content {
   background: rgba(255, 255, 255, 0.9) !important;
   backdrop-filter: blur(24px) !important;
@@ -483,7 +483,7 @@ code {
     0 0 30px rgba(255, 106, 0, 0.1) !important;
 }
 
-.dark [role="dialog"] > div:first-child,
+.dark [role="dialog"]:not(.bruno-dialog) > div:first-child,
 .dark .dialog-content {
   background: rgba(71, 71, 71, 0.9) !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
@@ -1492,7 +1492,9 @@ header.fixed:not([data-no-glass]),
 .dark .bg-white.dark\:bg-zinc-900 { background: hsl(var(--card) / 0.72) !important; }
 
 /* Rounded corners like the publish menu on floating/overlay surfaces */
-[role="dialog"].bg-background, [vaul-drawer] { border-radius: 28px 28px 0 0; }
+[vaul-drawer] { border-radius: 28px 28px 0 0; }
+[role="dialog"].bg-background:not(.bruno-dialog) { border-radius: 28px 28px 0 0; }
+[role="dialog"].bruno-dialog { border-radius: 28px; }
 @media (min-width: 640px) { [role="dialog"].bg-background { border-radius: 28px; } }
 
 /* Backdrops behind sheets/dialogs — light frosted veil instead of flat black */
@@ -1531,6 +1533,8 @@ video, canvas, img, .no-glass, .no-glass * {
 html[data-keyboard="open"] .kb-hide,
 html[data-overlay="open"] .kb-hide,
 body[data-scroll-locked] .kb-hide { opacity: 0 !important; pointer-events: none !important; transition: opacity .15s ease; }
+/* Mientras un overlay propio (editor de foto) está abierto, los toasts no deben tapar sus controles */
+html[data-overlay="open"] [data-sonner-toaster] { z-index: 150 !important; }
 html.chat-open, html.chat-open body { overflow: hidden !important; height: 100%; overscroll-behavior: none; }
 /* iOS Safari auto-zooms into inputs smaller than 16px → looks like a "flash" when the keyboard opens */
 @media (pointer: coarse) {

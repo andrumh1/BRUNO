@@ -1,0 +1,37 @@
+{
+  "summary": "Frontend-only test of the optimisation phase: PhotoEditor, reel/post video aspect ratio, responsive audit and dialogs. PhotoEditor works on 1280x800, 390x844, 320x568 and 844x390. Drag, zoom +/-, slider (1-5), wheel (no page scroll), arrow keys and +/-, rotate, reset (zoom back to 1), and Done all work: Done sends POST /api/upload/image 200 and PUT /api/profile 200 and the avatar src changes. Cancel closes without uploading. An invalid .jpg shows photo-editor-error with Done disabled. The canvas has touch-action none plus pointer handlers, and .kb-hide elements have opacity 0 while the editor is open. Reels on 5d8c719e: data-fit=contain and data-landscape=true at 390x844 and 1280x800, the 'Pantalla completa' chip is present, and reel-fullscreen-toggle appears after a tap. FeedVideo in the Feed sheet: object-fit contain, aspect-ratio 1.778 (the default; test videos are broken, videoWidth 0) and feed-video-fullscreen present. Responsive sweep: 13 routes x 4 viewports (320x568, 390x844, 844x390, 1280x800) = 52 of 52 pass, with scrollWidth == clientWidth and 0 overflowing elements. Radix Dialog (/albums 'Nuevo') at 320 and 844x390: width <= vw-20, overflow-y auto, max-height <= viewport, .kb-hide opacity 0 while open and back to 1 after close. Problems found: 4 design issues (dialog bottom corners square at 320; white header pill inside dialogs; tiny 90px crop area in landscape; landscape chip overlaps the author avatar on desktop) and 1 UI bug (toast blocks the editor Cancel button).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PhotoEditor + BrunoToast", "issue": "After a successful avatar upload, reopening the editor while the success toast is still showing leaves photo-editor-cancel unclickable: the BrunoToast div intercepts pointer events. Root cause: the toast z-index is above the editor's z-[200]. Fix: hide or dismiss toasts while html[data-overlay=open] is set, or render the editor above the toaster.", "selector": "[data-testid=photo-editor-cancel]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "shadcn Dialog on mobile (<640px), e.g. /albums 'Crear Álbum'", "issues": ["Computed border-radius is '28px 28px 0 0'. The dialog is vertically centred, not attached to the bottom, so the bottom corners show as square while it floats mid-screen. Root cause: index.css:1495 `[role=dialog].bg-background { border-radius: 28px 28px 0 0 }` (bottom-sheet style) overrides rounded-2xl; only sm+ gets 28px on all corners. Apply it only to bottom sheets, not to centred DialogContent."]},
+      {"screen": "shadcn Dialog header (all Radix dialogs)", "issues": ["The DialogHeader (first child div) renders as a white bordered 'glass' pill behind the title. Root cause: index.css:475 `[role=dialog] > div:first-child { background / border / border-radius 1.5rem / box-shadow !important }` matches the header div, not only the content."]},
+      {"screen": "PhotoEditor in landscape 844x390", "issues": ["The crop canvas is only 90x90px. Root cause: box = min(360, innerWidth-32, innerHeight-300). Use a smaller vertical reserve, or a side-by-side layout of controls when innerWidth > innerHeight."]},
+      {"screen": "Reels desktop 1280x800", "issues": ["The 'Pantalla completa' chip (top:104px, right-3) overlaps the right-rail author avatar (top ~121px) at 1280x800. On 390x844 there is no overlap."]},
+      {"screen": "/settings translate row at 320", "issues": ["Passes in the browser automation tool: label 214px wide, the select wraps to its own line at 173px. In one run with the local Playwright Chromium the select rendered only 36px wide (chevron only, no visible value). Intermittent; consider giving the select min-w-[10rem] or basis-full on mobile."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/responsive_sweep_iter132.py", "/tmp/audit/report_iter132.json"],
+  "action_items": [
+    "Prevent BrunoToast from covering PhotoEditor controls (z-index, or hide toasts while data-overlay=open)",
+    "index.css:1495: do not force square bottom corners on centred Radix DialogContent on mobile",
+    "index.css:475: narrow the selector `[role=dialog] > div:first-child` so the DialogHeader does not get the glass card styling",
+    "PhotoEditor: larger crop box in landscape phones (currently 90px at 844x390)",
+    "ReelItem: move reel-landscape-chip so it does not overlap reel-author-avatar on desktop/wide viewports"
+  ],
+  "critical_code_review_comments": [
+    "PhotoEditor: the ImageBitmap from createImageBitmap is never .close()d when the file changes or on unmount (minor memory leak on repeated edits).",
+    "PhotoEditor: the wheel listener effect has no dependency array, so it re-binds on every render. It works, but it could use refs plus a single bind.",
+    "PhotoEditor: onPointerUp builds the next gesture from the render-closure `pos`. Fine in practice, but a ref would be more robust for fast multi-touch transitions."
+  ],
+  "updated_files": ["/app/tests/responsive_sweep_iter132.py"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "~90% (all requested checks pass; 1 UI bug plus 4 design issues found)"},
+  "seed_data_creation": "None. viewerdos avatar was changed by the PhotoEditor upload test (accepted per request).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login via the UI with 'viewerdos' / Test1234! (wait about 2.5s after load before filling, or the inputs get cleared on hydration; then click login-submit). /feed redirects to /reels. The followers list on /my-profile is a custom sheet, not a Radix dialog; use /albums 'Nuevo' for a real shadcn Dialog. Run the responsive sweep in the background with setsid: `python3 tests/responsive_sweep_iter132.py 320x568,390x844` (the viewport list is an argument). Pinch zoom was not tested (headless). Tablet 768 was not swept.",
+  "test_credentials": "viewer2@bruno.com / viewerdos / Test1234!"
+}

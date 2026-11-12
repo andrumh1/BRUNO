@@ -467,7 +467,7 @@ const SettingsPage = () => {
                   <div className="flex flex-wrap items-center gap-3 py-3.5 px-1" data-testid="setting-translate-language">
                     <Languages className="w-5 h-5 shrink-0" />
                     <div className="flex-1 min-w-[140px]"><p className="text-sm font-medium">{__t("Traducir contenido a")}</p><p className="text-[11px] text-muted-foreground">{__t("Solo para mensajes, posts y comentarios de otros. Por defecto, el idioma de la interfaz.")}</p></div>
-                    <select value={translateLang} onChange={(e) => saveTranslateLang(e.target.value)} className="h-9 max-w-full rounded-lg bg-muted px-2 text-sm outline-none ml-auto" data-testid="translate-language-select">
+                    <select value={translateLang} onChange={(e) => saveTranslateLang(e.target.value)} className="h-9 min-w-[10rem] max-w-full rounded-lg bg-muted px-2 text-sm outline-none ml-auto" data-testid="translate-language-select">
                       {[["auto", __t("Igual que la interfaz")], ["es", __t("Español")], ["en", __t("English")], ["pt", __t("Português")], ["fr", __t("Français")], ["de", __t("Deutsch")], ["it", __t("Italiano")], ["zh", "中文"], ["ja", "日本語"], ["ar", "العربية"], ["ru", "Русский"], ["ko", "한국어"], ["hi", "हिन्दी"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </div>
