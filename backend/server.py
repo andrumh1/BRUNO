@@ -2260,7 +2260,7 @@ async def websocket_chat(websocket: WebSocket, token: str):
                 message_id = str(uuid.uuid4())
                 created_at = datetime.now(timezone.utc).isoformat()
                 
-                mention_ids, mentions_map = await _build_mentions(content, mentions, exclude_ids={user.id}, restrict_to=chat["participants"])
+                mention_ids, mentions_map = await _build_mentions(content, mentions, exclude_ids={user.id}, restrict_to=chat["participants"], picked_map=data.get("mentions_map") if isinstance(data.get("mentions_map"), dict) else None)
                 message_doc = {
                     "id": message_id,
                     "chat_id": chat_id,

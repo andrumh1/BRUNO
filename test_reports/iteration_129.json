@@ -1,0 +1,48 @@
+{
+  "summary": "Retest of the 7 @mention fixes from iteration 128, plus a quick regression, at 390x844. Backend: tests/test_mentions_iter129.py passes 7/7. Covered: comment mentions + mentions_map (legacy Viewer 4 picked by id and typed), unknown handles returning empty, profile handle, chats handle, chat REST mentions_map with exactly 1 mention notification, and WS broadcast mentions_map. Frontend: FIX 1 to 7 all verified, and the regression checks pass. Two new problems remain: legacy users can't be found by their displayed compact handle, and newtest's handle differs depending on where you mention it.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/users/mention-search", "issue": "Searching a legacy user's compact handle returns nothing: q='viewer4' gives []. The picker shows and inserts '@viewer4', but the search regex is ^q on name 'Viewer 4' (with a space). So typing '@viewer4' (as the review request describes) shows no Viewer 4 option. Only '@viewer' works. Fix: also match the compact lowercase name/display_name, e.g. via $expr replaceAll ' ' or a stored normalized field."},
+      {"endpoint": "utils/mentions.legacy_handle vs frontend handleOf", "issue": "Legacy users whose display_name differs from name still don't line up (newtest: name='Test User', display_name='New Test User'). In reel comments the author (pool) is inserted as '@newtestuser'. The group picker shows '@testuser' for the same person. The backend stores mentions_map={'testuser': id} for a comment '@newtestuser' with picked id. The id and notification are correct. But the link only resolves where the author happens to be in the local pool. Anywhere else it falls back to /@newtestuser, which gives 'not found'. Fix: key mentions_map by the handle actually inserted (e.g. the client sends [{id, handle}]), or compute one server-side mention_handle everywhere."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ReelCommentsSheet mention pool (reel.author)", "issue": "With a bare '@', the reel author option shows only '@newtestuser' with an empty name line. reel.author has no display_name/username fields in the shape MentionSuggestions expects.", "selector": "[data-testid='reel-comment-mention-picker'] [data-testid^='mention-option-']", "priority": "LOW"},
+      {"component": "Old comments without mentions_map", "issue": "Pre-fix comment 'Hola @viewer.tres y @Viewer4 ...' now shows @Viewer4 as plain text (capitals, no map). This is the expected FIX 3 behaviour, but legacy data loses its link. Optional: backfill mentions_map for old comments that have mentions ids.", "selector": "[data-testid^='reel-comment-']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Group chat picker", "issues": ["2x 'TEST Viewer @testviewer' look identical; with duplicate legacy names, show a secondary hint such as email masked or a follower badge."]},
+      {"screen": "PostCard comment picker", "issues": ["Opening above the input now covers the post header and author. This is acceptable, but a max-height with scroll would help when there are 7 results."]}
+    ]
+  },
+  "verified_fixes": {
+    "FIX1": "PASS. On /post/0c7f236e with 0 comments, typing '@vie' opens the picker above the input (y 110-297, input at 301). All 3 options (Viewer 3/4/5) can be hit with elementFromPoint. Picking one inserted '@viewer5 '. After submitting, the comment shows mention-viewer5 → /profile/0aa85bf5.",
+    "FIX2": "PASS when picked via '@viewer' (see the minor issue for '@viewer4'). Inserted 'TEST_ hola @viewer4 '. After sending, the link goes to /profile/2dcd16be... and no 'Usuario no encontrado' appears. API: mentions=[V4], mentions_map={'viewer4': V4}, and GET comments returns mentions_map. Typing @viewer4 without picking also resolves server-side.",
+    "FIX3": "PASS. '@NadieInexistente' shows as plain text; '@nadie.inexistente' links to /@nadie.inexistente. The backend gives mentions=[] and map={}.",
+    "FIX4": "PASS. Viewer 3's profile-handle shows '@viewer.tres'. Viewer 4 shows the fallback '@Viewer 4'.",
+    "FIX5": "PASS. A bare '@' shows only the local pool: 1:1 chat gives only Viewer 3; reel gives only the author; group gives members only. Global users (Andru Mieles) appear once a letter is typed.",
+    "FIX6": "PASS. /api/chats other_participants handle is 'viewer.tres'. The 1:1 picker inserts '@viewer.tres '.",
+    "FIX7": "PASS. REST and WS both return mentions=[V3] and mentions_map={'viewer.tres': V3}. The bubble links to /profile/720cfd5d. Each message creates exactly 1 mention notification.",
+    "REGRESSION": "PASS. In reel comments, Enter inserts the first suggestion; plain comment and plain chat message send fine; the Menciones filter lists the mentions, and clicking one navigates to /chat/3bb5f1cb."
+  },
+  "test_report_links": ["/app/backend/tests/test_mentions_iter129.py", "/app/test_reports/pytest/pytest_iter129.xml"],
+  "action_items": [
+    "mention-search: match legacy users by their compact lowercase name/display_name so that typing '@viewer4' finds Viewer 4.",
+    "Unify legacy handles: newtest is '@newtestuser' in reels, '@testuser' in the group, and the backend map uses 'testuser'. Store the inserted handle in mentions_map (the client sends {id, handle}) or have the server compute one mention_handle that every endpoint returns.",
+    "Optional: give reel.author a display_name for the picker; backfill mentions_map on old comments."
+  ],
+  "critical_code_review_comments": [
+    "ReelCommentsSheet mentionPool is rebuilt on every render without useMemo, so useMentionSuggest's results memo recalculates on every render (cheap, but unnecessary).",
+    "build_mentions: picked ids are keyed by legacy_handle(u) (name-based), not by the text actually inserted. That is the root cause of the newtest map mismatch.",
+    "mention-search ranking still uses `username` = name for legacy users, so the frontend handleOf gets its fallback from different fields in different endpoints (name vs display_name)."
+  ],
+  "updated_files": ["/app/backend/tests/test_mentions_iter129.py"],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "100% of the requested fixes; 2 new minor consistency issues"},
+  "seed_data_creation": "All comments created by tests and the UI were deleted by id (on post 0c7f236e and reel 7de92257). These chat messages stay in direct chat 3bb5f1cb because there is no delete endpoint: 'TEST_ hola @viewer.tres', 'TEST_ ws @viewer.tres', 'TEST_ ui @viewer.tres', 'TEST_ mensaje plano iter129'. Mention notifications for viewer.tres also remain.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_mentions_iter129.py -p no:xdist -o addopts=''. To open the post comment box, click post-comment-btn first; the submit testid is comment-submit. Reel: reel-comment-input / reel-comment-send / reel-comment-mention-picker. Chat: pill-textarea / pill-send-btn / mention-picker. newtest (Test User / New Test User) is the remaining legacy handle mismatch."
+}

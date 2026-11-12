@@ -52,15 +52,19 @@ def legacy_handle(u: dict) -> str:
     return (u.get("username") or re.sub(r"\s+", "", u.get("name") or "")).lower()
 
 
-async def build_mentions(content: Optional[str], picked_ids: Iterable[str] = (), exclude_ids: Iterable[str] = (), restrict_to: Optional[Iterable[str]] = None):
-    """(ids, {handle: id}) uniendo los @ escritos (resueltos) con los ids elegidos en el selector (desambigua nombres repetidos)."""
+async def build_mentions(content: Optional[str], picked_ids: Iterable[str] = (), exclude_ids: Iterable[str] = (), restrict_to: Optional[Iterable[str]] = None, picked_map: Optional[dict] = None):
+    """(ids, {handle: id}) uniendo los @ escritos (resueltos) con los ids elegidos en el selector (desambigua nombres repetidos).
+    `picked_map` {handle: id} del cliente fija con qué @ se insertó cada elegido, para que el enlace resuelva en cualquier pantalla."""
     excl = set(exclude_ids)
     users = await resolve_mentions(content, excl)
     mp = {u["handle"]: u["id"] for u in users}
-    picked = [i for i in dict.fromkeys(picked_ids or []) if i not in excl]
+    client = {str(h).lstrip("@").lower(): i for h, i in (picked_map or {}).items() if isinstance(h, str) and isinstance(i, str)}
+    picked = [i for i in dict.fromkeys([*(picked_ids or []), *client.values()]) if i not in excl]
     if picked:
         async for u in db.users.find({"id": {"$in": picked}}, USER_FIELDS):
-            mp[legacy_handle(u)] = u["id"]  # el elegido en el selector manda sobre un homónimo resuelto por nombre
+            h = next((h for h, i in client.items() if i == u["id"]), None) or legacy_handle(u)
+            mp = {k: v for k, v in mp.items() if v != u["id"]}
+            mp[h] = u["id"]  # el elegido en el selector manda sobre un homónimo resuelto por nombre
     if restrict_to is not None:
         allowed = set(restrict_to)
         mp = {h: i for h, i in mp.items() if i in allowed}

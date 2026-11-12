@@ -48,9 +48,11 @@ export function useMentionSuggest(text, token, pool = [], { excludeId } = {}) {
     setText((prev) => (prev || "").replace(AT_TAIL, `$1@${h} `));
     if (!picked.current.some((x) => x.id === u.id)) picked.current.push({ id: u.id, handle: h });
   };
-  const collect = (finalText) => picked.current.filter((x) => (finalText || "").toLowerCase().includes(`@${x.handle.toLowerCase()}`)).map((x) => x.id);
+  const present = (finalText) => picked.current.filter((x) => (finalText || "").toLowerCase().includes(`@${x.handle.toLowerCase()}`));
+  const collect = (finalText) => present(finalText).map((x) => x.id);
+  const collectMap = (finalText) => Object.fromEntries(present(finalText).map((x) => [x.handle.toLowerCase(), x.id]));
   const reset = () => { picked.current = []; };
-  return { query, results, insert, collect, reset };
+  return { query, results, insert, collect, collectMap, reset };
 }
 
 /** Lista flotante de sugerencias (misma estética glass de BRUNO). */
@@ -58,17 +60,19 @@ export function MentionSuggestions({ results, onPick, testid = "mention-picker",
   if (!results || results.length === 0) return null;
   return (
     <div className={`no-glass rounded-2xl border shadow-xl overflow-hidden ${className}`} style={{ background: "hsl(var(--card))" }} data-testid={testid}>
+      <div className="max-h-60 overflow-y-auto">
       <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1"><AtSign className="w-3 h-3" /> {__t("Mencionar")}</p>
       {results.map((u) => (
         <button key={u.id} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(u)} className="w-full flex items-center gap-3 px-3 py-2 hover:bg-muted text-left" data-testid={`mention-option-${u.id}`}>
-          {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" /> : <span className="w-8 h-8 rounded-full bg-primary/15 text-primary font-bold text-xs flex items-center justify-center">{(u.display_name || u.username || "?")[0].toUpperCase()}</span>}
+          {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" /> : <span className="w-8 h-8 rounded-full bg-primary/15 text-primary font-bold text-xs flex items-center justify-center">{(u.display_name || u.name || u.username || "?")[0].toUpperCase()}</span>}
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium truncate">{u.display_name || u.username}</span>
+            <span className="block text-sm font-medium truncate">{u.display_name || u.name || u.username}</span>
             <span className="block text-[11px] text-muted-foreground truncate">@{handleOf(u)}</span>
           </span>
           {u.is_following && <UserCheck className="w-3.5 h-3.5 text-primary shrink-0" />}
         </button>
       ))}
+      </div>
     </div>
   );
 }

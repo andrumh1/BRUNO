@@ -70,7 +70,7 @@ export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, c
     if (!text.trim() || !token) return;
     setSending(true);
     try {
-      const r = await axios.post(`${API}/posts/${reel.id}/comments`, { content: text.trim(), mentions: mention.collect(text) }, { headers });
+      const r = await axios.post(`${API}/posts/${reel.id}/comments`, { content: text.trim(), mentions: mention.collect(text), mentions_map: mention.collectMap(text) }, { headers });
       setComments((p) => [{ ...r.data, user: r.data.user || { username: "Tú" } }, ...p]);
       setText(""); mention.reset(); onPosted?.(reel.id);
     } catch (_) { brunoToast.error(__t("No se pudo comentar")); }

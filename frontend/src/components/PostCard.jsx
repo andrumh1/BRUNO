@@ -216,6 +216,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
     if (!newComment.trim() || !token) return;
     const text = newComment.trim();
     const pickedMentions = mention.collect(text);
+    const pickedMap = mention.collectMap(text);
     mention.reset();
     setNewComment("");
     // Optimistic comment: render immediately with a temp id
@@ -229,7 +230,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
     setComments(prev => [optimistic, ...prev]);
     setCommentsCount(c => c + 1);
     try {
-      const res = await axios.post(`${API}/posts/${post.id}/comments`, { content: text, mentions: pickedMentions }, {
+      const res = await axios.post(`${API}/posts/${post.id}/comments`, { content: text, mentions: pickedMentions, mentions_map: pickedMap }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setComments(prev => prev.map(c => c.id === tempId ? res.data : c));

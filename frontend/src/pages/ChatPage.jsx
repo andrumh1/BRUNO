@@ -499,6 +499,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
         message_type: pendingMedia ? (pendingMedia.type.startsWith("image") ? "image" : pendingMedia.type.startsWith("video") ? "video" : "file") : "text",
         attachments: pendingMedia ? [pendingMedia] : [],
         mentions: collectMentions(newMessage),
+        mentions_map: mention.collectMap(newMessage),
         ...(replyTo ? { reply_to: { id: replyTo.id, sender_name: replyTo.name, preview: replyTo.preview, content: replyTo.body } } : {})
       };
       mention.reset();

@@ -108,6 +108,7 @@ class CommentCreate(BaseModel):
     content: str
     parent_id: Optional[str] = None
     mentions: List[str] = []  # ids elegidos en el selector de @ (desambiguan nombres repetidos)
+    mentions_map: Optional[dict] = None  # {handle: id} con el que se insertó cada @
 
 class Follow(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -215,6 +216,7 @@ class MessageCreate(BaseModel):
     attachments: List[dict] = []
     reply_to_id: Optional[str] = None
     mentions: List[str] = []  # user ids @mentioned (break through mutes)
+    mentions_map: Optional[dict] = None  # {handle: id} del selector
     forwarded: bool = False
     forwarded_from: Optional[str] = None
 
@@ -1177,7 +1179,7 @@ async def create_comment(
     comment_doc = comment.model_dump()
     comment_doc['created_at'] = comment_doc['created_at'].isoformat()
     comment_doc['updated_at'] = comment_doc['updated_at'].isoformat()
-    mention_ids, mentions_map = await build_mentions(comment_data.content, comment_data.mentions, exclude_ids={current_user.id})
+    mention_ids, mentions_map = await build_mentions(comment_data.content, comment_data.mentions, exclude_ids={current_user.id}, picked_map=comment_data.mentions_map)
     comment_doc["mentions"] = mention_ids
     comment_doc["mentions_map"] = mentions_map
     
@@ -1379,8 +1381,9 @@ async def mention_search(
     rx = {"$regex": f"^{re.escape(q)}", "$options": "i"}
     following = {f["following_id"] async for f in db.follows.find({"follower_id": current_user.id}, {"_id": 0, "following_id": 1}).limit(2000)}
     prof_ids = [p["user_id"] async for p in db.user_profiles.find({"display_name": rx}, {"_id": 0, "user_id": 1}).limit(limit * 3)]
+    compact = {"$toLower": {"$replaceAll": {"input": {"$ifNull": ["$name", ""]}, "find": " ", "replacement": ""}}}
     users = await db.users.find(
-        {"id": {"$ne": current_user.id}, "$or": [{"username": rx}, {"name": rx}, {"id": {"$in": prof_ids}}]},
+        {"id": {"$ne": current_user.id}, "$or": [{"username": rx}, {"name": rx}, {"id": {"$in": prof_ids}}, {"$expr": {"$regexMatch": {"input": compact, "regex": f"^{re.escape(q)}"}}}]},
         {"_id": 0, "id": 1, "username": 1, "name": 1, "email": 1, "avatar_url": 1},
     ).limit(limit * 4).to_list(limit * 4)
     profiles = {p["user_id"]: p async for p in db.user_profiles.find({"user_id": {"$in": [u["id"] for u in users]}}, {"_id": 0, "user_id": 1, "display_name": 1, "avatar_url": 1})}
@@ -2045,7 +2048,7 @@ async def send_message(
     )
     
     message_doc = message.model_dump()
-    message_doc["mentions"], message_doc["mentions_map"] = await build_mentions(message_data.content, message_data.mentions, exclude_ids={current_user.id}, restrict_to=chat["participants"])
+    message_doc["mentions"], message_doc["mentions_map"] = await build_mentions(message_data.content, message_data.mentions, exclude_ids={current_user.id}, restrict_to=chat["participants"], picked_map=message_data.mentions_map)
     if message_data.forwarded:
         message_doc["forwarded"] = True
         message_doc["forwarded_from"] = (message_data.forwarded_from or "")[:80]

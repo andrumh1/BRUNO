@@ -1950,3 +1950,10 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Botón oficial `components/brand/BrunoLoginButton.jsx` (+CSS embebible). Rutas `/@usuario` (AtHandleRoute) y `/u/:username`.
 - Docs + datos que DEAL debe entregar para Etapa 2: `docs/OVC_IDENTITY_ETAPA1.md`.
 - Pendiente: claves Twilio vía Secrets (trial caducado → envío real puede fallar; se reporta tal cual). NO desplegar sin aprobación.
+
+## 2026-06 — Menciones @ en comentarios y chat (Preview, NO publicado) ✅ testing agent iteration_128 + retest iteration_129 (7/7 fixes verificados; backend tests/test_mentions_iter129.py 7/7)
+- Backend `utils/mentions.py`: extract/resolve (@usuario exacto → respaldo por nombre compacto para cuentas sin @), `build_mentions(content, picked_ids, exclude, restrict_to, picked_map)` → (ids, `mentions_map` {handle:id}); `notify_mentions` crea/refresca notificación `mention` + push (respeta preferencias) con deep link (enrich_notification).
+- `GET /api/users/mention-search?q=` busca por @usuario, nombre, display_name y nombre compacto; devuelve `handle` real (o null) e `is_following`; seguidos primero.
+- Comentarios (`CommentCreate.mentions/mentions_map`), mensajes REST/WS: guardan `mentions` + `mentions_map`; `comment.user.handle`, `other_participants[].handle`, `members[].handle`, perfil `handle`.
+- Frontend `components/mentions/Mentions.jsx`: `useMentionSuggest` (pool local + búsqueda global ≥1 letra), `MentionSuggestions`, `MentionText` (enlaza con mapa/pool → /profile/id, si no /@usuario; texto plano si no es @ real), `handleOf` (minúsculas, mismo criterio que backend). Usado en ReelCommentsSheet, PostCard (picker sobre el input), ChatPage (1:1 y grupos). `MentionPicker.jsx` eliminado.
+- Perfil muestra `@handle` real (UserProfilePage). Pendiente menor: comentarios antiguos sin `mentions_map` muestran menciones legadas con mayúsculas como texto plano.
