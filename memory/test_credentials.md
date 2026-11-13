@@ -92,3 +92,4 @@
 - Criterios de aceptación: `cd /app/backend && python3 tests/test_ledger_acceptance.py` (51/51; crea cobros reales en Stripe test con pm_card_bypassPending y limpia el ledger QA de testb al inicio).
 - Admin finanzas: /admin/money con testc.admin. Mis ingresos: /earnings con testb.qa. Premium (Billing): /premium.
 - Identificadores de login: testa.qa / testb.qa / testc.admin (password Prueba1234!).
+- testb (testb.qa) correo cambiado a delivered+testb@resend.dev (entregable en sandbox Resend) para probar recibos de retiro. Test: `python3 tests/test_withdrawal_receipts.py` (20/20; hace una venta y un retiro reales en Stripe test cada ejecución).

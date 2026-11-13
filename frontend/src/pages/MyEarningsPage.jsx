@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info } from "lucide-react";
+import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info, Receipt, Mail } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,7 @@ const Row = ({ r }) => {
       <div className="text-right shrink-0">
         <p className={`font-bold tabular-nums ${neg ? "text-destructive" : ""}`}>{neg ? "−" : "+"}{fmtMoney(Math.abs(r.net), r.currency)}</p>
         <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${cls}`}>{lbl}</span>
+        {r.receipt_number && <p className="text-[9px] text-muted-foreground mt-0.5" data-testid={`row-receipt-${r.id}`}>{r.receipt_number}</p>}
       </div>
     </div>
   );
@@ -53,6 +54,7 @@ export default function MyEarningsPage() {
   const [country, setCountry] = useState("US");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState("");
+  const [openReceipt, setOpenReceipt] = useState(null);
   const reqSeq = useRef(0);
   const headers = { Authorization: `Bearer ${token}` };
 
@@ -73,7 +75,7 @@ export default function MyEarningsPage() {
     setBusy("withdraw");
     try {
       const r = await axios.post(`${API}/earnings/withdraw`, amount ? { amount: Number(amount) } : {}, { headers });
-      brunoToast.success(__t("Retiro enviado"), { description: `${fmtMoney(r.data.transferred, sum.currency)} transferidos a tu cuenta Stripe (fee ${fmtMoney(r.data.fee, sum.currency)}). Stripe lo envía a tu banco según su calendario.` });
+      brunoToast.success(__t("Retiro enviado"), { description: `${fmtMoney(r.data.transferred, sum.currency)} transferidos a tu cuenta Stripe (fee ${fmtMoney(r.data.fee, sum.currency)}).${r.data.receipt?.sent_at ? ` Recibo ${r.data.receipt.number} enviado a ${r.data.receipt.email_to}.` : ""}` });
       setAmount(""); load(); loadRows(source);
     } catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo retirar")); }
     finally { setBusy(""); }
@@ -138,7 +140,19 @@ export default function MyEarningsPage() {
           <div className="space-y-2">{rows.map((r) => <Row key={r.id} r={r} />)}</div>
         </section>
 
-        {sum.withdrawals?.length > 0 && <section data-testid="earnings-withdrawals"><h2 className="text-sm font-bold mb-2">{__t("Retiros")}</h2>{sum.withdrawals.map((w) => <div key={w.id} className="flex items-center justify-between text-sm py-2 border-b border-border/40" data-testid={`withdrawal-${w.id}`}><span className="flex items-center gap-2">{w.status === "transferred" ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : w.status === "failed" ? <AlertTriangle className="w-4 h-4 text-destructive" /> : <Loader2 className="w-4 h-4 text-muted-foreground" />}{new Date(w.created_at).toLocaleDateString("es")} · {w.status === "transferred" ? __t("transferido") : w.status}{w.error ? ` · ${w.error}` : ""}</span><span className="font-semibold tabular-nums">{fmtMoney(w.transferred, cur)} <span className="text-[10px] text-muted-foreground">(fee {fmtMoney(w.fee, cur)})</span></span></div>)}</section>}
+        {sum.withdrawals?.length > 0 && <section data-testid="earnings-withdrawals"><h2 className="text-sm font-bold mb-2">{__t("Retiros y recibos")}</h2>{sum.withdrawals.map((w) => { const rc = (sum.receipts || []).find((x) => x.withdrawal_id === w.id); return (
+          <div key={w.id} className="rounded-2xl border border-border/60 p-3 text-sm space-y-1.5" data-testid={`withdrawal-${w.id}`} data-receipt={rc ? rc.number : ""}>
+            <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 min-w-0">{w.status === "transferred" ? <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" /> : w.status === "failed" ? <AlertTriangle className="w-4 h-4 text-destructive shrink-0" /> : <Loader2 className="w-4 h-4 text-muted-foreground shrink-0" />}<span className="truncate">{new Date(w.created_at).toLocaleString("es")} · {w.status === "transferred" ? __t("transferido") : w.status === "failed" ? __t("fallido (sin recibo)") : w.status}{w.error ? ` · ${w.error}` : ""}</span></span><span className="font-semibold tabular-nums shrink-0">{fmtMoney(w.transferred, cur)} <span className="text-[10px] text-muted-foreground">(fee {fmtMoney(w.fee, cur)})</span></span></div>
+            {rc && <button onClick={() => setOpenReceipt(openReceipt === rc.id ? null : rc.id)} className="w-full flex items-center gap-2 text-[11px] text-muted-foreground rounded-xl bg-foreground/[0.04] px-2.5 py-1.5" data-testid={`receipt-toggle-${rc.id}`}><Receipt className="w-3.5 h-3.5 shrink-0" /><span className="font-semibold">{rc.number}</span><span className="truncate">· {rc.sent_at ? `${__t("enviado a")} ${rc.email_to}` : rc.send_error ? `${__t("correo no enviado")}: ${rc.send_error}` : __t("pendiente de envío")}</span>{rc.resend_count > 0 && <span className="ml-auto shrink-0 flex items-center gap-1"><Mail className="w-3 h-3" /> ×{rc.resend_count + 1}</span>}</button>}
+            {rc && openReceipt === rc.id && (
+              <div className="rounded-xl border border-border/60 p-3 text-xs space-y-1" data-testid={`receipt-detail-${rc.id}`}>
+                {[[__t("Retiro solicitado"), fmtMoney(rc.amount, cur)], [__t("Fee de retiro"), `−${fmtMoney(rc.fee, cur)}`], [__t("Transferido a tu cuenta"), fmtMoney(rc.transferred, cur)], [__t("Total retirado hasta la fecha"), fmtMoney(rc.cumulative_withdrawn, cur)], [__t("Fecha y hora"), new Date(rc.transferred_at).toLocaleString("es")], [__t("Id de transferencia Stripe"), rc.transfer_id]].map(([l, v]) => <div key={l} className={`flex gap-3 ${l.includes("Stripe") ? "flex-col gap-0" : "justify-between"}`}><span className="text-muted-foreground">{l}</span><span className={`font-semibold tabular-nums ${l.includes("Stripe") ? "font-mono text-[10px] break-all" : "text-right"}`}>{v}</span></div>)}
+                <p className="text-muted-foreground pt-1">{__t("Ingresos incluidos")}: {rc.entries.length}</p>
+                {rc.entries.slice(0, 8).map((e) => <div key={e.id} className="flex justify-between gap-3 text-[11px]"><span className="truncate">{e.name || e.source}</span><span className="tabular-nums shrink-0">{fmtMoney(e.net_minor / 100, cur)}</span></div>)}
+                {rc.entries.length > 8 && <p className="text-[10px] text-muted-foreground">… {__t("y")} {rc.entries.length - 8} {__t("más")}</p>}
+              </div>
+            )}
+          </div>); })}</section>}
         <CouponsPanel token={token} />
         <div style={{ height: "var(--content-bottom)" }} />
       </div>

@@ -178,6 +178,45 @@ def sale_html(*, seller_name: str, item_name: str, buyer_name: str, kind_label: 
     )
 
 
+_WD_T = {
+    "es": {"title": "Recibo de retiro", "hello": "Hola {name}, tu retiro ya fue enviado.", "meta": "Recibo {no} · {date} · {rail}", "amount": "Retiro solicitado", "fee": "Fee de retiro", "transferred": "Transferido a tu cuenta",
+           "cum": "Total retirado hasta la fecha", "tid": "Id de transferencia Stripe", "items": "Ingresos incluidos en este retiro", "more": "… y {n} ingresos más", "cta": "Ver mis ingresos",
+           "foot": "Stripe envía el dinero a tu banco según su calendario (normalmente 1–3 días hábiles). Estos ingresos quedan marcados como retirados en tu historial. Enviado por {brand}.",
+           "rail_connect": "Stripe Connect (tu cuenta de cobros)", "rail_gp": "Stripe Global Payouts (pago a tu banco local)"},
+    "en": {"title": "Withdrawal receipt", "hello": "Hi {name}, your withdrawal has been sent.", "meta": "Receipt {no} · {date} · {rail}", "amount": "Withdrawal requested", "fee": "Withdrawal fee", "transferred": "Transferred to your account",
+           "cum": "Total withdrawn to date", "tid": "Stripe transfer id", "items": "Earnings included in this withdrawal", "more": "… and {n} more", "cta": "View my earnings",
+           "foot": "Stripe sends the money to your bank on its schedule (usually 1–3 business days). These earnings are now marked as withdrawn in your history. Sent by {brand}.",
+           "rail_connect": "Stripe Connect (your payout account)", "rail_gp": "Stripe Global Payouts (local bank payout)"},
+}
+
+
+def withdrawal_html(*, lang: str, name: str, date_label: str, receipt_no: str, amount: str, fee: str, transferred: str, transfer_id: str, rail: str, cumulative: str, items: list, more: int, app_url: str | None) -> str:
+    t = _WD_T["en" if lang == "en" else "es"]
+    rows = _row(t["amount"], amount) + _row(t["fee"], f"−{fee}") + _row(t["transferred"], transferred, bold=True) + _row(t["cum"], cumulative)
+    rail_label = t["rail_gp"] if rail == "global_payouts" else t["rail_connect"]
+    detail = "".join(f'<tr><td style="padding:4px 0;font-size:12px;color:#555">{escape(label)}</td><td align="right" style="padding:4px 0;font-size:12px;color:#555">{escape(value)}</td></tr>' for label, value in items)
+    if more:
+        detail += f'<tr><td colspan="2" style="padding:4px 0;font-size:12px;color:#888">{escape(t["more"].format(n=more))}</td></tr>'
+    brand = escape(EMAIL_FROM_NAME)
+    link = (f'<p style="margin:18px 0 0"><a href="{escape(app_url)}/earnings" style="display:inline-block;background:#F26A1B;color:#fff;text-decoration:none;'
+            f'padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px">{escape(t["cta"])}</a></p>') if app_url and app_url.startswith("https://") else ""
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;padding:24px 0;font-family:Arial,Helvetica,sans-serif;color:#1c1c1c">'
+        '<tr><td align="center"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px;padding:28px">'
+        f'<tr><td><p style="margin:0 0 4px;font-size:12px;letter-spacing:.18em;color:#F26A1B;font-weight:700">{brand}</p>'
+        f'<h1 style="margin:0 0 16px;font-size:22px">{escape(t["title"])}</h1>'
+        f'<p style="margin:0 0 6px;font-size:15px">{escape(t["hello"].format(name=name))}</p>'
+        f'<p style="margin:0 0 14px;font-size:13px;color:#6b6b6b">{escape(t["meta"].format(no=receipt_no, date=date_label, rail=rail_label))}</p>'
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eee;border-bottom:1px solid #eee;margin:10px 0">{rows}</table>'
+        f'<p style="margin:12px 0 4px;font-size:12px;color:#555">{escape(t["tid"])}: <span style="font-family:monospace">{escape(transfer_id)}</span></p>'
+        f'<p style="margin:14px 0 4px;font-size:13px;font-weight:700">{escape(t["items"])}</p>'
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{detail}</table>'
+        f'{link}'
+        f'<p style="margin:22px 0 0;font-size:12px;color:#888">{escape(t["foot"].format(brand=EMAIL_FROM_NAME))}</p>'
+        '</td></tr></table></td></tr></table>'
+    )
+
+
 def reset_password_html(*, name: str, reset_url: str, minutes: int = 60) -> str:
     brand = escape(EMAIL_FROM_NAME)
     return (

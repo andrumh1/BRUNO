@@ -14,6 +14,7 @@ from utils.database import db
 from models.user import User
 from services.financial import is_admin, get_money_config, MONETIZATION_DEFAULTS, DEFAULT_FEES, CREDIT_PACKS
 from services import ledger as L
+from services import global_payouts as GP
 from routers.money import _account_status, connect_onboard, connect_dashboard, OnboardRequest, fmt_minor  # noqa: F401
 
 logger = logging.getLogger(__name__)
@@ -29,13 +30,13 @@ def _m(v: int, cur: str = "usd") -> float:
 async def _connect_ready(user_id: str) -> dict:
     st = await _account_status(user_id)
     st["ready"] = bool(st.get("connected") and (st.get("transfers_active") or st.get("payouts_enabled")))
-    st["next_step"] = None if st["ready"] else ("Conecta tu cuenta de cobros (Stripe) para poder retirar" if not st.get("connected") else "Completa los datos pendientes en Stripe para activar los retiros")
+    st["next_step"] = None if st["ready"] else ("Conecta tu cuenta de cobros (Stripe) para poder retirar" if not st.get("connected") else ("Añade tu cuenta bancaria en el formulario de Stripe para activar los retiros" if st.get("rail") == GP.RAIL else "Completa los datos pendientes en Stripe para activar los retiros"))
     return st
 
 
 def _row(e: dict) -> dict:
     cur = e.get("currency", "usd")
-    return {"id": e["id"], "date": e["created_at"], "source": e["source"], "source_label": L.SOURCE_LABEL.get(e["source"], e["source"]), "name": e.get("name"), "status": e["status"], "currency": cur,
+    return {"id": e["id"], "date": e["created_at"], "source": e["source"], "source_label": L.SOURCE_LABEL.get(e["source"], e["source"]), "name": e.get("name"), "status": e["status"], "currency": cur, "receipt_id": e.get("receipt_id"), "receipt_number": e.get("receipt_number"),
             "gross": _m(e["gross_minor"], cur), "stripe_fee": _m(e["stripe_fee_minor"], cur), "bruno_fee": _m(e["bruno_fee_minor"], cur), "net": _m(e["net_minor"], cur), "fee_pct": e.get("fee_pct"),
             "available_at": e.get("available_at"), "withdrawn_at": e.get("withdrawn_at"), "withdrawal_id": e.get("withdrawal_id"), "parent_id": e.get("parent_id"), "ref": e.get("ref") or {}, "meta": e.get("meta") or {}}
 
@@ -57,7 +58,9 @@ async def summary(current_user: User = Depends(get_current_user)):
             "available_minor": available, "can_withdraw": acct["ready"] and available >= int(cfg["min_withdrawal_minor"]) and available > int(cfg["withdrawal_fee_minor"]),
             "min_withdrawal": _m(cfg["min_withdrawal_minor"], cur), "withdrawal_fee": _m(cfg["withdrawal_fee_minor"], cur), "release_days": int(cfg["release_days"]),
             "fees": {"marketplace_pct": cfg["marketplace_pct"], "gift_pct": cfg["gift_pct"], "live_ticket_pct": cfg["live_ticket_pct"], "stripe_fee_paid_by": cfg["stripe_fee_paid_by"], "views_rate_per_1000": _m(cfg["views_rate_per_1000_minor"], cur)},
-            "account": acct, "by_source": by_source, "withdrawals": [{k: w.get(k) for k in ("id", "status", "created_at", "transfer_id", "error")} | {"amount": _m(w["amount_minor"], cur), "fee": _m(w["fee_minor"], cur), "transferred": _m(w["transfer_minor"], cur)} for w in withdrawals],
+            "account": acct, "by_source": by_source, "withdrawals": [{k: w.get(k) for k in ("id", "status", "created_at", "transfer_id", "error", "rail", "receipt_id", "receipt_number")} | {"amount": _m(w["amount_minor"], cur), "fee": _m(w["fee_minor"], cur), "transferred": _m(w["transfer_minor"], cur)} for w in withdrawals],
+            "receipts": [_receipt_row(r) for r in await db.withdrawal_receipts.find({"user_id": current_user.id}, {"_id": 0}).sort("created_at", -1).to_list(50)],
+            "global_payouts": {"enabled": bool((await GP.state()).get("enabled")), "countries": GP.COUNTRY_NAMES},
             "mode": os.environ.get("STRIPE_MODE", "test")}
 
 
@@ -85,16 +88,39 @@ async def withdraw(body: WithdrawBody, current_user: User = Depends(get_current_
         raise HTTPException(status_code=409, detail={"code": "connect_required", "message": acct["next_step"], "requirements_due": acct.get("requirements_due", [])})
     amount_minor = int(round(body.amount * 100)) if body.amount else None
     try:
-        wd = await L.withdraw(current_user.id, acct["account_id"], amount_minor, cfg["currency"])
+        wd = await L.withdraw(current_user.id, acct["account_id"], amount_minor, cfg["currency"], rail=acct.get("rail") or "connect", payout_method_id=acct.get("payout_method_id"), to_currency=acct.get("currency"))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    rc = await L.ensure_withdrawal_receipt(wd)  # recibo (único por retiro) + correo en el idioma de la cuenta; solo tras transferencia exitosa
     cur = cfg["currency"]
-    return {"id": wd["id"], "status": wd["status"], "transfer_id": wd["transfer_id"], "amount": _m(wd["amount_minor"], cur), "fee": _m(wd["fee_minor"], cur), "transferred": _m(wd["transfer_minor"], cur), "entries": len(wd["entry_ids"])}
+    return {"id": wd["id"], "status": wd["status"], "transfer_id": wd["transfer_id"], "amount": _m(wd["amount_minor"], cur), "fee": _m(wd["fee_minor"], cur), "transferred": _m(wd["transfer_minor"], cur), "entries": len(wd["entry_ids"]),
+            "receipt": _receipt_row(rc) if rc else None}
+
+
+def _receipt_row(rc: dict) -> dict:
+    cur = rc["currency"]
+    return {"id": rc["id"], "number": rc["number"], "withdrawal_id": rc["withdrawal_id"], "user_id": rc["user_id"], "currency": cur, "amount": _m(rc["amount_minor"], cur), "fee": _m(rc["fee_minor"], cur), "transferred": _m(rc["transferred_minor"], cur),
+            "cumulative_withdrawn": _m(rc["cumulative_withdrawn_minor"], cur), "transfer_id": rc["transfer_id"], "rail": rc.get("rail"), "transferred_at": rc.get("transferred_at"), "lang": rc.get("lang"), "email_to": rc.get("email_to"),
+            "sent_at": rc.get("sent_at"), "send_error": rc.get("send_error"), "resend_count": rc.get("resend_count", 0), "last_resent_at": rc.get("last_resent_at"), "entries": rc.get("entries", []), "entry_ids": rc.get("entry_ids", []), "created_at": rc["created_at"]}
 
 
 @router.get("/withdrawals")
 async def withdrawals(current_user: User = Depends(get_current_user)):
     return await db.withdrawals.find({"user_id": current_user.id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+
+
+@router.get("/receipts")
+async def my_receipts(current_user: User = Depends(get_current_user)):
+    rows = await db.withdrawal_receipts.find({"user_id": current_user.id}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    return [_receipt_row(r) for r in rows]
+
+
+@router.get("/receipts/{receipt_id}")
+async def receipt_detail(receipt_id: str, current_user: User = Depends(get_current_user)):
+    rc = await db.withdrawal_receipts.find_one({"id": receipt_id}, {"_id": 0})
+    if not rc or (rc["user_id"] != current_user.id and not is_admin(current_user)):
+        raise HTTPException(status_code=404, detail="Recibo no encontrado")
+    return _receipt_row(rc)
 
 
 @router.post("/connect/onboard")
@@ -190,8 +216,71 @@ async def admin_overview(current_user: User = Depends(get_current_user)):
     return {"currency": cur, "platform": {"net_total": _m(plat["earned_minor"] + plat["reversed_minor"], cur), "available": _m(plat["available_minor"], cur), "withdrawn": _m(plat["withdrawn_minor"], cur)},
             "liabilities": {"pending": _m(liab["pending_minor"], cur), "available": _m(liab["available_minor"], cur), "total": _m(liab["total_minor"], cur)},
             "stripe_balance": platform_balance, "stripe_error": err, "by_source": by_source, "recent": [_row(e) | {"user_id": e["user_id"]} for e in recent],
-            "withdrawals": [{k: w.get(k) for k in ("id", "user_id", "status", "created_at", "transfer_id", "error")} | {"amount": _m(w["amount_minor"], cur), "fee": _m(w["fee_minor"], cur), "transferred": _m(w["transfer_minor"], cur)} for w in wds],
+            "withdrawals": [{k: w.get(k) for k in ("id", "user_id", "status", "created_at", "transfer_id", "error", "receipt_id", "receipt_number")} | {"amount": _m(w["amount_minor"], cur), "fee": _m(w["fee_minor"], cur), "transferred": _m(w["transfer_minor"], cur)} for w in wds],
+            "receipts": {r["id"]: _receipt_row(r) for r in await db.withdrawal_receipts.find({}, {"_id": 0}).sort("created_at", -1).to_list(50)},
             "connected_accounts": {"total": accounts, "ready": ready}, "last_reconciliation": last_rec, "config": cfg, "mode": os.environ.get("STRIPE_MODE", "test")}
+
+
+@router.get("/admin/receipts")
+async def admin_receipts(user_id: Optional[str] = None, limit: int = 100, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    q = {"user_id": user_id} if user_id else {}
+    return [_receipt_row(r) for r in await db.withdrawal_receipts.find(q, {"_id": 0}).sort("created_at", -1).to_list(min(500, limit))]
+
+
+@router.post("/admin/receipts/{receipt_id}/resend")
+async def admin_resend_receipt(receipt_id: str, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    try:
+        rc = await L.resend_withdrawal_receipt(receipt_id, by=current_user.id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail={"code": "email_error", "message": str(e)[:200]})
+    return _receipt_row(rc)
+
+
+@router.post("/admin/withdrawals/{withdrawal_id}/receipt")
+async def admin_ensure_receipt(withdrawal_id: str, current_user: User = Depends(get_current_user)):
+    """Genera (si falta) y envía el recibo de un retiro ya transferido. Idempotente: nunca crea un segundo recibo."""
+    _admin(current_user)
+    wd = await db.withdrawals.find_one({"id": withdrawal_id}, {"_id": 0})
+    if not wd:
+        raise HTTPException(status_code=404, detail="Retiro no encontrado")
+    rc = await L.ensure_withdrawal_receipt(wd)
+    if not rc:
+        raise HTTPException(status_code=409, detail="Sin recibo: la transferencia no se completó")
+    return _receipt_row(rc)
+
+
+@router.get("/admin/global-payouts")
+async def admin_global_payouts(current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    st = await GP.state()
+    recipients = await db.connected_accounts.count_documents({"rail": GP.RAIL})
+    return {**st, "countries": GP.COUNTRY_NAMES, "recipients": recipients, "preview_version": GP.PREVIEW_VERSION,
+            "steps": ["Activar Treasury y Global Payouts en el panel de Stripe de OVC (Treasury → Payouts).", "Crear y fondear la cuenta financiera (saldo de almacenamiento) desde donde salen los pagos.", "Pulsar «Comprobar ahora» aquí: BRUNO detecta la activación y la cuenta financiera automáticamente.", "A partir de ahí, los creadores de México/LatAm pueden conectar su banco desde «Mis ingresos» y retirar."]}
+
+
+@router.post("/admin/global-payouts/probe")
+async def admin_global_payouts_probe(current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    st = await GP.probe(by=current_user.id)
+    return {**st, "countries": GP.COUNTRY_NAMES, "recipients": await db.connected_accounts.count_documents({"rail": GP.RAIL})}
+
+
+class GPConfig(BaseModel):
+    financial_account_id: Optional[str] = Field(None, pattern="^fa_[A-Za-z0-9]+$")
+
+
+@router.put("/admin/global-payouts")
+async def admin_global_payouts_config(body: GPConfig, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    if body.financial_account_id:
+        await db.money_settings.update_one({"key": "global_payouts"}, {"$set": {"key": "global_payouts", "financial_account_id": body.financial_account_id, "updated_at": L.now_iso(), "updated_by": current_user.id}}, upsert=True)
+    return await GP.state()
 
 
 @router.post("/admin/reconcile")

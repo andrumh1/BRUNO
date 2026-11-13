@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, Save, ShieldAlert, RefreshCw, AlertTriangle, CheckCircle2, Scale } from "lucide-react";
+import { ArrowLeft, Loader2, Save, ShieldAlert, RefreshCw, AlertTriangle, CheckCircle2, Scale, Mail } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +39,18 @@ export default function AdminMoneyPage() {
   };
   const reconcile = async () => { setBusy("rec"); try { const r = await axios.post(`${API}/earnings/admin/reconcile?days=2`, {}, { headers }); brunoToast.success(`${__t("Conciliación")}: ${r.data.differences.length} ${__t("diferencias")}`); load(); } catch (e) { brunoToast.error(detailMsg(e) || "Error"); } finally { setBusy(""); } };
   const settle = async () => { setBusy("views"); try { const r = await axios.post(`${API}/earnings/admin/settle-views`, {}, { headers }); brunoToast.success(`${__t("Views liquidados")}: ${r.data.entries_created} ${__t("asientos")}`); load(); } catch (e) { brunoToast.error(detailMsg(e) || "Error"); } finally { setBusy(""); } };
+  const resendReceipt = async (rc) => {
+    setBusy(`rc-${rc.id}`);
+    try { const r = await axios.post(`${API}/earnings/admin/receipts/${rc.id}/resend`, {}, { headers }); brunoToast.success(`${__t("Recibo reenviado")} ${r.data.number}`, { description: `${__t("a")} ${r.data.email_to} · ${__t("envíos")}: ${r.data.resend_count + 1}` }); load(); }
+    catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo reenviar")); }
+    finally { setBusy(""); }
+  };
+  const ensureReceipt = async (wdId) => {
+    setBusy(`rc-${wdId}`);
+    try { const r = await axios.post(`${API}/earnings/admin/withdrawals/${wdId}/receipt`, {}, { headers }); brunoToast.success(`${__t("Recibo")} ${r.data.number}`, { description: r.data.sent_at ? `${__t("enviado a")} ${r.data.email_to}` : r.data.send_error || "" }); load(); }
+    catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo generar")); }
+    finally { setBusy(""); }
+  };
   const refund = async (orderId) => {
     if (!window.confirm(__t("¿Reembolsar íntegramente esta operación? Se registrará una entrada negativa ligada a la original."))) return;
     setBusy(`refund-${orderId}`);
@@ -96,7 +108,14 @@ export default function AdminMoneyPage() {
           </div>
         </section>
 
-        {ov.withdrawals.length > 0 && <section data-testid="admin-withdrawals"><h2 className="text-sm font-bold mb-2">{__t("Retiros")}</h2><div className="space-y-1">{ov.withdrawals.map((w) => <div key={w.id} className="flex items-center justify-between text-xs py-1.5 border-b border-border/40"><span className="truncate">{new Date(w.created_at).toLocaleString("es")} · {w.user_id.slice(0, 8)} · {w.status}{w.transfer_id ? ` · ${w.transfer_id}` : ""}{w.error ? ` · ${w.error}` : ""}</span><span className="font-semibold tabular-nums shrink-0">{fmtMoney(w.transferred, cur)} <span className="text-muted-foreground">(+{fmtMoney(w.fee, cur)} fee)</span></span></div>)}</div></section>}
+        {ov.withdrawals.length > 0 && <section data-testid="admin-withdrawals"><h2 className="text-sm font-bold mb-2">{__t("Retiros y recibos")}</h2><div className="space-y-1">{ov.withdrawals.map((w) => { const rc = w.receipt_id ? ov.receipts?.[w.receipt_id] : null; return (
+          <div key={w.id} className="flex items-center gap-2 text-xs py-1.5 border-b border-border/40" data-testid={`admin-withdrawal-${w.id}`}>
+            <div className="min-w-0 flex-1"><p className="truncate">{new Date(w.created_at).toLocaleString("es")} · {w.user_id.slice(0, 8)} · {w.status}{w.transfer_id ? ` · ${w.transfer_id}` : ""}{w.error ? ` · ${w.error}` : ""}</p>
+              {w.status === "transferred" && <p className="text-muted-foreground truncate" data-testid={`admin-receipt-status-${w.id}`}>{rc ? `${rc.number} · ${rc.sent_at ? `${__t("enviado a")} ${rc.email_to}` : rc.send_error ? `${__t("no enviado")}: ${rc.send_error}` : __t("sin enviar")}${rc.resend_count ? ` · ${__t("reenvíos")}: ${rc.resend_count}` : ""} · ${__t("acumulado")} ${fmtMoney(rc.cumulative_withdrawn, cur)}` : __t("sin recibo")}</p>}</div>
+            <span className="font-semibold tabular-nums shrink-0">{fmtMoney(w.transferred, cur)} <span className="text-muted-foreground">(+{fmtMoney(w.fee, cur)} fee)</span></span>
+            {w.status === "transferred" && (rc ? <Button size="sm" variant="outline" className="rounded-full h-7 px-2.5 shrink-0" onClick={() => resendReceipt(rc)} disabled={busy === `rc-${rc.id}`} data-testid={`resend-receipt-${w.id}`}>{busy === `rc-${rc.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Mail className="w-3 h-3 mr-1" /> {__t("Reenviar")}</>}</Button>
+              : <Button size="sm" variant="outline" className="rounded-full h-7 px-2.5 shrink-0" onClick={() => ensureReceipt(w.id)} disabled={busy === `rc-${w.id}`} data-testid={`ensure-receipt-${w.id}`}>{busy === `rc-${w.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : __t("Generar recibo")}</Button>)}
+          </div>); })}</div></section>}
 
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" className="rounded-full" onClick={() => navigate("/admin/reports")} data-testid="admin-reports-link">{__t("Reportes y moderación")}</Button>

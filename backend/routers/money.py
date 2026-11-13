@@ -26,6 +26,7 @@ from utils.email import send_email, receipt_html, sale_html
 from models.user import User
 from services.financial import DEFAULT_FEES, CREDIT_PACKS, is_admin, get_fees, get_money_config, credit_wallet  # noqa: F401
 from services import ledger as L
+from services import global_payouts as GP
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/money", tags=["money"])
@@ -44,9 +45,8 @@ SELLER_COUNTRIES = {
     "US": "usd", "CA": "cad", "GB": "gbp", "CH": "chf", "ES": "eur", "DE": "eur", "FR": "eur", "IT": "eur", "PT": "eur", "NL": "eur", "IE": "eur", "BE": "eur", "AT": "eur",
     "SE": "sek", "NO": "nok", "DK": "dkk", "PL": "pln", "FI": "eur", "GR": "eur", "LU": "eur", "CZ": "czk", "HU": "huf", "RO": "ron", "BG": "bgn", "HR": "eur", "SK": "eur", "SI": "eur", "EE": "eur", "LV": "eur", "LT": "eur", "CY": "eur", "MT": "eur", "LI": "chf", "IS": "isk",
 }
-_PENDING_MSG = "Stripe todavía no permite a BRUNO (plataforma en EE. UU.) transferir dinero a creadores en {name} sin activar Global Payouts. Tus ingresos se guardan y quedan «en espera» hasta que se habilite."
-UNSUPPORTED_SELLER_COUNTRIES = {"CO": _PENDING_MSG.format(name="Colombia"), "MX": _PENDING_MSG.format(name="México"), "BR": _PENDING_MSG.format(name="Brasil"), "AR": _PENDING_MSG.format(name="Argentina"), "CL": _PENDING_MSG.format(name="Chile"),
-                                "PE": _PENDING_MSG.format(name="Perú"), "AU": _PENDING_MSG.format(name="Australia"), "JP": _PENDING_MSG.format(name="Japón"), "NZ": _PENDING_MSG.format(name="Nueva Zelanda"), "SG": _PENDING_MSG.format(name="Singapur"), "HK": _PENDING_MSG.format(name="Hong Kong")}
+# Países del riel Global Payouts (México, LatAm, etc.): disponibles en cuanto OVC active Global Payouts en Stripe (services/global_payouts.py).
+UNSUPPORTED_SELLER_COUNTRIES = {k: GP.NOT_ENABLED_MSG.format(name=v) for k, v in GP.COUNTRY_NAMES.items()}
 ZERO_DECIMAL = {"jpy", "krw", "clp", "vnd", "xaf", "xof", "pyg", "ugx", "rwf", "gnf", "mga", "bif", "djf", "kmf", "xpf"}
 MIN_CHARGE = {"usd": 50, "eur": 50, "gbp": 30, "mxn": 1000, "cop": 200000, "brl": 50, "cad": 50, "jpy": 50}
 GIFT_CATALOG = {"rose": {"name": "Rosa", "usd": 99}, "heart": {"name": "Corazón", "usd": 299}, "star": {"name": "Estrella", "usd": 499}, "diamond": {"name": "Diamante", "usd": 1999}, "rocket": {"name": "Cohete", "usd": 4999}, "crown": {"name": "Corona", "usd": 9999}}
@@ -89,6 +89,7 @@ async def money_config():
     cfg = await get_money_config()
     return {"fees": await get_fees(), "gift_catalog": GIFT_CATALOG, "promo_packages": PROMO_PACKAGES, "seller_countries": sorted(SELLER_COUNTRIES), "unsupported_seller_countries": UNSUPPORTED_SELLER_COUNTRIES,
             "mode": os.environ.get("STRIPE_MODE", "test"), "processor_fees_paid_by": cfg["stripe_fee_paid_by"], "discounts_funded_by": "seller", "model": "platform_collects_and_transfers",
+            "global_payouts": {"enabled": bool((await GP.state()).get("enabled")), "countries": GP.COUNTRY_NAMES},
             "fee_base": "importe tras descuentos comerciales, sin impuestos ni envío"}
 
 
@@ -114,11 +115,13 @@ class OnboardRequest(BaseModel):
 @router.post("/connect/onboard")
 async def connect_onboard(body: OnboardRequest, current_user: User = Depends(get_current_user)):
     country = body.country.strip().upper()
-    if country in UNSUPPORTED_SELLER_COUNTRIES:
-        raise HTTPException(status_code=400, detail={"code": "country_unsupported", "message": UNSUPPORTED_SELLER_COUNTRIES[country]})
-    if country not in SELLER_COUNTRIES:
-        raise HTTPException(status_code=400, detail={"code": "country_unsupported", "message": _PENDING_MSG.format(name=country)})
     acct_doc = await db.connected_accounts.find_one({"user_id": current_user.id}, {"_id": 0})
+    if not acct_doc and country in GP.GP_COUNTRIES:
+        return await _onboard_global_payouts(body, current_user, country)
+    if acct_doc and acct_doc.get("rail") == GP.RAIL:
+        return await _onboard_global_payouts(body, current_user, acct_doc["country"], acct_doc)
+    if country not in SELLER_COUNTRIES:
+        raise HTTPException(status_code=400, detail={"code": "country_unsupported", "message": GP.NOT_ENABLED_MSG.format(name=GP.COUNTRY_NAMES.get(country, country))})
     try:
         if not acct_doc:
             # Stripe exige Accounts v2 para nuevas integraciones Connect. Cuenta "recipient" (solo recibe transferencias de BRUNO): BRUNO es su panel
@@ -147,14 +150,41 @@ async def connect_onboard(body: OnboardRequest, current_user: User = Depends(get
     return {"url": link.url, "account_id": acct_doc["account_id"]}
 
 
+async def _onboard_global_payouts(body: OnboardRequest, current_user: User, country: str, acct_doc: Optional[dict] = None) -> dict:
+    """Riel Global Payouts (México/LatAm…): destinatario v2 + formulario bancario alojado por Stripe. Solo si OVC ya activó Global Payouts."""
+    st = await GP.state()
+    if not acct_doc and not st.get("enabled"):
+        raise HTTPException(status_code=400, detail={"code": "global_payouts_required", "message": GP.NOT_ENABLED_MSG.format(name=GP.COUNTRY_NAMES.get(country, country))})
+    try:
+        if not acct_doc:
+            acct = GP.create_recipient(user_id=current_user.id, name=current_user.name or "", email=current_user.email, country=country)
+            acct_doc = {"user_id": current_user.id, "account_id": acct["id"], "country": country, "currency": GP.GP_COUNTRIES[country], "created_at": now_iso(), "status": "onboarding", "api": "v2", "rail": GP.RAIL, "configs": ["recipient"]}
+            await db.connected_accounts.insert_one(dict(acct_doc))
+        url = GP.account_link(acct_doc["account_id"], body.origin_url.rstrip("/"))
+    except Exception as e:  # noqa: BLE001
+        if GP.is_gp_error_not_enabled(e):
+            raise HTTPException(status_code=400, detail={"code": "global_payouts_required", "message": GP.NOT_ENABLED_MSG.format(name=GP.COUNTRY_NAMES.get(country, country))})
+        raise HTTPException(status_code=503, detail={"code": "connect_error", "message": str(e)[:200]})
+    return {"url": url, "account_id": acct_doc["account_id"], "rail": GP.RAIL}
+
+
 async def _account_status(user_id: str) -> dict:
     doc = await db.connected_accounts.find_one({"user_id": user_id}, {"_id": 0})
     if not doc:
         return {"connected": False}
+    if doc.get("rail") == GP.RAIL:
+        try:
+            gs = GP.status(doc["account_id"])
+            status = {"connected": True, "rail": GP.RAIL, "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"), "charges_enabled": False, "payouts_enabled": gs["ready"], "transfers_active": gs["ready"],
+                      "requirements_due": gs["requirements_due"], "disabled_reason": None, "has_bank_account": bool(gs["payout_method_id"]), "payout_method_id": gs["payout_method_id"]}
+            await db.connected_accounts.update_one({"user_id": user_id}, {"$set": {"payouts_enabled": gs["ready"], "transfers_active": gs["ready"], "payout_method_id": gs["payout_method_id"], "status": "active" if gs["ready"] else "onboarding", "checked_at": now_iso()}})
+            return status
+        except Exception as e:  # noqa: BLE001
+            return {"connected": True, "rail": GP.RAIL, "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"), "error": str(e)[:200]}
     try:
         acct = stripe.Account.retrieve(doc["account_id"])
         caps = acct.get("capabilities") or {}
-        status = {"connected": True, "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"),
+        status = {"connected": True, "rail": "connect", "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"),
                   "charges_enabled": bool(acct.get("charges_enabled")), "payouts_enabled": bool(acct.get("payouts_enabled")), "transfers_active": caps.get("transfers") == "active",
                   "requirements_due": list((acct.get("requirements") or {}).get("currently_due") or []), "disabled_reason": (acct.get("requirements") or {}).get("disabled_reason"),
                   "has_bank_account": bool((acct.get("external_accounts") or {}).get("data"))}
@@ -175,9 +205,11 @@ async def connect_dashboard(current_user: User = Depends(get_current_user)):
     if not doc:
         raise HTTPException(status_code=404, detail="Sin cuenta conectada")
     try:
+        origin = (os.environ.get("FRONTEND_URL") or "https://brunocard.com").rstrip("/")
+        if doc.get("rail") == GP.RAIL:
+            return {"url": GP.account_link(doc["account_id"], origin, "account_update")}
         if doc.get("api") == "v2":  # sin panel Express: Stripe aloja la actualización de identidad/banco; el panel es "Mis ingresos" en BRUNO
             client = stripe.StripeClient(stripe.api_key)
-            origin = (os.environ.get("FRONTEND_URL") or "https://brunocard.com").rstrip("/")
             link = client.v2.core.account_links.create({"account": doc["account_id"], "use_case": {"type": "account_update", "account_update": {"configurations": doc.get("configs") or ["recipient"], "refresh_url": f"{origin}/earnings?connect=refresh", "return_url": f"{origin}/earnings?connect=return"}}})
             return {"url": link.url}
         return {"url": stripe.Account.create_login_link(doc["account_id"]).url}
@@ -711,6 +743,11 @@ async def handle_stripe_event(event: dict) -> dict:
                                    net_minor=-neg["net_minor"], currency=neg["currency"], ref=neg.get("ref") or {}, parent_id=neg["id"], name="Disputa ganada · reversión del contracargo", release_days=0)
         await db.ledger_entries.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"dispute_status": obj.get("status"), "disputed": obj.get("status") not in ("won", "warning_closed"), "updated_at": now_iso()}})
         await db.marketplace_orders.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"dispute_status": obj.get("status"), "disputed": obj.get("status") not in ("won", "warning_closed"), "updated_at": now_iso()}})
+    elif t in ("transfer.created", "transfer.updated", "transfer.paid"):
+        # Recibo de retiro: idempotente por retiro (reprocesar el mismo evento de transferencia no genera un segundo recibo)
+        wd = await db.withdrawals.find_one({"$or": [{"transfer_id": obj.get("id")}, {"id": (obj.get("metadata") or {}).get("withdrawal_id") or "-"}], "status": "transferred"}, {"_id": 0})
+        if wd and wd.get("transfer_id") == obj.get("id"):
+            await L.ensure_withdrawal_receipt(wd)
     elif t == "transfer.reversed":
         await db.ledger_entries.update_one({"transfer_id": obj.get("id")}, {"$set": {"transfer_status": "reversed", "updated_at": now_iso()}})
     elif t == "account.updated":

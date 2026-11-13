@@ -19,7 +19,9 @@ from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError
 
 from utils.database import db
+from utils.email import send_email, withdrawal_html
 from services.financial import get_money_config
+from services import global_payouts as GP
 
 logger = logging.getLogger(__name__)
 PLATFORM = "platform"
@@ -43,6 +45,8 @@ async def ensure_indexes():
     await db.ledger.create_index([("ref.payment_intent", ASCENDING)], name="ledger_pi")
     await db.ledger.create_index([("withdrawal_id", ASCENDING)], name="ledger_withdrawal")
     await db.withdrawals.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)], name="wd_user")
+    await db.withdrawal_receipts.create_index([("withdrawal_id", ASCENDING)], unique=True, name="wdr_withdrawal")
+    await db.withdrawal_receipts.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)], name="wdr_user")
     await db.views_settlement_cursors.create_index([("video_id", ASCENDING)], unique=True, name="views_cursor_video")
 
 
@@ -140,8 +144,8 @@ async def record_refund(*, idem_base: str, payment_intent: str, refund_minor: in
 
 async def _reverse_withdrawal_transfer(withdrawal_id: str, amount_minor: int, ledger_entry_id: str):
     wd = await db.withdrawals.find_one({"id": withdrawal_id}, {"_id": 0})
-    if not wd or not wd.get("transfer_id"):
-        return
+    if not wd or not str(wd.get("transfer_id") or "").startswith("tr_"):
+        return  # solo transferencias Connect son reversibles; en Global Payouts queda saldo negativo a compensar
     try:
         rev = stripe.Transfer.create_reversal(wd["transfer_id"], amount=min(amount_minor, wd["transfer_minor"]), metadata={"ledger_entry": ledger_entry_id}, idempotency_key=f"rev-{ledger_entry_id}")
         await db.ledger.update_one({"id": ledger_entry_id}, {"$set": {"meta.transfer_reversal_id": rev.id}})
@@ -179,9 +183,13 @@ async def platform_liabilities() -> dict:
 
 
 # ───────────────────────── retiros ─────────────────────────
-async def withdraw(user_id: str, account_id: str, amount_minor: Optional[int], currency: str = "usd") -> dict:
-    """Consume saldo disponible (FIFO), transfiere a la cuenta conectada el importe exacto (menos fee de retiro) y marca las entradas como retiradas."""
+async def withdraw(user_id: str, account_id: str, amount_minor: Optional[int], currency: str = "usd", rail: str = "connect", payout_method_id: Optional[str] = None, to_currency: Optional[str] = None) -> dict:
+    """Consume saldo disponible (FIFO), envía a la cuenta del creador el importe exacto (menos fee de retiro) y marca las entradas como retiradas.
+    rail=connect → Stripe Transfer a la cuenta conectada; rail=global_payouts → OutboundPayment desde la cuenta financiera de la plataforma."""
     cfg = await get_money_config()
+    gp_state = await GP.state() if rail == GP.RAIL else None
+    if rail == GP.RAIL and not (gp_state.get("enabled") and gp_state.get("financial_account_id") and payout_method_id):
+        raise ValueError("Global Payouts aún no está operativo para tu país (falta activación o cuenta financiera de la plataforma)")
     lock = await db.withdrawal_locks.find_one_and_update({"user_id": user_id, "locked": {"$ne": True}}, {"$set": {"locked": True, "at": now_iso()}}, upsert=False)
     if lock is None:
         existing = await db.withdrawal_locks.find_one({"user_id": user_id})
@@ -215,17 +223,22 @@ async def withdraw(user_id: str, account_id: str, amount_minor: Optional[int], c
         remainder = acc - amount
         transfer_minor = amount - fee
         wd = {"id": wd_id, "user_id": user_id, "account_id": account_id, "currency": currency, "amount_minor": amount, "fee_minor": fee, "transfer_minor": transfer_minor, "entry_ids": ids, "status": "processing",
-              "transfer_id": None, "created_at": ts, "updated_at": ts}
+              "transfer_id": None, "rail": rail, "created_at": ts, "updated_at": ts}
         await db.withdrawals.insert_one(dict(wd))
         try:
-            tr = stripe.Transfer.create(amount=transfer_minor, currency=currency, destination=account_id, transfer_group=f"wd-{wd_id}", metadata={"bruno_user_id": user_id, "withdrawal_id": wd_id}, idempotency_key=f"wd-{wd_id}")
-        except stripe.error.StripeError as e:
-            # revertir la transición: las entradas vuelven a disponible (no salió dinero)
+            if rail == GP.RAIL:
+                obp = GP.send(financial_account_id=gp_state["financial_account_id"], recipient_id=account_id, payout_method_id=payout_method_id, amount_minor=transfer_minor, from_currency=currency, to_currency=(to_currency or currency),
+                              idem=f"wd-{wd_id}", description=f"BRUNO retiro {wd_id[:8]}", metadata={"bruno_user_id": user_id, "withdrawal_id": wd_id})
+                transfer_id = obp["id"]
+            else:
+                tr = stripe.Transfer.create(amount=transfer_minor, currency=currency, destination=account_id, transfer_group=f"wd-{wd_id}", metadata={"bruno_user_id": user_id, "withdrawal_id": wd_id}, idempotency_key=f"wd-{wd_id}")
+                transfer_id = tr.id
+        except Exception as e:  # noqa: BLE001 — Stripe (v1/v2) rechazó: revertir la transición, las entradas vuelven a disponible (no salió dinero)
             await db.ledger.update_many({"withdrawal_id": wd_id}, {"$set": {"status": "available", "withdrawal_id": None, "withdrawn_at": None}})
             await db.withdrawals.update_one({"id": wd_id}, {"$set": {"status": "failed", "error": str(e)[:300], "updated_at": now_iso()}})
-            raise ValueError(f"Stripe rechazó la transferencia: {str(getattr(e, 'user_message', None) or e)[:200]}")
-        await db.withdrawals.update_one({"id": wd_id}, {"$set": {"status": "transferred", "transfer_id": tr.id, "updated_at": now_iso()}})
-        await db.ledger.update_many({"withdrawal_id": wd_id}, {"$set": {"transfer_id": tr.id}})
+            raise ValueError(f"Stripe rechazó el envío: {str(getattr(e, 'user_message', None) or e)[:200]}")
+        await db.withdrawals.update_one({"id": wd_id}, {"$set": {"status": "transferred", "transfer_id": transfer_id, "updated_at": now_iso()}})
+        await db.ledger.update_many({"withdrawal_id": wd_id}, {"$set": {"transfer_id": transfer_id}})
         if remainder > 0:  # la última entrada se consumió entera; el sobrante renace como entrada nueva disponible (historia intacta)
             last = taken[-1]
             ref = {k: v for k, v in (last.get("ref") or {}).items() if k != "payment_intent"} | {"split_of": last["id"]}
@@ -233,10 +246,89 @@ async def withdraw(user_id: str, account_id: str, amount_minor: Optional[int], c
                              ref=ref, parent_id=last["id"], name=f"Resto no retirado · {last.get('name') or ''}".strip(" ·"), release_days=0, meta={"split_from_withdrawal": wd_id})
         if fee:
             await post_entry(idem_key=f"wdfee:{wd_id}", user_id=PLATFORM, source="withdrawal_fee", gross_minor=fee, stripe_fee_minor=0, bruno_fee_minor=fee, net_minor=fee, currency=currency,
-                             ref={"withdrawal_id": wd_id, "user_id": user_id, "transfer_id": tr.id}, name="Fee de retiro", release_days=0)
-        return {**wd, "status": "transferred", "transfer_id": tr.id}
+                             ref={"withdrawal_id": wd_id, "user_id": user_id, "transfer_id": transfer_id}, name="Fee de retiro", release_days=0)
+        return {**wd, "status": "transferred", "transfer_id": transfer_id}
     finally:
         await db.withdrawal_locks.update_one({"user_id": user_id}, {"$set": {"locked": False}})
+
+
+async def _user_lang(user_id: str) -> str:
+    pref = await db.user_preferences.find_one({"user_id": user_id}, {"_id": 0, "language": 1})
+    return "en" if (pref or {}).get("language") == "en" else "es"
+
+
+def _money(minor: int, cur: str) -> str:
+    return f"{int(minor) / 100:,.2f} {cur.upper()}"
+
+
+async def ensure_withdrawal_receipt(wd: dict, send: bool = True) -> Optional[dict]:
+    """Recibo de retiro: UNO por retiro (índice único por withdrawal_id → reprocesar el mismo evento no duplica).
+    Solo existe si la transferencia tuvo éxito. Guarda importe, fee, transferido, id de transferencia Stripe, fecha, acumulado retirado
+    y las filas del ledger consumidas (que quedan enlazadas con receipt_id). El correo sale en el idioma de la cuenta (es/en)."""
+    if wd.get("status") != "transferred" or not wd.get("transfer_id"):
+        return None
+    existing = await db.withdrawal_receipts.find_one({"withdrawal_id": wd["id"]}, {"_id": 0})
+    if existing:
+        if send and not existing.get("sent_at") and not existing.get("send_error"):
+            return await _send_receipt_email(existing)
+        return existing
+    user = await db.users.find_one({"id": wd["user_id"]}, {"_id": 0, "email": 1, "name": 1}) or {}
+    cum = await db.withdrawals.aggregate([{"$match": {"user_id": wd["user_id"], "status": "transferred", "created_at": {"$lte": wd["created_at"]}}}, {"$group": {"_id": None, "s": {"$sum": "$amount_minor"}, "t": {"$sum": "$transfer_minor"}}}]).to_list(1)
+    entries = await db.ledger.find({"withdrawal_id": wd["id"]}, {"_id": 0, "id": 1, "name": 1, "source": 1, "net_minor": 1}).sort("created_at", 1).to_list(500)
+    ts = now_iso()
+    rc = {"id": str(uuid.uuid4()), "number": f"RCPT-{wd['id'][:8].upper()}", "withdrawal_id": wd["id"], "user_id": wd["user_id"], "currency": wd.get("currency", "usd"), "amount_minor": int(wd["amount_minor"]), "fee_minor": int(wd["fee_minor"]),
+          "transferred_minor": int(wd["transfer_minor"]), "transfer_id": wd["transfer_id"], "rail": wd.get("rail") or "connect", "transferred_at": wd.get("updated_at") or wd["created_at"], "account_id": wd.get("account_id"),
+          "cumulative_withdrawn_minor": int(cum[0]["s"]) if cum else int(wd["amount_minor"]), "cumulative_transferred_minor": int(cum[0]["t"]) if cum else int(wd["transfer_minor"]),
+          "entry_ids": [e["id"] for e in entries], "entries": [{"id": e["id"], "name": e.get("name"), "source": e["source"], "net_minor": e["net_minor"]} for e in entries],
+          "lang": await _user_lang(wd["user_id"]), "email_to": user.get("email"), "user_name": user.get("name"), "email_id": None, "sent_at": None, "send_error": None, "resend_count": 0, "resends": [], "created_at": ts}
+    try:
+        await db.ledger.update_many({"withdrawal_id": wd["id"]}, {"$set": {"receipt_id": rc["id"], "receipt_number": rc["number"]}})
+        await db.withdrawal_receipts.insert_one(dict(rc))
+    except DuplicateKeyError:  # carrera: otro proceso lo creó primero
+        return await db.withdrawal_receipts.find_one({"withdrawal_id": wd["id"]}, {"_id": 0})
+    await db.withdrawals.update_one({"id": wd["id"]}, {"$set": {"receipt_id": rc["id"], "receipt_number": rc["number"]}})
+    return await _send_receipt_email(rc) if send else rc
+
+
+async def _send_receipt_email(rc: dict, resend_by: Optional[str] = None) -> dict:
+    if not rc.get("email_to"):
+        await db.withdrawal_receipts.update_one({"id": rc["id"]}, {"$set": {"send_error": "sin correo en la cuenta", "send_error_at": now_iso()}})
+        return {**rc, "send_error": "sin correo en la cuenta"}
+    cur = rc["currency"]
+    try:
+        date_label = datetime.fromisoformat(rc["transferred_at"]).strftime("%d/%m/%Y %H:%M UTC")
+    except (ValueError, TypeError):
+        date_label = str(rc.get("transferred_at", ""))[:16]
+    app_url = (os.environ.get("FRONTEND_URL") or "").rstrip("/")
+    html = withdrawal_html(lang=rc.get("lang") or "es", name=rc.get("user_name") or ("hola" if rc.get("lang") != "en" else "there"), date_label=date_label, receipt_no=rc["number"], amount=_money(rc["amount_minor"], cur), fee=_money(rc["fee_minor"], cur),
+                           transferred=_money(rc["transferred_minor"], cur), transfer_id=rc["transfer_id"], rail=rc.get("rail") or "connect", cumulative=_money(rc["cumulative_withdrawn_minor"], cur),
+                           items=[(f"{SOURCE_LABEL.get(e['source'], e['source'])} · {e.get('name') or ''}".strip(" ·"), _money(e["net_minor"], cur)) for e in rc.get("entries", [])[:25]], more=max(0, len(rc.get("entries", [])) - 25),
+                           app_url=app_url if app_url.startswith("https://") else None)
+    subject = (f"BRUNO withdrawal receipt · {_money(rc['transferred_minor'], cur)}" if rc.get("lang") == "en" else f"Recibo de retiro BRUNO · {_money(rc['transferred_minor'], cur)}")
+    try:
+        email_id = await send_email(to=rc["email_to"], subject=subject, html=html)
+        upd = {"email_id": email_id, "sent_at": now_iso(), "send_error": None}
+        if resend_by:
+            upd = {"last_resent_at": now_iso()}
+            await db.withdrawal_receipts.update_one({"id": rc["id"]}, {"$inc": {"resend_count": 1}, "$push": {"resends": {"at": now_iso(), "by": resend_by, "email_id": email_id}}})
+        await db.withdrawal_receipts.update_one({"id": rc["id"]}, {"$set": upd})
+    except Exception as e:  # noqa: BLE001 — el retiro ya está hecho; el error de correo se registra y se puede reenviar desde admin
+        detail = str(getattr(e, "detail", None) or e)[:200]
+        await db.withdrawal_receipts.update_one({"id": rc["id"]}, {"$set": {"send_error": detail, "send_error_at": now_iso()}})
+        logger.warning(f"withdrawal receipt email failed for {rc['number']}: {detail}")
+        if resend_by:
+            raise
+    return await db.withdrawal_receipts.find_one({"id": rc["id"]}, {"_id": 0})
+
+
+async def resend_withdrawal_receipt(receipt_id: str, by: str) -> dict:
+    rc = await db.withdrawal_receipts.find_one({"id": receipt_id}, {"_id": 0})
+    if not rc:
+        raise ValueError("Recibo no encontrado")
+    user = await db.users.find_one({"id": rc["user_id"]}, {"_id": 0, "email": 1, "name": 1}) or {}
+    rc = {**rc, "email_to": user.get("email") or rc.get("email_to"), "user_name": user.get("name") or rc.get("user_name"), "lang": await _user_lang(rc["user_id"])}
+    await db.withdrawal_receipts.update_one({"id": receipt_id}, {"$set": {"email_to": rc["email_to"], "lang": rc["lang"]}})
+    return await _send_receipt_email(rc, resend_by=by)
 
 
 # ───────────────────────── views: liquidación diaria por video ─────────────────────────
@@ -297,7 +389,7 @@ async def reconcile(days: int = 2) -> dict:
             elif t == "transfer":
                 checked["transfers"] += 1
                 tid = src.get("id") if isinstance(src, dict) else None
-                wd = await db.withdrawals.find_one({"transfer_id": tid}, {"_id": 0, "transfer_minor": 1}) if tid else None
+                wd = await db.withdrawals.find_one({"transfer_id": tid}, {"_id": 0, "transfer_minor": 1}) if tid else None  # retiros Global Payouts (obp_…) salen de la cuenta financiera, no del balance
                 if not wd:
                     diffs.append({"type": "transfer_without_withdrawal", "transfer_id": tid, "amount_minor": bt.get("amount")})
                 elif int(wd["transfer_minor"]) != -int(bt.get("amount") or 0):
