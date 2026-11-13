@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Loader2, Save, ShieldAlert, RefreshCw, AlertTriangle, CheckCircle2, Scale } from "lucide-react";
@@ -23,14 +23,17 @@ export default function AdminMoneyPage() {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState("");
   const [forbidden, setForbidden] = useState(false);
+  const touched = useRef(false);
   const headers = { Authorization: `Bearer ${token}` };
 
-  const load = () => axios.get(`${API}/earnings/admin/overview`, { headers }).then((r) => { setOv(r.data); setCfg(r.data.config); }).catch((e) => { if (e?.response?.status === 403) setForbidden(true); });
+  // El formulario solo se rellena desde el servidor si el admin no lo ha tocado (una respuesta tardía no pisa lo que está editando).
+  const load = () => axios.get(`${API}/earnings/admin/overview`, { headers }).then((r) => { setOv(r.data); if (!touched.current) setCfg(r.data.config); }).catch((e) => { if (e?.response?.status === 403) setForbidden(true); });
   useEffect(() => { if (token) load(); /* eslint-disable-next-line */ }, [token]);
+  const edit = (patch) => { touched.current = true; setCfg((c) => ({ ...c, ...patch })); };
 
   const save = async () => {
     setBusy("save");
-    try { await axios.put(`${API}/earnings/admin/config`, { ...cfg, note }, { headers }); brunoToast.success(__t("Configuración guardada"), { description: __t("Las operaciones anteriores conservan sus porcentajes.") }); setNote(""); load(); }
+    try { await axios.put(`${API}/earnings/admin/config`, { ...cfg, note }, { headers }); brunoToast.success(__t("Configuración guardada"), { description: __t("Las operaciones anteriores conservan sus porcentajes.") }); setNote(""); touched.current = false; load(); }
     catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo guardar")); }
     finally { setBusy(""); }
   };
@@ -67,10 +70,10 @@ export default function AdminMoneyPage() {
           <h2 className="text-sm font-bold">{__t("Parámetros de monetización")}</h2>
           <p className="text-[11px] text-muted-foreground">{__t("Todo configurable; cada operación congela los valores del momento. Importes en centavos.")}</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {PCT.map(([k, l]) => <label key={k} className="text-xs"><span className="text-muted-foreground">{__t(l)}</span><Input type="number" min={0} max={60} step={0.5} value={cfg[k] ?? ""} onChange={(e) => setCfg({ ...cfg, [k]: Number(e.target.value) })} className="mt-1 h-10 rounded-xl" data-testid={`cfg-${k}`} /></label>)}
-            {NUM.map(([k, l, st]) => <label key={k} className="text-xs"><span className="text-muted-foreground">{__t(l)}</span><Input type="number" min={0} step={st} value={cfg[k] ?? ""} onChange={(e) => setCfg({ ...cfg, [k]: Number(e.target.value) })} className="mt-1 h-10 rounded-xl" data-testid={`cfg-${k}`} /></label>)}
-            <label className="text-xs"><span className="text-muted-foreground">{__t("Tarifa Stripe la paga")}</span><select value={cfg.stripe_fee_paid_by || "seller"} onChange={(e) => setCfg({ ...cfg, stripe_fee_paid_by: e.target.value })} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm" data-testid="cfg-stripe_fee_paid_by"><option value="seller">{__t("Vendedor / creador")}</option><option value="bruno">BRUNO</option></select></label>
-            <label className="text-xs"><span className="text-muted-foreground">{__t("Reembolso ya retirado")}</span><select value={cfg.refund_policy || "negative_balance"} onChange={(e) => setCfg({ ...cfg, refund_policy: e.target.value })} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm" data-testid="cfg-refund_policy"><option value="negative_balance">{__t("Saldo negativo a compensar")}</option><option value="reverse_transfer">{__t("Revertir transferencia Stripe")}</option></select></label>
+            {PCT.map(([k, l]) => <label key={k} className="text-xs"><span className="text-muted-foreground">{__t(l)}</span><Input type="number" min={0} max={60} step={0.5} value={cfg[k] ?? ""} onChange={(e) => edit({ [k]: Number(e.target.value) })} className="mt-1 h-10 rounded-xl" data-testid={`cfg-${k}`} /></label>)}
+            {NUM.map(([k, l, st]) => <label key={k} className="text-xs"><span className="text-muted-foreground">{__t(l)}</span><Input type="number" min={0} step={st} value={cfg[k] ?? ""} onChange={(e) => edit({ [k]: Number(e.target.value) })} className="mt-1 h-10 rounded-xl" data-testid={`cfg-${k}`} /></label>)}
+            <label className="text-xs"><span className="text-muted-foreground">{__t("Tarifa Stripe la paga")}</span><select value={cfg.stripe_fee_paid_by || "seller"} onChange={(e) => edit({ stripe_fee_paid_by: e.target.value })} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm" data-testid="cfg-stripe_fee_paid_by"><option value="seller">{__t("Vendedor / creador")}</option><option value="bruno">BRUNO</option></select></label>
+            <label className="text-xs"><span className="text-muted-foreground">{__t("Reembolso ya retirado")}</span><select value={cfg.refund_policy || "negative_balance"} onChange={(e) => edit({ refund_policy: e.target.value })} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm" data-testid="cfg-refund_policy"><option value="negative_balance">{__t("Saldo negativo a compensar")}</option><option value="reverse_transfer">{__t("Revertir transferencia Stripe")}</option></select></label>
           </div>
           <div className="flex gap-2"><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={__t("Motivo del cambio (opcional)")} className="h-10 rounded-xl" data-testid="cfg-note" /><Button className="rounded-full" onClick={save} disabled={busy === "save"} data-testid="cfg-save-btn">{busy === "save" ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" /> {__t("Guardar")}</>}</Button></div>
         </section>

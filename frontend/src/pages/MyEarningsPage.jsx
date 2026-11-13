@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info } from "lucide-react";
@@ -53,12 +53,14 @@ export default function MyEarningsPage() {
   const [country, setCountry] = useState("US");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState("");
+  const reqSeq = useRef(0);
   const headers = { Authorization: `Bearer ${token}` };
 
   const load = () => axios.get(`${API}/earnings/summary`, { headers }).then((r) => setSum(r.data)).catch(() => brunoToast.error(__t("No se pudieron cargar tus ingresos")));
-  const loadRows = (s) => axios.get(`${API}/earnings/history`, { headers, params: { source: s, limit: 100 } }).then((r) => setRows(r.data.rows)).catch(() => {});
-  useEffect(() => { if (token) { load(); loadRows(source); } /* eslint-disable-next-line */ }, [token]);
-  useEffect(() => { if (token) loadRows(source); /* eslint-disable-next-line */ }, [source]);
+  // Solo la última petición de historial puede pintar filas (evita que una respuesta tardía de "Todo" pise el filtro activo).
+  const loadRows = (s) => { const seq = ++reqSeq.current; return axios.get(`${API}/earnings/history`, { headers, params: { source: s, limit: 100 } }).then((r) => { if (seq === reqSeq.current) setRows(r.data.rows); }).catch(() => {}); };
+  useEffect(() => { if (token) load(); /* eslint-disable-next-line */ }, [token]);
+  useEffect(() => { if (token) loadRows(source); /* eslint-disable-next-line */ }, [token, source]);
   useEffect(() => { if (params.get("connect") === "return") brunoToast.success(__t("Datos enviados a Stripe"), { description: __t("Comprobamos tu cuenta automáticamente; si falta algo te lo indicamos aquí.") }); }, [params]);
 
   const onboard = async () => {

@@ -27,9 +27,9 @@
 - username: viewerdos · id: 3636b29b-ae7d-49c4-8a1e-2312500d0eeb
 
 ## Cuentas QA aisladas (auth / chats / llamadas) — creadas 2026-06
-- A: testa@brunoqa.com / Prueba1234!
-- B: testb@brunoqa.com / Prueba1234!
-- C: testc@brunoqa.com / Prueba1234!
+- A: testa@brunoqa.com / Prueba1234! → LOGIN con @usuario `testa.qa` (Identidad Etapa 1: el correo ya no inicia sesión)
+- B: testb@brunoqa.com / Prueba1234! → LOGIN `testb.qa` (vendedor/creador con ledger de prueba y cuenta Connect test verificada)
+- C: testc@brunoqa.com / Prueba1234! → LOGIN `testc.admin` (admin finanzas)
 - Script de regresión: `cd /app/backend && python3 tests/test_auth_chat_isolation.py` (33 comprobaciones; necesita Origin en WS).
 - Bloqueo: 5 fallos → 429 durante 15 min (por correo y por IP).
 - Admin QA (finanzas /admin/money): testc@brunoqa.com / Prueba1234! (role=admin)
@@ -87,3 +87,8 @@
 - Nuevos: @idqa.ui372679 / Clave1234! · @idqa.ph4372613 / NuevaClave123 (teléfono +573004372613 VERIFICADO; sirve para login por teléfono y recuperación SMS).
 - Twilio NO configurado en Preview: /auth/phone/start devuelve delivery:"unsent"; el admin lee el código en GET /api/auth/admin/otp/pending + POST /api/auth/admin/otp/{id}/reveal.
 - Bloqueo: 5 fallos → 429 1 min, luego 5/15/60 (por identificador+IP).
+
+## Monetización Stripe (test) — 2026-06
+- Criterios de aceptación: `cd /app/backend && python3 tests/test_ledger_acceptance.py` (51/51; crea cobros reales en Stripe test con pm_card_bypassPending y limpia el ledger QA de testb al inicio).
+- Admin finanzas: /admin/money con testc.admin. Mis ingresos: /earnings con testb.qa. Premium (Billing): /premium.
+- Identificadores de login: testa.qa / testb.qa / testc.admin (password Prueba1234!).

@@ -1,0 +1,39 @@
+{
+  "summary": "Monetization round (Stripe test mode). Backend curls: 12/12 pytest PASS (billing plans 4.99/39.99/9.99 month/year/month, coins_per_usd=100 + packs with coins, gifts coins==price_minor & creator_pct 70, history source filters, invalid withdraw 5 -> 'mínimo 10.00', 1000 -> 'insuficiente' with balance unchanged, admin overview 403 for testa, cron 401 without auth, webhook bad signature 400). Frontend: /earnings (testb) loads, 4 stats in US$ (earned 22,47 / on hold 0 / available 6,91 / withdrawn 12,00 -> available<=earned), account data-ready=1 'Activa · US · USD', withdraw-box present, fees 95/70/80 % and 0,20 US$/1000, refund row '−3,56 US$' in red rgb(239,67,67), withdrawals list, no horizontal overflow at 390 and 1920. Filters work when idle (gift=1 gift row, views=2 views rows, live_ticket=ticket rows + linked refund) BUT a race bug shows all rows under an active 'Regalos' chip when clicked right after load. /admin/money: all cards, config values correct, save toast 'Configuración guardada', persists after reload, reconcile toast 'Conciliación: 20 diferencias' + reconciliation-report, settle toast 'Views liquidados: 0 asientos', by-source + 18 ledger rows; testa -> admin-money-forbidden. Same race on admin: config edits made within ~250ms of page render are overwritten by a second overview fetch (reproduced: revert to 30 saved 35; I restored gift_pct=30 via API and re-verified UI toggle 30->35->30 works with idle wait). /premium: 3 plans with $4.99/$39.99/$9.99 + 'USD / mes|año'; testb click checkout-analytics_monthly -> checkout.stripe.com 'Subscribe to Card Analytics Pro - Mensual $4.99 per month' (not paid). Data-state differences vs briefing (not UI bugs): testa.qa has NO active subscription (Stripe sub sub_1Ub9Mt... status canceled — tests/test_ledger_acceptance.py line 188 calls stripe.Subscription.cancel after /billing/cancel), so no premium-active-banner/billing-portal-btn and buttons enabled (correct for its data); invoice $9.99 'Pagado' shown. testa.qa also already has a Connect account acct_1Ub9Pe... (incomplete), so data-connected=1, shows 'Alta incompleta' + requirements + 'Completar datos' instead of country select/connect button; no withdraw-box (correct). Invalid-withdraw toasts could NOT be tested in UI: testb available 6,91 < min 10 so can_withdraw=false and withdraw-btn is disabled (backend messages verified via API).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/earnings/history?source=X", "issue": "'total' counts all refund/chargeback rows regardless of parent source (q includes $in [source, refund, chargeback]) while rows are post-filtered; also a refund whose parent is outside the limit/skip window is dropped. Count/pagination inaccurate."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MyEarningsPage source filters", "issue": "Race: on mount the history 'all' request fires 2-4 times (token changes after session restore/refresh in AuthContext re-trigger the [token] effect). If user taps a chip before those settle, a stale 'all' response overwrites rows -> 'Regalos' chip active but all 7 rows (refund, views, live_ticket, marketplace) shown. Reproduced at 390x844. Fix: request sequence id / AbortController in loadRows and ignore responses whose source != current source; avoid double fetch.", "selector": "[data-testid=source-filter-gift]", "priority": "MEDIUM"},
+      {"component": "AdminMoneyPage config form", "issue": "Overview loads twice on mount (~1.06s and ~1.30s); second response calls setCfg and wipes any edits made in between, so Save sends stale values (reproduced: typed 30, saved 35). Fix: only setCfg on first load or when not dirty; dedupe the token-effect fetch.", "selector": "[data-testid=cfg-gift_pct]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/earnings withdraw-box", "issues": ["When available < minimum, withdraw-btn is silently disabled with no explanation next to it; users can't learn why (consider hint 'Necesitas al menos 10,00 US$'). It also makes the 'mínimo' error toast unreachable from UI."]},
+      {"screen": "/admin/money mobile 390", "issues": ["Select labels truncated ('Vendedor / crea', 'Saldo negativo a'); reconciliation diff JSON lines truncated (acceptable, but raw JSON is hard to read)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_monetization_api.py", "/app/test_reports/pytest/pytest_monetization.xml"],
+  "action_items": [
+    "Fix stale-response race in MyEarningsPage.loadRows (ignore responses not matching current source / abort previous request).",
+    "Fix AdminMoneyPage: don't overwrite cfg form state on repeated load() when user has edits; dedupe mount fetches caused by token change in AuthContext.",
+    "Update QA data/expectations: testa.qa subscription is canceled in Stripe (acceptance script hard-cancels) and testa.qa already has an incomplete Connect account; if the premium-active-banner/billing-portal flow must be verified, an active (cancel_at_period_end) subscription is needed.",
+    "Optional: show a reason near disabled withdraw-btn when available < minimum."
+  ],
+  "critical_code_review_comments": [
+    "Every page with useEffect([token]) refetches when token rotates; consider a stable auth-ready flag to avoid duplicate requests.",
+    "history endpoint 'total' inconsistent with filtered rows.",
+    "AdminMoneyPage.save sends full cfg (incl. 'currency' key) - ignored by Pydantic, OK, but history 'from/to' logs every field even if unchanged (noise)."
+  ],
+  "updated_files": ["/app/backend/tests/test_monetization_api.py"],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "~85% (core flows pass; 2 race bugs; 2 briefing scenarios not applicable due to data state; invalid-withdraw toasts not reachable in UI)"},
+  "seed_data_creation": "None. Admin config gift_pct toggled 30->35->30 (notes 'TEST_qa ...'); final value verified 30. One Stripe Checkout session (subscription, analytics_monthly) created for testb.qa and left unpaid. Reconcile ran 2x and settle-views 1x (0 entries).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login with usernames testa.qa/testb.qa/testc.admin, Prueba1234!. testb available 6,91 US$ (<10 min) so withdraw-btn disabled. testa has canceled sub + incomplete Connect acct. Race bugs reproduce by clicking a filter chip / editing cfg immediately after page renders.",
+  "rca of the issue": "AuthContext sets token from storage, then session restore/refresh replaces it -> components with useEffect([token]) fetch again; responses arrive out of order and unconditionally setRows/setCfg, overwriting newer UI state."
+}
