@@ -5,8 +5,21 @@ from datetime import datetime, timezone
 from utils.database import db
 from models.user import User
 
-DEFAULT_FEES = {"live_ticket_pct": 15.0, "gift_pct": 20.0, "marketplace_pct": 5.0}
-CREDIT_PACKS = {"c5": {"usd": 500, "name": "5 USD en créditos"}, "c10": {"usd": 1000, "name": "10 USD en créditos"}, "c20": {"usd": 2000, "name": "20 USD en créditos"}, "c50": {"usd": 5000, "name": "50 USD en créditos"}}
+DEFAULT_FEES = {"live_ticket_pct": 20.0, "gift_pct": 30.0, "marketplace_pct": 5.0}
+# Monedas: 1 moneda = 1 ¢ (100 monedas = 1 USD). Los packs se cobran a la plataforma (venta propia); las monedas no son retirables.
+CREDIT_PACKS = {"c100": {"usd": 100, "coins": 100, "name": "100 monedas"}, "c500": {"usd": 500, "coins": 500, "name": "500 monedas"}, "c1000": {"usd": 1000, "coins": 1000, "name": "1 000 monedas"},
+                "c5000": {"usd": 5000, "coins": 5000, "name": "5 000 monedas"}, "c10000": {"usd": 10000, "coins": 10000, "name": "10 000 monedas"}}
+# Parámetros de monetización (valores iniciales confirmados por el dueño; editables desde el panel admin, nunca fijos en código)
+MONETIZATION_DEFAULTS = {
+    "stripe_fee_pct": 2.9, "stripe_fee_fixed_minor": 30, "stripe_fee_paid_by": "seller",  # seller | bruno
+    "release_days": 0,                     # en espera → disponible (0 = al confirmarse el pago)
+    "min_withdrawal_minor": 1000,          # retiro mínimo $10
+    "withdrawal_fee_minor": 300,           # fee de retiro $3 (lo paga quien retira)
+    "coins_per_usd": 100,                  # 100 monedas = $1
+    "views_rate_per_1000_minor": 20,       # $0.20 por cada 1 000 views válidos
+    "refund_policy": "negative_balance",   # negative_balance | reverse_transfer
+    "currency": "usd",
+}
 
 
 def now_iso() -> str:
@@ -20,6 +33,13 @@ def is_admin(user: User) -> bool:
 async def get_fees() -> dict:
     doc = await db.money_settings.find_one({"key": "fees"}, {"_id": 0})
     return {**DEFAULT_FEES, **{k: v for k, v in (doc or {}).items() if k in DEFAULT_FEES}}
+
+
+async def get_money_config() -> dict:
+    """Porcentajes + parámetros de monetización vigentes (admin > defaults)."""
+    fees = await get_fees()
+    doc = await db.money_settings.find_one({"key": "monetization"}, {"_id": 0})
+    return {**fees, **MONETIZATION_DEFAULTS, **{k: v for k, v in (doc or {}).items() if k in MONETIZATION_DEFAULTS}}
 
 
 async def wallet_of(user_id: str) -> dict:

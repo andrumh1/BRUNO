@@ -1,10 +1,10 @@
-"""BRUNO money: Stripe Connect (destination charges), fees, ledger, earnings, payouts, admin.
+"""BRUNO money: checkout, pedidos (`ledger_entries` = operaciones de cobro), webhook Stripe, reembolsos, Stripe Connect v2.
 
-Model (user decisions): BRUNO is merchant of record and collects from the buyer (destination charges);
-BRUNO keeps `application_fee` = its commission and ABSORBS Stripe processing costs inside that commission;
-creators/sellers receive amount − BRUNO fee into their connected account; payouts are MANUAL (requested from
-"Mis ingresos"); refunds reverse the transfer and the fee; disputes are BRUNO's responsibility (platform).
-Money is always stored in minor units per currency. No wallet, no virtual coins, no P2P transfers.
+Modelo vigente (decisión del dueño): la PLATAFORMA cobra y reparte (separate charges & transfers). Todos los cobros entran a la
+cuenta de la plataforma; al confirmarse el pago se registra la división en el libro contable inmutable (`services/ledger.py`):
+bruto · tarifa Stripe (la absorbe el vendedor por defecto, configurable) · fee BRUNO (% configurable en admin) · neto del vendedor.
+La transferencia real al vendedor ocurre cuando RETIRA su saldo disponible (routers/earnings.py), nunca en el momento de la venta.
+Reembolsos/contracargos = entradas negativas ligadas a la original. Importes siempre en unidades menores.
 """
 import asyncio
 import csv
@@ -24,7 +24,8 @@ from utils.security import get_current_user
 from utils.database import db
 from utils.email import send_email, receipt_html, sale_html
 from models.user import User
-from services.financial import DEFAULT_FEES, CREDIT_PACKS, is_admin, get_fees, credit_wallet  # noqa: F401
+from services.financial import DEFAULT_FEES, CREDIT_PACKS, is_admin, get_fees, get_money_config, credit_wallet  # noqa: F401
+from services import ledger as L
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/money", tags=["money"])
@@ -37,11 +38,15 @@ PLATFORM_KINDS = {"piup", "promotion", "credits"}
 CREATOR_KINDS = {"live_ticket": "live_ticket_pct", "gift": "gift_pct", "marketplace": "marketplace_pct"}
 
 # Stripe Connect Express payout eligibility (seller side). Accepting a buyer card from a country ≠ paying a seller there.
+# Corredor self-serve de Stripe para transferencias desde la plataforma (EE. UU.): EE. UU. + Canadá, Reino Unido, Suiza y EEE.
+# Fuera de ese corredor (México, Brasil, Colombia, Australia, Japón…) Stripe exige Global Payouts / acuerdo comercial: se informa con honestidad.
 SELLER_COUNTRIES = {
-    "US": "usd", "MX": "mxn", "CA": "cad", "GB": "gbp", "ES": "eur", "DE": "eur", "FR": "eur", "IT": "eur", "PT": "eur", "NL": "eur",
-    "BR": "brl", "AU": "aud", "JP": "jpy", "CH": "chf", "SE": "sek", "NO": "nok", "DK": "dkk", "PL": "pln", "IE": "eur", "BE": "eur", "AT": "eur",
+    "US": "usd", "CA": "cad", "GB": "gbp", "CH": "chf", "ES": "eur", "DE": "eur", "FR": "eur", "IT": "eur", "PT": "eur", "NL": "eur", "IE": "eur", "BE": "eur", "AT": "eur",
+    "SE": "sek", "NO": "nok", "DK": "dkk", "PL": "pln", "FI": "eur", "GR": "eur", "LU": "eur", "CZ": "czk", "HU": "huf", "RO": "ron", "BG": "bgn", "HR": "eur", "SK": "eur", "SI": "eur", "EE": "eur", "LV": "eur", "LT": "eur", "CY": "eur", "MT": "eur", "LI": "chf", "IS": "isk",
 }
-UNSUPPORTED_SELLER_COUNTRIES = {"CO": "Stripe Connect todavía no permite abrir cuentas ni pagar a vendedores en Colombia. Los compradores colombianos sí pueden pagar con tarjeta."}
+_PENDING_MSG = "Stripe todavía no permite a BRUNO (plataforma en EE. UU.) transferir dinero a creadores en {name} sin activar Global Payouts. Tus ingresos se guardan y quedan «en espera» hasta que se habilite."
+UNSUPPORTED_SELLER_COUNTRIES = {"CO": _PENDING_MSG.format(name="Colombia"), "MX": _PENDING_MSG.format(name="México"), "BR": _PENDING_MSG.format(name="Brasil"), "AR": _PENDING_MSG.format(name="Argentina"), "CL": _PENDING_MSG.format(name="Chile"),
+                                "PE": _PENDING_MSG.format(name="Perú"), "AU": _PENDING_MSG.format(name="Australia"), "JP": _PENDING_MSG.format(name="Japón"), "NZ": _PENDING_MSG.format(name="Nueva Zelanda"), "SG": _PENDING_MSG.format(name="Singapur"), "HK": _PENDING_MSG.format(name="Hong Kong")}
 ZERO_DECIMAL = {"jpy", "krw", "clp", "vnd", "xaf", "xof", "pyg", "ugx", "rwf", "gnf", "mga", "bif", "djf", "kmf", "xpf"}
 MIN_CHARGE = {"usd": 50, "eur": 50, "gbp": 30, "mxn": 1000, "cop": 200000, "brl": 50, "cad": 50, "jpy": 50}
 GIFT_CATALOG = {"rose": {"name": "Rosa", "usd": 99}, "heart": {"name": "Corazón", "usd": 299}, "star": {"name": "Estrella", "usd": 499}, "diamond": {"name": "Diamante", "usd": 1999}, "rocket": {"name": "Cohete", "usd": 4999}, "crown": {"name": "Corona", "usd": 9999}}
@@ -81,8 +86,9 @@ class FeesUpdate(BaseModel):
 
 @router.get("/config")
 async def money_config():
+    cfg = await get_money_config()
     return {"fees": await get_fees(), "gift_catalog": GIFT_CATALOG, "promo_packages": PROMO_PACKAGES, "seller_countries": sorted(SELLER_COUNTRIES), "unsupported_seller_countries": UNSUPPORTED_SELLER_COUNTRIES,
-            "mode": os.environ.get("STRIPE_MODE", "test"), "processor_fees_paid_by": "bruno", "discounts_funded_by": "seller",
+            "mode": os.environ.get("STRIPE_MODE", "test"), "processor_fees_paid_by": cfg["stripe_fee_paid_by"], "discounts_funded_by": "seller", "model": "platform_collects_and_transfers",
             "fee_base": "importe tras descuentos comerciales, sin impuestos ni envío"}
 
 
@@ -111,24 +117,29 @@ async def connect_onboard(body: OnboardRequest, current_user: User = Depends(get
     if country in UNSUPPORTED_SELLER_COUNTRIES:
         raise HTTPException(status_code=400, detail={"code": "country_unsupported", "message": UNSUPPORTED_SELLER_COUNTRIES[country]})
     if country not in SELLER_COUNTRIES:
-        raise HTTPException(status_code=400, detail={"code": "country_unsupported", "message": f"Todavía no pagamos a vendedores en {country}."})
+        raise HTTPException(status_code=400, detail={"code": "country_unsupported", "message": _PENDING_MSG.format(name=country)})
     acct_doc = await db.connected_accounts.find_one({"user_id": current_user.id}, {"_id": 0})
     try:
         if not acct_doc:
-            # Stripe exige Accounts v2 para nuevas integraciones Connect; el resto (status, payouts manuales, charges) sigue vía v1 compatible.
+            # Stripe exige Accounts v2 para nuevas integraciones Connect. Cuenta "recipient" (solo recibe transferencias de BRUNO): BRUNO es su panel
+            # (dashboard none) y Stripe aloja identidad/banco (account links). La plataforma asume fees y pérdidas (reembolsos/contracargos).
             client = stripe.StripeClient(stripe.api_key)
+            # Fuera de EE. UU. Stripe exige además la configuración "merchant" (card_payments) para poder recibir transferencias transfronterizas.
+            configs = ["recipient"] if country == "US" else ["merchant", "recipient"]
+            configuration = {"recipient": {"capabilities": {"stripe_balance": {"stripe_transfers": {"requested": True}}}}}
+            if "merchant" in configs:
+                configuration["merchant"] = {"capabilities": {"card_payments": {"requested": True}}}
             acct = client.v2.core.accounts.create({
                 "display_name": (current_user.name or "Creador BRUNO")[:60], "contact_email": current_user.email,
-                "identity": {"country": country.lower()}, "dashboard": "express",
-                "defaults": {"responsibilities": {"fees_collector": "application", "losses_collector": "application"}},
-                "configuration": {"recipient": {"capabilities": {"stripe_balance": {"stripe_transfers": {"requested": True}}}}},
-                "metadata": {"bruno_user_id": current_user.id},
+                "identity": {"country": country.lower()}, "dashboard": "none",
+                "defaults": {"responsibilities": {"fees_collector": "application", "losses_collector": "application"}, "profile": {"business_url": "https://brunocard.com", "product_description": "Creador/vendedor en BRUNO"}},
+                "configuration": configuration, "metadata": {"bruno_user_id": current_user.id},
             })
-            stripe.Account.modify(acct.id, settings={"payouts": {"schedule": {"interval": "manual"}}}, business_profile={"product_description": "Creador/vendedor en BRUNO"})
-            acct_doc = {"user_id": current_user.id, "account_id": acct.id, "country": country, "currency": SELLER_COUNTRIES[country], "created_at": now_iso(), "status": "onboarding", "api": "v2"}
+            # Calendario de pagos al banco automático (Stripe): el retiro transfiere a su cuenta conectada y Stripe lo envía a su banco.
+            acct_doc = {"user_id": current_user.id, "account_id": acct.id, "country": country, "currency": SELLER_COUNTRIES[country], "created_at": now_iso(), "status": "onboarding", "api": "v2", "configs": configs}
             await db.connected_accounts.insert_one(dict(acct_doc))
         client = stripe.StripeClient(stripe.api_key)
-        link = client.v2.core.account_links.create({"account": acct_doc["account_id"], "use_case": {"type": "account_onboarding", "account_onboarding": {"configurations": ["recipient"], "refresh_url": f"{body.origin_url}/earnings?connect=refresh", "return_url": f"{body.origin_url}/earnings?connect=return"}}})
+        link = client.v2.core.account_links.create({"account": acct_doc["account_id"], "use_case": {"type": "account_onboarding", "account_onboarding": {"configurations": acct_doc.get("configs") or ["recipient"], "refresh_url": f"{body.origin_url}/earnings?connect=refresh", "return_url": f"{body.origin_url}/earnings?connect=return"}}})
     except stripe.error.StripeError as e:
         raise _stripe_unavailable(e)
     except Exception as e:  # errores v2 (stripe._error.TemporarySessionExpiredError etc.) → mismo trato
@@ -164,9 +175,16 @@ async def connect_dashboard(current_user: User = Depends(get_current_user)):
     if not doc:
         raise HTTPException(status_code=404, detail="Sin cuenta conectada")
     try:
+        if doc.get("api") == "v2":  # sin panel Express: Stripe aloja la actualización de identidad/banco; el panel es "Mis ingresos" en BRUNO
+            client = stripe.StripeClient(stripe.api_key)
+            origin = (os.environ.get("FRONTEND_URL") or "https://brunocard.com").rstrip("/")
+            link = client.v2.core.account_links.create({"account": doc["account_id"], "use_case": {"type": "account_update", "account_update": {"configurations": doc.get("configs") or ["recipient"], "refresh_url": f"{origin}/earnings?connect=refresh", "return_url": f"{origin}/earnings?connect=return"}}})
+            return {"url": link.url}
         return {"url": stripe.Account.create_login_link(doc["account_id"]).url}
     except stripe.error.StripeError as e:
         raise _stripe_unavailable(e)
+    except Exception as e:
+        raise HTTPException(status_code=503, detail={"code": "connect_error", "message": str(e)[:200]})
 
 
 # ───────────────────────── checkout (server computes everything) ─────────────────────────
@@ -372,9 +390,13 @@ async def quote(body: CheckoutBody, current_user: User = Depends(get_current_use
     pct = fees[CREATOR_KINDS[body.kind]] if body.kind in CREATOR_KINDS else 0.0
     fee = int(round(base * pct / 100))
     cur = item["currency"]
+    cfg = await get_money_config()
+    est_stripe = L.estimate_stripe_fee(base + shipping, cfg)
+    seller_stripe = est_stripe if cfg["stripe_fee_paid_by"] == "seller" else 0
     return {"name": item["name"], "currency": cur, "subtotal": fmt_minor(subtotal, cur), "discount": fmt_minor(disc["minor"], cur), "discount_code": disc["code"], "shipping": fmt_minor(shipping, cur),
-            "total": fmt_minor(base + shipping, cur), "bruno_fee_pct": pct, "bruno_fee": fmt_minor(fee, cur), "seller_net": fmt_minor(base - fee + shipping, cur) if item.get("seller_id") else None,
-            "processor_fees_paid_by": "bruno", "discount_funded_by": "seller", "is_platform_sale": body.kind in PLATFORM_KINDS, "accepts_coupons": bool(item.get("seller_id"))}
+            "total": fmt_minor(base + shipping, cur), "bruno_fee_pct": pct, "bruno_fee": fmt_minor(fee, cur), "stripe_fee_estimate": fmt_minor(est_stripe, cur),
+            "seller_net": fmt_minor(base - fee + shipping - seller_stripe, cur) if item.get("seller_id") else None,
+            "processor_fees_paid_by": cfg["stripe_fee_paid_by"], "discount_funded_by": "seller", "is_platform_sale": body.kind in PLATFORM_KINDS, "accepts_coupons": bool(item.get("seller_id"))}
 
 
 @router.post("/checkout")
@@ -398,13 +420,9 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
             paid = await db.ledger_entries.find_one({"kind": "live_ticket", "buyer_id": current_user.id, "meta.live_id": body.ref_id, "status": "paid"}, {"_id": 0, "id": 1})
             if paid:
                 raise HTTPException(status_code=400, detail="Ya tienes entrada para este live")
-        acct = await db.connected_accounts.find_one({"user_id": item["seller_id"]}, {"_id": 0})
-        # Destination charges: cobra BRUNO; el creador solo necesita poder RECIBIR transferencias (transfers activo / payouts habilitados).
-        if not acct or not (acct.get("transfers_active") or acct.get("payouts_enabled")):
-            st = await _account_status(item["seller_id"]) if acct else {"connected": False}
-            if not (st.get("transfers_active") or st.get("payouts_enabled")):
-                raise HTTPException(status_code=409, detail={"code": "seller_not_ready", "message": "Este creador/vendedor aún no ha completado su cuenta de cobros en BRUNO. No se puede cobrar hasta que la active."})
-        seller_acct = acct["account_id"]
+        # La plataforma cobra; el vendedor no necesita cuenta conectada para vender: su neto se acumula "en espera" hasta completar el onboarding.
+        acct = await db.connected_accounts.find_one({"user_id": item["seller_id"]}, {"_id": 0, "account_id": 1})
+        seller_acct = (acct or {}).get("account_id")
 
     entry_id = str(uuid.uuid4())
     line_items = [{"price_data": {"currency": cur, "unit_amount": item["unit_minor"] if not disc["minor"] else int(base / body.quantity), "product_data": {"name": item["name"]}}, "quantity": body.quantity}]
@@ -414,16 +432,14 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
                   success_url=f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&kind={body.kind}&ref={body.ref_id}",
                   cancel_url=f"{body.origin_url}/payment/cancel?kind={body.kind}&ref={body.ref_id}",
                   metadata={"ledger_id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id") or ""},
-                  payment_intent_data={"metadata": {"ledger_id": entry_id, "kind": body.kind}})
-    if seller_acct:
-        kwargs["payment_intent_data"].update({"application_fee_amount": fee, "transfer_data": {"destination": seller_acct}})
+                  payment_intent_data={"metadata": {"ledger_id": entry_id, "kind": body.kind, "seller_id": item.get("seller_id") or ""}})
     try:
         session = stripe.checkout.Session.create(**kwargs)
     except stripe.error.StripeError as e:
         raise _stripe_unavailable(e)
     entry = {"id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id"), "seller_account": seller_acct,
              "currency": cur, "subtotal_minor": subtotal, "discount_minor": disc["minor"], "discount_code": disc["code"], "shipping_minor": shipping, "total_minor": total,
-             "fee_pct": pct, "fee_minor": fee, "seller_net_minor": (base - fee + shipping) if seller_acct else 0, "platform_revenue_minor": total if body.kind in PLATFORM_KINDS else fee,
+             "fee_pct": pct, "fee_minor": fee, "seller_net_minor": (base - fee + shipping) if item.get("seller_id") else 0, "platform_revenue_minor": total if body.kind in PLATFORM_KINDS else fee, "split_model": "platform_collects",
              "refunded_minor": 0, "disputed": False, "status": "initiated", "session_id": session.id, "payment_intent": None, "meta": item.get("meta") or {}, "name": item["name"],
              "quantity": body.quantity, "created_at": now_iso(), "updated_at": now_iso(), "fee_snapshot": fees, "coupon_id": disc.get("coupon_id"), "origin_url": body.origin_url.rstrip("/")}
     await db.ledger_entries.insert_one(dict(entry))
@@ -435,7 +451,7 @@ async def _fulfil(entry: dict):
     k, m = entry["kind"], entry.get("meta") or {}
     ts = now_iso()
     if k == "live_ticket":
-        await db.live_tickets.update_one({"live_id": m["live_id"], "user_id": entry["buyer_id"]}, {"$set": {"live_id": m["live_id"], "user_id": entry["buyer_id"], "ledger_id": entry["id"], "paid_at": ts}}, upsert=True)
+        await db.live_tickets.update_one({"live_id": m["live_id"], "user_id": entry["buyer_id"]}, {"$set": {"live_id": m["live_id"], "user_id": entry["buyer_id"], "ledger_id": entry["id"], "paid_at": ts}, "$setOnInsert": {"id": str(uuid.uuid4())}}, upsert=True)
         await db.lives.update_one({"id": m["live_id"]}, {"$inc": {"tickets_sold": 1, "ticket_revenue_minor": entry["total_minor"]}})
     elif k == "gift":
         await db.lives.update_one({"id": m["live_id"]}, {"$inc": {"total_gifts": 1, "paid_gift_revenue_minor": entry["total_minor"]}})
@@ -469,27 +485,16 @@ async def _fulfil_marketplace_order(entry: dict):
     """Cart paid: children → paid, stock down, cart cleared, transfers to each seller (multi-seller), sellers notified."""
     ts = now_iso()
     pi = entry.get("payment_intent")
-    charge_id = None
     children = await db.ledger_entries.find({"parent_id": entry["id"]}, {"_id": 0}).to_list(50)
-    if any(c.get("meta", {}).get("needs_transfer") for c in children) and pi:
-        try:
-            intent = stripe.PaymentIntent.retrieve(pi)
-            charge_id = intent.get("latest_charge")
-        except stripe.error.StripeError as e:
-            logger.error(f"marketplace_order {entry['id']}: cannot read charge for transfers: {e}")
+    cfg = await get_money_config()
+    total_fee = await L.stripe_fee_for_payment_intent(pi, entry["total_minor"], cfg)
     for c in children:
         await db.ledger_entries.update_one({"id": c["id"]}, {"$set": {"status": "paid", "paid_at": ts, "payment_intent": pi, "updated_at": ts}})
         upd = {"status": "paid", "paid_at": ts, "payment_intent": pi, "updated_at": ts}
-        if c.get("meta", {}).get("needs_transfer") and c.get("seller_account") and c["seller_net_minor"] > 0:
-            try:
-                tr = stripe.Transfer.create(amount=c["seller_net_minor"], currency=c["currency"], destination=c["seller_account"], transfer_group=entry["id"],
-                                            metadata={"ledger_id": c["id"], "order_id": entry["id"]}, idempotency_key=f"transfer-{c['id']}", **({"source_transaction": charge_id} if charge_id else {}))
-                upd["transfer_id"] = tr.id
-                await db.ledger_entries.update_one({"id": c["id"]}, {"$set": {"transfer_id": tr.id, "transfer_status": "created"}})
-            except stripe.error.StripeError as e:
-                logger.error(f"transfer failed for {c['id']}: {e}")
-                await db.ledger_entries.update_one({"id": c["id"]}, {"$set": {"transfer_error": str(e)[:300], "transfer_status": "failed"}})
-                upd["transfer_error"] = str(e)[:300]
+        # tarifa Stripe prorrateada por vendedor según su parte del cobro
+        share_fee = int(round(total_fee * (c["total_minor"] / entry["total_minor"]))) if entry["total_minor"] else 0
+        await L.credit_sale(idem_base=f"pi:{pi}:child:{c['id']}", seller_id=c["seller_id"], source="marketplace", gross_minor=c["total_minor"], fee_pct=c["fee_pct"], payment_intent=pi, currency=c["currency"],
+                            name=c.get("name") or "Pedido Marketplace", ref={"order_id": entry["id"], "ledger_entry_id": c["id"], "buyer_id": entry["buyer_id"]}, stripe_fee_minor=share_fee)
         await db.marketplace_orders.update_one({"id": c["id"]}, {"$set": upd, "$push": {"history": {"status": "paid", "at": ts, "by": "stripe"}}})
         for it in c.get("meta", {}).get("items", []):
             await db.marketplace_products.update_one({"id": it["product_id"], "stock": {"$ne": None}}, {"$inc": {"stock": -int(it["quantity"]), "sold_count": int(it["quantity"])}})
@@ -503,12 +508,32 @@ async def _mark_paid(session: dict) -> Optional[dict]:
                                                         {"$set": {"status": "paid", "paid_at": now_iso(), "payment_intent": session.get("payment_intent"), "updated_at": now_iso()}}, projection={"_id": 0})
     if entry:
         await _fulfil({**entry, "payment_intent": session.get("payment_intent")})
+        await _ledger_credit({**entry, "payment_intent": session.get("payment_intent")})
         if entry.get("coupon_id"):
             await db.discount_codes.update_one({"id": entry["coupon_id"]}, {"$inc": {"uses_count": 1}, "$set": {"last_used_at": now_iso()}})
         asyncio.create_task(_send_receipt(entry, quiet=True))
         if entry.get("seller_id"):
             asyncio.create_task(_notify_sale(entry))
     return entry
+
+
+LEDGER_SOURCE = {"live_ticket": "live_ticket", "gift": "gift", "marketplace": "marketplace", "piup": "platform_sale", "promotion": "platform_sale", "credits": "coins_sale"}
+
+
+async def _ledger_credit(entry: dict):
+    """Asiento inmutable del cobro confirmado (idempotente por payment_intent). Pedidos multi-vendedor: lo hace _fulfil_marketplace_order por hijo."""
+    k, pi = entry["kind"], entry.get("payment_intent")
+    if k == "marketplace_order" or not pi:
+        return
+    base_ref = {"order_id": entry["id"], "ref_id": entry.get("ref_id"), "buyer_id": entry.get("buyer_id"), "kind": k}
+    try:
+        if k in CREATOR_KINDS and entry.get("seller_id"):
+            await L.credit_sale(idem_base=f"pi:{pi}", seller_id=entry["seller_id"], source=LEDGER_SOURCE[k], gross_minor=entry["total_minor"], fee_pct=float(entry.get("fee_pct") or 0), payment_intent=pi,
+                                currency=entry["currency"], name=entry.get("name") or k, ref=base_ref)
+        else:
+            await L.credit_platform_sale(idem_key=f"pi:{pi}:platform", source=LEDGER_SOURCE.get(k, "platform_sale"), gross_minor=entry["total_minor"], payment_intent=pi, currency=entry["currency"], name=entry.get("name") or k, ref=base_ref)
+    except Exception as e:
+        logger.error(f"ledger credit failed for {entry['id']}: {e}")
 
 
 SALE_LABEL = {"live_ticket": "una entrada a tu live", "gift": "un regalo en tu live", "marketplace": "un producto de tu tienda", "marketplace_order": "productos de tu tienda"}
@@ -638,6 +663,21 @@ async def handle_stripe_event(event: dict) -> dict:
     elif t == "charge.refunded":
         refunded = int(obj.get("amount_refunded") or 0)
         pi = obj.get("payment_intent")
+        # Libro contable: una entrada negativa por reembolso (idempotente por id de reembolso `re_…`). El objeto charge ya no trae `refunds` en las
+        # versiones actuales de la API, así que la lista autoritativa se pide a Stripe; solo si falla se usa la clave por cargo+importe.
+        try:
+            refunds = list(((obj.get("refunds") or {}).get("data") or []))
+            if not refunds and obj.get("id") and not str(obj["id"]).startswith("ch_test_"):
+                try:
+                    refunds = [r for r in stripe.Refund.list(charge=obj["id"], limit=50).data if r.get("status") in (None, "succeeded", "pending")]
+                except stripe.error.StripeError as e:
+                    logger.warning(f"refund list failed for {obj.get('id')}: {e}")
+            for r in refunds:
+                await L.record_refund(idem_base=f"refund:{r['id']}", payment_intent=pi, refund_minor=int(r.get("amount") or 0), kind="refund", ref={"refund_id": r["id"], "charge_id": obj.get("id")})
+            if not refunds and refunded:
+                await L.record_refund(idem_base=f"refund:{obj.get('id')}:{refunded}", payment_intent=pi, refund_minor=refunded, kind="refund", ref={"charge_id": obj.get("id")})
+        except Exception as e:
+            logger.error(f"ledger refund failed for {pi}: {e}")
         parent = await db.ledger_entries.find_one({"payment_intent": pi, "parent_id": {"$exists": False}}, {"_id": 0})
         if parent:
             ratio = min(1.0, refunded / parent["total_minor"]) if parent["total_minor"] else 0
@@ -657,10 +697,18 @@ async def handle_stripe_event(event: dict) -> dict:
             if parent["kind"] == "marketplace":
                 await db.marketplace_orders.update_one({"ledger_id": parent["id"]}, {"$set": {"status": st, "updated_at": now_iso()}})
     elif t == "charge.dispute.created":
+        try:  # contracargo: entrada negativa ligada a la original (si se gana, charge.dispute.closed registra el ajuste positivo)
+            await L.record_refund(idem_base=f"dispute:{obj['id']}", payment_intent=obj.get("payment_intent"), refund_minor=int(obj.get("amount") or 0), kind="chargeback", ref={"dispute_id": obj["id"], "charge_id": obj.get("charge")})
+        except Exception as e:
+            logger.error(f"ledger chargeback failed: {e}")
         await db.ledger_entries.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"disputed": True, "dispute_status": obj.get("status"), "dispute_amount_minor": obj.get("amount"), "updated_at": now_iso()}})
         await db.marketplace_orders.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"disputed": True, "dispute_status": obj.get("status"), "updated_at": now_iso()}})
         await db.piup_orders.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"disputed": True, "dispute_status": obj.get("status"), "updated_at": now_iso()}})
     elif t == "charge.dispute.closed":
+        if obj.get("status") == "won":  # disputa ganada: se revierte el contracargo con entradas positivas de ajuste ligadas a las negativas
+            async for neg in db.ledger.find({"ref.dispute_id": obj["id"], "source": "chargeback"}, {"_id": 0}):
+                await L.post_entry(idem_key=f"dispute-won:{obj['id']}:{neg['id']}", user_id=neg["user_id"], source="adjustment", gross_minor=-neg["gross_minor"], stripe_fee_minor=0, bruno_fee_minor=-neg["bruno_fee_minor"],
+                                   net_minor=-neg["net_minor"], currency=neg["currency"], ref=neg.get("ref") or {}, parent_id=neg["id"], name="Disputa ganada · reversión del contracargo", release_days=0)
         await db.ledger_entries.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"dispute_status": obj.get("status"), "disputed": obj.get("status") not in ("won", "warning_closed"), "updated_at": now_iso()}})
         await db.marketplace_orders.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"dispute_status": obj.get("status"), "disputed": obj.get("status") not in ("won", "warning_closed"), "updated_at": now_iso()}})
     elif t == "transfer.reversed":
@@ -669,6 +717,11 @@ async def handle_stripe_event(event: dict) -> dict:
         await db.connected_accounts.update_one({"account_id": obj["id"]}, {"$set": {"charges_enabled": bool(obj.get("charges_enabled")), "payouts_enabled": bool(obj.get("payouts_enabled")), "requirements_due": list((obj.get("requirements") or {}).get("currently_due") or []), "checked_at": now_iso()}})
     elif t in ("payout.paid", "payout.failed"):
         await db.payout_requests.update_one({"payout_id": obj["id"]}, {"$set": {"status": "paid" if t == "payout.paid" else "failed", "failure": obj.get("failure_message"), "updated_at": now_iso()}})
+    try:  # Stripe Billing (suscripciones propias de BRUNO)
+        from routers.billing import handle_billing_event
+        await handle_billing_event(event)
+    except Exception as e:
+        logger.error(f"billing event failed: {e}")
     return {"status": "ok"}
 
 
@@ -802,19 +855,14 @@ async def refund(body: RefundBody, current_user: User = Depends(get_current_user
     if amount <= 0 or amount > remaining:
         raise HTTPException(status_code=400, detail="Importe de reembolso no válido")
     kwargs = {"payment_intent": entry["payment_intent"], "amount": amount, "metadata": {"ledger_id": entry["id"], "by": current_user.id, "reason": body.reason or ""}}
-    if entry.get("seller_account") and not entry.get("transfer_id") and not entry.get("parent_id"):
-        kwargs.update({"reverse_transfer": True, "refund_application_fee": True})
-    elif entry.get("seller_account") and entry.get("parent_id") and not entry.get("transfer_id"):
-        kwargs.update({"reverse_transfer": True, "refund_application_fee": True})  # destination charge de un pedido con un solo vendedor
     try:
         r = stripe.Refund.create(**kwargs, idempotency_key=f"refund-{entry['id']}-{amount}-{int(entry.get('refunded_minor') or 0)}")
-        if entry.get("transfer_id"):
-            ratio = amount / entry["total_minor"] if entry["total_minor"] else 0
-            rev = int(round(entry["seller_net_minor"] * ratio))
-            if rev > 0:
-                stripe.Transfer.create_reversal(entry["transfer_id"], amount=rev, metadata={"ledger_id": entry["id"]}, idempotency_key=f"reversal-{entry['id']}-{amount}-{int(entry.get('refunded_minor') or 0)}")
     except stripe.error.StripeError as e:
         raise _stripe_unavailable(e)
+    try:  # asiento negativo ligado al original (mismo idem que el webhook charge.refunded → no se duplica)
+        await L.record_refund(idem_base=f"refund:{r.id}", payment_intent=entry["payment_intent"], refund_minor=int(r.amount), kind="refund", ref={"refund_id": r.id, "by": current_user.id, "reason": body.reason or ""})
+    except Exception as e:
+        logger.error(f"ledger refund failed for {entry['id']}: {e}")
     full = r.amount >= remaining
     st = "refunded" if full else "partially_refunded"
     ratio = (int(entry.get("refunded_minor") or 0) + r.amount) / entry["total_minor"] if entry["total_minor"] else 1

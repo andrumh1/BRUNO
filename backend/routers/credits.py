@@ -1,4 +1,5 @@
-"""Créditos BRUNO (saldo del espectador, USD en centavos) + catálogo de regalos con comisión y precio congelados por operación."""
+"""Monedas BRUNO (saldo del espectador en centavos; 100 monedas = 1 USD por defecto, configurable) + catálogo de regalos con comisión y precio congelados por operación.
+Cada regalo genera asientos en el libro contable inmutable: creador (70 % por defecto) y plataforma (30 %)."""
 import logging
 import uuid
 from typing import Optional
@@ -9,7 +10,8 @@ from pydantic import BaseModel, Field
 from utils.security import get_current_user
 from utils.database import db
 from models.user import User
-from services.financial import CREDIT_PACKS, now_iso, is_admin, get_fees, wallet_of, credit_wallet  # noqa: F401
+from services.financial import CREDIT_PACKS, now_iso, is_admin, get_fees, get_money_config, wallet_of, credit_wallet  # noqa: F401
+from services import ledger as L
 
 router = APIRouter(prefix="/api/credits", tags=["credits"])
 logger = logging.getLogger(__name__)
@@ -26,28 +28,36 @@ async def ensure_gift_catalog():
 
 
 async def _gift_fee_pct() -> float:
-    return float((await get_fees()).get("gift_pct", 20.0))
+    return float((await get_fees()).get("gift_pct", 30.0))
 
+
+async def _coins(minor: int) -> int:
+    cfg = await get_money_config()
+    return int(round(minor * int(cfg["coins_per_usd"]) / 100))
 
 
 
 @router.get("/packs")
 async def packs():
-    return [{"id": k, **v} for k, v in CREDIT_PACKS.items()]
+    cfg = await get_money_config()
+    return [{"id": k, **v, "coins": await _coins(v["usd"])} for k, v in CREDIT_PACKS.items()] if cfg else []
 
 
 @router.get("/gifts")
 async def gifts():
     await ensure_gift_catalog()
     docs = await db.gift_catalog.find({"active": True}, {"_id": 0}).sort("sort", 1).to_list(100)
-    return {"gifts": docs, "bruno_fee_pct": await _gift_fee_pct(), "currency": "usd"}
+    cfg = await get_money_config()
+    return {"gifts": [{**d, "coins": await _coins(d["price_minor"])} for d in docs], "bruno_fee_pct": await _gift_fee_pct(), "creator_pct": 100 - await _gift_fee_pct(), "currency": "usd", "coins_per_usd": int(cfg["coins_per_usd"])}
 
 
 @router.get("/wallet")
 async def wallet(current_user: User = Depends(get_current_user)):
     w = await wallet_of(current_user.id)
     moves = await db.credit_movements.find({"user_id": current_user.id}, {"_id": 0}).sort("created_at", -1).limit(30).to_list(30)
-    return {"balance_minor": int(w.get("balance_minor") or 0), "balance": int(w.get("balance_minor") or 0) / 100, "currency": "usd", "movements": moves, "packs": [{"id": k, **v} for k, v in CREDIT_PACKS.items()]}
+    bal = int(w.get("balance_minor") or 0)
+    cfg = await get_money_config()
+    return {"balance_minor": bal, "balance": bal / 100, "coins": await _coins(bal), "coins_per_usd": int(cfg["coins_per_usd"]), "currency": "usd", "movements": moves, "packs": [{"id": k, **v, "coins": await _coins(v["usd"])} for k, v in CREDIT_PACKS.items()]}
 
 
 class GiftBody(BaseModel):
@@ -92,9 +102,18 @@ async def send_gift(body: GiftBody, current_user: User = Depends(get_current_use
     gift_doc = {"id": str(uuid.uuid4()), "live_id": live["id"], "from_user_id": current_user.id, "sender_name": current_user.name, "receiver_id": live["host_id"], "gift_id": g["id"], "gift_type": g["id"], "emoji": g["emoji"], "name": g["name"],
                 "quantity": body.quantity, "amount_minor": total, "fee_pct": pct, "fee_minor": fee, "creator_net_minor": total - fee, "currency": "usd", "paid": True, "paid_via": "credits", "ledger_id": ledger["id"], "created_at": ts}
     await db.live_gifts.insert_one(dict(gift_doc))
+    # Libro contable: el creador recibe su % y la plataforma el fee (la tarifa Stripe ya se absorbió al vender las monedas). Idempotente por regalo.
+    try:
+        await L.post_entry(idem_key=f"gift:{gift_doc['id']}:creator", user_id=live["host_id"], source="gift", gross_minor=total, stripe_fee_minor=0, bruno_fee_minor=fee, net_minor=total - fee, fee_pct=pct,
+                           ref={"gift_id": gift_doc["id"], "live_id": live["id"], "buyer_id": current_user.id, "ledger_entry_id": ledger["id"], "payment_intent": ledger["payment_intent"]}, name=ledger["name"], meta={"coins": await _coins(total)})
+        await L.post_entry(idem_key=f"gift:{gift_doc['id']}:platform", user_id=L.PLATFORM, source="gift", gross_minor=total, stripe_fee_minor=0, bruno_fee_minor=fee, net_minor=-(total - fee), fee_pct=pct,
+                           ref={"gift_id": gift_doc["id"], "live_id": live["id"], "buyer_id": current_user.id, "seller_id": live["host_id"], "payment_intent": ledger["payment_intent"]}, name=f"Reparto regalo · {ledger['name']}", release_days=0)
+    except Exception as e:
+        logger.error(f"gift ledger failed {gift_doc['id']}: {e}")
     await db.lives.update_one({"id": live["id"]}, {"$inc": {"total_gifts": body.quantity, "paid_gift_revenue_minor": total, "gift_creator_net_minor": total - fee}})
     await _broadcast(live["id"], {"type": "gift", "gift_type": g["id"], "emoji": g["emoji"], "name": g["name"], "amount": body.quantity, "value": total / 100, "paid": True, "currency": "usd", "user_name": current_user.name or "Alguien", "animation": g.get("animation", "float")})
-    return {"sent": True, "gift": {"id": g["id"], "name": g["name"], "emoji": g["emoji"]}, "quantity": body.quantity, "total_minor": total, "balance_minor": int(debited.get("balance_minor", 0)) - total}
+    new_bal = int(debited.get("balance_minor", 0)) - total
+    return {"sent": True, "gift": {"id": g["id"], "name": g["name"], "emoji": g["emoji"]}, "quantity": body.quantity, "total_minor": total, "coins_spent": await _coins(total), "balance_minor": new_bal, "coins": await _coins(new_bal)}
 
 
 class GiftPatch(BaseModel):

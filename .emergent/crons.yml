@@ -24,3 +24,9 @@ crons:
     endpoint: "{{BASE_URL}}/api/cron/live-reminders"
     method: POST
     enabled: true
+  - name: money-daily
+    description: "Liquidación diaria de views por video (lote idempotente video+fecha) y conciliación del libro contable con Stripe (4:00 UTC)"
+    cron: "0 4 * * *"
+    endpoint: "{{BASE_URL}}/api/cron/money-daily"
+    method: POST
+    enabled: true

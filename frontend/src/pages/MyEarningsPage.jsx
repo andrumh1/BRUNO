@@ -1,110 +1,142 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet } from "lucide-react";
+import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { CouponsPanel } from "@/components/money/CouponsPanel";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const KIND = { live_ticket: "Entrada a live", gift: "Regalo", marketplace: "Venta Marketplace", piup: "PIUP", promotion: "Promoción" };
-const STATUS = { paid: "Pagado", partially_refunded: "Reembolso parcial", refunded: "Reembolsado", initiated: "Pendiente", failed: "Fallido", expired: "Caducado" };
-const COUNTRIES = [["US", "Estados Unidos"], ["MX", "México"], ["CO", "Colombia"], ["ES", "España"], ["CA", "Canadá"], ["BR", "Brasil"], ["GB", "Reino Unido"], ["DE", "Alemania"], ["FR", "Francia"], ["PT", "Portugal"]];
+const COUNTRIES = [["US", "Estados Unidos"], ["CA", "Canadá"], ["GB", "Reino Unido"], ["ES", "España"], ["DE", "Alemania"], ["FR", "Francia"], ["IT", "Italia"], ["PT", "Portugal"], ["NL", "Países Bajos"], ["CH", "Suiza"], ["MX", "México"], ["CO", "Colombia"], ["BR", "Brasil"], ["AR", "Argentina"]];
+const SOURCES = [["all", "Todo"], ["marketplace", "Marketplace"], ["gift", "Regalos"], ["live_ticket", "Lives privados"], ["views", "Views"]];
+const STATUS = { pending: ["En espera", "text-amber-600 bg-amber-500/10"], available: ["Disponible", "text-emerald-700 bg-emerald-500/10"], withdrawn: ["Retirado", "text-muted-foreground bg-foreground/[0.06]"] };
 
-const Money = ({ label, map, testId, tone = "" }) => (
+const Stat = ({ label, value, hint, testId, tone = "", icon: Icon }) => (
   <div className={`rounded-2xl border border-border/60 p-3.5 ${tone}`} data-testid={testId}>
-    <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
-    {Object.keys(map || {}).length === 0 ? <p className="text-lg font-bold mt-1">—</p> : Object.entries(map).map(([cur, v]) => <p key={cur} className="text-lg font-bold mt-1 tabular-nums">{fmtMoney(v, cur)}</p>)}
+    <p className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">{Icon && <Icon className="w-3 h-3" />}{label}</p>
+    <p className="text-lg font-bold mt-1 tabular-nums">{value}</p>
+    {hint && <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{hint}</p>}
   </div>
 );
 
-// Panel "Mis ingresos": connected account, balances by currency, per-operation detail, CSV and manual payout.
+const Row = ({ r }) => {
+  const [lbl, cls] = STATUS[r.status] || [r.status, ""];
+  const neg = r.net < 0;
+  return (
+    <div className="rounded-2xl border border-border/60 p-3 text-sm flex items-center gap-3" data-testid={`ledger-row-${r.id}`} data-status={r.status} data-source={r.source}>
+      <div className={`w-9 h-9 rounded-xl grid place-items-center shrink-0 ${neg ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary"}`}>{neg ? <Undo2 className="w-4 h-4" /> : r.status === "withdrawn" ? <ArrowDownToLine className="w-4 h-4" /> : r.status === "pending" ? <Clock3 className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}</div>
+      <div className="min-w-0 flex-1">
+        <p className="font-medium truncate">{r.name || r.source_label}</p>
+        <p className="text-[11px] text-muted-foreground">{r.source_label} · {new Date(r.date).toLocaleString("es")}</p>
+        {r.gross > 0 && <p className="text-[11px] text-muted-foreground">Bruto {fmtMoney(r.gross, r.currency)}{r.bruno_fee ? ` · BRUNO ${fmtMoney(r.bruno_fee, r.currency)}${r.fee_pct != null ? ` (${r.fee_pct} %)` : ""}` : ""}{r.stripe_fee ? ` · Stripe ${fmtMoney(r.stripe_fee, r.currency)}` : ""}</p>}
+      </div>
+      <div className="text-right shrink-0">
+        <p className={`font-bold tabular-nums ${neg ? "text-destructive" : ""}`}>{neg ? "−" : "+"}{fmtMoney(Math.abs(r.net), r.currency)}</p>
+        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${cls}`}>{lbl}</span>
+      </div>
+    </div>
+  );
+};
+
+// "Mis ingresos": libro contable inmutable (en espera → disponible → retirado), cuenta de cobros Stripe y retiro.
 export default function MyEarningsPage() {
   const { token } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [data, setData] = useState(null);
+  const [sum, setSum] = useState(null);
+  const [rows, setRows] = useState([]);
+  const [source, setSource] = useState("all");
   const [country, setCountry] = useState("US");
+  const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState("");
   const headers = { Authorization: `Bearer ${token}` };
 
-  const load = () => axios.get(`${API}/money/earnings`, { headers }).then((r) => setData(r.data)).catch(() => brunoToast.error(__t("No se pudieron cargar tus ingresos")));
-  useEffect(() => { if (token) load(); /* eslint-disable-next-line */ }, [token]);
-  useEffect(() => { if (params.get("connect") === "return") brunoToast.success(__t("Datos de cobro enviados a Stripe"), { description: "Revisaremos los requisitos pendientes automáticamente." }); }, [params]);
+  const load = () => axios.get(`${API}/earnings/summary`, { headers }).then((r) => setSum(r.data)).catch(() => brunoToast.error(__t("No se pudieron cargar tus ingresos")));
+  const loadRows = (s) => axios.get(`${API}/earnings/history`, { headers, params: { source: s, limit: 100 } }).then((r) => setRows(r.data.rows)).catch(() => {});
+  useEffect(() => { if (token) { load(); loadRows(source); } /* eslint-disable-next-line */ }, [token]);
+  useEffect(() => { if (token) loadRows(source); /* eslint-disable-next-line */ }, [source]);
+  useEffect(() => { if (params.get("connect") === "return") brunoToast.success(__t("Datos enviados a Stripe"), { description: __t("Comprobamos tu cuenta automáticamente; si falta algo te lo indicamos aquí.") }); }, [params]);
 
   const onboard = async () => {
     setBusy("onboard");
-    try { const r = await axios.post(`${API}/money/connect/onboard`, { country, origin_url: window.location.origin }, { headers }); window.location.href = r.data.url; }
-    catch (e) { brunoToast.error(detailMsg(e) || "No se pudo iniciar el alta"); setBusy(""); }
+    try { const r = await axios.post(`${API}/earnings/connect/onboard`, { country, origin_url: window.location.origin }, { headers }); window.location.href = r.data.url; }
+    catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo iniciar el alta")); setBusy(""); }
   };
-  const dashboard = async () => { try { const r = await axios.post(`${API}/money/connect/dashboard`, {}, { headers }); window.open(r.data.url, "_blank"); } catch (e) { brunoToast.error(detailMsg(e) || "No disponible"); } };
-  const payout = async (cur) => {
-    setBusy("payout");
-    try { const r = await axios.post(`${API}/money/payout`, { currency: cur }, { headers }); brunoToast.success(__t("Retiro solicitado"), { description: `${fmtMoney(r.data.amount_minor / 100, cur)} en camino a tu banco` }); load(); }
-    catch (e) { brunoToast.error(detailMsg(e) || "No se pudo solicitar el retiro"); }
+  const dashboard = async () => { try { const r = await axios.post(`${API}/earnings/connect/dashboard`, {}, { headers }); window.open(r.data.url, "_blank"); } catch (e) { brunoToast.error(detailMsg(e) || __t("No disponible")); } };
+  const withdraw = async () => {
+    setBusy("withdraw");
+    try {
+      const r = await axios.post(`${API}/earnings/withdraw`, amount ? { amount: Number(amount) } : {}, { headers });
+      brunoToast.success(__t("Retiro enviado"), { description: `${fmtMoney(r.data.transferred, sum.currency)} transferidos a tu cuenta Stripe (fee ${fmtMoney(r.data.fee, sum.currency)}). Stripe lo envía a tu banco según su calendario.` });
+      setAmount(""); load(); loadRows(source);
+    } catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo retirar")); }
     finally { setBusy(""); }
   };
-  const csv = async () => { const r = await axios.get(`${API}/money/earnings.csv`, { headers, responseType: "blob" }); const url = URL.createObjectURL(r.data); const a = document.createElement("a"); a.href = url; a.download = "mis-ingresos-bruno.csv"; a.click(); URL.revokeObjectURL(url); };
 
-  if (!data) return <div className="min-h-screen grid place-items-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
-  const acct = data.account || {};
-  const summary = data.summary || {};
-  const availableEntries = Object.entries(data.balances?.available || {}).filter(([, v]) => v > 0);
+  if (!sum) return <div className="min-h-screen grid place-items-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+  const acct = sum.account || {};
+  const cur = sum.currency;
 
   return (
     <div className="min-h-screen bg-background" data-testid="earnings-page">
       <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-b border-border/60" style={{ paddingTop: "var(--safe-top)" }}>
-        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="earnings-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Mis ingresos")}</h1><div className="ml-auto"><Button variant="outline" size="sm" className="rounded-full" onClick={csv} data-testid="earnings-csv-btn"><Download className="w-4 h-4 mr-1" /> CSV</Button></div></div>
+        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="earnings-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Mis ingresos")}</h1>{sum.mode === "test" && <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 font-bold uppercase" data-testid="earnings-test-badge">{__t("Modo prueba")}</span>}</div>
       </header>
       <div className="max-w-3xl mx-auto px-4 pt-4 space-y-5">
-        <section className="rounded-3xl border border-border/60 p-4 space-y-3" data-testid="earnings-account" data-connected={acct.connected ? "1" : "0"}>
-          <div className="flex items-center gap-3"><div className={`w-11 h-11 rounded-2xl grid place-items-center ${acct.payouts_enabled ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}><Landmark className="w-5 h-5" /></div>
+        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Stat label={__t("Ganado")} value={fmtMoney(sum.earned, cur)} hint={sum.reversed ? `${__t("Reembolsos")}: ${fmtMoney(sum.reversed, cur)}` : __t("Total histórico neto")} testId="stat-earned" />
+          <Stat label={__t("En espera")} value={fmtMoney(sum.on_hold, cur)} hint={acct.ready ? (sum.release_days ? `${__t("Disponible a los")} ${sum.release_days} ${__t("días")}` : __t("Se libera al confirmarse el pago")) : __t("Conecta tu cuenta para liberarlo")} testId="stat-on-hold" icon={Clock3} />
+          <Stat label={__t("Disponible")} value={fmtMoney(sum.available, cur)} hint={`${__t("Retiro mínimo")} ${fmtMoney(sum.min_withdrawal, cur)} · fee ${fmtMoney(sum.withdrawal_fee, cur)}`} testId="stat-available" tone="bg-emerald-500/5 border-emerald-500/30" icon={Wallet} />
+          <Stat label={__t("Retirado")} value={fmtMoney(sum.withdrawn, cur)} hint={__t("Transferido a tu cuenta Stripe")} testId="stat-withdrawn" icon={ArrowDownToLine} />
+        </section>
+
+        <section className="rounded-3xl border border-border/60 p-4 space-y-3" data-testid="earnings-account" data-connected={acct.connected ? "1" : "0"} data-ready={acct.ready ? "1" : "0"}>
+          <div className="flex items-center gap-3"><div className={`w-11 h-11 rounded-2xl grid place-items-center ${acct.ready ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}><Landmark className="w-5 h-5" /></div>
             <div className="min-w-0 flex-1"><p className="font-semibold text-sm">{__t("Cuenta de cobros (Stripe)")}</p>
-              <p className="text-xs text-muted-foreground" data-testid="earnings-account-status">{!acct.connected ? "Sin conectar: necesitas una cuenta para recibir entradas, regalos y ventas." : acct.error ? "No se pudo consultar Stripe" : acct.payouts_enabled ? `Activa · ${acct.country} · pagos en ${(acct.currency || "").toUpperCase()}` : "Alta incompleta: Stripe necesita más datos antes de pagarte."}</p></div></div>
+              <p className="text-xs text-muted-foreground" data-testid="earnings-account-status">{acct.ready ? `${__t("Activa")} · ${acct.country} · ${(acct.currency || "").toUpperCase()}` : acct.connected ? __t("Alta incompleta: Stripe necesita más datos antes de poder pagarte.") : __t("Sin conectar. Tus ingresos se acumulan «en espera» hasta que la actives.")}</p></div></div>
           {!acct.connected && (
             <div className="flex gap-2 items-center">
               <select value={country} onChange={(e) => setCountry(e.target.value)} className="h-10 rounded-xl border bg-background px-3 text-sm flex-1" data-testid="earnings-country-select">{COUNTRIES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
-              <Button className="rounded-full" onClick={onboard} disabled={busy === "onboard"} data-testid="earnings-connect-btn">{busy === "onboard" ? <Loader2 className="w-4 h-4 animate-spin" /> : "Conectar cuenta"}</Button>
+              <Button className="rounded-full" onClick={onboard} disabled={busy === "onboard"} data-testid="earnings-connect-btn">{busy === "onboard" ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Conectar cuenta")}</Button>
             </div>
           )}
-          {acct.connected && (acct.requirements_due || []).length > 0 && <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-500/10 rounded-xl p-2.5" data-testid="earnings-requirements"><AlertTriangle className="w-4 h-4 shrink-0" /><span>Requisitos pendientes: {acct.requirements_due.join(", ")}</span></div>}
-          {acct.connected && <div className="flex gap-2"><Button variant="outline" size="sm" className="rounded-full" onClick={onboard} data-testid="earnings-continue-onboarding">{__t("Completar datos")}</Button><Button variant="ghost" size="sm" className="rounded-full" onClick={dashboard} data-testid="earnings-stripe-dashboard"><ExternalLink className="w-4 h-4 mr-1" /> {__t("Panel Stripe")}</Button></div>}
+          {acct.connected && (acct.requirements_due || []).length > 0 && <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-500/10 rounded-xl p-2.5" data-testid="earnings-requirements"><AlertTriangle className="w-4 h-4 shrink-0" /><span>{__t("Stripe pide")}: {acct.requirements_due.join(", ")}</span></div>}
+          {acct.connected && <div className="flex gap-2 flex-wrap">{!acct.ready && <Button variant="outline" size="sm" className="rounded-full" onClick={onboard} data-testid="earnings-continue-onboarding">{__t("Completar datos")}</Button>}<Button variant="ghost" size="sm" className="rounded-full" onClick={dashboard} data-testid="earnings-stripe-dashboard"><ExternalLink className="w-4 h-4 mr-1" /> {__t("Identidad y banco (Stripe)")}</Button></div>}
+          <p className="text-[11px] text-muted-foreground flex gap-1.5"><Info className="w-3.5 h-3.5 shrink-0 mt-0.5" /><span>{__t("BRUNO nunca guarda tus datos bancarios: Stripe verifica tu identidad y custodia tu cuenta. La transferencia real ocurre cuando retiras.")}</span></p>
         </section>
 
-        <section className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <Money label={__t("Disponible para retirar")} map={data.balances?.available} testId="bal-available" tone="bg-emerald-500/5 border-emerald-500/30" />
-          <Money label={__t("Pendiente (Stripe)")} map={data.balances?.pending} testId="bal-pending" />
-          <Money label={__t("Pagado al banco")} map={data.paid_out} testId="bal-paid" />
-        </section>
-        {availableEntries.length > 0 && acct.payouts_enabled && <div className="flex gap-2 flex-wrap">{availableEntries.map(([cur, v]) => <Button key={cur} className="rounded-full" onClick={() => payout(cur)} disabled={busy === "payout"} data-testid={`payout-btn-${cur}`}><Wallet className="w-4 h-4 mr-1.5" /> Retirar {fmtMoney(v, cur)}</Button>)}</div>}
-        <p className="text-[11px] text-muted-foreground">Las ganancias acumuladas no son saldo retirable: solo puedes retirar el saldo disponible que Stripe ya liberó. {data.notes?.processor_fees}.</p>
-
-        {Object.entries(summary).map(([cur, s]) => (
-          <section key={cur} className="rounded-3xl border border-border/60 p-4" data-testid={`summary-${cur}`}>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Resumen {cur.toUpperCase()} · {s.count} operaciones{s.disputed ? ` · ${s.disputed} en disputa` : ""}</p>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-sm">
-              {[["Bruto", s.gross], ["Descuentos", -s.discounts], ["Comisión BRUNO", -s.fees], ["Reembolsos", -s.refunds], ["Neto", s.net]].map(([l, v]) => <div key={l} className={l === "Neto" ? "font-bold" : ""}><p className="text-[11px] text-muted-foreground">{l}</p><p className="tabular-nums">{fmtMoney(v, cur)}</p></div>)}
+        {acct.ready && (
+          <section className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-2" data-testid="withdraw-box">
+            <p className="font-semibold text-sm">{__t("Retirar saldo disponible")}</p>
+            <div className="flex gap-2 items-center">
+              <Input type="number" min={sum.min_withdrawal} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`${__t("Todo")} (${fmtMoney(sum.available, cur)})`} className="h-10 rounded-xl" data-testid="withdraw-amount" />
+              <Button className="rounded-full" onClick={withdraw} disabled={busy === "withdraw" || !sum.can_withdraw} data-testid="withdraw-btn">{busy === "withdraw" ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ArrowDownToLine className="w-4 h-4 mr-1" /> {__t("Retirar")}</>}</Button>
             </div>
+            <p className="text-[11px] text-muted-foreground">{__t("Mínimo")} {fmtMoney(sum.min_withdrawal, cur)} · {__t("fee de retiro")} {fmtMoney(sum.withdrawal_fee, cur)} · {__t("recibes el importe menos el fee en tu cuenta Stripe; Stripe lo envía a tu banco.")}</p>
           </section>
-        ))}
+        )}
 
-        <section data-testid="earnings-rows">
-          <h2 className="text-sm font-bold mb-2">{__t("Detalle por operación")}</h2>
-          {data.rows.length === 0 && <p className="text-sm text-muted-foreground">{__t("Aún no tienes ingresos. Cuando vendas entradas, recibas regalos o vendas en el Marketplace aparecerán aquí.")}</p>}
-          <div className="space-y-2">
-            {data.rows.map((r) => (
-              <div key={r.id} className="rounded-2xl border border-border/60 p-3 text-sm flex items-center gap-3" data-testid={`row-${r.id}`}>
-                <div className="min-w-0 flex-1"><p className="font-medium truncate">{r.name}</p><p className="text-[11px] text-muted-foreground">{KIND[r.kind] || r.kind} · {new Date(r.date).toLocaleString("es")} · {STATUS[r.status] || r.status}{r.disputed ? " · DISPUTA" : ""}</p><p className="text-[11px] text-muted-foreground">Bruto {fmtMoney(r.gross, r.currency)} · comisión {fmtMoney(r.bruno_fee, r.currency)} ({r.fee_pct} %){r.refunded ? ` · reembolsado ${fmtMoney(r.refunded, r.currency)}` : ""}</p></div>
-                <p className="font-bold tabular-nums shrink-0">{fmtMoney(r.net, r.currency)}</p>
-              </div>
+        <section className="rounded-3xl border border-border/60 p-4" data-testid="earnings-fees">
+          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">{__t("Cómo se reparte")}</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+            {[[__t("Marketplace"), `${100 - sum.fees.marketplace_pct} %`, sum.by_source.marketplace], [__t("Regalos"), `${100 - sum.fees.gift_pct} %`, sum.by_source.gift], [__t("Live privado"), `${100 - sum.fees.live_ticket_pct} %`, sum.by_source.live_ticket], [__t("Views"), `${fmtMoney(sum.fees.views_rate_per_1000, cur)}/1000`, sum.by_source.views]].map(([l, v, s]) => (
+              <div key={l}><p className="text-[11px] text-muted-foreground">{l} · {__t("recibes")} {v}</p><p className="tabular-nums font-semibold">{s ? fmtMoney(s.net, cur) : "—"}</p></div>
             ))}
           </div>
+          <p className="text-[11px] text-muted-foreground mt-2">{sum.fees.stripe_fee_paid_by === "seller" ? __t("La tarifa de procesamiento de Stripe se descuenta de tu parte.") : __t("BRUNO absorbe la tarifa de procesamiento de Stripe.")}</p>
         </section>
 
-        {data.payouts?.length > 0 && <section data-testid="earnings-payouts"><h2 className="text-sm font-bold mb-2">{__t("Retiros")}</h2>{data.payouts.map((p) => <div key={p.id} className="flex items-center justify-between text-sm py-2 border-b border-border/40"><span className="flex items-center gap-2">{p.status === "paid" ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Loader2 className="w-4 h-4 text-muted-foreground" />}{new Date(p.created_at).toLocaleDateString("es")} · {p.status}{p.failure ? ` · ${p.failure}` : ""}</span><span className="font-semibold">{fmtMoney(p.amount_minor / 100, p.currency)}</span></div>)}</section>}
+        <section data-testid="earnings-rows">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-2">{SOURCES.map(([k, l]) => <button key={k} onClick={() => setSource(k)} className={`h-8 px-3 rounded-full text-xs font-semibold shrink-0 ${source === k ? "bg-primary text-primary-foreground" : "bg-foreground/[0.06]"}`} data-testid={`source-filter-${k}`}>{__t(l)}</button>)}</div>
+          {rows.length === 0 && <p className="text-sm text-muted-foreground" data-testid="earnings-empty">{__t("Aún no tienes ingresos aquí. Cuando vendas, recibas regalos, cobres entradas o tus videos generen views aparecerán en esta lista.")}</p>}
+          <div className="space-y-2">{rows.map((r) => <Row key={r.id} r={r} />)}</div>
+        </section>
+
+        {sum.withdrawals?.length > 0 && <section data-testid="earnings-withdrawals"><h2 className="text-sm font-bold mb-2">{__t("Retiros")}</h2>{sum.withdrawals.map((w) => <div key={w.id} className="flex items-center justify-between text-sm py-2 border-b border-border/40" data-testid={`withdrawal-${w.id}`}><span className="flex items-center gap-2">{w.status === "transferred" ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : w.status === "failed" ? <AlertTriangle className="w-4 h-4 text-destructive" /> : <Loader2 className="w-4 h-4 text-muted-foreground" />}{new Date(w.created_at).toLocaleDateString("es")} · {w.status === "transferred" ? __t("transferido") : w.status}{w.error ? ` · ${w.error}` : ""}</span><span className="font-semibold tabular-nums">{fmtMoney(w.transferred, cur)} <span className="text-[10px] text-muted-foreground">(fee {fmtMoney(w.fee, cur)})</span></span></div>)}</section>}
         <CouponsPanel token={token} />
         <div style={{ height: "var(--content-bottom)" }} />
       </div>
