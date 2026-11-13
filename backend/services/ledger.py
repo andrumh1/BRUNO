@@ -230,6 +230,87 @@ async def check_withdraw_ready(user_id: str) -> Optional[dict]:
         return None
 
 
+# ───────────────────────── recordatorio: ingresos sin cuenta de cobros ─────────────────────────
+async def remind_onboarding(user_id: Optional[str] = None, force: bool = False) -> dict:
+    """Recuerda (in-app + push + correo, es/en) a creadores con saldo pendiente/disponible y SIN cuenta de cobros lista que completen su alta en Stripe.
+    Cadencia `onboarding_reminder_days`, máximo `onboarding_reminder_max`; se detiene en cuanto la cuenta está lista. Idempotente por día."""
+    cfg = await get_money_config()
+    every, maximum = int(cfg.get("onboarding_reminder_days", 7)), int(cfg.get("onboarding_reminder_max", 6))
+    out = {"checked": 0, "sent": 0, "skipped": 0, "stopped": 0}
+    if every <= 0 and not force:
+        return out
+    q = {"user_id": {"$ne": PLATFORM}, "status": {"$in": ["pending", "available"]}}
+    if user_id:
+        q["user_id"] = user_id
+    for uid in await db.ledger.distinct("user_id", q):
+        out["checked"] += 1
+        bal = await balance(uid)
+        owed = bal["pending_minor"] + bal["available_minor"]
+        if owed <= 0:
+            continue
+        acct = await db.connected_accounts.find_one({"user_id": uid}, {"_id": 0, "transfers_active": 1, "payouts_enabled": 1, "account_id": 1})
+        rem = await db.onboarding_reminders.find_one({"user_id": uid}, {"_id": 0}) or {}
+        if acct and (acct.get("transfers_active") or acct.get("payouts_enabled")):
+            if rem and not rem.get("completed_at"):
+                await db.onboarding_reminders.update_one({"user_id": uid}, {"$set": {"completed_at": now_iso()}})
+                out["stopped"] += 1
+            continue
+        last = rem.get("last_sent_at")
+        if not force and ((rem.get("count", 0) >= maximum) or (last and (now() - datetime.fromisoformat(last)).total_seconds() < every * 86400)):
+            out["skipped"] += 1
+            continue
+        lang = await _user_lang(uid)
+        amount = f"{owed / 100:,.2f} {cfg['currency'].upper()}"
+        if lang == "en":
+            title = "Finish your payout account"
+            text = f"You have {amount} in earnings waiting. Complete your Stripe payout account in BRUNO to be able to withdraw." if not acct else f"You have {amount} waiting. Stripe still needs some details to activate your withdrawals."
+        else:
+            title = "Completa tu cuenta de cobros"
+            text = f"Tienes {amount} en ingresos esperando. Conecta tu cuenta de cobros (Stripe) en BRUNO para poder retirar." if not acct else f"Tienes {amount} esperando. Stripe aún necesita algunos datos para activar tus retiros."
+        try:
+            from utils.notification_realtime import emit_notification_ws  # noqa: PLC0415
+            from routers.push_notifications import NotificationPayload, send_push_notification  # noqa: PLC0415
+            doc = {"id": str(uuid.uuid4()), "user_id": uid, "actor_id": PLATFORM, "type": "connect_reminder", "target_id": uid, "target_type": "earnings", "message": text, "title": title, "url": "/earnings", "is_read": False, "created_at": now_iso()}
+            await db.notifications.insert_one(dict(doc))
+            try:
+                await emit_notification_ws(doc)
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                await send_push_notification(uid, NotificationPayload(title=title, body=text, url="/earnings", tag="connect_reminder", data={"type": "connect_reminder"}))
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"connect reminder push failed {uid}: {e}")
+            email_id, email_err = None, None
+            user = await db.users.find_one({"id": uid}, {"_id": 0, "email": 1, "name": 1}) or {}
+            if user.get("email"):
+                try:
+                    from utils.email import simple_html  # noqa: PLC0415
+                    cta = "Open my earnings" if lang == "en" else "Ir a mis ingresos"
+                    email_id = await send_email(to=user["email"], subject=f"BRUNO · {title}", html=simple_html(title=title, body=text, cta=cta, url=f"{(os.environ.get('FRONTEND_URL') or '').rstrip('/')}/earnings", name=user.get("name") or ""))
+                except Exception as e:  # noqa: BLE001
+                    email_err = str(getattr(e, "detail", None) or e)[:160]
+            await db.onboarding_reminders.update_one({"user_id": uid}, {"$set": {"user_id": uid, "last_sent_at": now_iso(), "owed_minor": owed, "lang": lang, "last_email_id": email_id, "last_email_error": email_err, "has_account": bool(acct)}, "$inc": {"count": 1}, "$push": {"history": {"at": now_iso(), "owed_minor": owed, "email_id": email_id}}}, upsert=True)
+            out["sent"] += 1
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"connect reminder failed {uid}: {e}")
+    return out
+
+
+# ───────────────────────── meta mensual de ingresos ─────────────────────────
+async def month_progress(user_id: str) -> dict:
+    """Neto ganado en el mes en curso (sin restos de retiro) + meta del usuario (si la fijó)."""
+    start = now().replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat()
+    agg = await db.ledger.aggregate([{"$match": {"user_id": user_id, "created_at": {"$gte": start}, "meta.split_from_withdrawal": {"$exists": False}}}, {"$group": {"_id": None, "net": {"$sum": "$net_minor"}, "count": {"$sum": 1}}}]).to_list(1)
+    earned = int(agg[0]["net"]) if agg else 0
+    goal = await db.earnings_goals.find_one({"user_id": user_id}, {"_id": 0})
+    goal_minor = int(goal["goal_minor"]) if goal else 0
+    pct = min(100, round(earned * 100 / goal_minor)) if goal_minor > 0 else None
+    reached = bool(goal_minor and earned >= goal_minor)
+    if reached and goal and not (goal.get("reached_period") == start[:7]):
+        await db.earnings_goals.update_one({"user_id": user_id}, {"$set": {"reached_period": start[:7], "reached_at": now_iso()}})
+    return {"period": start[:7], "earned_minor": earned, "operations": int(agg[0]["count"]) if agg else 0, "goal_minor": goal_minor, "pct": pct, "reached": reached, "updated_at": (goal or {}).get("updated_at")}
+
+
 # ───────────────────────── retiros ─────────────────────────
 async def withdraw(user_id: str, account_id: str, amount_minor: Optional[int], currency: str = "usd", rail: str = "connect", payout_method_id: Optional[str] = None, to_currency: Optional[str] = None) -> dict:
     """Consume saldo disponible (FIFO), envía a la cuenta del creador el importe exacto (menos fee de retiro) y marca las entradas como retiradas.

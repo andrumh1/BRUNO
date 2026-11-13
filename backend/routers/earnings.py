@@ -17,7 +17,7 @@ from services.financial import is_admin, get_money_config, MONETIZATION_DEFAULTS
 from services import ledger as L
 from services import global_payouts as GP
 from services import statements as ST
-from services.receipts_pdf import build_receipt_pdf
+from services.receipts_pdf import build_receipt_pdf, build_statement_pdf
 from routers.money import _account_status, connect_onboard, connect_dashboard, OnboardRequest, fmt_minor  # noqa: F401
 
 logger = logging.getLogger(__name__)
@@ -57,7 +57,8 @@ async def summary(current_user: User = Depends(get_current_user)):
     async for r in db.ledger.aggregate([{"$match": {"user_id": current_user.id}}, {"$group": {"_id": "$source", "net": {"$sum": "$net_minor"}, "gross": {"$sum": "$gross_minor"}, "count": {"$sum": 1}}}]):
         by_source[r["_id"]] = {"net": _m(r["net"], cur), "gross": _m(r["gross"], cur), "count": r["count"]}
     withdrawals = await db.withdrawals.find({"user_id": current_user.id}, {"_id": 0}).sort("created_at", -1).to_list(20)
-    return {"currency": cur, "earned": _m(bal["earned_minor"], cur), "reversed": _m(bal["reversed_minor"], cur), "on_hold": _m(on_hold, cur), "available": _m(available, cur), "withdrawn": _m(bal["withdrawn_minor"], cur),
+    prog = await L.month_progress(current_user.id)
+    return {"currency": cur, "goal": {**prog, "earned": _m(prog["earned_minor"], cur), "goal": _m(prog["goal_minor"], cur), "remaining": _m(max(0, prog["goal_minor"] - prog["earned_minor"]), cur)}, "earned": _m(bal["earned_minor"], cur), "reversed": _m(bal["reversed_minor"], cur), "on_hold": _m(on_hold, cur), "available": _m(available, cur), "withdrawn": _m(bal["withdrawn_minor"], cur),
             "available_minor": available, "can_withdraw": acct["ready"] and available >= int(cfg["min_withdrawal_minor"]) and available > int(cfg["withdrawal_fee_minor"]),
             "min_withdrawal": _m(cfg["min_withdrawal_minor"], cur), "withdrawal_fee": _m(cfg["withdrawal_fee_minor"], cur), "release_days": int(cfg["release_days"]),
             "fees": {"marketplace_pct": cfg["marketplace_pct"], "gift_pct": cfg["gift_pct"], "live_ticket_pct": cfg["live_ticket_pct"], "stripe_fee_paid_by": cfg["stripe_fee_paid_by"], "views_rate_per_1000": _m(cfg["views_rate_per_1000_minor"], cur)},
@@ -152,6 +153,41 @@ async def statement_detail(statement_id: str, current_user: User = Depends(get_c
     return _statement_row(doc)
 
 
+@router.get("/statements/{statement_id}/pdf")
+async def statement_pdf(statement_id: str, current_user: User = Depends(get_current_user)):
+    """PDF descargable del resumen mensual (dueño o admin), en el idioma actual de la cuenta del dueño."""
+    doc = await db.monthly_statements.find_one({"id": statement_id}, {"_id": 0})
+    if not doc or (doc["user_id"] != current_user.id and not is_admin(current_user)):
+        raise HTTPException(status_code=404, detail="Resumen no encontrado")
+    lang = await L._user_lang(doc["user_id"])
+    user = await db.users.find_one({"id": doc["user_id"]}, {"_id": 0, "name": 1}) or {}
+    pdf = build_statement_pdf(doc, ST.period_label(doc["period"], lang), user_name=user.get("name") or "", lang=lang)
+    await db.monthly_statements.update_one({"id": statement_id}, {"$inc": {"pdf_downloads": 1}, "$set": {"last_pdf_at": L.now_iso()}})
+    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="BRUNO-resumen-{doc["period"]}.pdf"', "Cache-Control": "private, no-store"})
+
+
+class GoalBody(BaseModel):
+    goal: float = Field(..., ge=0, le=1000000)
+
+
+@router.get("/goal")
+async def get_goal(current_user: User = Depends(get_current_user)):
+    cfg = await get_money_config()
+    p = await L.month_progress(current_user.id)
+    cur = cfg["currency"]
+    return {**p, "currency": cur, "earned": _m(p["earned_minor"], cur), "goal": _m(p["goal_minor"], cur), "remaining": _m(max(0, p["goal_minor"] - p["earned_minor"]), cur)}
+
+
+@router.put("/goal")
+async def set_goal(body: GoalBody, current_user: User = Depends(get_current_user)):
+    goal_minor = int(round(body.goal * 100))
+    if goal_minor <= 0:
+        await db.earnings_goals.delete_one({"user_id": current_user.id})
+    else:
+        await db.earnings_goals.update_one({"user_id": current_user.id}, {"$set": {"user_id": current_user.id, "goal_minor": goal_minor, "updated_at": L.now_iso()}, "$setOnInsert": {"created_at": L.now_iso()}}, upsert=True)
+    return await get_goal(current_user)
+
+
 def _statement_row(d: dict) -> dict:
     cur = d.get("currency", "usd")
     by = {k: {"count": v["count"], "gross": _m(v["gross_minor"], cur), "bruno_fee": _m(v["bruno_fee_minor"], cur), "stripe_fee": _m(v["stripe_fee_minor"], cur), "net": _m(v["net_minor"], cur)} for k, v in (d.get("by_source") or {}).items()}
@@ -202,6 +238,8 @@ class ConfigUpdate(BaseModel):
     coins_per_usd: Optional[int] = Field(None, ge=1, le=10000)
     views_rate_per_1000_minor: Optional[int] = Field(None, ge=0, le=100000)
     refund_policy: Optional[str] = Field(None, pattern="^(negative_balance|reverse_transfer)$")
+    onboarding_reminder_days: Optional[int] = Field(None, ge=0, le=90)
+    onboarding_reminder_max: Optional[int] = Field(None, ge=0, le=50)
     note: Optional[str] = None
 
 
@@ -327,6 +365,28 @@ async def admin_statement_preview(user_id: str, period: Optional[str] = None, cu
     return _statement_row({**data, "id": "preview", "lang": await L._user_lang(user_id), "created_at": L.now_iso()})
 
 
+@router.get("/admin/onboarding-reminders")
+async def admin_onboarding_reminders(current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    rows = await db.onboarding_reminders.find({}, {"_id": 0, "history": 0}).sort("last_sent_at", -1).to_list(200)
+    pending = []
+    for uid in await db.ledger.distinct("user_id", {"user_id": {"$ne": L.PLATFORM}, "status": {"$in": ["pending", "available"]}}):
+        acct = await db.connected_accounts.find_one({"user_id": uid}, {"_id": 0, "transfers_active": 1, "payouts_enabled": 1})
+        if acct and (acct.get("transfers_active") or acct.get("payouts_enabled")):
+            continue
+        bal = await L.balance(uid)
+        if bal["pending_minor"] + bal["available_minor"] > 0:
+            u = await db.users.find_one({"id": uid}, {"_id": 0, "email": 1, "name": 1}) or {}
+            pending.append({"user_id": uid, "name": u.get("name"), "email": u.get("email"), "owed": _m(bal["pending_minor"] + bal["available_minor"]), "has_account": bool(acct)})
+    return {"pending_users": pending, "reminders": rows, "config": {k: (await get_money_config())[k] for k in ("onboarding_reminder_days", "onboarding_reminder_max")}}
+
+
+@router.post("/admin/onboarding-reminders/run")
+async def admin_onboarding_reminders_run(user_id: Optional[str] = None, force: bool = False, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    return await L.remind_onboarding(user_id=user_id, force=force)
+
+
 @router.get("/admin/global-payouts")
 async def admin_global_payouts(current_user: User = Depends(get_current_user)):
     _admin(current_user)
@@ -427,6 +487,11 @@ async def _daily_money_job():
             await L.check_withdraw_ready(uid)
     except Exception as e:
         logger.error(f"withdraw-ready sweep failed: {e}")
+    try:  # recordatorio a quien tiene ingresos sin cuenta de cobros lista
+        r = await L.remind_onboarding()
+        logger.info(f"onboarding reminders: {r}")
+    except Exception as e:
+        logger.error(f"onboarding reminders failed: {e}")
     if L.now().day == 1:  # día 1: resumen mensual del mes anterior a cada creador (idempotente)
         try:
             r = await ST.send_all()

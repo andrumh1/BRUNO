@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info, Receipt, Mail, FileDown, CalendarDays } from "lucide-react";
+import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info, Receipt, Mail, FileDown, CalendarDays, Target, Pencil, Trophy } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,14 +20,57 @@ export const downloadReceiptPdf = async (receipt, headers) => {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 };
 
+export const downloadStatementPdf = async (st, headers) => {
+  const r = await axios.get(`${API}/earnings/statements/${st.id}/pdf`, { headers, responseType: "blob" });
+  const url = URL.createObjectURL(new Blob([r.data], { type: "application/pdf" }));
+  const a = document.createElement("a"); a.href = url; a.download = `BRUNO-resumen-${st.period}.pdf`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+};
+
+// Anillo de meta mensual: progreso del neto ganado este mes frente a la meta fijada por el creador.
+const GoalRing = ({ goal, cur, onSave }) => {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState("");
+  const [saving, setSaving] = useState(false);
+  const pct = goal.pct ?? 0;
+  const R = 34, C = 2 * Math.PI * R;
+  const save = async () => { setSaving(true); try { await onSave(Number(val)); setEditing(false); } finally { setSaving(false); } };
+  return (
+    <section className="rounded-3xl border border-border/60 p-4 flex items-center gap-4" data-testid="goal-ring" data-pct={goal.pct ?? ""} data-reached={goal.reached ? "1" : "0"}>
+      <div className="relative w-[88px] h-[88px] shrink-0">
+        <svg viewBox="0 0 88 88" className="w-full h-full -rotate-90">
+          <circle cx="44" cy="44" r={R} fill="none" stroke="currentColor" className="text-foreground/10" strokeWidth="8" />
+          <circle cx="44" cy="44" r={R} fill="none" stroke="currentColor" className={goal.reached ? "text-emerald-500" : "text-primary"} strokeWidth="8" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C - (C * (goal.goal_minor ? pct : 0)) / 100} style={{ transition: "stroke-dashoffset .8s ease" }} />
+        </svg>
+        <div className="absolute inset-0 grid place-items-center text-center">{goal.goal_minor ? <span className="text-sm font-bold tabular-nums" data-testid="goal-pct">{pct}%</span> : <Target className="w-5 h-5 text-muted-foreground" />}</div>
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">{goal.reached ? <Trophy className="w-3 h-3 text-emerald-500" /> : <Target className="w-3 h-3" />} {__t("Meta del mes")}</p>
+        {goal.goal_minor ? (
+          <>
+            <p className="text-lg font-bold tabular-nums" data-testid="goal-earned">{fmtMoney(goal.earned, cur)} <span className="text-xs font-normal text-muted-foreground">/ {fmtMoney(goal.goal, cur)}</span></p>
+            <p className="text-[11px] text-muted-foreground">{goal.reached ? __t("¡Meta alcanzada! Sigue así.") : `${__t("Te faltan")} ${fmtMoney(goal.remaining, cur)} · ${goal.operations} ${__t("operaciones este mes")}`}</p>
+          </>
+        ) : <p className="text-sm text-muted-foreground">{__t("Fija una meta mensual y mira cómo se llena el anillo con cada venta, regalo o view.")} <span className="tabular-nums">({__t("este mes")}: {fmtMoney(goal.earned, cur)})</span></p>}
+        {editing ? (
+          <div className="flex gap-2 mt-2"><Input type="number" min={0} step="1" value={val} onChange={(e) => setVal(e.target.value)} placeholder="100" className="h-9 rounded-xl w-28" data-testid="goal-input" /><Button size="sm" className="rounded-full h-9" onClick={save} disabled={saving || val === ""} data-testid="goal-save-btn">{saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : __t("Guardar")}</Button><Button size="sm" variant="ghost" className="rounded-full h-9" onClick={() => setEditing(false)}>{__t("Cancelar")}</Button></div>
+        ) : <button onClick={() => { setVal(goal.goal_minor ? String(goal.goal_minor / 100) : ""); setEditing(true); }} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-primary" data-testid="goal-edit-btn"><Pencil className="w-3 h-3" /> {goal.goal_minor ? __t("Cambiar meta") : __t("Fijar meta")}</button>}
+      </div>
+    </section>
+  );
+};
+
 const SRC_LABEL = { marketplace: "Ventas Marketplace", gift: "Regalos en vivo", live_ticket: "Entradas a lives privados", views: "Views de video" };
 
-const StatementCard = ({ st, open, onToggle }) => (
+const StatementCard = ({ st, open, onToggle, onPdf, busy }) => (
   <div className="rounded-2xl border border-border/60 p-3 text-sm" data-testid={`statement-${st.id}`} data-period={st.period}>
-    <button onClick={onToggle} className="w-full flex items-center gap-2 text-left" data-testid={`statement-toggle-${st.id}`}>
-      <CalendarDays className="w-4 h-4 text-primary shrink-0" /><span className="font-semibold capitalize">{st.period_label}</span>
-      <span className="ml-auto font-bold tabular-nums">{fmtMoney(st.earned_net, st.currency)}</span>
-    </button>
+    <div className="flex items-center gap-2">
+      <button onClick={onToggle} className="flex items-center gap-2 text-left min-w-0 flex-1" data-testid={`statement-toggle-${st.id}`}>
+        <CalendarDays className="w-4 h-4 text-primary shrink-0" /><span className="font-semibold capitalize truncate">{st.period_label}</span>
+        <span className="ml-auto font-bold tabular-nums shrink-0">{fmtMoney(st.earned_net, st.currency)}</span>
+      </button>
+      <Button size="sm" variant="outline" className="rounded-full h-8 px-2.5 shrink-0" onClick={onPdf} disabled={busy} data-testid={`statement-pdf-${st.id}`} title="PDF">{busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><FileDown className="w-3.5 h-3.5 mr-1" /> PDF</>}</Button>
+    </div>
     <p className="text-[11px] text-muted-foreground mt-0.5">{st.sent_at ? `${__t("Enviado por correo a")} ${st.email_to}` : st.send_error ? `${__t("Correo no enviado")}: ${st.send_error}` : __t("Pendiente de envío")}</p>
     {open && (
       <div className="mt-2 space-y-1 text-xs" data-testid={`statement-detail-${st.id}`}>
@@ -101,6 +144,8 @@ export default function MyEarningsPage() {
     catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo iniciar el alta")); setBusy(""); }
   };
   const pdf = async (rc) => { setBusy(`pdf-${rc.id}`); try { await downloadReceiptPdf(rc, headers); } catch (e) { brunoToast.error(__t("No se pudo descargar el PDF")); } finally { setBusy(""); } };
+  const stPdf = async (st) => { setBusy(`stpdf-${st.id}`); try { await downloadStatementPdf(st, headers); } catch (e) { brunoToast.error(__t("No se pudo descargar el PDF")); } finally { setBusy(""); } };
+  const saveGoal = async (goal) => { try { const r = await axios.put(`${API}/earnings/goal`, { goal }, { headers }); setSum((s) => ({ ...s, goal: r.data })); brunoToast.success(goal > 0 ? `${__t("Meta del mes")}: ${fmtMoney(r.data.goal, sum.currency)}` : __t("Meta eliminada")); } catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo guardar la meta")); } };
   const dashboard = async () => { try { const r = await axios.post(`${API}/earnings/connect/dashboard`, {}, { headers }); window.open(r.data.url, "_blank"); } catch (e) { brunoToast.error(detailMsg(e) || __t("No disponible")); } };
   const withdraw = async () => {
     setBusy("withdraw");
@@ -128,6 +173,8 @@ export default function MyEarningsPage() {
           <Stat label={__t("Disponible")} value={fmtMoney(sum.available, cur)} hint={`${__t("Retiro mínimo")} ${fmtMoney(sum.min_withdrawal, cur)} · fee ${fmtMoney(sum.withdrawal_fee, cur)}`} testId="stat-available" tone="bg-emerald-500/5 border-emerald-500/30" icon={Wallet} />
           <Stat label={__t("Retirado")} value={fmtMoney(sum.withdrawn, cur)} hint={__t("Transferido a tu cuenta Stripe")} testId="stat-withdrawn" icon={ArrowDownToLine} />
         </section>
+
+        {sum.goal && <GoalRing goal={sum.goal} cur={cur} onSave={saveGoal} />}
 
         <section className="rounded-3xl border border-border/60 p-4 space-y-3" data-testid="earnings-account" data-connected={acct.connected ? "1" : "0"} data-ready={acct.ready ? "1" : "0"}>
           <div className="flex items-center gap-3"><div className={`w-11 h-11 rounded-2xl grid place-items-center ${acct.ready ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}><Landmark className="w-5 h-5" /></div>
@@ -185,7 +232,7 @@ export default function MyEarningsPage() {
               </div>
             )}
           </div>); })}</section>}
-        {statements.length > 0 && <section data-testid="earnings-statements"><h2 className="text-sm font-bold mb-2">{__t("Resúmenes mensuales")}</h2><div className="space-y-2">{statements.map((st) => <StatementCard key={st.id} st={st} open={openStatement === st.id} onToggle={() => setOpenStatement(openStatement === st.id ? null : st.id)} />)}</div></section>}
+        {statements.length > 0 && <section data-testid="earnings-statements"><h2 className="text-sm font-bold mb-2">{__t("Resúmenes mensuales")}</h2><div className="space-y-2">{statements.map((st) => <StatementCard key={st.id} st={st} open={openStatement === st.id} onToggle={() => setOpenStatement(openStatement === st.id ? null : st.id)} onPdf={() => stPdf(st)} busy={busy === `stpdf-${st.id}`} />)}</div></section>}
         <CouponsPanel token={token} />
         <div style={{ height: "var(--content-bottom)" }} />
       </div>

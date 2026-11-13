@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Loader2, Save, ShieldAlert, RefreshCw, AlertTriangle, CheckCircle2, Scale, Mail, FileDown, CalendarDays } from "lucide-react";
-import { downloadReceiptPdf } from "@/pages/MyEarningsPage";
+import { downloadReceiptPdf, downloadStatementPdf } from "@/pages/MyEarningsPage";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,13 +26,22 @@ export default function AdminMoneyPage() {
   const [forbidden, setForbidden] = useState(false);
   const touched = useRef(false);
   const [stmts, setStmts] = useState(null);
+  const [reminders, setReminders] = useState(null);
   const [period, setPeriod] = useState("");
   const headers = { Authorization: `Bearer ${token}` };
 
   // El formulario solo se rellena desde el servidor si el admin no lo ha tocado (una respuesta tardía no pisa lo que está editando).
   const load = () => axios.get(`${API}/earnings/admin/overview`, { headers }).then((r) => { setOv(r.data); if (!touched.current) setCfg(r.data.config); }).catch((e) => { if (e?.response?.status === 403) setForbidden(true); });
   const loadStmts = () => axios.get(`${API}/earnings/admin/statements`, { headers }).then((r) => { setStmts(r.data); setPeriod((p) => p || r.data.previous_period); }).catch(() => {});
-  useEffect(() => { if (token) { load(); loadStmts(); } /* eslint-disable-next-line */ }, [token]);
+  const loadReminders = () => axios.get(`${API}/earnings/admin/onboarding-reminders`, { headers }).then((r) => setReminders(r.data)).catch(() => {});
+  useEffect(() => { if (token) { load(); loadStmts(); loadReminders(); } /* eslint-disable-next-line */ }, [token]);
+  const runReminders = async (userId) => {
+    setBusy(userId ? `rem-${userId}` : "rem");
+    try { const r = await axios.post(`${API}/earnings/admin/onboarding-reminders/run${userId ? `?user_id=${userId}&force=true` : ""}`, {}, { headers }); brunoToast.success(__t("Recordatorios"), { description: `${r.data.sent} ${__t("enviados")} · ${r.data.skipped} ${__t("omitidos (cadencia/máximo)")} · ${r.data.stopped} ${__t("completados")}` }); loadReminders(); }
+    catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo ejecutar")); }
+    finally { setBusy(""); }
+  };
+  const stPdf = async (st) => { setBusy(`stpdf-${st.id}`); try { await downloadStatementPdf(st, headers); } catch (e) { brunoToast.error(__t("No se pudo descargar el PDF")); } finally { setBusy(""); } };
   const sendStatements = async () => {
     if (!window.confirm(`${__t("¿Enviar el resumen mensual de")} ${period} ${__t("a todos los creadores? Los ya enviados se omiten.")}`)) return;
     setBusy("stmts");
@@ -141,7 +150,16 @@ export default function AdminMoneyPage() {
             <div className="ml-auto flex items-center gap-2"><Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="h-9 w-40 rounded-xl" data-testid="statements-period" /><Button size="sm" className="rounded-full" onClick={sendStatements} disabled={busy === "stmts" || !period} data-testid="statements-send-btn">{busy === "stmts" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Mail className="w-3.5 h-3.5 mr-1" /> {__t("Enviar a creadores")}</>}</Button></div></div>
           <p className="text-[11px] text-muted-foreground">{__t("Se envían automáticamente el día 1 de cada mes (mes anterior) a cada creador con actividad o saldo; un resumen por creador y mes, nunca duplicado.")}</p>
           {stmts?.runs?.length > 0 && <p className="text-xs text-muted-foreground" data-testid="statements-last-run">{__t("Última ejecución")}: {new Date(stmts.runs[0].run_at).toLocaleString("es")} · {stmts.runs[0].period} · {stmts.runs[0].sent} {__t("enviados")} · {stmts.runs[0].skipped_existing} {__t("ya enviados")} · {stmts.runs[0].errors} {__t("errores")}</p>}
-          <div className="space-y-1">{(stmts?.statements || []).slice(0, 30).map((st) => <div key={st.id} className="flex items-center gap-2 text-xs py-1.5 border-b border-border/40" data-testid={`admin-statement-${st.id}`}><span className="truncate flex-1">{st.period} · {st.user_id.slice(0, 8)} · {st.email_to} · {st.sent_at ? `${__t("enviado")} ${new Date(st.sent_at).toLocaleDateString("es")}` : st.send_error ? `${__t("error")}: ${st.send_error}` : __t("sin enviar")}{st.resend_count ? ` · ${__t("reenvíos")}: ${st.resend_count}` : ""} · {st.lang}</span><span className="font-semibold tabular-nums shrink-0">{fmtMoney(st.earned_net, st.currency)}</span><Button size="sm" variant="outline" className="rounded-full h-7 px-2.5 shrink-0" onClick={() => resendStatement(st)} disabled={busy === `st-${st.id}`} data-testid={`resend-statement-${st.id}`}>{busy === `st-${st.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : __t("Reenviar")}</Button></div>)}</div>
+          <div className="space-y-1">{(stmts?.statements || []).slice(0, 30).map((st) => <div key={st.id} className="flex items-center gap-2 text-xs py-1.5 border-b border-border/40" data-testid={`admin-statement-${st.id}`}><span className="truncate flex-1">{st.period} · {st.user_id.slice(0, 8)} · {st.email_to} · {st.sent_at ? `${__t("enviado")} ${new Date(st.sent_at).toLocaleDateString("es")}` : st.send_error ? `${__t("error")}: ${st.send_error}` : __t("sin enviar")}{st.resend_count ? ` · ${__t("reenvíos")}: ${st.resend_count}` : ""} · {st.lang}</span><span className="font-semibold tabular-nums shrink-0">{fmtMoney(st.earned_net, st.currency)}</span><Button size="sm" variant="ghost" className="rounded-full h-7 px-2 shrink-0" onClick={() => stPdf(st)} disabled={busy === `stpdf-${st.id}`} data-testid={`admin-statement-pdf-${st.id}`} title="PDF">{busy === `stpdf-${st.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}</Button><Button size="sm" variant="outline" className="rounded-full h-7 px-2.5 shrink-0" onClick={() => resendStatement(st)} disabled={busy === `st-${st.id}`} data-testid={`resend-statement-${st.id}`}>{busy === `st-${st.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : __t("Reenviar")}</Button></div>)}</div>
+        </section>
+
+        <section className="rounded-3xl border border-border/60 p-4 space-y-2" data-testid="admin-reminders">
+          <div className="flex items-center gap-2 flex-wrap"><h2 className="text-sm font-bold">{__t("Ingresos sin cuenta de cobros")}</h2><span className="text-[11px] text-muted-foreground">{reminders ? `${reminders.pending_users.length} ${__t("creadores")} · ${__t("cada")} ${reminders.config.onboarding_reminder_days} ${__t("días, máx.")} ${reminders.config.onboarding_reminder_max}` : ""}</span>
+            <Button size="sm" variant="outline" className="ml-auto rounded-full" onClick={() => runReminders()} disabled={busy === "rem"} data-testid="reminders-run-btn">{busy === "rem" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Mail className="w-3.5 h-3.5 mr-1" /> {__t("Recordar ahora")}</>}</Button></div>
+          <p className="text-[11px] text-muted-foreground">{__t("Recordatorio automático diario (in-app, push y correo) a quien tiene saldo y no ha completado su cuenta Stripe; se detiene al activarla. Cadencia y máximo editables arriba (onboarding_reminder_days / max).")}</p>
+          <div className="space-y-1">{(reminders?.pending_users || []).slice(0, 20).map((u) => { const rem = (reminders.reminders || []).find((x) => x.user_id === u.user_id); return (
+            <div key={u.user_id} className="flex items-center gap-2 text-xs py-1.5 border-b border-border/40" data-testid={`reminder-user-${u.user_id}`}><span className="truncate flex-1">{u.name || u.user_id.slice(0, 8)} · {u.email || __t("sin correo")} · {u.has_account ? __t("alta incompleta") : __t("sin cuenta")}{rem ? ` · ${rem.count} ${__t("recordatorios")} · ${__t("último")} ${new Date(rem.last_sent_at).toLocaleDateString("es")}` : ""}</span><span className="font-semibold tabular-nums shrink-0">{fmtMoney(u.owed, cur)}</span><Button size="sm" variant="outline" className="rounded-full h-7 px-2.5 shrink-0" onClick={() => runReminders(u.user_id)} disabled={busy === `rem-${u.user_id}`} data-testid={`remind-now-${u.user_id}`}>{busy === `rem-${u.user_id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : __t("Recordar")}</Button></div>); })}
+            {reminders && reminders.pending_users.length === 0 && <p className="text-xs text-muted-foreground">{__t("Todos los creadores con saldo tienen su cuenta de cobros lista.")}</p>}</div>
         </section>
 
         <div className="flex gap-2 flex-wrap">

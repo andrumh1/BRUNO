@@ -265,6 +265,21 @@ def statement_html(*, lang: str, name: str, period_label: str, doc: dict, labels
     )
 
 
+def simple_html(*, title: str, body: str, cta: str, url: str, name: str = "") -> str:
+    brand = escape(EMAIL_FROM_NAME)
+    link = (f'<p style="margin:18px 0 0"><a href="{escape(url)}" style="display:inline-block;background:#F26A1B;color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px">{escape(cta)}</a></p>') if url.startswith("https://") else ""
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;padding:24px 0;font-family:Arial,Helvetica,sans-serif;color:#1c1c1c">'
+        '<tr><td align="center"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px;padding:28px">'
+        f'<tr><td><p style="margin:0 0 4px;font-size:12px;letter-spacing:.18em;color:#F26A1B;font-weight:700">{brand}</p>'
+        f'<h1 style="margin:0 0 14px;font-size:22px">{escape(title)}</h1>'
+        + (f'<p style="margin:0 0 8px;font-size:15px">{escape(name)},</p>' if name else "")
+        + f'<p style="margin:0;font-size:15px;line-height:1.5">{escape(body)}</p>{link}'
+        f'<p style="margin:22px 0 0;font-size:12px;color:#888">Enviado por {brand}. BRUNO nunca guarda tus datos bancarios: Stripe verifica tu identidad y custodia tu cuenta.</p>'
+        '</td></tr></table></td></tr></table>'
+    )
+
+
 def reset_password_html(*, name: str, reset_url: str, minutes: int = 60) -> str:
     brand = escape(EMAIL_FROM_NAME)
     return (

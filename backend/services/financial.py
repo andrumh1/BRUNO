@@ -18,6 +18,8 @@ MONETIZATION_DEFAULTS = {
     "coins_per_usd": 100,                  # 100 monedas = $1
     "views_rate_per_1000_minor": 20,       # $0.20 por cada 1 000 views válidos
     "refund_policy": "negative_balance",   # negative_balance | reverse_transfer
+    "onboarding_reminder_days": 7,         # cada cuántos días recordar a quien tiene ingresos sin cuenta de cobros (0 = desactivado)
+    "onboarding_reminder_max": 6,          # máximo de recordatorios por usuario
     "currency": "usd",
 }
 
