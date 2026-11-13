@@ -93,3 +93,8 @@
 - Admin finanzas: /admin/money con testc.admin. Mis ingresos: /earnings con testb.qa. Premium (Billing): /premium.
 - Identificadores de login: testa.qa / testb.qa / testc.admin (password Prueba1234!).
 - testb (testb.qa) correo cambiado a delivered+testb@resend.dev (entregable en sandbox Resend) para probar recibos de retiro. Test: `python3 tests/test_withdrawal_receipts.py` (20/20; hace una venta y un retiro reales en Stripe test cada ejecución).
+
+## Aislamiento de cuentas (2026-06)
+- Script: `cd /app/backend && python3 tests/test_ownership_isolation.py` (52 checks; crea 2 usuarios iso.a.*/iso.b.* @brunoqa.com, Prueba1234!, y limpia su contenido al final).
+- Perfil con tarjeta pública para pruebas de visita: viewer.tres (id 720cfd5d-85fd-4c20-b167-bb91d16df904) → "Panadería Doña Ñoña"; visitante sin tarjetas: viewerdos (id 3636b29b-ae7d-49c4-8a1e-2312500d0eeb).
+- Endpoint público de tarjetas por perfil: GET /api/users/{user_id}/cards.

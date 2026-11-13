@@ -1,0 +1,27 @@
+{
+  "summary": "Browser (Chromium, mobile viewport 390x844) checks of the account ownership/data isolation fix. FLOW 1-5 all pass. No account mixing was seen. While logged in as viewerdos, Viewer 3's profile shows only 'Panadería Doña Ñoña', and /my-profile shows 0 cards with an empty state. After switching to viewer.tres, the header says 'Viewer 3', 'Viewer Dos' appears nowhere, and viewerdos's profile shows 'Este usuario no tiene tarjetas publicas.' Cross-tab: after tab 2 logs in as viewer.tres, reloading tab 1 shows Viewer 3 only. Editing newtest's card as viewer.tres: PUT /api/cards/{id} returns 404, the builder shows 'Error al guardar' and the public card keeps its original title. Viewer 3's email is never shown on their public profile. UserProfilePage calls GET /api/users/{id}/cards (confirmed in network).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CardBuilder (/cards/:id/edit)", "issue": "A non-owner can open the editor of someone else's card. It loads that card's data and shows the 'Guardado' status. The attempt is only rejected on save (PUT 404 -> 'Error al guardar', no toast). It should redirect away or show a 'not your card' state on load.", "selector": "[data-testid='save-status']", "priority": "LOW"},
+      {"component": "LoginPage existing-session-switch", "issue": "On web, clicking 'Cambiar de cuenta' logs out. Because accounts are remembered, the AccountPicker then shows and the form is hidden, so the user (and automation) must also click [data-testid='account-picker-other']. Also, setFormData({email:'',password:''}) drops the 'identifier' key, which makes the input value undefined (uncontrolled-input warning, and formData.identifier.trim() fails if submitted without typing).", "selector": "[data-testid='existing-session-switch']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: in CardBuilder, redirect or show an error when the loaded card's user_id differs from the current user, instead of letting them edit until save fails.",
+    "Optional: in LoginPage existing-session-switch, use setFormData({identifier:'',password:''}) instead of {email:''}."
+  ],
+  "critical_code_review_comments": [
+    "The brief expects 13 cards for viewer.tres on /my-profile, but the UI and API show 1. This is correct: 12 of the 13 DB cards have production_hidden=True (package/order production drafts), and _cards_of_user excludes those even for the owner by design. Not a bug, but the test expectation was wrong.",
+    "Tab 1 keeps showing the stale 'Viewer Dos' until it is reloaded or refreshed after another tab switches account. This is acceptable as specified, since the reload resolves to Viewer 3 with no mixing."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% (5/5 flows)"},
+  "seed_data_creation": "None. The edit attempt on newtest card d0f3a1ca-e2e9-4c0a-acba-c6dd46649a44 was rejected (404); the title is unchanged.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Web login helper: /login -> if existing-session-switch is visible click it -> if account-picker-other is visible click it -> fill login-email-input/login-password-input -> login-submit. viewer.tres sees 1 card on /my-profile because 12 cards are production_hidden."
+}
