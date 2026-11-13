@@ -7,6 +7,7 @@ from typing import Optional
 
 import stripe
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from utils.security import get_current_user
@@ -15,6 +16,8 @@ from models.user import User
 from services.financial import is_admin, get_money_config, MONETIZATION_DEFAULTS, DEFAULT_FEES, CREDIT_PACKS
 from services import ledger as L
 from services import global_payouts as GP
+from services import statements as ST
+from services.receipts_pdf import build_receipt_pdf
 from routers.money import _account_status, connect_onboard, connect_dashboard, OnboardRequest, fmt_minor  # noqa: F401
 
 logger = logging.getLogger(__name__)
@@ -121,6 +124,42 @@ async def receipt_detail(receipt_id: str, current_user: User = Depends(get_curre
     if not rc or (rc["user_id"] != current_user.id and not is_admin(current_user)):
         raise HTTPException(status_code=404, detail="Recibo no encontrado")
     return _receipt_row(rc)
+
+
+@router.get("/receipts/{receipt_id}/pdf")
+async def receipt_pdf(receipt_id: str, current_user: User = Depends(get_current_user)):
+    """PDF descargable del recibo (dueño o admin), en el idioma de la cuenta del dueño."""
+    rc = await db.withdrawal_receipts.find_one({"id": receipt_id}, {"_id": 0})
+    if not rc or (rc["user_id"] != current_user.id and not is_admin(current_user)):
+        raise HTTPException(status_code=404, detail="Recibo no encontrado")
+    user = await db.users.find_one({"id": rc["user_id"]}, {"_id": 0, "name": 1}) or {}
+    pdf = build_receipt_pdf(rc, user_name=user.get("name") or "", lang=await L._user_lang(rc["user_id"]))
+    await db.withdrawal_receipts.update_one({"id": receipt_id}, {"$inc": {"pdf_downloads": 1}, "$set": {"last_pdf_at": L.now_iso()}})
+    return Response(content=pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="BRUNO-{rc["number"]}.pdf"', "Cache-Control": "private, no-store"})
+
+
+@router.get("/statements")
+async def my_statements(current_user: User = Depends(get_current_user)):
+    rows = await db.monthly_statements.find({"user_id": current_user.id}, {"_id": 0}).sort("period", -1).to_list(36)
+    return [_statement_row(r) for r in rows]
+
+
+@router.get("/statements/{statement_id}")
+async def statement_detail(statement_id: str, current_user: User = Depends(get_current_user)):
+    doc = await db.monthly_statements.find_one({"id": statement_id}, {"_id": 0})
+    if not doc or (doc["user_id"] != current_user.id and not is_admin(current_user)):
+        raise HTTPException(status_code=404, detail="Resumen no encontrado")
+    return _statement_row(doc)
+
+
+def _statement_row(d: dict) -> dict:
+    cur = d.get("currency", "usd")
+    by = {k: {"count": v["count"], "gross": _m(v["gross_minor"], cur), "bruno_fee": _m(v["bruno_fee_minor"], cur), "stripe_fee": _m(v["stripe_fee_minor"], cur), "net": _m(v["net_minor"], cur)} for k, v in (d.get("by_source") or {}).items()}
+    cl = d.get("closing") or {}
+    return {"id": d["id"], "user_id": d["user_id"], "period": d["period"], "period_label": ST.period_label(d["period"], d.get("lang") or "es"), "currency": cur, "by_source": by, "refunds": {"count": (d.get("refunds") or {}).get("count", 0), "net": _m((d.get("refunds") or {}).get("net_minor", 0), cur)},
+            "earned_net": _m(d.get("earned_net_minor", 0), cur), "withdrawals": [{"id": w["id"], "date": w["created_at"], "receipt_number": w.get("receipt_number"), "transfer_id": w.get("transfer_id"), "amount": _m(w["amount_minor"], cur), "fee": _m(w["fee_minor"], cur), "transferred": _m(w["transfer_minor"], cur)} for w in (d.get("withdrawals") or [])],
+            "withdrawals_total": _m(d.get("withdrawals_total_minor", 0), cur), "closing": {"available": _m(cl.get("available_minor", 0), cur), "pending": _m(cl.get("pending_minor", 0), cur), "withdrawn_total": _m(cl.get("withdrawn_total_minor", 0), cur), "earned_total": _m(cl.get("earned_total_minor", 0), cur)},
+            "lang": d.get("lang"), "email_to": d.get("email_to"), "sent_at": d.get("sent_at"), "send_error": d.get("send_error"), "resend_count": d.get("resend_count", 0), "last_resent_at": d.get("last_resent_at"), "has_activity": d.get("has_activity"), "created_at": d["created_at"]}
 
 
 @router.post("/connect/onboard")
@@ -255,6 +294,39 @@ async def admin_ensure_receipt(withdrawal_id: str, current_user: User = Depends(
     return _receipt_row(rc)
 
 
+@router.get("/admin/statements")
+async def admin_statements(period: Optional[str] = None, user_id: Optional[str] = None, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    q = {}
+    if period:
+        q["period"] = period
+    if user_id:
+        q["user_id"] = user_id
+    rows = await db.monthly_statements.find(q, {"_id": 0}).sort([("period", -1), ("created_at", -1)]).to_list(300)
+    runs = await db.statement_runs.find({}, {"_id": 0}).sort("run_at", -1).to_list(12)
+    return {"statements": [_statement_row(r) for r in rows], "runs": runs, "previous_period": ST.previous_period()}
+
+
+@router.post("/admin/statements/send")
+async def admin_statements_send(period: Optional[str] = None, user_id: Optional[str] = None, resend: bool = False, current_user: User = Depends(get_current_user)):
+    """Envía los resúmenes del periodo (idempotente: los ya enviados se omiten). Con user_id (+resend) reenvía a un creador concreto."""
+    _admin(current_user)
+    period = period or ST.previous_period()
+    if len(period) != 7 or period[4] != "-" or not period[:4].isdigit() or not period[5:].isdigit() or not 1 <= int(period[5:]) <= 12:
+        raise HTTPException(status_code=400, detail="period debe ser YYYY-MM")
+    if user_id:
+        doc = await ST.send_statement(user_id, period, force_resend=resend, by=current_user.id)
+        return _statement_row(doc) if doc else {"sent": False}
+    return await ST.send_all(period, by=current_user.id)
+
+
+@router.get("/admin/statements/preview")
+async def admin_statement_preview(user_id: str, period: Optional[str] = None, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    data = await ST.build_statement(user_id, period or ST.previous_period())
+    return _statement_row({**data, "id": "preview", "lang": await L._user_lang(user_id), "created_at": L.now_iso()})
+
+
 @router.get("/admin/global-payouts")
 async def admin_global_payouts(current_user: User = Depends(get_current_user)):
     _admin(current_user)
@@ -349,6 +421,18 @@ async def _daily_money_job():
         logger.info(f"views settlement: {r}")
     except Exception as e:
         logger.error(f"views settlement failed: {e}")
+    try:  # pending → available por fecha y aviso de saldo listo
+        await L.release_due()
+        for uid in await db.ledger.distinct("user_id", {"user_id": {"$ne": L.PLATFORM}, "status": "available"}):
+            await L.check_withdraw_ready(uid)
+    except Exception as e:
+        logger.error(f"withdraw-ready sweep failed: {e}")
+    if L.now().day == 1:  # día 1: resumen mensual del mes anterior a cada creador (idempotente)
+        try:
+            r = await ST.send_all()
+            logger.info(f"monthly statements: {r}")
+        except Exception as e:
+            logger.error(f"monthly statements failed: {e}")
     try:
         r = await L.reconcile(2)
         logger.info(f"reconciliation: {len(r['differences'])} differences, coverage_ok={r['coverage_ok']}")

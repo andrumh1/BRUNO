@@ -23,7 +23,7 @@ import {
   Package,
   Tag,
   Loader2,
-  Sparkles, QrCode, ListVideo } from "lucide-react";
+  Sparkles, QrCode, ListVideo, Wallet } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeNotifications } from "@/contexts/RealtimeNotificationContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
@@ -45,6 +45,7 @@ const NOTIFICATION_ICONS = {
   repost: Sparkles,
   remix: Sparkles,
   moderation_warning: Bell,
+  earnings_ready: Wallet,
   incoming_call: Phone,
   new_message: MessageCircle,
   new_follower: UserPlus,
@@ -72,6 +73,7 @@ const NOTIFICATION_COLORS = {
   repost: "text-orange-500 bg-orange-500/10",
   remix: "text-orange-500 bg-orange-500/10",
   moderation_warning: "text-red-500 bg-red-500/10",
+  earnings_ready: "text-emerald-600 bg-emerald-500/10",
   incoming_call: "text-emerald-500 bg-emerald-500/10",
   new_message: "text-blue-500 bg-blue-500/10",
   new_follower: "text-purple-500 bg-purple-500/10",

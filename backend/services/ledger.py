@@ -48,6 +48,7 @@ async def ensure_indexes():
     await db.withdrawal_receipts.create_index([("withdrawal_id", ASCENDING)], unique=True, name="wdr_withdrawal")
     await db.withdrawal_receipts.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)], name="wdr_user")
     await db.views_settlement_cursors.create_index([("video_id", ASCENDING)], unique=True, name="views_cursor_video")
+    await db.balance_alerts.create_index([("user_id", ASCENDING)], unique=True, name="balance_alert_user")
 
 
 # ───────────────────────── cálculo de la división ─────────────────────────
@@ -110,6 +111,8 @@ async def credit_sale(*, idem_base: str, seller_id: Optional[str], source: str, 
     out["platform"], out["platform_created"] = await post_entry(idem_key=f"{idem_base}:platform", user_id=PLATFORM, source=source, gross_minor=gross_minor, stripe_fee_minor=fee - s["seller_stripe_fee_minor"],
                                                                  bruno_fee_minor=s["bruno_fee_minor"], net_minor=s["platform_net_minor"], currency=currency, ref={**ref, "payment_intent": payment_intent, "seller_id": seller_id}, name=name,
                                                                  fee_pct=fee_pct, release_days=0, meta={"stripe_fee_paid_by": s["stripe_fee_paid_by"], "stripe_fee_total_minor": fee})
+    if seller_id and out.get("seller_created"):
+        await check_withdraw_ready(seller_id)
     return out
 
 
@@ -182,6 +185,51 @@ async def platform_liabilities() -> dict:
     return {"pending_minor": by.get("pending", 0), "available_minor": by.get("available", 0), "total_minor": by.get("pending", 0) + by.get("available", 0)}
 
 
+# ───────────────────────── aviso "saldo listo para retirar" ─────────────────────────
+async def check_withdraw_ready(user_id: str) -> Optional[dict]:
+    """Aviso in-app + push UNA vez cuando el saldo disponible alcanza el mínimo de retiro; se rearma cuando vuelve a bajar del mínimo."""
+    if not user_id or user_id == PLATFORM:
+        return None
+    cfg = await get_money_config()
+    bal = await balance(user_id)
+    minimum = int(cfg["min_withdrawal_minor"])
+    alert = await db.balance_alerts.find_one({"user_id": user_id}, {"_id": 0})
+    if bal["available_minor"] < minimum:
+        if alert and alert.get("active"):
+            await db.balance_alerts.update_one({"user_id": user_id}, {"$set": {"active": False, "rearmed_at": now_iso()}})
+        return None
+    if alert and alert.get("active"):
+        return None
+    await db.balance_alerts.update_one({"user_id": user_id}, {"$set": {"user_id": user_id, "active": True, "alerted_at": now_iso(), "available_minor": bal["available_minor"], "min_minor": minimum}, "$inc": {"count": 1}}, upsert=True)
+    try:
+        from utils.notification_realtime import emit_notification_ws  # noqa: PLC0415
+        from routers.push_notifications import NotificationPayload, send_push_notification  # noqa: PLC0415
+        acct = await db.connected_accounts.find_one({"user_id": user_id}, {"_id": 0, "transfers_active": 1, "payouts_enabled": 1})
+        ready = bool(acct and (acct.get("transfers_active") or acct.get("payouts_enabled")))
+        lang = await _user_lang(user_id)
+        amount = f"{bal['available_minor'] / 100:,.2f} {cfg['currency'].upper()}"
+        if lang == "en":
+            title, text = "Balance ready to withdraw", (f"Your available balance reached {amount}. You can withdraw now." if ready else f"Your available balance reached {amount}. Connect your payout account to withdraw.")
+        else:
+            title, text = "Saldo listo para retirar", (f"Tu saldo disponible llegó a {amount}. Ya puedes retirar." if ready else f"Tu saldo disponible llegó a {amount}. Conecta tu cuenta de cobros para retirar.")
+        doc = {"id": str(uuid.uuid4()), "user_id": user_id, "actor_id": PLATFORM, "type": "earnings_ready", "target_id": user_id, "target_type": "earnings", "message": text, "title": title, "url": "/earnings", "is_read": False, "created_at": now_iso()}
+        await db.notifications.insert_one(dict(doc))
+        try:
+            await emit_notification_ws(doc)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"withdraw-ready ws emit failed for {user_id}: {e}")
+        try:  # push según preferencias del usuario (VAPID); si falla, el aviso in-app ya quedó registrado
+            await send_push_notification(user_id, NotificationPayload(title=title, body=text, url="/earnings", tag="earnings_ready", data={"type": "earnings_ready", "available_minor": bal["available_minor"]}))
+            await db.balance_alerts.update_one({"user_id": user_id}, {"$set": {"push_sent_at": now_iso()}})
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"withdraw-ready push failed for {user_id}: {e}")
+            await db.balance_alerts.update_one({"user_id": user_id}, {"$set": {"push_error": str(e)[:160]}})
+        return doc
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"withdraw-ready alert failed for {user_id}: {e}")
+        return None
+
+
 # ───────────────────────── retiros ─────────────────────────
 async def withdraw(user_id: str, account_id: str, amount_minor: Optional[int], currency: str = "usd", rail: str = "connect", payout_method_id: Optional[str] = None, to_currency: Optional[str] = None) -> dict:
     """Consume saldo disponible (FIFO), envía a la cuenta del creador el importe exacto (menos fee de retiro) y marca las entradas como retiradas.
@@ -247,6 +295,7 @@ async def withdraw(user_id: str, account_id: str, amount_minor: Optional[int], c
         if fee:
             await post_entry(idem_key=f"wdfee:{wd_id}", user_id=PLATFORM, source="withdrawal_fee", gross_minor=fee, stripe_fee_minor=0, bruno_fee_minor=fee, net_minor=fee, currency=currency,
                              ref={"withdrawal_id": wd_id, "user_id": user_id, "transfer_id": transfer_id}, name="Fee de retiro", release_days=0)
+        await check_withdraw_ready(user_id)  # rearma el aviso si el saldo bajó del mínimo
         return {**wd, "status": "transferred", "transfer_id": transfer_id}
     finally:
         await db.withdrawal_locks.update_one({"user_id": user_id}, {"$set": {"locked": False}})
@@ -339,6 +388,7 @@ async def settle_views(date_str: Optional[str] = None) -> dict:
     rate = int(cfg["views_rate_per_1000_minor"])
     date_str = date_str or now().strftime("%Y-%m-%d")
     settled, entries = 0, 0
+    credited_users = set()
     q = {"views_count": {"$gt": 0}, "$or": [{"media.type": "video"}, {"post_type": "video"}, {"video_url": {"$nin": [None, ""]}}]}
     async for post in db.posts.find(q, {"_id": 0, "id": 1, "user_id": 1, "views_count": 1, "content": 1}):
         cur = await db.views_settlement_cursors.find_one({"video_id": post["id"]}, {"_id": 0}) or {"video_id": post["id"], "last_counted_views": 0, "carry_micro": 0}
@@ -355,8 +405,11 @@ async def settle_views(date_str: Optional[str] = None) -> dict:
             if not created:
                 continue  # ya liquidado hoy para este video: no mover el cursor dos veces
             entries += 1
+            credited_users.add(post["user_id"])
         await db.views_settlement_cursors.update_one({"video_id": post["id"]}, {"$set": {"video_id": post["id"], "last_counted_views": int(post["views_count"]), "carry_micro": carry, "last_settled_at": now_iso(), "last_date": date_str}}, upsert=True)
         settled += 1
+    for uid in credited_users:
+        await check_withdraw_ready(uid)
     return {"date": date_str, "videos_processed": settled, "entries_created": entries, "rate_per_1000_minor": rate}
 
 

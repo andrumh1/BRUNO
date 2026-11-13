@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, Save, ShieldAlert, RefreshCw, AlertTriangle, CheckCircle2, Scale, Mail } from "lucide-react";
+import { ArrowLeft, Loader2, Save, ShieldAlert, RefreshCw, AlertTriangle, CheckCircle2, Scale, Mail, FileDown, CalendarDays } from "lucide-react";
+import { downloadReceiptPdf } from "@/pages/MyEarningsPage";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,11 +25,28 @@ export default function AdminMoneyPage() {
   const [busy, setBusy] = useState("");
   const [forbidden, setForbidden] = useState(false);
   const touched = useRef(false);
+  const [stmts, setStmts] = useState(null);
+  const [period, setPeriod] = useState("");
   const headers = { Authorization: `Bearer ${token}` };
 
   // El formulario solo se rellena desde el servidor si el admin no lo ha tocado (una respuesta tardía no pisa lo que está editando).
   const load = () => axios.get(`${API}/earnings/admin/overview`, { headers }).then((r) => { setOv(r.data); if (!touched.current) setCfg(r.data.config); }).catch((e) => { if (e?.response?.status === 403) setForbidden(true); });
-  useEffect(() => { if (token) load(); /* eslint-disable-next-line */ }, [token]);
+  const loadStmts = () => axios.get(`${API}/earnings/admin/statements`, { headers }).then((r) => { setStmts(r.data); setPeriod((p) => p || r.data.previous_period); }).catch(() => {});
+  useEffect(() => { if (token) { load(); loadStmts(); } /* eslint-disable-next-line */ }, [token]);
+  const sendStatements = async () => {
+    if (!window.confirm(`${__t("¿Enviar el resumen mensual de")} ${period} ${__t("a todos los creadores? Los ya enviados se omiten.")}`)) return;
+    setBusy("stmts");
+    try { const r = await axios.post(`${API}/earnings/admin/statements/send?period=${period}`, {}, { headers }); brunoToast.success(`${__t("Resúmenes")} ${period}`, { description: `${r.data.sent} ${__t("enviados")} · ${r.data.skipped_existing} ${__t("ya enviados")} · ${r.data.no_activity} ${__t("sin actividad")} · ${r.data.errors} ${__t("errores")}` }); loadStmts(); }
+    catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo enviar")); }
+    finally { setBusy(""); }
+  };
+  const resendStatement = async (st) => {
+    setBusy(`st-${st.id}`);
+    try { await axios.post(`${API}/earnings/admin/statements/send?period=${st.period}&user_id=${st.user_id}&resend=true`, {}, { headers }); brunoToast.success(`${__t("Resumen reenviado a")} ${st.email_to}`); loadStmts(); }
+    catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo reenviar")); }
+    finally { setBusy(""); }
+  };
+  const pdf = async (rc) => { setBusy(`pdf-${rc.id}`); try { await downloadReceiptPdf(rc, headers); } catch (e) { brunoToast.error(__t("No se pudo descargar el PDF")); } finally { setBusy(""); } };
   const edit = (patch) => { touched.current = true; setCfg((c) => ({ ...c, ...patch })); };
 
   const save = async () => {
@@ -113,9 +131,18 @@ export default function AdminMoneyPage() {
             <div className="min-w-0 flex-1"><p className="truncate">{new Date(w.created_at).toLocaleString("es")} · {w.user_id.slice(0, 8)} · {w.status}{w.transfer_id ? ` · ${w.transfer_id}` : ""}{w.error ? ` · ${w.error}` : ""}</p>
               {w.status === "transferred" && <p className="text-muted-foreground truncate" data-testid={`admin-receipt-status-${w.id}`}>{rc ? `${rc.number} · ${rc.sent_at ? `${__t("enviado a")} ${rc.email_to}` : rc.send_error ? `${__t("no enviado")}: ${rc.send_error}` : __t("sin enviar")}${rc.resend_count ? ` · ${__t("reenvíos")}: ${rc.resend_count}` : ""} · ${__t("acumulado")} ${fmtMoney(rc.cumulative_withdrawn, cur)}` : __t("sin recibo")}</p>}</div>
             <span className="font-semibold tabular-nums shrink-0">{fmtMoney(w.transferred, cur)} <span className="text-muted-foreground">(+{fmtMoney(w.fee, cur)} fee)</span></span>
+            {rc && <Button size="sm" variant="ghost" className="rounded-full h-7 px-2 shrink-0" onClick={() => pdf(rc)} disabled={busy === `pdf-${rc.id}`} data-testid={`admin-receipt-pdf-${w.id}`} title="PDF">{busy === `pdf-${rc.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}</Button>}
             {w.status === "transferred" && (rc ? <Button size="sm" variant="outline" className="rounded-full h-7 px-2.5 shrink-0" onClick={() => resendReceipt(rc)} disabled={busy === `rc-${rc.id}`} data-testid={`resend-receipt-${w.id}`}>{busy === `rc-${rc.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <><Mail className="w-3 h-3 mr-1" /> {__t("Reenviar")}</>}</Button>
               : <Button size="sm" variant="outline" className="rounded-full h-7 px-2.5 shrink-0" onClick={() => ensureReceipt(w.id)} disabled={busy === `rc-${w.id}`} data-testid={`ensure-receipt-${w.id}`}>{busy === `rc-${w.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : __t("Generar recibo")}</Button>)}
           </div>); })}</div></section>}
+
+        <section className="rounded-3xl border border-border/60 p-4 space-y-2" data-testid="admin-statements">
+          <div className="flex items-center gap-2 flex-wrap"><h2 className="text-sm font-bold flex items-center gap-1.5"><CalendarDays className="w-4 h-4" /> {__t("Resúmenes mensuales de ingresos")}</h2>
+            <div className="ml-auto flex items-center gap-2"><Input type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="h-9 w-40 rounded-xl" data-testid="statements-period" /><Button size="sm" className="rounded-full" onClick={sendStatements} disabled={busy === "stmts" || !period} data-testid="statements-send-btn">{busy === "stmts" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><Mail className="w-3.5 h-3.5 mr-1" /> {__t("Enviar a creadores")}</>}</Button></div></div>
+          <p className="text-[11px] text-muted-foreground">{__t("Se envían automáticamente el día 1 de cada mes (mes anterior) a cada creador con actividad o saldo; un resumen por creador y mes, nunca duplicado.")}</p>
+          {stmts?.runs?.length > 0 && <p className="text-xs text-muted-foreground" data-testid="statements-last-run">{__t("Última ejecución")}: {new Date(stmts.runs[0].run_at).toLocaleString("es")} · {stmts.runs[0].period} · {stmts.runs[0].sent} {__t("enviados")} · {stmts.runs[0].skipped_existing} {__t("ya enviados")} · {stmts.runs[0].errors} {__t("errores")}</p>}
+          <div className="space-y-1">{(stmts?.statements || []).slice(0, 30).map((st) => <div key={st.id} className="flex items-center gap-2 text-xs py-1.5 border-b border-border/40" data-testid={`admin-statement-${st.id}`}><span className="truncate flex-1">{st.period} · {st.user_id.slice(0, 8)} · {st.email_to} · {st.sent_at ? `${__t("enviado")} ${new Date(st.sent_at).toLocaleDateString("es")}` : st.send_error ? `${__t("error")}: ${st.send_error}` : __t("sin enviar")}{st.resend_count ? ` · ${__t("reenvíos")}: ${st.resend_count}` : ""} · {st.lang}</span><span className="font-semibold tabular-nums shrink-0">{fmtMoney(st.earned_net, st.currency)}</span><Button size="sm" variant="outline" className="rounded-full h-7 px-2.5 shrink-0" onClick={() => resendStatement(st)} disabled={busy === `st-${st.id}`} data-testid={`resend-statement-${st.id}`}>{busy === `st-${st.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : __t("Reenviar")}</Button></div>)}</div>
+        </section>
 
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" className="rounded-full" onClick={() => navigate("/admin/reports")} data-testid="admin-reports-link">{__t("Reportes y moderación")}</Button>

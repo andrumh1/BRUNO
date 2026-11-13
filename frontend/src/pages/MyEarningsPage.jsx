@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info, Receipt, Mail } from "lucide-react";
+import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info, Receipt, Mail, FileDown, CalendarDays } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,34 @@ import { t as __t } from "@/contexts/LanguageContext";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const COUNTRIES = [["US", "Estados Unidos"], ["CA", "Canadá"], ["GB", "Reino Unido"], ["ES", "España"], ["DE", "Alemania"], ["FR", "Francia"], ["IT", "Italia"], ["PT", "Portugal"], ["NL", "Países Bajos"], ["CH", "Suiza"], ["MX", "México"], ["CO", "Colombia"], ["BR", "Brasil"], ["AR", "Argentina"]];
 const SOURCES = [["all", "Todo"], ["marketplace", "Marketplace"], ["gift", "Regalos"], ["live_ticket", "Lives privados"], ["views", "Views"]];
+export const downloadReceiptPdf = async (receipt, headers) => {
+  const r = await axios.get(`${API}/earnings/receipts/${receipt.id}/pdf`, { headers, responseType: "blob" });
+  const url = URL.createObjectURL(new Blob([r.data], { type: "application/pdf" }));
+  const a = document.createElement("a"); a.href = url; a.download = `BRUNO-${receipt.number}.pdf`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+};
+
+const SRC_LABEL = { marketplace: "Ventas Marketplace", gift: "Regalos en vivo", live_ticket: "Entradas a lives privados", views: "Views de video" };
+
+const StatementCard = ({ st, open, onToggle }) => (
+  <div className="rounded-2xl border border-border/60 p-3 text-sm" data-testid={`statement-${st.id}`} data-period={st.period}>
+    <button onClick={onToggle} className="w-full flex items-center gap-2 text-left" data-testid={`statement-toggle-${st.id}`}>
+      <CalendarDays className="w-4 h-4 text-primary shrink-0" /><span className="font-semibold capitalize">{st.period_label}</span>
+      <span className="ml-auto font-bold tabular-nums">{fmtMoney(st.earned_net, st.currency)}</span>
+    </button>
+    <p className="text-[11px] text-muted-foreground mt-0.5">{st.sent_at ? `${__t("Enviado por correo a")} ${st.email_to}` : st.send_error ? `${__t("Correo no enviado")}: ${st.send_error}` : __t("Pendiente de envío")}</p>
+    {open && (
+      <div className="mt-2 space-y-1 text-xs" data-testid={`statement-detail-${st.id}`}>
+        {Object.entries(st.by_source).filter(([, v]) => v.count).map(([k, v]) => <div key={k} className="flex justify-between gap-3"><span className="text-muted-foreground">{__t(SRC_LABEL[k] || k)} · {v.count}</span><span className="tabular-nums">{__t("bruto")} {fmtMoney(v.gross, st.currency)} · {__t("neto")} <b>{fmtMoney(v.net, st.currency)}</b></span></div>)}
+        {st.refunds.count > 0 && <div className="flex justify-between gap-3 text-destructive"><span>{__t("Reembolsos y contracargos")} · {st.refunds.count}</span><span className="tabular-nums">{fmtMoney(st.refunds.net, st.currency)}</span></div>}
+        <div className="flex justify-between gap-3 pt-1 border-t border-border/40"><span className="text-muted-foreground">{__t("Retiros del mes")} · {st.withdrawals.length}</span><span className="tabular-nums">{fmtMoney(st.withdrawals_total, st.currency)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-muted-foreground">{__t("Disponible al cierre")}</span><span className="tabular-nums font-semibold">{fmtMoney(st.closing.available, st.currency)}</span></div>
+        <div className="flex justify-between gap-3"><span className="text-muted-foreground">{__t("Retirado hasta la fecha")}</span><span className="tabular-nums">{fmtMoney(st.closing.withdrawn_total, st.currency)}</span></div>
+      </div>
+    )}
+  </div>
+);
+
 const STATUS = { pending: ["En espera", "text-amber-600 bg-amber-500/10"], available: ["Disponible", "text-emerald-700 bg-emerald-500/10"], withdrawn: ["Retirado", "text-muted-foreground bg-foreground/[0.06]"] };
 
 const Stat = ({ label, value, hint, testId, tone = "", icon: Icon }) => (
@@ -55,13 +83,15 @@ export default function MyEarningsPage() {
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState("");
   const [openReceipt, setOpenReceipt] = useState(null);
+  const [statements, setStatements] = useState([]);
+  const [openStatement, setOpenStatement] = useState(null);
   const reqSeq = useRef(0);
   const headers = { Authorization: `Bearer ${token}` };
 
   const load = () => axios.get(`${API}/earnings/summary`, { headers }).then((r) => setSum(r.data)).catch(() => brunoToast.error(__t("No se pudieron cargar tus ingresos")));
   // Solo la última petición de historial puede pintar filas (evita que una respuesta tardía de "Todo" pise el filtro activo).
   const loadRows = (s) => { const seq = ++reqSeq.current; return axios.get(`${API}/earnings/history`, { headers, params: { source: s, limit: 100 } }).then((r) => { if (seq === reqSeq.current) setRows(r.data.rows); }).catch(() => {}); };
-  useEffect(() => { if (token) load(); /* eslint-disable-next-line */ }, [token]);
+  useEffect(() => { if (token) { load(); axios.get(`${API}/earnings/statements`, { headers }).then((r) => setStatements(r.data)).catch(() => {}); } /* eslint-disable-next-line */ }, [token]);
   useEffect(() => { if (token) loadRows(source); /* eslint-disable-next-line */ }, [token, source]);
   useEffect(() => { if (params.get("connect") === "return") brunoToast.success(__t("Datos enviados a Stripe"), { description: __t("Comprobamos tu cuenta automáticamente; si falta algo te lo indicamos aquí.") }); }, [params]);
 
@@ -70,6 +100,7 @@ export default function MyEarningsPage() {
     try { const r = await axios.post(`${API}/earnings/connect/onboard`, { country, origin_url: window.location.origin }, { headers }); window.location.href = r.data.url; }
     catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo iniciar el alta")); setBusy(""); }
   };
+  const pdf = async (rc) => { setBusy(`pdf-${rc.id}`); try { await downloadReceiptPdf(rc, headers); } catch (e) { brunoToast.error(__t("No se pudo descargar el PDF")); } finally { setBusy(""); } };
   const dashboard = async () => { try { const r = await axios.post(`${API}/earnings/connect/dashboard`, {}, { headers }); window.open(r.data.url, "_blank"); } catch (e) { brunoToast.error(detailMsg(e) || __t("No disponible")); } };
   const withdraw = async () => {
     setBusy("withdraw");
@@ -147,12 +178,14 @@ export default function MyEarningsPage() {
             {rc && openReceipt === rc.id && (
               <div className="rounded-xl border border-border/60 p-3 text-xs space-y-1" data-testid={`receipt-detail-${rc.id}`}>
                 {[[__t("Retiro solicitado"), fmtMoney(rc.amount, cur)], [__t("Fee de retiro"), `−${fmtMoney(rc.fee, cur)}`], [__t("Transferido a tu cuenta"), fmtMoney(rc.transferred, cur)], [__t("Total retirado hasta la fecha"), fmtMoney(rc.cumulative_withdrawn, cur)], [__t("Fecha y hora"), new Date(rc.transferred_at).toLocaleString("es")], [__t("Id de transferencia Stripe"), rc.transfer_id]].map(([l, v]) => <div key={l} className={`flex gap-3 ${l.includes("Stripe") ? "flex-col gap-0" : "justify-between"}`}><span className="text-muted-foreground">{l}</span><span className={`font-semibold tabular-nums ${l.includes("Stripe") ? "font-mono text-[10px] break-all" : "text-right"}`}>{v}</span></div>)}
+                <div className="flex justify-end pt-1"><Button size="sm" variant="outline" className="rounded-full h-8" onClick={() => pdf(rc)} disabled={busy === `pdf-${rc.id}`} data-testid={`receipt-pdf-${rc.id}`}>{busy === `pdf-${rc.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><FileDown className="w-3.5 h-3.5 mr-1" /> {__t("Descargar PDF")}</>}</Button></div>
                 <p className="text-muted-foreground pt-1">{__t("Ingresos incluidos")}: {rc.entries.length}</p>
                 {rc.entries.slice(0, 8).map((e) => <div key={e.id} className="flex justify-between gap-3 text-[11px]"><span className="truncate">{e.name || e.source}</span><span className="tabular-nums shrink-0">{fmtMoney(e.net_minor / 100, cur)}</span></div>)}
                 {rc.entries.length > 8 && <p className="text-[10px] text-muted-foreground">… {__t("y")} {rc.entries.length - 8} {__t("más")}</p>}
               </div>
             )}
           </div>); })}</section>}
+        {statements.length > 0 && <section data-testid="earnings-statements"><h2 className="text-sm font-bold mb-2">{__t("Resúmenes mensuales")}</h2><div className="space-y-2">{statements.map((st) => <StatementCard key={st.id} st={st} open={openStatement === st.id} onToggle={() => setOpenStatement(openStatement === st.id ? null : st.id)} />)}</div></section>}
         <CouponsPanel token={token} />
         <div style={{ height: "var(--content-bottom)" }} />
       </div>

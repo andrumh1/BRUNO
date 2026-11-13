@@ -2707,6 +2707,7 @@ app.include_router(stripe_webhook_router)
 from routers.earnings import router as earnings_router, cron_router as money_cron_router  # noqa: E402
 from routers.billing import router as billing_router  # noqa: E402
 from services.ledger import ensure_indexes as _ledger_indexes  # noqa: E402
+from services.statements import ensure_indexes as _statement_indexes  # noqa: E402
 app.include_router(earnings_router)
 app.include_router(money_cron_router)
 app.include_router(billing_router)
@@ -2766,6 +2767,7 @@ logging.getLogger("passlib").setLevel(logging.ERROR)  # aviso benigno bcrypt 4.x
 async def ledger_startup():
     try:
         await _ledger_indexes()
+        await _statement_indexes()
     except Exception as e:
         logger.error(f"ledger indexes failed: {e}")
 

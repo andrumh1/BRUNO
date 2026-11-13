@@ -108,6 +108,7 @@ async def send_gift(body: GiftBody, current_user: User = Depends(get_current_use
                            ref={"gift_id": gift_doc["id"], "live_id": live["id"], "buyer_id": current_user.id, "ledger_entry_id": ledger["id"], "payment_intent": ledger["payment_intent"]}, name=ledger["name"], meta={"coins": await _coins(total)})
         await L.post_entry(idem_key=f"gift:{gift_doc['id']}:platform", user_id=L.PLATFORM, source="gift", gross_minor=total, stripe_fee_minor=0, bruno_fee_minor=fee, net_minor=-(total - fee), fee_pct=pct,
                            ref={"gift_id": gift_doc["id"], "live_id": live["id"], "buyer_id": current_user.id, "seller_id": live["host_id"], "payment_intent": ledger["payment_intent"]}, name=f"Reparto regalo · {ledger['name']}", release_days=0)
+        await L.check_withdraw_ready(live["host_id"])
     except Exception as e:
         logger.error(f"gift ledger failed {gift_doc['id']}: {e}")
     await db.lives.update_one({"id": live["id"]}, {"$inc": {"total_gifts": body.quantity, "paid_gift_revenue_minor": total, "gift_creator_net_minor": total - fee}})
