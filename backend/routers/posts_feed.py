@@ -1108,9 +1108,15 @@ async def get_likes_received(
 @router.get("/posts/{post_id}")
 async def get_post(post_id: str, current_user: Optional[User] = Depends(get_current_user_optional)):
     """Get a single post"""
-    post = await db.posts.find_one({"id": post_id}, {"_id": 0})
+    post = await db.posts.find_one({"id": post_id, "is_deleted": {"$ne": True}}, {"_id": 0})
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
+    # Visibilidad: privado → solo el autor; seguidores → autor o quien lo sigue; público → todos.
+    vis = post.get("visibility") or "public"
+    me = current_user.id if current_user else None
+    if vis != "public" and me != post["user_id"]:
+        if not (vis == "followers" and me and await db.follows.find_one({"follower_id": me, "following_id": post["user_id"]}, {"_id": 1})):
+            raise HTTPException(status_code=403, detail="Esta publicación no está disponible")
     
     # Get user info
     user = await db.users.find_one({"id": post["user_id"]}, {"_id": 0, "hashed_password": 0})
@@ -1519,7 +1525,7 @@ async def search_users(
     limit: int = 20,
     current_user: User = Depends(get_current_user)
 ):
-    """Search users by name or email"""
+    """Search users by name or @username (el correo nunca se expone a otros usuarios)"""
     if len(q) < 2:
         return []
     
@@ -1528,11 +1534,11 @@ async def search_users(
         "$and": [
             {"id": {"$ne": current_user.id}},  # Exclude current user
             {"$or": [
-                {"name": {"$regex": q, "$options": "i"}},
-                {"email": {"$regex": q, "$options": "i"}}
+                {"name": {"$regex": re.escape(q), "$options": "i"}},
+                {"username": {"$regex": re.escape(q.lstrip("@")), "$options": "i"}}
             ]}
         ]
-    }, {"_id": 0, "hashed_password": 0}).limit(limit).to_list(limit)
+    }, {"_id": 0, "id": 1, "name": 1, "username": 1, "email": 1}).limit(limit).to_list(limit)
     
     # Enrich with profile info
     result = []
@@ -1542,7 +1548,8 @@ async def search_users(
         result.append({
             "id": user["id"],
             "username": username,
-            "email": user.get("email"),
+            "handle": user.get("username"),
+            "email": None,
             "display_name": profile.get("display_name") if profile else username,
             "avatar_url": profile.get("avatar_url") if profile else None,
             "is_verified": profile.get("is_verified", False) if profile else False
@@ -1587,7 +1594,7 @@ async def get_user_public_profile(user_id: str, request: Request = None, current
     return {
         "id": user_id,
         "name": user.get("name"),
-        "email": user.get("email"),
+        "email": user.get("email") if current_user and current_user.id == user_id else None,
         "username": username,
         "handle": user.get("username"),
         "display_name": profile.get("display_name") if profile else username,

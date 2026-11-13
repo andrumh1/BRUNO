@@ -115,7 +115,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
                     return (
                       <button key={u.id} onClick={() => setPicked((prev) => (on ? prev.filter((p) => p.id !== u.id) : [...prev, u]))} className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left ${on ? "bg-primary/10" : "hover:bg-muted"}`} data-testid={`group-add-user-${u.id}`}>
                         <Avatar user={u} />
-                        <div className="flex-1 min-w-0"><p className="font-medium text-sm truncate">{u.display_name || u.username}</p><p className="text-xs text-muted-foreground truncate">{u.email}</p></div>
+                        <div className="flex-1 min-w-0"><p className="font-medium text-sm truncate">{u.display_name || u.username}</p><p className="text-xs text-muted-foreground truncate">{u.handle ? `@${u.handle}` : u.username}</p></div>
                         <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${on ? "bg-primary border-primary text-white" : "border-muted-foreground/40"}`}>{on && <Check className="w-3.5 h-3.5" />}</span>
                       </button>
                     );

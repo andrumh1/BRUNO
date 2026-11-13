@@ -38,6 +38,7 @@ export async function loadStored() {
 }
 
 export async function setSession({ user, access_token, refresh_token } = {}) {
+  const prevId = state.user?.id;
   if (user) state.user = user;
   if (access_token) state.token = access_token;
   if (refresh_token) state.refreshToken = refresh_token;
@@ -46,7 +47,15 @@ export async function setSession({ user, access_token, refresh_token } = {}) {
     if (access_token) await secureStorage.setItem(ACCESS_KEY, access_token);
     if (refresh_token) { await secureStorage.setItem(REFRESH_KEY, refresh_token); await syncAccountToken(state.user?.id, refresh_token); }
   }
+  if (user && prevId && user.id !== prevId) accountChanged(prevId, user.id);
   emit();
+}
+
+/* La cuenta activa cambió (otra pestaña inició sesión, cambio de cuenta, cierre): ningún caché en memoria o del navegador
+ * puede sobrevivir al cambio. Los módulos con cachés propias escuchan `bruno:account-changed`. */
+export function accountChanged(fromId, toId) {
+  clearPrivateCaches();
+  try { window.dispatchEvent(new CustomEvent("bruno:account-changed", { detail: { from: fromId || null, to: toId || null } })); } catch { /* ignore */ }
 }
 
 /* Cachés privadas por cuenta (borradores, outbox, preferencias de traducción): nunca sobreviven a un cambio de cuenta. */
@@ -64,7 +73,7 @@ export function clearSession() {
   [USER_KEY, ACCESS_KEY, REFRESH_KEY].forEach((k) => secureStorage.removeItem(k));
   sessionStorage.removeItem(ACCESS_KEY); localStorage.removeItem("bruno_token"); localStorage.removeItem("bruno_user");
   dropAccountToken(uid);
-  clearPrivateCaches();
+  accountChanged(uid, null);
   emit();
 }
 
@@ -87,7 +96,12 @@ export function refreshSession({ attempts = 3 } = {}) {
           body = { platform: "web", remember: localStorage.getItem(SESSION_PERSISTENT_KEY) !== "false" };
         }
         const r = await axios.post(`${API}/auth/refresh`, body, { withCredentials: true, timeout: 15000, headers, __skipAuthRetry: true });
+        const prevId = state.user?.id;
         await setSession(r.data);
+        if (prevId && r.data.user?.id && r.data.user.id !== prevId && !native()) {
+          // Otra pestaña cambió de cuenta: esta vista aún muestra datos de la cuenta anterior → recarga limpia.
+          try { window.location.replace("/feed"); } catch { /* ignore */ }
+        }
         return { ok: true, token: r.data.access_token, user: r.data.user };
       } catch (e) {
         const st = e.response?.status;

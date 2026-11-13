@@ -45,6 +45,8 @@ export const normalizeReel = (post) => {
 /* Caché en memoria del feed (por modo) para volver exactamente al mismo video al salir a un perfil/comentarios. */
 const FEED_CACHE = new Map();
 const CACHE_TTL = 15 * 60 * 1000;
+// El feed personalizado (likes, guardados, "siguiendo") nunca sobrevive a un cambio de cuenta.
+try { window.addEventListener("bruno:account-changed", () => FEED_CACHE.clear()); } catch { /* SSR/test */ }
 export const rememberFeedPosition = (key, index) => { const c = FEED_CACHE.get(key); if (c) { c.index = index; c.at = Date.now(); } };
 export const feedCacheKey = (mode, profileUserId) => `${mode}|${profileUserId || ""}`;
 

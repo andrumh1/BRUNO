@@ -90,12 +90,14 @@ const UserProfilePage = () => {
 
   const fetchUserCards = useCallback(async () => {
     try {
-      const response = await axios.get(`${API}/cards?user_id=${userId}`);
-      setCards(Array.isArray(response.data) ? response.data.filter(c => c.is_public) : []);
+      // Siempre las tarjetas PÚBLICAS del perfil visitado (nunca las del visitante vía cookie de sesión).
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+      const response = await axios.get(`${API}/users/${userId}/cards`, { headers });
+      setCards(Array.isArray(response.data) ? response.data.filter(c => c.user_id === userId && c.is_public && !c.is_draft) : []);
     } catch (error) {
       setCards([]);
     }
-  }, [userId]);
+  }, [userId, token]);
 
   useEffect(() => {
     const loadData = async () => {

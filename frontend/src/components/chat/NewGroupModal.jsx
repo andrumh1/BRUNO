@@ -120,7 +120,7 @@ const NewGroupModal = ({ isOpen, onClose, token, onCreated }) => {
                         <Avatar user={u} />
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-sm truncate">{u.display_name || u.username}</p>
-                          <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                          <p className="text-xs text-muted-foreground truncate">{u.handle ? `@${u.handle}` : u.username}</p>
                         </div>
                         <span className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${on ? "bg-primary border-primary text-white" : "border-muted-foreground/40"}`}>{on && <Check className="w-3.5 h-3.5" />}</span>
                       </button>

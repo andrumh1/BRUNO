@@ -188,18 +188,26 @@ async def create_card(card_input: CardCreate, current_user: User = Depends(get_c
     return card_obj
 
 
+PUBLIC_VISIBLE = {"is_public": True, **NOT_DRAFT, "production_hidden": {"$ne": True}}
+
+
+async def _cards_of_user(user_id: str, viewer_id: Optional[str], skip: int = 0, limit: int = 50) -> list:
+    """Tarjetas de `user_id`: el dueño ve todas las suyas (menos las de producción ocultas); cualquier otro, solo las públicas."""
+    q = {"user_id": user_id, "production_hidden": {"$ne": True}} if viewer_id == user_id else {"user_id": user_id, **PUBLIC_VISIBLE}
+    cards = await db.cards.find(q, {"_id": 0}).sort([("sort_order", 1), ("created_at", -1)]).skip(skip).limit(limit).to_list(limit)
+    return [Card(**_deserialize(c)) for c in cards]
+
+
 @router.get("")
 async def get_my_cards(
     current_user: User = Depends(get_current_user),
     skip: int = 0,
     limit: int = 50,
+    user_id: Optional[str] = None,
 ):
-    """User's own cards for panel & management."""
-    cards = await db.cards.find(
-        {"user_id": current_user.id, "production_hidden": {"$ne": True}}, {"_id": 0}
-    ).sort([("sort_order", 1), ("created_at", -1)]).skip(skip).limit(limit).to_list(limit)
-
-    return [Card(**_deserialize(c)) for c in cards]
+    """User's own cards for panel & management. Si se pide `user_id` de OTRA persona, solo se devuelven sus tarjetas públicas
+    (nunca las del usuario autenticado bajo un perfil ajeno)."""
+    return await _cards_of_user(user_id or current_user.id, current_user.id, skip, limit)
 
 
 @router.get("/explore")
@@ -378,6 +386,13 @@ async def get_card_qr(card_id: str, template: Optional[str] = None, lang: Option
 # is `/public/cards`, outside the `/cards` prefix.
 
 public_router = APIRouter(prefix="/public", tags=["cards"])
+users_cards_router = APIRouter(prefix="/users", tags=["cards"])
+
+
+@users_cards_router.get("/{user_id}/cards")
+async def get_user_cards(user_id: str, skip: int = 0, limit: int = 50, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Tarjetas de un perfil: públicas para visitantes; el dueño autenticado ve también las privadas y borradores."""
+    return await _cards_of_user(user_id, current_user.id if current_user else None, skip, max(1, min(limit, 100)))
 
 
 @public_router.get("/cards")

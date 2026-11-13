@@ -414,7 +414,7 @@ const NewChatModal = ({ isOpen, onClose, onSelectUser, token }) => {
             {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" /> : (
               <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold">{(u.display_name || u.name || "?")[0].toUpperCase()}</div>
             )}
-            <div><p className="text-sm font-medium">{u.display_name || u.name}</p><p className="text-xs text-muted-foreground">{u.email}</p></div>
+            <div><p className="text-sm font-medium">{u.display_name || u.name}</p><p className="text-xs text-muted-foreground">{u.handle ? `@${u.handle}` : u.username}</p></div>
           </div>
         )) : search ? <p className="text-center py-4 text-sm text-muted-foreground">{__t("No encontrados")}</p>
         : <p className="text-center py-4 text-sm text-muted-foreground">{__t("Escribe para buscar")}</p>}

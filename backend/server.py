@@ -722,7 +722,8 @@ async def register(user_input: UserCreate, request: Request, response: Response)
     from utils import handles as _handles  # noqa: PLC0415
     # Check if user exists
     email_norm = user_input.email.strip().lower()
-    existing_user = await db.users.find_one({"email": {"$in": [user_input.email, email_norm]}})
+    # Un correo = una cuenta, sin importar mayúsculas (evita cuentas duplicadas que luego mezclan identidad al iniciar sesión).
+    existing_user = await db.users.find_one({"email": {"$regex": f"^{re.escape(email_norm)}$", "$options": "i"}}, {"_id": 0, "id": 1})
     if existing_user:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1031,13 +1032,14 @@ async def _google_exchange(session_id: str, platform: Optional[str], http_reques
         if not email:
             raise HTTPException(status_code=400, detail="Email not provided by Google")
         
-        # Check if user exists
-        existing_user = await db.users.find_one({"email": email}, {"_id": 0})
+        # Check if user exists (coincidencia exacta primero; si no, sin distinguir mayúsculas — nunca se crea una cuenta duplicada)
+        existing_user = await db.users.find_one({"email": email}, {"_id": 0}) or \
+            await db.users.find_one({"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}, {"_id": 0})
         
         if existing_user:
             # Update existing user
             await db.users.update_one(
-                {"email": email},
+                {"id": existing_user["id"]},
                 {"$set": {
                     "name": name,
                     "avatar_url": picture,
@@ -1064,8 +1066,8 @@ async def _google_exchange(session_id: str, platform: Optional[str], http_reques
             }
             await db.users.insert_one(new_user)
         
-        # Get full user data
-        user_doc = await db.users.find_one({"email": email}, {"_id": 0})
+        # Get full user data (por id inmutable, nunca por correo)
+        user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
         
         # Sesión: access corto + refresh rotatorio (cookies en web, cuerpo en nativo)
         sess = await _start_session(response, http_request, user_doc, platform)
@@ -2644,9 +2646,10 @@ from routers.share_stats import router as share_stats_router
 api_router.include_router(share_stats_router)
 from routers.card_transfer import router as card_transfer_router
 api_router.include_router(card_transfer_router)
-from routers.cards import router as cards_router, public_router as cards_public_router
+from routers.cards import router as cards_router, public_router as cards_public_router, users_cards_router
 api_router.include_router(cards_router)
 api_router.include_router(cards_public_router)
+api_router.include_router(users_cards_router)
 from routers.search import router as search_router
 api_router.include_router(search_router)
 from routers.series import router as series_router

@@ -58,6 +58,13 @@ export const NavScrollProvider = ({ children }) => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(minimizedItems));
   }, [minimizedItems]);
 
+  // Las burbujas minimizadas (chats, perfiles, lives) pertenecen a la cuenta que las abrió.
+  useEffect(() => {
+    const reset = () => { setMinimizedItems([]); try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ } };
+    window.addEventListener("bruno:account-changed", reset);
+    return () => window.removeEventListener("bruno:account-changed", reset);
+  }, []);
+
   const location = useLocation();
   const prevMinimized = useRef(false);
   const touchStartY = useRef(null);

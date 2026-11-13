@@ -107,7 +107,10 @@ async def resolve_user_from_token(token: str) -> Optional[User]:
             return None
         if payload.get("fam") and await db.revoked_families.find_one({"family_id": payload["fam"]}, {"_id": 0, "family_id": 1}):
             return None
-        user_dict = await db.users.find_one({"email": email}, {"_id": 0})
+        # Identidad por `uid` (id inmutable) cuando el token lo trae; el correo solo sirve para tokens antiguos.
+        # Evita que dos cuentas con el mismo correo (variantes de mayúsculas, duplicados históricos) se mezclen.
+        uid = payload.get("uid")
+        user_dict = await db.users.find_one({"id": uid}, {"_id": 0}) if uid else await db.users.find_one({"email": email}, {"_id": 0})
         if not user_dict or user_dict.get("is_active") is False:
             return None
         valid_after = _parse_dt(user_dict.get("tokens_valid_after"))
