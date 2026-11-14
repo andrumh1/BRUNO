@@ -4,7 +4,7 @@ import React, { Suspense, useEffect } from "react";
 import axios from "axios";
 import { lazyPage } from "@/lib/lazyPage";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
-import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeProvider";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import RequireUsername from "@/components/auth/RequireUsername";
@@ -28,6 +28,9 @@ import FloatingChatBubble from "@/components/FloatingChatBubble";
 import CallOrchestrator from "@/components/CallOrchestrator";
 
 // Remount chat + call orchestration whenever the signed-in account changes so no state leaks between accounts.
+// Enlaces compartidos /reels/<id> → el mismo reel por ?id= (sin activar el modo de video largo)
+const ReelDeepLink = () => { const { reelId } = useParams(); return <Navigate to={`/reels?id=${encodeURIComponent(reelId)}`} replace />; };
+
 const AccountScoped = () => {
   const { user } = useAuth();
   return (
@@ -286,6 +289,7 @@ function AppRouter() {
       <Route path="/admin/users" element={<ProtectedRoute><AdminUserModerationPage /></ProtectedRoute>} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="/reels" element={<ReelsPage />} />
+      <Route path="/reels/:reelId" element={<ReelDeepLink />} />
       <Route path="/video/:videoId" element={<ReelsPage />} />
       <Route path="/series/:seriesId" element={<SeriesPage />} />
       <Route path="/profile/:userId/reels" element={<ReelsPage />} />

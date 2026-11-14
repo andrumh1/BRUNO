@@ -5,7 +5,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 const FIELD_422 = {
   email: () => __t("Escribe un correo válido (ejemplo: nombre@dominio.com)"),
-  username: () => USERNAME_RULE,
+  username: () => __t(USERNAME_RULE),
   password: () => __t("La contraseña debe tener al menos 6 caracteres"),
   name: () => __t("Escribe tu nombre completo"),
   identifier: () => __t("Escribe tu @usuario o teléfono"),
@@ -29,12 +29,16 @@ export function describeAuthError(err, fallback) {
     return { message: text, field, code: "validation" };
   }
   if (d && typeof d === "object") {
-    const field = d.error === "username_taken" || d.error === "taken" || d.error === "reserved" || d.error === "invalid" || d.error === "already_set" ? "username" : d.field;
-    return { message: d.message || d.error || fallback, field, suggestions: d.suggestions || [], code: d.error };
+    const field = d.error === "username_taken" || d.error === "taken" || d.error === "reserved" || d.error === "invalid" || d.error === "already_set" || d.error === "username_required" ? "username" : d.field;
+    // El backend habla español; aquí se traduce al idioma de la pantalla (las cadenas existen en i18n/en.json)
+    const message = d.message ? __t(d.message) : (d.error || fallback);
+    return { message, field, suggestions: d.suggestions || [], code: d.error };
   }
   if (typeof d === "string") {
     if (/email already registered/i.test(d)) return { message: __t("Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña."), field: "email", code: "email_taken" };
-    return { message: d, code: status === 429 ? "rate_limited" : "detail" };
+    const m = d.match(/^Demasiados intentos\. Inténtalo de nuevo en (\d+) min\.$/);
+    if (m) return { message: `${__t("Demasiados intentos. Inténtalo de nuevo en")} ${m[1]} min.`, code: "rate_limited" };
+    return { message: __t(d), code: status === 429 ? "rate_limited" : "detail" };
   }
   if (!fromBruno(res)) {
     return { message: `${__t("La solicitud fue bloqueada antes de llegar a BRUNO")} (HTTP ${status}${res.headers?.server ? ` · ${res.headers.server}` : ""}). ${__t("Inténtalo de nuevo en unos segundos; si persiste, avísanos.")}`, code: "edge", status };

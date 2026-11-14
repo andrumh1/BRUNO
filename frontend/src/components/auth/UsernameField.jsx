@@ -5,12 +5,13 @@ import { Input } from "@/components/ui/input";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-export const USERNAME_RULE = "3–20 caracteres, empieza con letra; minúsculas, números, _ o . (sin puntos seguidos ni al final)";
+export const USERNAME_RULE_ES = "3–20 caracteres, empieza con letra; minúsculas, números, _ o . (sin puntos seguidos ni al final)";
+export const USERNAME_RULE = USERNAME_RULE_ES;
 
 /** Mensaje legible para la respuesta del backend (check / register 409 / claim). */
 export function usernameReasonText(reason) {
   if (reason === "reserved") return __t("Ese @usuario está reservado");
-  if (reason === "invalid") return USERNAME_RULE;
+  if (reason === "invalid") return __t(USERNAME_RULE_ES);
   if (reason === "taken") return __t("Ese @usuario ya está en uso");
   if (reason === "already_set") return __t("Esta cuenta ya tiene un @usuario");
   return "";
@@ -59,7 +60,7 @@ export default function UsernameField({ value, onChange, name = "", onStatus, au
         {Icon && <Icon className={`absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 ${state.checking ? "animate-spin text-muted-foreground" : hasError ? "text-destructive" : "text-emerald-500"}`} />}
       </div>
       <p className={`text-xs ${hasError ? "text-destructive" : "text-muted-foreground"}`} data-testid={`${testid}-hint`}>
-        {serverError || (state.available === false ? state.reason : state.available ? __t("Disponible. Recuerda: el @ se elige una sola vez.") : USERNAME_RULE)}
+        {serverError || (state.available === false ? state.reason : state.available ? __t("Disponible. Recuerda: el @ se elige una sola vez.") : __t(USERNAME_RULE_ES))}
       </p>
       {shown.length > 0 && (
         <div className="flex flex-wrap gap-1.5" data-testid={`${testid}-suggestions`}>

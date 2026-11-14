@@ -1,0 +1,41 @@
+{
+  "summary": "Frontend-only browser verification (mobile 390x844) of the auth consolidation + likes fixes, Flows A-G. All 7 flows work. Caveats: (1) the brief's FLOW F account migrac.qa@brunoqa.com DOES NOT EXIST in test_database (login 401). I created my own legacy-equivalent QA account (registered via API, then $unset username on that one record) and the migration flow passed end to end. (2) The brief's deep link /reels/<postId> has no route and redirects to /reels (random feed). Like persistence was confirmed with the deep link that does exist, /reels?id=<postId>.",
+  "flows": {
+    "A_register_happy_path": "PASS - POST /auth/register 201, redirected to /my-profile, header shows 'QA Agente', no register-error. WelcomeTour appears for the new user, as expected since they have a username.",
+    "B_register_field_errors": "PASS - 9mal -> 400, register-error shows the rule text ('empieza con letra'), register-username-hint has class text-destructive. viewerdos -> 409 'Ese @usuario ya está en uso.' with 3 suggestion chips; clicking a chip fills the input. viewer2@bruno.com -> 400 'Ese correo ya tiene una cuenta...', register-email-hint shown with link /login?email=viewer2%40bruno.com. Password '123' -> local error with 0 network calls. The submit button was enabled again after every error.",
+    "C_login_username": "PASS - viewerdos/Test1234! -> 200, /my-profile, 'Viewer Dos'. Logout via setting-cerrar-sesion -> /login shows the account-picker (remembered account) with 'Usar otra cuenta', so login-email-input is not visible right away. This is by design.",
+    "D_wrong_password": "PASS - 2 attempts, both 401, generic error shown in login-error (in EN locale: 'Incorrect username or password'). Button enabled again.",
+    "E_google_callback_error": "PASS - auth-callback-error shows 'El inicio de sesión con Google caducó o no es válido. Inténtalo de nuevo.', the retry and back buttons are present, no auto-redirect after 5.5s, auth-callback-back -> /login.",
+    "F_migration_choose_username": "PASS (with a substitute account) - email login -> /choose-username?next=%2Fmy-profile, no 'Omitir tour'. Submit disabled at 2 chars, enabled at 3+. viewerdos -> 409, choose-username-error 'Ese @usuario ya está en uso.' with 3 chips (@migra.c, @migra_c, @migra). Chip -> claim 200 -> /my-profile showing 'Migra C' (WelcomeTour then shows on my-profile, which is fine). Revisiting /choose-username redirects to /my-profile.",
+    "G_reels_like_persistence": "PASS via /reels?id=<id> - POST /api/posts/<id>/like sends explicit {liked:true|false}. Like/unlike states and counts persisted across full reloads (true/2 -> false/1 -> reload false/1 -> true/2 -> reload true/2). /reels/<id> -> redirects to /reels (no route)."
+  },
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Routing /reels/:id", "issue": "No /reels/:videoId route. /reels/<postId> falls through and redirects to /reels (random feed), so any shared or bookmarked /reels/<id> link loses the target video. Only /reels?id= and /video/:videoId work.", "selector": "App.js Route path=/reels", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Register/Login/ChooseUsername in EN locale", "issues": ["Backend field errors are always in Spanish ('Ese @usuario ya está en uso.', the username rule text, 'Ese correo ya tiene una cuenta...') while the rest of the UI is English, so the error text mixes languages. The AuthCallback error page also shows Spanish button labels and message in EN locale."]},
+      {"screen": "RegisterPage register-error", "issues": ["When the error text wraps to several lines (username rule text), the AlertCircle icon shrinks to a dot because it has no shrink-0. ChooseUsernamePage already uses shrink-0."]},
+      {"screen": "AuthCallback error (logged out)", "issues": ["The bottom app nav bar is shown under the logged-out Google error screen. It is distracting and links into gated areas."]},
+      {"screen": "WelcomeTour step 1", "issues": ["The 'Anterior' button on the first step looks clickable. It should be disabled or hidden."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/make_legacy_qa_user.py"],
+  "action_items": [
+    "Add <Route path='/reels/:videoId' element={<ReelsPage/>} /> (ReelsPage already reads videoId from useParams), or redirect /reels/:id -> /reels?id=:id. Note: ReelsPage sets longMode=!!videoId, so for short reels a redirect to ?id= is safer.",
+    "Recreate the legacy QA account migrac.qa@brunoqa.com if it should be a fixed fixture. It is not in test_database. Also update /app/memory/test_credentials.md.",
+    "Optional: localise backend auth error messages (or map error codes to __t strings on the frontend), add shrink-0 to the RegisterPage error icon, and hide the bottom nav on AuthCallback."
+  ],
+  "critical_code_review_comments": [
+    "ReelsPage: longMode = !!videoId means adding a /reels/:videoId route would turn on long-video mode. Use a redirect to ?id= instead.",
+    "AuthCallback: when no session_id is present it calls navigate('/login') without replace, which leaves /dashboard in history (minor)."
+  ],
+  "updated_files": ["/app/tests/make_legacy_qa_user.py"],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "100% of requested flows (7/7). FLOW F needed a substitute account and FLOW G a different deep-link URL."},
+  "seed_data_creation": "Created: QA Agente qa.agente.4xp0c4@brunoqa.com (@qa.agente.4xp0c4). Legacy QA migrac.qa.mxbdwx@brunoqa.com / Prueba1234! (id 53d56067-10ae-450d-bb06-9e95b28f6d48), now claimed @migra.c. Registration with tmp username tmpmig* was later unset. viewerdos likes were restored: posts ab8fa027 and b39c8d8c set to liked=false via the API; 715dc546 liked and then unliked by the UI. 2 wrong-password attempts on viewerdos, followed by successful logins.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use /reels?id=<postId> for reel deep links (/reels/<id> redirects). To reproduce migration, run python3 /app/tests/make_legacy_qa_user.py (registers a user and unsets its username). On logout, /login shows the account-picker. Click account-picker-other to get login-email-input. The browser locale randomly defaults to EN or ES."
+}

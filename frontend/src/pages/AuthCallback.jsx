@@ -32,8 +32,7 @@ const AuthCallback = () => {
         const sessionId = params.get('session_id');
 
         if (!sessionId) {
-          // error handled
-          navigate('/login');
+          navigate('/login', { replace: true });
           return;
         }
 

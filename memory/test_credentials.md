@@ -98,3 +98,9 @@
 - Script: `cd /app/backend && python3 tests/test_ownership_isolation.py` (52 checks; crea 2 usuarios iso.a.*/iso.b.* @brunoqa.com, Prueba1234!, y limpia su contenido al final).
 - Perfil con tarjeta pública para pruebas de visita: viewer.tres (id 720cfd5d-85fd-4c20-b167-bb91d16df904) → "Panadería Doña Ñoña"; visitante sin tarjetas: viewerdos (id 3636b29b-ae7d-49c4-8a1e-2312500d0eeb).
 - Endpoint público de tarjetas por perfil: GET /api/users/{user_id}/cards.
+
+## Autenticación consolidada (2026-06)
+- Suites: `cd /app/backend && python3 -m pytest tests/test_auth_consolidation.py -q -p no:cacheprovider` (10 pruebas del encargo, in-process con SSO_ENABLED=true; crea y borra sus usuarios qa.*.<tag>@brunoqa.com) · `python3 tests/test_cards_likes_views.py` (pruebas 11-16, crea y borra sus propios usuarios @brunoqa.com).
+- Login por @: viewerdos / Test1234! · testa.qa (testa@brunoqa.com ya no entra por correo: tiene @).
+- Usuario legado para migración: crear con `python3 /app/tests/make_legacy_qa_user.py` (registra y quita el @).
+- Deep link de reel: /reels?id=<postId> o /reels/<postId> (redirige).
