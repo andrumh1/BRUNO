@@ -169,6 +169,12 @@ const RegisterPage = () => {
             <Button type="submit" className="w-full" disabled={loading} data-testid="register-submit">
               {loading ? __t("Creando cuenta...") : __t("Crear Cuenta")}
             </Button>
+            <p className="text-xs text-muted-foreground text-center leading-relaxed" data-testid="register-legal-consent">
+              {__t("Al crear tu cuenta aceptas nuestros")}{" "}
+              <Link to="/terms" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="register-terms-link">Terms of Service</Link>
+              {" "}{__t("y nuestra")}{" "}
+              <Link to="/privacy" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="register-privacy-link">Privacy Policy</Link>.
+            </p>
           </form>
 
           <div className="relative my-6">

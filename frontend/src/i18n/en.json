@@ -3102,5 +3102,9 @@
   "Reintentar con Google": "Retry with Google",
   "Volver al inicio de sesión": "Back to sign in",
   "No se pudo iniciar sesión. Inténtalo de nuevo.": "Could not sign in. Please try again.",
-  "Demasiados intentos. Inténtalo de nuevo en": "Too many attempts. Try again in"
+  "Demasiados intentos. Inténtalo de nuevo en": "Too many attempts. Try again in",
+  "Al crear tu cuenta aceptas nuestros": "By creating your account you agree to our",
+  "y nuestra": "and our",
+  "Al solicitar el código aceptas recibir mensajes SMS de Octopus Vision Company LLC (BRUNO).": "By requesting the code you agree to receive SMS messages from Octopus Vision Company LLC (BRUNO).",
+  "Revisa nuestros": "Review our"
 }

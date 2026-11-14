@@ -1,6 +1,6 @@
 /* /settings/phone — teléfono verificado por SMS (login por teléfono y recuperación por código). */
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ArrowLeft, Loader2, Phone, ShieldCheck, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -86,6 +86,14 @@ export default function PhonePage() {
                 <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+57 300 123 4567" required inputMode="tel" autoComplete="tel" data-testid="phone-input" />
                 <p className="text-xs text-muted-foreground">{__t("Formato internacional con prefijo de país. Te enviaremos un código de 6 dígitos.")}</p>
                 <Button type="submit" className="w-full rounded-full" disabled={busy} data-testid="phone-send-code">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Enviar código")}</Button>
+                <p className="text-xs text-muted-foreground leading-relaxed" data-testid="phone-sms-consent">
+                  {__t("Al solicitar el código aceptas recibir mensajes SMS de Octopus Vision Company LLC (BRUNO).")}{" "}
+                  Message and data rates may apply.{" "}
+                  {__t("Revisa nuestros")}{" "}
+                  <Link to="/terms" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="phone-terms-link">Terms of Service</Link>
+                  {" "}{__t("y nuestra")}{" "}
+                  <Link to="/privacy" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="phone-privacy-link">Privacy Policy</Link>.
+                </p>
               </form>
             ) : (
               <form onSubmit={verify} className="bg-card border border-border/60 rounded-2xl p-4 space-y-3" data-testid="phone-code-form">
