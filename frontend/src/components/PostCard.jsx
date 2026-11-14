@@ -70,6 +70,8 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
   const [sharesCount, setSharesCount] = useState(post.shares_count || 0);
   const [isBookmarked, setIsBookmarked] = useState(post.is_bookmarked || false);
   const [showComments, setShowComments] = useState(false);
+  // El estado real llega del servidor con cada carga: si el post se refresca (otra pantalla dio/quitó like), la tarjeta lo refleja.
+  useEffect(() => { setIsLiked(!!post.is_liked); setLikesCount(post.likes_count || 0); }, [post.id, post.is_liked, post.likes_count]);
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState("");
   const mentionPool = [post?.author, post?.user, ...comments.map((c) => c.user)].filter(Boolean);
@@ -94,7 +96,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
     setLikesCount(prev => prev + (wasLiked ? -1 : 1));
     if (!wasLiked) spawnParticle("👍");
     try {
-      const res = await axios.post(`${API}/posts/${post.id}/like`, {}, {
+      const res = await axios.post(`${API}/posts/${post.id}/like`, { liked: !wasLiked }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       // Reconcile with server
@@ -121,11 +123,11 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
       const res = await axios.post(`${API}/posts/${post.id}/react?reaction_type=${reaction.key}`, {}, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      if (!res.data.reacted) {
-        setCurrentReaction(null);
-        setIsLiked(false);
-        setLikesCount(c => Math.max(0, c - 1));
-      }
+      // La reacción ES el like del usuario (mismo almacén): se reconcilia con el estado y el total reales del servidor
+      setCurrentReaction(res.data.reacted ? res.data.reaction_type : null);
+      setIsLiked(!!res.data.liked);
+      if (typeof res.data.likes_count === "number") setLikesCount(res.data.likes_count);
+      if (onLikeUpdate) onLikeUpdate(post.id, res.data);
     } catch (e) {
       setIsLiked(prev.isLiked);
       setLikesCount(prev.likesCount);

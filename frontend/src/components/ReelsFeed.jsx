@@ -312,7 +312,7 @@ const ReelsFeed = () => {
   const handleLike = async (reelId, liked) => {
     if (!token) return;
     try {
-      await axios.post(`${API}/posts/${reelId}/like`, {}, {
+      await axios.post(`${API}/posts/${reelId}/like`, { liked: !!liked }, {
         headers: { Authorization: `Bearer ${token}` }
       });
     } catch (error) {

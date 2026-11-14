@@ -72,8 +72,8 @@ async def username_claim(body: UsernameBody, request: Request, user: User = Depe
     rate_limit(request, "username_claim", 20)
     res = await handles.claim_username(user.id, body.username)
     if not res["ok"]:
-        msg = {"invalid": handles.USERNAME_RULE, "reserved": "Ese @usuario está reservado.", "taken": "Ese @usuario ya está en uso.", "already_set": "Tu @usuario ya está definido y no se puede cambiar en esta etapa."}[res["error"]]
-        raise HTTPException(status_code=409 if res["error"] in ("taken", "already_set") else 400, detail={"error": f"username_{res['error']}", "message": msg})
+        err = await handles.username_error(res["error"], user.name or "")
+        raise HTTPException(status_code=err["status"], detail=err["detail"])
     await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user.id, "action": "username_claimed", "username": res["username"], "ip": client_ip(request), "created_at": _iso()})
     return {"ok": True, "username": res["username"], "user": await _public_user(user.id)}
 

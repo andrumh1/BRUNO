@@ -91,6 +91,25 @@ async def suggest_usernames(name: str, limit: int = 3) -> list:
     return out
 
 
+USERNAME_MESSAGES = {
+    "invalid": USERNAME_RULE,
+    "reserved": "Ese @usuario está reservado.",
+    "taken": "Ese @usuario ya está en uso.",
+    "already_set": "Tu @usuario ya está definido y no se puede cambiar en esta etapa.",
+    "required": "Elige tu @usuario para crear la cuenta.",
+}
+
+
+async def username_error(reason: str, name: str = "") -> dict:
+    """Única forma de rechazar un @ (registro y migración): {status, detail} con campo, mensaje y sugerencias disponibles."""
+    detail = {"error": f"username_{reason}", "field": "username", "message": USERNAME_MESSAGES.get(reason, USERNAME_MESSAGES["invalid"])}
+    if reason == "invalid":
+        detail["rule"] = USERNAME_RULE
+    if reason in ("taken", "reserved") and name:
+        detail["suggestions"] = await suggest_usernames(name)
+    return {"status": 409 if reason in ("taken", "reserved", "already_set") else 400, "detail": detail}
+
+
 async def claim_username(user_id: str, value: str) -> dict:
     """Fija el @ UNA sola vez; a partir de ahí el correo deja de servir para iniciar sesión en esa cuenta."""
     h = normalize_username(value)

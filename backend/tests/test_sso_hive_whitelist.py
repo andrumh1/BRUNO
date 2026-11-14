@@ -31,7 +31,7 @@ def client():
 
 @pytest.fixture(scope="module")
 def auth(client):
-    r = client.post("/api/auth/login", json={"email": "testa@brunoqa.com", "password": QA})
+    r = client.post("/api/auth/login", json={"identifier": "testa.qa", "password": QA})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 

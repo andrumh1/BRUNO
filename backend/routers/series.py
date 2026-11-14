@@ -222,6 +222,8 @@ async def play_series(series_id: str, current_user: Optional[User] = Depends(get
     posts = {p["id"]: p async for p in db.posts.find(q, {"_id": 0})}
     ordered = [posts[i] for i in ids if i in posts]
     author = await db.users.find_one({"id": s["user_id"]}, {"_id": 0, "id": 1, "name": 1, "avatar_url": 1})
+    from routers.posts_feed import _hydrate_video_posts  # noqa: PLC0415
+    await _hydrate_video_posts(ordered, viewer)  # is_liked / is_bookmarked / is_following del espectador (nunca "sin like" por defecto)
     for idx, p in enumerate(ordered):
         p["author"] = author
         p["series"] = {"id": s["id"], "title": s["title"], "index": idx, "count": len(ordered)}

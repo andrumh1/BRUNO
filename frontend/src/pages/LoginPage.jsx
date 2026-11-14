@@ -11,6 +11,7 @@ import { listAccounts, forgetAccount, storedAccountToken, maskEmail, initials } 
 import { authenticateBiometric, biometricInfo } from "@/native/biometric";
 import { isNative } from "@/native/capacitor";
 import { startGoogleLogin } from "@/lib/googleLogin";
+import { describeAuthError } from "@/lib/authErrors";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
 import { AtSign, Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -112,12 +113,10 @@ const LoginPage = () => {
         localStorage.setItem("bruno_keep_session_active", keepActive ? "1" : "0");
       } catch (_) { /* no-op */ }
       await login(response.data.user, response.data.access_token, keepActive, response.data.refresh_token || null);
-      const next = new URLSearchParams(window.location.search).get("next");
       navigate(safeRedirect());
     } catch (err) {
       const status = err.response?.status;
-      const offline = !err.response && err.code !== "ERR_CANCELED";
-      setError(offline ? "No se pudo conectar con BRUNO. Revisa tu internet e inténtalo de nuevo." : status === 429 ? (err.response?.data?.detail || "Demasiados intentos. Espera unos minutos.") : status === 401 ? __t("Usuario o contraseña incorrectos") : (typeof err.response?.data?.detail === "string" ? err.response.data.detail : "No se pudo iniciar sesión. Inténtalo de nuevo."));
+      setError(status === 401 ? __t("Usuario o contraseña incorrectos") : describeAuthError(err, __t("No se pudo iniciar sesión. Inténtalo de nuevo.")).message);
     } finally {
       setLoading(false);
     }

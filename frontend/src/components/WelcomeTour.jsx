@@ -99,7 +99,8 @@ export const TourProvider = ({ children }) => {
 
   // Check if user has completed tour
   useEffect(() => {
-    if (user) {
+    // Sin @usuario todavía (Google nuevo / migración) la única pantalla válida es /choose-username: el tour no puede taparla.
+    if (user && user.username) {
       const completed = localStorage.getItem(`bruno_tour_completed_${user.id}`);
       setHasCompletedTour(!!completed);
       
@@ -109,10 +110,12 @@ export const TourProvider = ({ children }) => {
       const now = new Date();
       const hoursSinceCreation = (now - userCreatedAt) / (1000 * 60 * 60);
       
-      // Auto-show tour if user was created less than 1 hour ago
+      // Auto-show tour if user was created less than 24 hours ago
       if (isNewUser && hoursSinceCreation < 24) {
         setTimeout(() => setIsActive(true), 1000);
       }
+    } else {
+      setIsActive(false);
     }
   }, [user]);
 

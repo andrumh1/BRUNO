@@ -3,7 +3,7 @@ import { recordApiCall } from "@/lib/perfTelemetry";
 import { compressFormDataImages } from "@/lib/uploadOptim";
 import { refreshSession, clearSession, hasSession } from "@/lib/session";
 
-const AUTH_ENDPOINT = /\/api\/auth\/(login|register|refresh|logout|session\/restore|google|forgot-password|reset-password)/;
+const AUTH_ENDPOINT = /\/api\/auth\/(login|register|refresh|logout|google|native-handoff|forgot-password|reset-password)/;
 
 // Imágenes Cloudinary ya subidas → formato/calidad automáticos (WebP/AVIF) solo al LEER, sin tocar la base de datos.
 const CLD_IMG = /(res\.cloudinary\.com\/[^/"\\]+\/image\/upload\/)(v\d+\/)/g;

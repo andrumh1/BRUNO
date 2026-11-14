@@ -42,7 +42,7 @@ export default function ReelsPage() {
   const [autoNext, setAutoNext] = useState(null); // { toIndex, secondsLeft }
   const profileMode = !!profileUserId;
   const [chaptersFor, setChaptersFor] = useState(null); // { reel, seek }
-  const { token, user } = useAuth();
+  const { token, user, isLoading: authLoading } = useAuth();
   const { addMinimizedItem } = useNavScroll();
 
   const [tab, setTab] = useState(window.location.pathname.startsWith("/lives") ? "lives" : "for_you");
@@ -67,7 +67,7 @@ export default function ReelsPage() {
   const itemRefs = useRef([]);
 
   const feedMode = longMode ? "long" : tab === "following" ? "following" : "for_you";
-  const { reels, loading, loadingMore, loadMore, trackView, trackValidView, patchReel, removeReel, removeByAuthor, restoredIndex, cacheKey } = useReelsFeed({ token, mode: feedMode, profileUserId, initialReelId, seriesId });
+  const { reels, loading, loadingMore, loadMore, trackView, trackValidView, patchReel, removeReel, removeByAuthor, restoredIndex, cacheKey } = useReelsFeed({ token, viewerId: user?.id || null, authReady: !authLoading, mode: feedMode, profileUserId, initialReelId, seriesId });
   // Serie: empezar en el video pedido (orden de la serie) y autoplay del siguiente con cuenta atrás cancelable
   const seriesStarted = useRef(false);
   useEffect(() => {
@@ -164,7 +164,8 @@ export default function ReelsPage() {
     if (!requireAuth()) return;
     patchReel(reel.id, (r) => ({ is_liked: next, likes_count: Math.max(0, (r.likes_count || 0) + (next ? 1 : -1)) }));
     try {
-      const res = await axios.post(`${API}/posts/${reel.id}/like`, {}, { headers });
+      // Estado deseado explícito: aunque la pantalla estuviera desactualizada, "me gusta" nunca quita un like real ni lo duplica.
+      const res = await axios.post(`${API}/posts/${reel.id}/like`, { liked: next }, { headers });
       patchReel(reel.id, { is_liked: !!res.data?.liked, likes_count: res.data?.likes_count ?? 0 });
     }
     catch (_) { patchReel(reel.id, (r) => ({ is_liked: !next, likes_count: Math.max(0, (r.likes_count || 0) + (next ? -1 : 1)) })); }

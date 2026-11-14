@@ -725,17 +725,16 @@ async def register(user_input: UserCreate, request: Request, response: Response)
     # Un correo = una cuenta, sin importar mayúsculas (evita cuentas duplicadas que luego mezclan identidad al iniciar sesión).
     existing_user = await db.users.find_one({"email": {"$regex": f"^{re.escape(email_norm)}$", "$options": "i"}}, {"_id": 0, "id": 1})
     if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail={"error": "email_taken", "field": "email", "message": "Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña."})
     username = _handles.normalize_username(user_input.username or "")
     if not username:
-        raise HTTPException(status_code=400, detail={"error": "username_required", "message": "Elige tu @usuario para crear la cuenta."})
+        err = await _handles.username_error("required")
+        raise HTTPException(status_code=err["status"], detail=err["detail"])
     chk = await _handles.check_username(username)
     if not chk["available"]:
-        reason = chk.get("reason") or "taken"
-        raise HTTPException(status_code=400 if reason == "invalid" else 409, detail={"error": f"username_{reason}", "message": {"invalid": _handles.USERNAME_RULE, "reserved": "Ese @usuario está reservado.", "taken": "Ese @usuario ya está en uso."}[reason]})
+        err = await _handles.username_error(chk.get("reason") or "taken", user_input.name)
+        raise HTTPException(status_code=err["status"], detail=err["detail"])
     
     # Create user
     user_dict = user_input.model_dump(exclude={'password', 'username'})
@@ -753,7 +752,8 @@ async def register(user_input: UserCreate, request: Request, response: Response)
     try:
         await db.users.insert_one(user_doc)
     except DuplicateKeyError:
-        raise HTTPException(status_code=409, detail={"error": "username_taken", "message": "Ese @usuario ya está en uso."})
+        err = await _handles.username_error("taken", user_input.name)
+        raise HTTPException(status_code=err["status"], detail=err["detail"])
     await db.user_profiles.update_one({"user_id": user_doc["id"]}, {"$set": {"username": username}})
     
     sess = await _start_session(response, request, user_doc, user_input.platform)
@@ -775,9 +775,12 @@ async def resolve_login_user(identifier: str) -> tuple:
         return u, "email"
     if looks_like_phone(ident):
         e164 = normalize_phone(ident)
-        if not e164:
-            return None, "phone"
-        return await db.users.find_one({"phone": e164, "phone_verified": True}, {"_id": 0}), "phone"
+        if e164:
+            return await db.users.find_one({"phone": e164, "phone_verified": True}, {"_id": 0}), "phone"
+        # Sin prefijo internacional: vale si un ÚNICO teléfono verificado termina en esos dígitos (formato nacional).
+        digits = re.sub(r"\D", "", ident)
+        cands = await db.users.find({"phone": {"$regex": f"{digits}$"}, "phone_verified": True}, {"_id": 0}).to_list(2)
+        return (cands[0] if len(cands) == 1 else None), "phone"
     h = _handles.normalize_username(ident)
     if not h:
         return None, "username"
@@ -943,12 +946,6 @@ async def logout(request: Request, response: Response, current_user: Optional[Us
         "created_at": datetime.now(timezone.utc).isoformat()
     })
     return {"message": "Logged out successfully"}
-
-
-@api_router.post("/auth/session/restore")
-async def auth_session_restore(request: Request, response: Response, body: Optional[RefreshBody] = None, credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
-    """Compatibilidad: equivale a /auth/refresh (las cookies httpOnly prueban la sesión)."""
-    return await refresh_session(request, response, body, credentials)
 
 
 @api_router.get("/auth/session")
@@ -2813,6 +2810,11 @@ async def auth_hardening_startup():
         await db.native_auth_handoffs.create_index("nonce", unique=True)
         await db.native_auth_handoffs.create_index("expires_at", expireAfterSeconds=0)
         await db.login_attempts.create_index("key", unique=True)
+        try:
+            # Like único por (usuario, post) a nivel de base de datos; si hay duplicados históricos, scripts/merge_reactions_into_likes.py los limpia.
+            await db.likes.create_index([("user_id", 1), ("target_type", 1), ("target_id", 1)], name="uniq_like_per_user_target", unique=True)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("likes unique index pending (duplicates?): %s", e)
         await db.login_attempts.create_index("last_failure_at", expireAfterSeconds=60 * 60 * 24)
         await db.chats.create_index("participants")
         await db.messages.create_index([("chat_id", 1), ("created_at", -1)])

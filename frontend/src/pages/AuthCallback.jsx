@@ -4,7 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import axios from "axios";
 import { isNative } from "@/native/capacitor";
-import { NATIVE_AUTH_DONE_LINK, takePostLoginNext } from "@/lib/googleLogin";
+import { NATIVE_AUTH_DONE_LINK, takePostLoginNext, startGoogleLogin } from "@/lib/googleLogin";
+import { describeAuthError } from "@/lib/authErrors";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -56,10 +57,10 @@ const AuthCallback = () => {
         // Retoma el destino pendiente (p. ej. autorización SSO de HIVE) o va al perfil
         navigate(takePostLoginNext() || '/dashboard', { replace: true });
       } catch (err) {
-        const msg = err?.response?.data?.detail || (err?.code === 'ERR_NETWORK' ? 'Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.' : 'No se pudo completar el inicio de sesión con Google.');
-        setError(typeof msg === 'string' ? msg : 'No se pudo completar el inicio de sesión con Google.');
+        // Nunca un fallo mudo: se muestra qué pasó (incluido el código HTTP si la respuesta no vino de BRUNO) y cómo seguir.
+        const d = describeAuthError(err, __t('No se pudo completar el inicio de sesión con Google'));
+        setError(d.message || __t('No se pudo completar el inicio de sesión con Google'));
         setHandoff(null);
-        setTimeout(() => navigate('/login', { replace: true }), 2500);
       }
     };
 
@@ -83,8 +84,12 @@ const AuthCallback = () => {
   }
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-sm text-red-600" data-testid="auth-callback-error">{error}</p>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => startGoogleLogin()} className="rounded-full bg-orange-500 text-white px-5 py-2.5 text-sm font-semibold" data-testid="auth-callback-retry">{__t("Reintentar con Google")}</button>
+          <button type="button" onClick={() => navigate('/login', { replace: true })} className="rounded-full border px-5 py-2.5 text-sm font-semibold" data-testid="auth-callback-back">{__t("Volver al inicio de sesión")}</button>
+        </div>
       </div>
     );
   }

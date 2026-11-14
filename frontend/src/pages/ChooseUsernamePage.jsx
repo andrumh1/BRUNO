@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import UsernameField from "@/components/auth/UsernameField";
+import { describeAuthError } from "@/lib/authErrors";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -19,27 +20,31 @@ export default function ChooseUsernamePage() {
   const navigate = useNavigate();
   const { user, token, refreshUser, logout, isLoading } = useAuth();
   const [value, setValue] = useState("");
-  const [available, setAvailable] = useState(null);
   const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState({});
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
   if (!isLoading && !user) return <Navigate to={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} replace />;
   if (!done && user?.username) return <Navigate to={safeNext()} replace />;
 
+  // La comprobación en vivo es una ayuda; quien valida y decide es el backend (/auth/username/claim). Nunca se bloquea el botón por ella.
   const submit = async (e) => {
     e.preventDefault();
-    if (!available) return;
-    setLoading(true); setError("");
+    const h = value.replace(/^@/, "");
+    if (h.length < 3) { setError(__t("Tu @usuario debe tener al menos 3 caracteres")); return; }
+    setLoading(true); setError(""); setFieldError({});
     try {
-      await axios.post(`${API}/auth/username/claim`, { username: value }, { headers: { Authorization: `Bearer ${token}` } });
+      await axios.post(`${API}/auth/username/claim`, { username: h }, { headers: { Authorization: `Bearer ${token}` }, timeout: 25000 });
       setDone(true);
       await refreshUser();
-      brunoToast.success(`${__t("Listo")}: @${value.replace(/^@/, "")}`);
+      brunoToast.success(`${__t("Listo")}: @${h}`);
       navigate(safeNext(), { replace: true });
     } catch (err) {
-      const d = err.response?.data?.detail;
-      setError((d && typeof d === "object" && (d.message || d.error)) || (typeof d === "string" ? d : "") || __t("No se pudo guardar tu @usuario. Inténtalo de nuevo."));
+      const d = describeAuthError(err, __t("No se pudo guardar tu @usuario. Inténtalo de nuevo."));
+      if (d.code === "username_already_set") { await refreshUser(); navigate(safeNext(), { replace: true }); return; }
+      setError(d.message);
+      if (d.field === "username") setFieldError({ username: d.message, suggestions: d.suggestions || [] });
     } finally { setLoading(false); }
   };
 
@@ -59,12 +64,13 @@ export default function ChooseUsernamePage() {
         <CardContent>
           <form onSubmit={submit} className="space-y-4">
             {error && <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" data-testid="choose-username-error"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />{error}</div>}
-            <UsernameField value={value} onChange={setValue} name={user?.name || ""} onStatus={setAvailable} autoFocus testid="choose-username" />
+            <UsernameField value={value} onChange={(v) => { setValue(v); setError(""); setFieldError({}); }} name={user?.name || ""} autoFocus testid="choose-username"
+                           serverError={fieldError.username || ""} serverSuggestions={fieldError.suggestions || []} />
             <div className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
               <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
               <span>{__t("A partir de ahora entrarás con tu @usuario o tu teléfono verificado (o con Google). Tu correo deja de usarse para iniciar sesión y queda para recuperar la cuenta.")}</span>
             </div>
-            <Button type="submit" className="w-full rounded-full" disabled={!available || loading} data-testid="choose-username-submit">
+            <Button type="submit" className="w-full rounded-full" disabled={loading || value.replace(/^@/, "").length < 3} data-testid="choose-username-submit">
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Confirmar mi @usuario")}
             </Button>
             <button type="button" onClick={() => logout().then(() => navigate("/login", { replace: true }))} className="w-full text-center text-xs text-muted-foreground hover:text-foreground" data-testid="choose-username-logout">{__t("Cerrar sesión")}</button>

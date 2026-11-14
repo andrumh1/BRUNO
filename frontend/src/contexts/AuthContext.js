@@ -40,6 +40,8 @@ export function AuthProvider({ children }) {
         if (stored.timedOut) console.warn("[BRUNO] loadStored superó 8 s; se continúa sin sesión en caché");
         setSnap({ user: stored.user, token: stored.token });
         if (native() && !stored.user && !stored.token && !stored.refreshToken) return;
+        // Vuelta de Google (#session_id=…): el canje lo hace AuthCallback; un refresh paralelo que falle borraría esa sesión recién creada.
+        if (/session_id=/.test(window.location.hash || "")) return;
         const r = await refreshSession();
         if (cancelled) return;
         if (r.fatal) clearSession();

@@ -50,8 +50,10 @@ try { window.addEventListener("bruno:account-changed", () => FEED_CACHE.clear())
 export const rememberFeedPosition = (key, index) => { const c = FEED_CACHE.get(key); if (c) { c.index = index; c.at = Date.now(); } };
 export const feedCacheKey = (mode, profileUserId) => `${mode}|${profileUserId || ""}`;
 
-export function useReelsFeed({ token, mode, profileUserId, initialReelId, seriesId }) {
-  const cacheKey = feedCacheKey(mode, profileUserId || seriesId);
+export function useReelsFeed({ token, viewerId = null, authReady = true, mode, profileUserId, initialReelId, seriesId }) {
+  // La caché y la carga son POR ESPECTADOR: los flags is_liked/is_bookmarked pertenecen a quien mira. Nunca se sirve un feed
+  // anónimo (o de otra cuenta) a un usuario con sesión, ni se pide el feed antes de saber quién es.
+  const cacheKey = `${feedCacheKey(mode, profileUserId || seriesId)}|${viewerId || "anon"}`;
   const cached = !initialReelId && FEED_CACHE.get(cacheKey);
   const fresh = cached && Date.now() - cached.at < CACHE_TTL && cached.reels.length > 0;
   const [reels, setReels] = useState(fresh ? cached.reels : []);
@@ -99,6 +101,7 @@ export function useReelsFeed({ token, mode, profileUserId, initialReelId, series
   const fetchedKey = useRef(fresh ? depsKey : null);
   const inflight = useRef(null); // { key, promise } → una misma primera página se reutiliza si el efecto se re-ejecuta
   useEffect(() => {
+    if (!authReady) return; // sesión aún resolviéndose: esperar para no cargar el feed como anónimo
     if (fetchedKey.current === depsKey) return;
     fetchedKey.current = depsKey;
     let cancelled = false, completed = false;
@@ -126,7 +129,7 @@ export function useReelsFeed({ token, mode, profileUserId, initialReelId, series
       completed = true;
     })();
     return () => { cancelled = true; if (!completed) fetchedKey.current = null; };
-  }, [fetchPage, initialReelId, profileUserId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fetchPage, initialReelId, profileUserId, authReady, depsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadingRef = useRef(false);
   const emptyRounds = useRef(0);

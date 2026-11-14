@@ -154,7 +154,6 @@ INDEXES = {
     "user_points": [[("user_id", 1)]],
     "user_sessions": [[("session_token", 1)], [("user_id", 1)]],
     "refresh_tokens": [[("token_hash", 1)], [("user_id", 1)], [("family_id", 1)]],
-    "revoked_tokens": [[("jti", 1)]],
     "revoked_families": [[("family_id", 1)]],
     "email_verifications": [[("token_hash", 1)], [("user_id", 1), ("created_at", -1)]],
     "known_devices": [[("user_id", 1), ("device_hash", 1)]],

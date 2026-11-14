@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request, BackgroundTasks
 import os
 import hmac
 from pydantic import BaseModel, Field, ConfigDict
+from pymongo.errors import DuplicateKeyError
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List
 import uuid
@@ -820,8 +821,10 @@ async def dismiss_progress(post_id: str, current_user: User = Depends(get_curren
     return {"deleted": True}
 
 
-VALID_VIEW_MIN_PCT = 50          # una vista cuenta con ≥50 % del video visto (bucles automáticos no cuentan)
-VALID_VIEW_REWATCH_GAP_MIN = 10  # el mismo usuario vuelve a contar si lo ve de nuevo en otro momento (≥10 min después)
+VALID_VIEW_MIN_PCT = 50  # una vista cuenta con ≥50 % del video visto (bucles automáticos no cuentan)
+# Ventana de deduplicación de vistas por usuario/dispositivo y video: una repetición inmediata (bucle, refresco, reentrada)
+# NO suma; volver a verlo pasada la ventana sí. Alimenta también `posts.views_count`, que es lo que liquida la monetización.
+VALID_VIEW_REWATCH_GAP_MIN = int(os.environ.get("VIEW_DEDUP_MINUTES", "30"))
 
 
 class ViewEvent(BaseModel):
@@ -1217,45 +1220,55 @@ async def delete_comment(post_id: str, comment_id: str, current_user: User = Dep
     return {"deleted": True, "removed": 1 + replies, "comments_count": total}
 
 
+class LikeBody(BaseModel):
+    liked: Optional[bool] = None       # None → alternar (compat); True/False → estado deseado, idempotente
+    reaction: Optional[str] = None     # like | love | fire | laugh | wow | sad (una reacción ES el like del usuario)
+
+
+REACTION_TYPES = ("like", "love", "fire", "laugh", "wow", "sad")
+
+
+async def set_post_like(post: dict, user_id: str, user_name: str, liked: Optional[bool], reaction: Optional[str] = None) -> dict:
+    """ÚNICA fuente de verdad del like: una fila por (usuario, post) en `likes` (con `reaction_type`).
+    `liked=None` alterna; True/False fija el estado y es idempotente (un segundo like nunca duplica ni borra)."""
+    post_id = post["id"]
+    like_q = {"user_id": user_id, "target_id": post_id, "target_type": "post"}
+    existing = await db.likes.find_one(like_q, {"_id": 0, "reaction_type": 1})
+    want = (not existing) if liked is None else bool(liked)
+    rtype = reaction if reaction in REACTION_TYPES else "like"
+    if not want:
+        if existing:
+            await db.likes.delete_many(like_q)  # se autocuran duplicados históricos
+            await db.notifications.delete_many({"user_id": post["user_id"], "actor_id": user_id, "type": "like", "target_id": post_id})
+    elif existing:
+        if reaction and existing.get("reaction_type", "like") != rtype:
+            await db.likes.update_many(like_q, {"$set": {"reaction_type": rtype}})
+    else:
+        like_doc = Like(user_id=user_id, target_id=post_id, target_type="post").model_dump()
+        like_doc["created_at"] = like_doc["created_at"].isoformat()
+        like_doc["reaction_type"] = rtype
+        try:
+            await db.likes.insert_one(like_doc)
+        except DuplicateKeyError:
+            pass  # carrera doble-tap: la fila ya existe → sigue siendo UN like
+        if post["user_id"] != user_id:
+            await _push_notification(user_id=post["user_id"], actor_id=user_id, ntype="like", target_id=post_id, target_type="post")
+            from routers.push_notifications import notify_new_like
+            await notify_new_like(post["user_id"], user_name or "Alguien", "publicación")
+    likes_count = len(await db.likes.distinct("user_id", {"target_id": post_id, "target_type": "post"}))
+    await db.posts.update_one({"id": post_id}, {"$set": {"likes_count": likes_count}})
+    cur = await db.likes.find_one(like_q, {"_id": 0, "reaction_type": 1}) if want else None
+    return {"liked": bool(cur), "likes_count": likes_count, "reaction_type": (cur or {}).get("reaction_type", "like") if cur else None}
+
+
 @router.post("/posts/{post_id}/like")
-async def toggle_like(post_id: str, current_user: User = Depends(get_current_user)):
-    """Toggle like on a post"""
-    post = await db.posts.find_one({"id": post_id})
+async def toggle_like(post_id: str, body: Optional[LikeBody] = None, current_user: User = Depends(get_current_user)):
+    """Like único y persistente por usuario/post. Sin cuerpo alterna; con {liked: true|false} fija el estado (idempotente)."""
+    post = await db.posts.find_one({"id": post_id}, {"_id": 0, "id": 1, "user_id": 1})
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
-    
-    like_q = {"user_id": current_user.id, "target_id": post_id, "target_type": "post"}
-    existing_like = await db.likes.find_one(like_q)
-
-    if existing_like:
-        # Unlike → remove every like row for this user/post (self-heals duplicates) + retract notification
-        await db.likes.delete_many(like_q)
-        await db.notifications.delete_many({"user_id": post["user_id"], "actor_id": current_user.id, "type": "like", "target_id": post_id})
-        liked = False
-    else:
-        like = Like(
-            user_id=current_user.id,
-            target_id=post_id,
-            target_type="post"
-        )
-        like_doc = like.model_dump()
-        like_doc['created_at'] = like_doc['created_at'].isoformat()
-        await db.likes.insert_one(like_doc)
-        liked = True
-
-        # Create notification (if not own post) — deduped per actor/post
-        if post["user_id"] != current_user.id:
-            await _push_notification(user_id=post["user_id"], actor_id=current_user.id, ntype="like", target_id=post_id, target_type="post")
-
-            # Send push notification
-            from routers.push_notifications import notify_new_like
-            await notify_new_like(post["user_id"], current_user.name or "Alguien", "publicación")
-
-    # Authoritative count: one like per user, derived from the likes collection (never $inc drift)
-    likers = await db.likes.distinct("user_id", {"target_id": post_id, "target_type": "post"})
-    likes_count = len(likers)
-    await db.posts.update_one({"id": post_id}, {"$set": {"likes_count": likes_count}})
-    return {"liked": liked, "likes_count": likes_count}
+    body = body or LikeBody()
+    return await set_post_like(post, current_user.id, current_user.name, body.liked, body.reaction)
 
 # -------------------- COMMENTS --------------------
 
@@ -1426,9 +1439,9 @@ async def get_user_profile(user_id: str, current_user: Optional[User] = Depends(
     else:
         result["is_following"] = False
     
-    # Get user's cards
+    # Get user's cards (misma regla pública que /users/{id}/cards: públicas, sin borradores ni tarjetas de producción ocultas)
     cards = await db.cards.find(
-        {"user_id": user_id, "is_public": True},
+        {"user_id": user_id, "is_public": True, "is_draft": {"$ne": True}, "production_hidden": {"$ne": True}},
         {"_id": 0}
     ).limit(10).to_list(10)
     result["cards"] = cards
@@ -1737,7 +1750,7 @@ async def get_for_you_feed(
     
     # 1. Collect user's interest signals
     # - Hashtags from posts user has liked/bookmarked/reacted to
-    liked_ids = await db.reactions.find(
+    liked_ids = await db.likes.find(
         {"user_id": current_user.id, "target_type": "post"},
         {"_id": 0, "target_id": 1}
     ).to_list(200)
@@ -1845,7 +1858,7 @@ async def get_for_you_feed(
     liked_set_foru = set()
     bookmarked_set_foru = set()
     if post_ids_foru:
-        async for like in db.reactions.find({"user_id": current_user.id, "target_id": {"$in": post_ids_foru}, "target_type": "post"}, {"_id": 0, "target_id": 1}):
+        async for like in db.likes.find({"user_id": current_user.id, "target_id": {"$in": post_ids_foru}, "target_type": "post"}, {"_id": 0, "target_id": 1}):
             liked_set_foru.add(like["target_id"])
         async for bm in db.bookmarks.find({"user_id": current_user.id, "post_id": {"$in": post_ids_foru}}, {"_id": 0, "post_id": 1}):
             bookmarked_set_foru.add(bm["post_id"])

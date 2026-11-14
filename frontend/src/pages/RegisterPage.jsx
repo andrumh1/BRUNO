@@ -9,6 +9,7 @@ import { isNative } from "@/native/capacitor";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
 import { startGoogleLogin } from "@/lib/googleLogin";
+import { describeAuthError } from "@/lib/authErrors";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
 import UsernameField from "@/components/auth/UsernameField";
 import { Mail, Lock, User, AlertCircle, Eye, EyeOff } from "lucide-react";
@@ -22,41 +23,46 @@ const RegisterPage = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
   const [formData, setFormData] = useState({ name: "", email: new URLSearchParams(window.location.search).get("email") || "", password: "", username: "" });
-  const [usernameOk, setUsernameOk] = useState(null);
   const redirectTo = (() => { const q = new URLSearchParams(window.location.search); const r = q.get("next") || q.get("redirect"); return r && /^\/[^/\\]/.test(r) ? r : "/my-profile"; })();
   const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState({}); // { email?: string, username?: string, suggestions?: string[] }
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    setError("");
+    setError(""); setFieldError({});
+  };
+
+  // Una sola validación (la del backend): aquí solo se evita enviar un formulario obviamente incompleto, con el campo exacto.
+  const localCheck = () => {
+    if (!formData.name.trim()) return { message: __t("Escribe tu nombre completo"), field: "name" };
+    if (formData.username.replace(/^@/, "").length < 3) return { message: __t("Tu @usuario debe tener al menos 3 caracteres"), field: "username" };
+    if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) return { message: __t("Escribe un correo válido (ejemplo: nombre@dominio.com)"), field: "email" };
+    if (formData.password.length < 6) return { message: __t("La contraseña debe tener al menos 6 caracteres"), field: "password" };
+    return null;
+  };
+
+  const showError = ({ message, field, suggestions }) => {
+    setError(message);
+    if (field === "username" || field === "email") setFieldError({ [field]: message, suggestions: suggestions || [] });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
+    setError(""); setFieldError({});
+    const local = localCheck();
+    if (local) { showError(local); return; }
     setLoading(true);
-
-    if (formData.password.length < 6) {
-      setError(__t("La contraseña debe tener al menos 6 caracteres"));
-      setLoading(false);
-      return;
-    }
-    if (!usernameOk) {
-      setError(__t("Elige un @usuario disponible para continuar"));
-      setLoading(false);
-      return;
-    }
-
     try {
-      const response = await axios.post(`${API}/auth/register`, { ...formData, platform: isNative() ? "native" : "web" }, { withCredentials: true, __skipAuthRetry: true });
+      const payload = { ...formData, name: formData.name.trim(), email: formData.email.trim().toLowerCase(), username: formData.username.replace(/^@/, ""), platform: isNative() ? "native" : "web" };
+      const response = await axios.post(`${API}/auth/register`, payload, { withCredentials: true, __skipAuthRetry: true, timeout: 25000 });
+      if (!response.data?.access_token || !response.data?.user) throw new Error("Respuesta de registro inválida");
       await login(response.data.user, response.data.access_token, true, response.data.refresh_token || null);
       brunoToast.success(`@${response.data.user.username} · Te enviamos un correo a ${response.data.user.email} para confirmar tu cuenta`);
       navigate(redirectTo);
     } catch (err) {
-      const d = err.response?.data?.detail;
-      setError(!err.response && err.code !== "ERR_CANCELED" ? "No se pudo conectar con BRUNO. Revisa tu internet e inténtalo de nuevo." : (typeof d === "string" ? d : d?.message || "Error al registrarse"));
+      showError(describeAuthError(err, __t("No se pudo crear la cuenta")));
     } finally {
       setLoading(false);
     }
@@ -87,7 +93,7 @@ const RegisterPage = () => {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+              <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm" data-testid="register-error">
                 <AlertCircle className="w-4 h-4" />
                 <span>{error}</span>
               </div>
@@ -110,7 +116,8 @@ const RegisterPage = () => {
               </div>
             </div>
 
-            <UsernameField value={formData.username} onChange={(v) => { setFormData((f) => ({ ...f, username: v })); setError(""); }} name={formData.name} onStatus={setUsernameOk} testid="register-username" />
+            <UsernameField value={formData.username} onChange={(v) => { setFormData((f) => ({ ...f, username: v })); setError(""); setFieldError({}); }} name={formData.name} testid="register-username"
+                           serverError={fieldError.username || ""} serverSuggestions={fieldError.suggestions || []} />
 
             <div className="space-y-2">
               <label className="text-sm font-medium">{__t("Email")}</label>
@@ -122,10 +129,14 @@ const RegisterPage = () => {
                   placeholder="tu@email.com"
                   value={formData.email}
                   onChange={handleChange}
-                  className="pl-10"
+                  className={`pl-10 ${fieldError.email ? "border-destructive" : ""}`}
+                  autoComplete="email"
+                  autoCapitalize="none"
                   required
+                  data-testid="register-email-input"
                 />
               </div>
+              {fieldError.email && <p className="text-xs text-destructive" data-testid="register-email-hint">{fieldError.email} <Link to={`/login?email=${encodeURIComponent(formData.email)}`} className="underline">{__t("Inicia sesión")}</Link></p>}
             </div>
 
             <div className="space-y-2">
@@ -155,7 +166,7 @@ const RegisterPage = () => {
               <p className="text-xs text-muted-foreground">{__t("Mínimo 6 caracteres")}</p>
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading} data-testid="register-submit">
               {loading ? __t("Creando cuenta...") : __t("Crear Cuenta")}
             </Button>
           </form>

@@ -1,22 +1,14 @@
 """Mobile-native API surface.
 
-Three pillars for native client consumption (React Native / Flutter):
+Two pillars for the native (Capacitor) client. La autenticación (login, Google, refresh, logout, biometría local)
+vive ÚNICAMENTE en /api/auth/* (server.py + utils/security.py): aquí no se emiten tokens.
 
 1. PUSH NOTIFICATIONS ARCHITECTURE
    - Register / unregister mobile device tokens (FCM Android / APNs iOS / Expo).
    - Per-device metadata (platform, model, locale, app version).
    - Test endpoint to send a notification to a single device.
 
-2. BIOMETRIC SECURITY (FaceID / Fingerprint)
-   - Public-key challenge/response on top of the existing JWT.
-   - Client generates an asymmetric keypair in the secure enclave, keeps the
-     private key behind biometrics, and registers the public key with the
-     server (authenticated, one-time during enrollment).
-   - To re-authenticate via biometrics the client requests a challenge,
-     signs it locally (after FaceID/Fingerprint unlocks the key), and the
-     server verifies the signature and returns a fresh JWT + refresh token.
-
-3. OFFLINE MODE — CATALOG SYNC
+2. OFFLINE MODE — CATALOG SYNC
    - Sync manifest with per-collection timestamps & counts so the client
      can decide what to pull.
    - Delta endpoints (cards, store products, deal orders, profile) using
@@ -25,32 +17,20 @@ Three pillars for native client consumption (React Native / Flutter):
 """
 from __future__ import annotations
 
-import base64
-import hashlib
-import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import List, Optional
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec, ed25519, padding, rsa
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from models.user import User
 from utils.database import db
-from utils.security import create_access_token, get_current_user
+from utils.security import get_current_user
 
 router = APIRouter(prefix="/mobile", tags=["mobile-native"])
 
-# Challenges expire fast — biometric unlock should be near-instant.
-CHALLENGE_TTL_SECONDS = 120
-REFRESH_TOKEN_TTL_DAYS = 30
-ACCESS_TOKEN_TTL_MINUTES = 60
-
 VALID_PLATFORMS = {"ios", "android", "expo", "huawei"}
-VALID_KEY_ALGOS = {"ed25519", "ecdsa-p256", "rsa-2048"}
 
 
 # ─── Models ───────────────────────────────────────────────────────────────────
@@ -80,41 +60,6 @@ class DeviceOut(BaseModel):
     created_at: str
 
 
-class BiometricEnrollRequest(BaseModel):
-    device_id: str = Field(..., description="Stable hardware-side device id")
-    public_key: str = Field(..., description="Base64-encoded public key (DER or raw Ed25519)")
-    key_algo: str = Field(..., description="ed25519 | ecdsa-p256 | rsa-2048")
-    device_name: Optional[str] = None
-    platform: Optional[str] = None
-
-
-class BiometricChallengeRequest(BaseModel):
-    user_identifier: str = Field(..., description="Email or user id")
-    device_id: str
-
-
-class BiometricChallengeOut(BaseModel):
-    challenge_id: str
-    challenge: str  # base64
-    expires_at: str
-
-
-class BiometricVerifyRequest(BaseModel):
-    challenge_id: str
-    signature: str = Field(..., description="Base64-encoded signature of the raw challenge bytes")
-
-
-class TokenPair(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-    expires_in: int  # access token seconds
-
-
-class RefreshRequest(BaseModel):
-    refresh_token: str
-
-
 class SyncManifestOut(BaseModel):
     server_time: str
     collections: dict
@@ -137,87 +82,6 @@ def _now() -> datetime:
 
 def _iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat()
-
-
-def _b64decode(value: str) -> bytes:
-    try:
-        return base64.b64decode(value)
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=400, detail=f"Invalid base64: {e}") from e
-
-
-def _hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def _load_public_key(public_key_b64: str, algo: str):
-    raw = _b64decode(public_key_b64)
-    try:
-        if algo == "ed25519":
-            # Accept either DER or 32-byte raw key.
-            if len(raw) == 32:
-                return ed25519.Ed25519PublicKey.from_public_bytes(raw)
-            return serialization.load_der_public_key(raw)
-        if algo in {"ecdsa-p256", "rsa-2048"}:
-            return serialization.load_der_public_key(raw)
-        raise HTTPException(status_code=400, detail=f"Unsupported key_algo: {algo}")
-    except HTTPException:
-        raise
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=400, detail=f"Invalid public key: {e}") from e
-
-
-def _verify_signature(public_key_b64: str, algo: str, signature: bytes, message: bytes) -> bool:
-    pub = _load_public_key(public_key_b64, algo)
-    try:
-        if algo == "ed25519":
-            pub.verify(signature, message)  # type: ignore[union-attr]
-            return True
-        if algo == "ecdsa-p256":
-            pub.verify(signature, message, ec.ECDSA(hashes.SHA256()))  # type: ignore[union-attr]
-            return True
-        if algo == "rsa-2048":
-            pub.verify(  # type: ignore[union-attr]
-                signature,
-                message,
-                padding.PKCS1v15(),
-                hashes.SHA256(),
-            )
-            return True
-    except InvalidSignature:
-        return False
-    except Exception:  # noqa: BLE001
-        return False
-    return False
-
-
-async def _resolve_user(identifier: str) -> Optional[dict]:
-    return await db.users.find_one(
-        {"$or": [{"email": identifier.lower()}, {"id": identifier}]},
-        {"_id": 0},
-    )
-
-
-async def _issue_token_pair(user_doc: dict, device_id: str) -> TokenPair:
-    access = create_access_token(
-        data={"sub": user_doc["email"], "uid": user_doc["id"], "device": device_id},
-        expires_delta=timedelta(minutes=ACCESS_TOKEN_TTL_MINUTES),
-    )
-    refresh = secrets.token_urlsafe(48)
-    await db.refresh_tokens.insert_one({
-        "id": str(uuid.uuid4()),
-        "user_id": user_doc["id"],
-        "device_id": device_id,
-        "token_hash": _hash_token(refresh),
-        "expires_at": _iso(_now() + timedelta(days=REFRESH_TOKEN_TTL_DAYS)),
-        "created_at": _iso(_now()),
-        "revoked": False,
-    })
-    return TokenPair(
-        access_token=access,
-        refresh_token=refresh,
-        expires_in=ACCESS_TOKEN_TTL_MINUTES * 60,
-    )
 
 
 # ─── 1. PUSH NOTIFICATIONS — DEVICE REGISTRATION ──────────────────────────────
@@ -356,210 +220,6 @@ async def unregister_device(device_id: str, current_user: User = Depends(get_cur
                 {"$set": {"push_notifications_enabled": False}},
             )
     return {"status": "unregistered", "device_id": device_id}
-
-
-# ─── 2. BIOMETRIC SECURITY ────────────────────────────────────────────────────
-
-
-@router.post("/biometric/enroll")
-async def biometric_enroll(
-    req: BiometricEnrollRequest,
-    current_user: User = Depends(get_current_user),
-):
-    """Register a device public key after the user has authenticated with password/JWT."""
-    if req.key_algo not in VALID_KEY_ALGOS:
-        raise HTTPException(status_code=400, detail=f"key_algo must be one of {sorted(VALID_KEY_ALGOS)}")
-
-    # Validate the public key shape immediately so bad data never lands in DB.
-    _load_public_key(req.public_key, req.key_algo)
-
-    now = _iso(_now())
-    existing = await db.biometric_credentials.find_one(
-        {"user_id": current_user.id, "device_id": req.device_id},
-        {"_id": 0},
-    )
-    if existing:
-        await db.biometric_credentials.update_one(
-            {"id": existing["id"]},
-            {"$set": {
-                "public_key": req.public_key,
-                "key_algo": req.key_algo,
-                "device_name": req.device_name,
-                "platform": req.platform,
-                "updated_at": now,
-                "is_active": True,
-            }},
-        )
-        return {"status": "updated", "credential_id": existing["id"]}
-
-    cred_id = str(uuid.uuid4())
-    await db.biometric_credentials.insert_one({
-        "id": cred_id,
-        "user_id": current_user.id,
-        "device_id": req.device_id,
-        "public_key": req.public_key,
-        "key_algo": req.key_algo,
-        "device_name": req.device_name,
-        "platform": req.platform,
-        "created_at": now,
-        "updated_at": now,
-        "last_used_at": None,
-        "is_active": True,
-    })
-    return {"status": "enrolled", "credential_id": cred_id}
-
-
-@router.get("/biometric/credentials")
-async def list_biometric_credentials(current_user: User = Depends(get_current_user)):
-    creds = await db.biometric_credentials.find(
-        {"user_id": current_user.id, "is_active": True},
-        {"_id": 0, "public_key": 0},
-    ).sort("created_at", -1).to_list(20)
-    return creds
-
-
-@router.delete("/biometric/credentials/{credential_id}")
-async def revoke_biometric_credential(
-    credential_id: str,
-    current_user: User = Depends(get_current_user),
-):
-    result = await db.biometric_credentials.update_one(
-        {"id": credential_id, "user_id": current_user.id},
-        {"$set": {"is_active": False, "revoked_at": _iso(_now())}},
-    )
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Credential not found")
-    return {"status": "revoked"}
-
-
-@router.post("/biometric/challenge", response_model=BiometricChallengeOut)
-async def biometric_challenge(req: BiometricChallengeRequest):
-    """Public endpoint — client requests a one-time challenge to sign."""
-    user_doc = await _resolve_user(req.user_identifier)
-    if not user_doc:
-        # Do not leak whether the user exists — return generic 401.
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-
-    cred = await db.biometric_credentials.find_one(
-        {"user_id": user_doc["id"], "device_id": req.device_id, "is_active": True},
-        {"_id": 0},
-    )
-    if not cred:
-        raise HTTPException(status_code=401, detail="Biometric not enrolled on this device")
-
-    challenge_bytes = secrets.token_bytes(32)
-    challenge_b64 = base64.b64encode(challenge_bytes).decode("ascii")
-    challenge_id = str(uuid.uuid4())
-    expires_at = _now() + timedelta(seconds=CHALLENGE_TTL_SECONDS)
-
-    await db.biometric_challenges.insert_one({
-        "id": challenge_id,
-        "user_id": user_doc["id"],
-        "device_id": req.device_id,
-        "credential_id": cred["id"],
-        "challenge": challenge_b64,
-        "expires_at": _iso(expires_at),
-        "used": False,
-        "created_at": _iso(_now()),
-    })
-    return BiometricChallengeOut(
-        challenge_id=challenge_id,
-        challenge=challenge_b64,
-        expires_at=_iso(expires_at),
-    )
-
-
-@router.post("/biometric/verify", response_model=TokenPair)
-async def biometric_verify(req: BiometricVerifyRequest):
-    """Verify the signature and issue a token pair."""
-    ch = await db.biometric_challenges.find_one({"id": req.challenge_id}, {"_id": 0})
-    if not ch:
-        raise HTTPException(status_code=401, detail="Challenge not found")
-    if ch.get("used"):
-        raise HTTPException(status_code=401, detail="Challenge already used")
-
-    expires_at = ch["expires_at"]
-    if isinstance(expires_at, str):
-        expires_at_dt = datetime.fromisoformat(expires_at)
-    else:
-        expires_at_dt = expires_at
-    if expires_at_dt.tzinfo is None:
-        expires_at_dt = expires_at_dt.replace(tzinfo=timezone.utc)
-    if expires_at_dt < _now():
-        raise HTTPException(status_code=401, detail="Challenge expired")
-
-    cred = await db.biometric_credentials.find_one(
-        {"id": ch["credential_id"], "is_active": True}, {"_id": 0}
-    )
-    if not cred:
-        raise HTTPException(status_code=401, detail="Credential revoked")
-
-    signature = _b64decode(req.signature)
-    message = _b64decode(ch["challenge"])  # client signs the raw challenge bytes
-
-    ok = _verify_signature(cred["public_key"], cred["key_algo"], signature, message)
-    if not ok:
-        raise HTTPException(status_code=401, detail="Invalid signature")
-
-    user_doc = await db.users.find_one({"id": ch["user_id"]}, {"_id": 0})
-    if not user_doc:
-        raise HTTPException(status_code=401, detail="User no longer exists")
-
-    now = _iso(_now())
-    await db.biometric_challenges.update_one(
-        {"id": ch["id"]}, {"$set": {"used": True, "used_at": now}}
-    )
-    await db.biometric_credentials.update_one(
-        {"id": cred["id"]}, {"$set": {"last_used_at": now}}
-    )
-
-    return await _issue_token_pair(user_doc, ch["device_id"])
-
-
-@router.post("/auth/refresh", response_model=TokenPair)
-async def refresh_token_endpoint(req: RefreshRequest):
-    """Exchange a refresh token for a fresh access+refresh pair (rotation)."""
-    token_hash = _hash_token(req.refresh_token)
-    rec = await db.refresh_tokens.find_one(
-        {"token_hash": token_hash, "revoked": False}, {"_id": 0}
-    )
-    if not rec:
-        raise HTTPException(status_code=401, detail="Invalid refresh token")
-
-    expires_at = rec["expires_at"]
-    if isinstance(expires_at, str):
-        expires_at_dt = datetime.fromisoformat(expires_at)
-    else:
-        expires_at_dt = expires_at
-    if expires_at_dt.tzinfo is None:
-        expires_at_dt = expires_at_dt.replace(tzinfo=timezone.utc)
-    if expires_at_dt < _now():
-        raise HTTPException(status_code=401, detail="Refresh token expired")
-
-    user_doc = await db.users.find_one({"id": rec["user_id"]}, {"_id": 0})
-    if not user_doc:
-        raise HTTPException(status_code=401, detail="User no longer exists")
-
-    # Rotate — revoke the old one.
-    await db.refresh_tokens.update_one(
-        {"id": rec["id"]}, {"$set": {"revoked": True, "revoked_at": _iso(_now())}}
-    )
-
-    return await _issue_token_pair(user_doc, rec.get("device_id") or "unknown")
-
-
-@router.post("/auth/logout")
-async def mobile_logout(
-    req: RefreshRequest,
-    current_user: User = Depends(get_current_user),
-):
-    """Revoke the refresh token used by this device."""
-    token_hash = _hash_token(req.refresh_token)
-    await db.refresh_tokens.update_one(
-        {"token_hash": token_hash, "user_id": current_user.id},
-        {"$set": {"revoked": True, "revoked_at": _iso(_now())}},
-    )
-    return {"status": "logged_out"}
 
 
 # ─── 3. OFFLINE MODE — CATALOG SYNC ───────────────────────────────────────────
@@ -846,7 +506,7 @@ async def mobile_config():
         "min_app_version": "1.0.0",
         "vapid_public_key": _os.environ.get("VAPID_PUBLIC_KEY", ""),
         "supports": {
-            "biometric": True,
+            "biometric": "local",
             "fcm": True,
             "apns": True,
             "expo": True,
@@ -855,9 +515,10 @@ async def mobile_config():
             "deal_integration": True,
         },
         "endpoints": {
-            "auth_refresh": "/api/mobile/auth/refresh",
-            "biometric_challenge": "/api/mobile/biometric/challenge",
-            "biometric_verify": "/api/mobile/biometric/verify",
+            "auth_login": "/api/auth/login",
+            "auth_google": "/api/auth/google",
+            "auth_refresh": "/api/auth/refresh",
+            "auth_logout": "/api/auth/logout",
             "device_register": "/api/mobile/devices/register",
             "sync_manifest": "/api/mobile/sync/manifest",
             "sync_bootstrap": "/api/mobile/sync/bootstrap",

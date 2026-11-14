@@ -60,7 +60,7 @@ class TestAuthSession:
         s, r = _login(*SELLER, platform="web")
         s2 = requests.Session()
         s2.cookies.set("bruno_session", s.cookies.get("bruno_session"))
-        rr = s2.post(f"{API}/auth/session/restore")
+        rr = s2.post(f"{API}/auth/refresh")
         assert rr.status_code == 200, rr.text
         body = rr.json()
         assert "access_token" in body and "user" in body
@@ -74,7 +74,7 @@ class TestAuthSession:
         # Restore now fails
         s2 = requests.Session()
         s2.cookies.set("bruno_session", s.cookies.get("bruno_session") or "deleted")
-        rr = s2.post(f"{API}/auth/session/restore")
+        rr = s2.post(f"{API}/auth/refresh")
         assert rr.status_code == 401
         # Token revoked
         me = requests.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {token}"})

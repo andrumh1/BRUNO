@@ -9,7 +9,6 @@ Run:  python /app/backend/tests/test_mobile_native.py
 """
 from __future__ import annotations
 
-import base64
 import json
 import os
 import sys
@@ -17,7 +16,6 @@ import time
 import uuid
 
 import requests
-from cryptography.hazmat.primitives.asymmetric import ed25519
 from _creds import TEST_PASSWORD  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -96,96 +94,10 @@ def main():
     )
     step("reject_invalid_platform", r.status_code == 400, f"status={r.status_code}")
 
-    # ── 2. BIOMETRIC ENROLL / CHALLENGE / VERIFY ────────────────────────────
-    priv = ed25519.Ed25519PrivateKey.generate()
-    pub = priv.public_key()
-    raw_pub = pub.public_bytes_raw()
-    pub_b64 = base64.b64encode(raw_pub).decode("ascii")
-
-    r = requests.post(
-        f"{API_URL}/api/mobile/biometric/enroll",
-        headers=headers,
-        json={
-            "device_id": DEVICE_ID,
-            "public_key": pub_b64,
-            "key_algo": "ed25519",
-            "device_name": "iPhone 15 Pro Test",
-            "platform": "ios",
-        },
-        timeout=15,
-    )
-    step("biometric_enroll", r.status_code == 200, f"status={r.status_code} body={r.text[:100]}")
-
-    r = requests.post(
-        f"{API_URL}/api/mobile/biometric/challenge",
-        json={"user_identifier": EMAIL, "device_id": DEVICE_ID},
-        timeout=15,
-    )
-    step("biometric_challenge", r.status_code == 200, f"status={r.status_code}")
-    body = r.json()
-    challenge_id = body["challenge_id"]
-    challenge_bytes = base64.b64decode(body["challenge"])
-    signature = priv.sign(challenge_bytes)
-    sig_b64 = base64.b64encode(signature).decode("ascii")
-
-    r = requests.post(
-        f"{API_URL}/api/mobile/biometric/verify",
-        json={"challenge_id": challenge_id, "signature": sig_b64},
-        timeout=15,
-    )
-    ok = r.status_code == 200 and "access_token" in r.json() and "refresh_token" in r.json()
-    step("biometric_verify_signature", ok, f"status={r.status_code} body={r.text[:120]}")
-    refresh_token = r.json().get("refresh_token") if ok else None
-
-    # Re-using the same challenge must fail.
-    r = requests.post(
-        f"{API_URL}/api/mobile/biometric/verify",
-        json={"challenge_id": challenge_id, "signature": sig_b64},
-        timeout=15,
-    )
-    step("reject_replay_challenge", r.status_code == 401, f"status={r.status_code}")
-
-    # Bad signature must fail.
-    r = requests.post(
-        f"{API_URL}/api/mobile/biometric/challenge",
-        json={"user_identifier": EMAIL, "device_id": DEVICE_ID},
-        timeout=15,
-    )
-    bad_challenge_id = r.json()["challenge_id"]
-    r = requests.post(
-        f"{API_URL}/api/mobile/biometric/verify",
-        json={"challenge_id": bad_challenge_id, "signature": base64.b64encode(b"x" * 64).decode()},
-        timeout=15,
-    )
-    step("reject_bad_signature", r.status_code == 401, f"status={r.status_code}")
-
-    # Refresh
-    if refresh_token:
-        r = requests.post(
-            f"{API_URL}/api/mobile/auth/refresh",
-            json={"refresh_token": refresh_token},
-            timeout=15,
-        )
-        ok = r.status_code == 200 and r.json().get("access_token")
-        step("refresh_token_rotation", ok, f"status={r.status_code}")
-        new_refresh = r.json().get("refresh_token") if ok else None
-
-        # Old refresh token should be revoked after rotation.
-        r = requests.post(
-            f"{API_URL}/api/mobile/auth/refresh",
-            json={"refresh_token": refresh_token},
-            timeout=15,
-        )
-        step("reject_rotated_refresh", r.status_code == 401, f"status={r.status_code}")
-
-        if new_refresh:
-            r = requests.post(
-                f"{API_URL}/api/mobile/auth/logout",
-                headers=headers,
-                json={"refresh_token": new_refresh},
-                timeout=15,
-            )
-            step("mobile_logout", r.status_code == 200, f"status={r.status_code}")
+    # ── 2. AUTH: no hay emisor de tokens paralelo en /mobile — la sesión vive solo en /api/auth/* ──────
+    for gone in ("biometric/enroll", "biometric/challenge", "biometric/verify", "auth/refresh", "auth/logout"):
+        r = requests.post(f"{API_URL}/api/mobile/{gone}", headers=headers, json={}, timeout=15)
+        step(f"removed_{gone.replace('/', '_')}_404", r.status_code == 404, f"status={r.status_code}")
 
     # ── 3. SYNC ENDPOINTS ────────────────────────────────────────────────────
     r = requests.get(f"{API_URL}/api/mobile/sync/manifest", headers=headers, timeout=15)

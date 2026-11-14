@@ -261,57 +261,25 @@ async def get_saved_posts(skip: int = 0, limit: int = 20, current_user: dict = D
 
 @router.post("/posts/{post_id}/react")
 async def toggle_reaction(post_id: str, reaction_type: str = "like", current_user: dict = Depends(_get_user)):
-    """Add/remove reaction to a post (like, love, fire, laugh, wow, sad)"""
-    post = await db.posts.find_one({"id": post_id})
+    """Reacción (like, love, fire, laugh, wow, sad). Es el MISMO like del usuario (una fila en `likes` con `reaction_type`):
+    repetir la misma reacción la quita; otra distinta la cambia. Nunca un segundo like ni contadores desviados."""
+    from routers.posts_feed import set_post_like, REACTION_TYPES  # noqa: PLC0415
+    post = await db.posts.find_one({"id": post_id}, {"_id": 0, "id": 1, "user_id": 1})
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
-
-    valid_types = ["like", "love", "fire", "laugh", "wow", "sad"]
-    if reaction_type not in valid_types:
+    if reaction_type not in REACTION_TYPES:
         reaction_type = "like"
-
-    existing = await db.reactions.find_one({
-        "user_id": current_user["id"],
-        "target_id": post_id,
-        "target_type": "post"
-    })
-
-    if existing:
-        if existing.get("reaction_type") == reaction_type:
-            await db.reactions.delete_one({"_id": existing["_id"]})
-            await db.posts.update_one({"id": post_id}, {"$inc": {"likes_count": -1}})
-            return {"reacted": False, "reaction_type": None}
-        else:
-            await db.reactions.update_one(
-                {"_id": existing["_id"]},
-                {"$set": {"reaction_type": reaction_type}}
-            )
-            return {"reacted": True, "reaction_type": reaction_type}
-    else:
-        reaction = {
-            "id": str(uuid.uuid4()),
-            "user_id": current_user["id"],
-            "target_id": post_id,
-            "target_type": "post",
-            "reaction_type": reaction_type,
-            "created_at": datetime.now(timezone.utc).isoformat()
-        }
-        await db.reactions.insert_one(reaction)
-        await db.posts.update_one({"id": post_id}, {"$inc": {"likes_count": 1}})
-        return {"reacted": True, "reaction_type": reaction_type}
+    existing = await db.likes.find_one({"user_id": current_user["id"], "target_id": post_id, "target_type": "post"}, {"_id": 0, "reaction_type": 1})
+    same = existing and existing.get("reaction_type", "like") == reaction_type
+    res = await set_post_like(post, current_user["id"], current_user.get("name") or "", liked=not same, reaction=reaction_type)
+    return {"reacted": res["liked"], "reaction_type": res["reaction_type"], **res}
 
 @router.get("/posts/{post_id}/reactions")
 async def get_reactions(post_id: str):
-    """Get reaction summary for a post"""
-    pipeline = [
-        {"$match": {"target_id": post_id, "target_type": "post"}},
-        {"$group": {"_id": "$reaction_type", "count": {"$sum": 1}}},
-    ]
-    result = {"total": 0, "types": {}}
-    async for doc in db.reactions.aggregate(pipeline):
-        result["types"][doc["_id"]] = doc["count"]
-        result["total"] += doc["count"]
-    return result
+    """Resumen de reacciones de un post (desde `likes.reaction_type`)."""
+    pipeline = [{"$match": {"target_id": post_id, "target_type": "post"}}, {"$group": {"_id": {"$ifNull": ["$reaction_type", "like"]}, "count": {"$sum": 1}}}]
+    summary = {r["_id"]: r["count"] async for r in db.likes.aggregate(pipeline)}
+    return {"total": sum(summary.values()), "types": summary}
 
 
 # ==================== REPOST / SHARE ====================
