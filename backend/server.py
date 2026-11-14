@@ -2773,6 +2773,23 @@ async def ledger_startup():
 
 
 @app.on_event("startup")
+async def stripe_startup():
+    """Elige la clave Stripe que autentica (STRIPE_SECRET_KEY → STRIPE_API_KEY) y da de alta el webhook de esta URL pública."""
+    from utils.stripe_env import select_working_key
+    from services.stripe_webhooks import ensure_webhook_endpoint
+
+    async def _run():
+        try:
+            sel = await asyncio.to_thread(select_working_key)
+            if sel.get("selected"):
+                r = await ensure_webhook_endpoint()
+                logger.info(f"stripe webhook ensure: {r.get('status')} {r.get('action') or r.get('error') or ''}")
+        except Exception as e:
+            logger.error(f"stripe startup failed: {e}")
+    asyncio.create_task(_run())
+
+
+@app.on_event("startup")
 async def sso_startup():
     if os.environ.get("SSO_ENABLED", "false").lower() in ("1", "true", "yes"):
         try:

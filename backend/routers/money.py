@@ -27,12 +27,13 @@ from models.user import User
 from services.financial import DEFAULT_FEES, CREDIT_PACKS, is_admin, get_fees, get_money_config, credit_wallet  # noqa: F401
 from services import ledger as L
 from services import global_payouts as GP
+from services import stripe_webhooks as SW
+from utils.stripe_env import resolve_stripe_key, stripe_mode, key_source
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/money", tags=["money"])
 
-stripe.api_key = os.environ.get("STRIPE_SECRET_KEY") or os.environ.get("STRIPE_API_KEY")
-WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+stripe.api_key = resolve_stripe_key()
 
 # Kinds whose revenue is BRUNO's own (no creator share, no commission split)
 PLATFORM_KINDS = {"piup", "promotion", "credits"}
@@ -88,7 +89,7 @@ class FeesUpdate(BaseModel):
 async def money_config():
     cfg = await get_money_config()
     return {"fees": await get_fees(), "gift_catalog": GIFT_CATALOG, "promo_packages": PROMO_PACKAGES, "seller_countries": sorted(SELLER_COUNTRIES), "unsupported_seller_countries": UNSUPPORTED_SELLER_COUNTRIES,
-            "mode": os.environ.get("STRIPE_MODE", "test"), "processor_fees_paid_by": cfg["stripe_fee_paid_by"], "discounts_funded_by": "seller", "model": "platform_collects_and_transfers",
+            "mode": stripe_mode(), "processor_fees_paid_by": cfg["stripe_fee_paid_by"], "discounts_funded_by": "seller", "model": "platform_collects_and_transfers",
             "global_payouts": {"enabled": bool((await GP.state()).get("enabled")), "countries": GP.COUNTRY_NAMES},
             "fee_base": "importe tras descuentos comerciales, sin impuestos ni envío"}
 
@@ -769,11 +770,46 @@ webhook_router = APIRouter(tags=["money"])
 async def stripe_webhook(request: Request):
     payload = await request.body()
     sig = request.headers.get("stripe-signature", "")
-    try:
-        event = stripe.Webhook.construct_event(payload, sig, WEBHOOK_SECRET)
-    except (stripe.error.SignatureVerificationError, ValueError):
+    event = None
+    for secret in await SW.stored_secrets():  # STRIPE_WEBHOOK_SECRET (env) y los secretos de endpoints creados por BRUNO
+        try:
+            event = stripe.Webhook.construct_event(payload, sig, secret)
+            break
+        except (stripe.error.SignatureVerificationError, ValueError):
+            continue
+    if event is None:
         raise HTTPException(status_code=400, detail="Invalid signature")
     return await handle_stripe_event(event if isinstance(event, dict) else event.to_dict())
+
+
+@router.get("/admin/stripe/verify")
+async def admin_stripe_verify(current_user: User = Depends(get_current_user)):
+    """Solo lectura: cuenta, livemode, saldo y estado del webhook con la clave activa. Nunca devuelve claves ni secretos."""
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    out = {"mode": stripe_mode(), "key_source": key_source(), "public_base_url": SW.public_base_url()}
+    try:
+        acct = await asyncio.to_thread(stripe.Account.retrieve)
+        out["account"] = {"id": acct.get("id"), "livemode": bool(acct.get("livemode")) if "livemode" in acct else None, "country": acct.get("country"), "business_name": (acct.get("business_profile") or {}).get("name") or (acct.get("settings") or {}).get("dashboard", {}).get("display_name"), "charges_enabled": acct.get("charges_enabled"), "payouts_enabled": acct.get("payouts_enabled")}
+        bal = await asyncio.to_thread(stripe.Balance.retrieve)
+        out["balance"] = {"livemode": bal.get("livemode"), "available": [{"currency": b["currency"], "amount": fmt_minor(b["amount"], b["currency"])} for b in bal.get("available", [])],
+                          "pending": [{"currency": b["currency"], "amount": fmt_minor(b["amount"], b["currency"])} for b in bal.get("pending", [])]}
+    except stripe.error.StripeError as e:
+        out["stripe_error"] = str(e)[:200]
+    out["webhook"] = await SW.webhook_status()
+    return out
+
+
+class WebhookEnsureBody(BaseModel):
+    base_url: Optional[str] = None
+
+
+@router.post("/admin/stripe/webhook/ensure")
+async def admin_stripe_webhook_ensure(body: WebhookEnsureBody, current_user: User = Depends(get_current_user)):
+    """Crea (o verifica) el endpoint de webhook de Stripe para la URL pública de este despliegue. Idempotente."""
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    return await SW.ensure_webhook_endpoint(body.base_url)
 
 
 # ───────────────────────── earnings (per user, per currency) ─────────────────────────

@@ -1,6 +1,5 @@
 """Suscripciones BRUNO (planes premium) con Stripe Billing: cobro directo a la plataforma, sin reparto. Cada factura pagada entra al ledger como ingreso propio."""
 import logging
-import os
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -16,7 +15,8 @@ from routers.stripe_payments import PREMIUM_PACKAGES
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/billing", tags=["billing"])
-stripe.api_key = os.environ.get("STRIPE_SECRET_KEY") or os.environ.get("STRIPE_API_KEY")
+from utils.stripe_env import resolve_stripe_key, stripe_mode
+stripe.api_key = resolve_stripe_key()
 
 # Los precios mostrados hoy en la pantalla Premium → precios recurrentes en Stripe (lookup_key estable, nunca ids fijos)
 PLANS = {k: {"name": v["name"], "amount_minor": int(round(v["amount"] * 100)), "currency": v["currency"], "interval": "year" if v["duration_days"] >= 365 else "month", "features": v["features"], "lookup_key": f"bruno_{k}"} for k, v in PREMIUM_PACKAGES.items()}
@@ -57,7 +57,7 @@ async def _customer_for(user: User) -> str:
 
 @router.get("/plans")
 async def plans():
-    return {"plans": [{"id": k, **{kk: vv for kk, vv in v.items() if kk != "lookup_key"}, "amount": v["amount_minor"] / 100} for k, v in PLANS.items()], "mode": os.environ.get("STRIPE_MODE", "test")}
+    return {"plans": [{"id": k, **{kk: vv for kk, vv in v.items() if kk != "lookup_key"}, "amount": v["amount_minor"] / 100} for k, v in PLANS.items()], "mode": stripe_mode()}
 
 
 class SubscribeBody(BaseModel):

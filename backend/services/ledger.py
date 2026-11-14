@@ -19,6 +19,7 @@ from pymongo import ASCENDING, DESCENDING
 from pymongo.errors import DuplicateKeyError
 
 from utils.database import db
+from utils.stripe_env import stripe_mode
 from utils.email import send_email, withdrawal_html
 from services.financial import get_money_config
 from services import global_payouts as GP
@@ -538,6 +539,6 @@ async def reconcile(days: int = 2) -> dict:
     if platform_minor is not None and not coverage_ok:
         diffs.append({"type": "platform_balance_below_liabilities", "platform_minor": platform_minor, "liabilities_minor": liab["total_minor"]})
     report = {"id": str(uuid.uuid4()), "run_at": now_iso(), "days": days, "checked": checked, "differences": diffs, "platform_balance_minor": platform_minor, "liabilities": liab, "coverage_ok": coverage_ok,
-              "stripe_error": stripe_error, "mode": os.environ.get("STRIPE_MODE", "test")}
+              "stripe_error": stripe_error, "mode": stripe_mode()}
     await db.reconciliation_reports.insert_one(dict(report))
     return report

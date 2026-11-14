@@ -22,7 +22,8 @@ from routers.money import _account_status, connect_onboard, connect_dashboard, O
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/earnings", tags=["earnings"])
-stripe.api_key = os.environ.get("STRIPE_SECRET_KEY") or os.environ.get("STRIPE_API_KEY")
+from utils.stripe_env import resolve_stripe_key, stripe_mode
+stripe.api_key = resolve_stripe_key()
 USER_SOURCES = ["marketplace", "gift", "live_ticket", "views"]
 
 
@@ -65,7 +66,7 @@ async def summary(current_user: User = Depends(get_current_user)):
             "account": acct, "by_source": by_source, "withdrawals": [{k: w.get(k) for k in ("id", "status", "created_at", "transfer_id", "error", "rail", "receipt_id", "receipt_number")} | {"amount": _m(w["amount_minor"], cur), "fee": _m(w["fee_minor"], cur), "transferred": _m(w["transfer_minor"], cur)} for w in withdrawals],
             "receipts": [_receipt_row(r) for r in await db.withdrawal_receipts.find({"user_id": current_user.id}, {"_id": 0}).sort("created_at", -1).to_list(50)],
             "global_payouts": {"enabled": bool((await GP.state()).get("enabled")), "countries": GP.COUNTRY_NAMES},
-            "mode": os.environ.get("STRIPE_MODE", "test")}
+            "mode": stripe_mode()}
 
 
 @router.get("/history")
@@ -295,7 +296,7 @@ async def admin_overview(current_user: User = Depends(get_current_user)):
             "stripe_balance": platform_balance, "stripe_error": err, "by_source": by_source, "recent": [_row(e) | {"user_id": e["user_id"]} for e in recent],
             "withdrawals": [{k: w.get(k) for k in ("id", "user_id", "status", "created_at", "transfer_id", "error", "receipt_id", "receipt_number")} | {"amount": _m(w["amount_minor"], cur), "fee": _m(w["fee_minor"], cur), "transferred": _m(w["transfer_minor"], cur)} for w in wds],
             "receipts": {r["id"]: _receipt_row(r) for r in await db.withdrawal_receipts.find({}, {"_id": 0}).sort("created_at", -1).to_list(50)},
-            "connected_accounts": {"total": accounts, "ready": ready}, "last_reconciliation": last_rec, "config": cfg, "mode": os.environ.get("STRIPE_MODE", "test")}
+            "connected_accounts": {"total": accounts, "ready": ready}, "last_reconciliation": last_rec, "config": cfg, "mode": stripe_mode()}
 
 
 @router.get("/admin/receipts")
@@ -449,7 +450,7 @@ async def admin_ledger(user_id: Optional[str] = None, source: Optional[str] = No
 async def admin_test_recipient(user_id: Optional[str] = None, current_user: User = Depends(get_current_user)):
     """SOLO TEST MODE: crea para un usuario una cuenta conectada v2 ya verificada con datos de prueba de Stripe (para probar retiros/transferencias sin onboarding manual)."""
     _admin(current_user)
-    if os.environ.get("STRIPE_MODE", "test") != "test" or not (stripe.api_key or "").startswith("sk_test_"):
+    if stripe_mode() != "test" or not (stripe.api_key or "").startswith("sk_test_"):
         raise HTTPException(status_code=403, detail="Solo disponible en modo de prueba")
     uid = user_id or current_user.id
     u = await db.users.find_one({"id": uid}, {"_id": 0, "email": 1, "name": 1})

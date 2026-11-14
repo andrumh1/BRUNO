@@ -12,6 +12,7 @@ from typing import Optional
 import stripe
 
 from utils.database import db
+from utils.stripe_env import resolve_stripe_key
 
 logger = logging.getLogger(__name__)
 PREVIEW_VERSION = os.environ.get("STRIPE_PREVIEW_VERSION", "2026-10-28.preview")
@@ -31,7 +32,7 @@ def now_iso() -> str:
 
 
 def _client() -> stripe.StripeClient:
-    return stripe.StripeClient(stripe.api_key or os.environ.get("STRIPE_SECRET_KEY") or os.environ.get("STRIPE_API_KEY"))
+    return stripe.StripeClient(stripe.api_key or resolve_stripe_key())
 
 
 def _raw(method: str, url: str, **params) -> dict:
