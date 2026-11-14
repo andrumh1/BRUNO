@@ -1,23 +1,36 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, FileText, AlertTriangle, Ban, CheckCircle, Shield } from "lucide-react";
+import { ArrowLeft, FileText, Ban, CheckCircle, Shield, MessageSquare } from "lucide-react";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 
 const TermsOfServicePage = () => {
   const navigate = useNavigate();
+  const isEs = getLanguage() === "es";
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = "Terms & Conditions · BRUNO";
+    if (window.location.hash === "#sms-terms") {
+      setTimeout(() => document.getElementById("sms-terms")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    }
+    return () => { document.title = prev; };
+  }, []);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-20" data-testid="terms-page">
       {/* Header */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="terms-back-btn">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <FileText className="w-5 h-5 text-primary" />
-          <h1 className="text-xl font-bold">{__t("Términos de Servicio")}</h1>
+          <h1 className="text-xl font-bold leading-tight" data-testid="terms-title">
+            Terms &amp; Conditions
+            {isEs && <span className="block text-xs font-normal text-muted-foreground">Términos y Condiciones</span>}
+          </h1>
         </div>
       </div>
 
@@ -174,6 +187,31 @@ const TermsOfServicePage = () => {
             <h2 className="text-xl font-bold mb-4">12. Ley Aplicable</h2>
             <p className="text-muted-foreground">
               {__t("Estos términos se rigen por las leyes aplicables en tu jurisdicción. Cualquier disputa se resolverá en los tribunales competentes.")}
+            </p>
+          </section>
+
+          {/* SMS Terms — A2P 10DLC (English, required by carriers) */}
+          <section id="sms-terms" className="mb-8 p-6 bg-card rounded-2xl border scroll-mt-20" data-testid="terms-sms-section" lang="en">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-primary" />
+              SMS Terms
+            </h2>
+            <p className="text-muted-foreground mb-4" data-testid="terms-sms-consent">
+              By providing your mobile phone number and registering (or signing in) with it, you agree to receive
+              account verification codes by SMS from Octopus Vision Company LLC (BRUNO). These messages are
+              transactional one-time passcodes used to verify your number and secure your account; they are not
+              marketing messages.
+            </p>
+            <ul className="list-disc pl-6 text-muted-foreground space-y-2 mb-4">
+              <li><strong>Frequency:</strong> messages are sent only when you request a code (sign-up, sign-in, phone verification or account recovery). No recurring messages.</li>
+              <li><strong>Cost:</strong> <span data-testid="terms-sms-rates">Message and data rates may apply.</span></li>
+              <li><strong>Opt-out:</strong> reply <strong>STOP</strong> to cancel at any time. After you opt out you will not receive further messages unless you request a new code.</li>
+              <li><strong>Help:</strong> reply <strong>HELP</strong> for help, or contact us at legal@bruno.app.</li>
+              <li><strong>Carriers:</strong> mobile carriers are not liable for delayed or undelivered messages.</li>
+            </ul>
+            <p className="text-sm text-muted-foreground">
+              Opting out of SMS may prevent you from signing in with your phone number; you can still sign in with your @username or Google.
+              How we handle your phone number is described in our <a href="/privacy" className="text-primary hover:underline" data-testid="terms-sms-privacy-link">Privacy Policy</a>.
             </p>
           </section>
 

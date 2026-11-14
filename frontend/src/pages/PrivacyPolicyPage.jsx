@@ -1,24 +1,33 @@
-import React, { useState } from "react";
+import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ArrowLeft, Shield, FileText, AlertTriangle, Trash2, CheckCircle } from "lucide-react";
+import { ArrowLeft, Shield, CheckCircle, MessageSquare } from "lucide-react";
 import { OvcAttribution } from "@/components/brand/OvcAttribution";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 
 const PrivacyPolicyPage = () => {
   const navigate = useNavigate();
+  const isEs = getLanguage() === "es";
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = "Privacy Policy · BRUNO";
+    return () => { document.title = prev; };
+  }, []);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-20" data-testid="privacy-policy-page">
       {/* Header */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="privacy-back-btn">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <Shield className="w-5 h-5 text-primary" />
-          <h1 className="text-xl font-bold">{__t("Política de Privacidad")}</h1>
+          <h1 className="text-xl font-bold leading-tight" data-testid="privacy-title">
+            Privacy Policy
+            {isEs && <span className="block text-xs font-normal text-muted-foreground">Política de Privacidad</span>}
+          </h1>
         </div>
       </div>
 
@@ -160,6 +169,39 @@ const PrivacyPolicyPage = () => {
               Podemos actualizar esta política ocasionalmente. Te notificaremos sobre cambios significativos 
               a través de la aplicación o por email. El uso continuado de BRUNO después de los cambios 
               constituye tu aceptación de la política actualizada.
+            </p>
+          </section>
+
+          {/* SMS / A2P 10DLC disclosure (English, required by carriers) */}
+          <section className="mb-8 p-6 bg-card rounded-2xl border" data-testid="privacy-sms-section" lang="en">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-primary" />
+              SMS / Text Messaging
+            </h2>
+            <p className="text-muted-foreground mb-4">
+              When you register, sign in or verify your account with a mobile phone number, Octopus Vision Company LLC
+              (BRUNO) collects your phone number, your opt-in consent to receive SMS verification codes, the date and time
+              of that consent, and the delivery status of the messages we send you.
+            </p>
+            <p className="text-muted-foreground mb-4">
+              We use this information solely to send one-time verification codes (OTP), to confirm that you own the
+              number, and to protect your account. We do not send marketing or promotional text messages.
+            </p>
+            <p className="text-foreground font-semibold mb-4" data-testid="privacy-sms-no-sharing">
+              We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.
+            </p>
+            <p className="text-muted-foreground mb-4">
+              Phone numbers are disclosed only to the telecommunications provider that delivers the messages on our behalf,
+              acting as our service provider and bound by confidentiality obligations, or when required by law.
+            </p>
+            <ul className="list-disc pl-6 text-muted-foreground space-y-2">
+              <li><strong>Frequency:</strong> messages are sent only when you request a verification code.</li>
+              <li><strong>Opt-out:</strong> reply <strong>STOP</strong> to cancel at any time; reply <strong>HELP</strong> for help.</li>
+              <li><strong>Cost:</strong> Message and data rates may apply.</li>
+              <li><strong>Retention:</strong> your phone number and consent record are kept while your account is active and removed with your account, unless the law requires otherwise.</li>
+            </ul>
+            <p className="text-sm text-muted-foreground mt-4">
+              See also our <a href="/terms#sms-terms" className="text-primary hover:underline" data-testid="privacy-sms-terms-link">SMS Terms</a>.
             </p>
           </section>
 
