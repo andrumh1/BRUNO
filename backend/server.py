@@ -771,8 +771,8 @@ async def resolve_login_user(identifier: str) -> tuple:
         email = ident.lower()
         u = await db.users.find_one({"email": email}, {"_id": 0}) or await db.users.find_one({"email": ident}, {"_id": 0})
         if u and (u.get("username") or u.get("email_login_disabled")):
-            return None, "email_disabled"
-        return u, "email"
+            return u, "email_disabled"  # el correo no es identidad: la cuenta entra con su @ (ver login)
+        return u, "email"  # transición: cuentas antiguas sin @ entran por correo SOLO para elegir su @
     if looks_like_phone(ident):
         e164 = normalize_phone(ident)
         if e164:
@@ -799,6 +799,15 @@ async def login(user_input: UserLogin, request: Request, response: Response):
         raise HTTPException(status_code=422, detail="identifier requerido")
     await check_login_allowed(identifier, ip)
     user_dict, kind = await resolve_login_user(identifier)
+    if kind == "email_disabled":
+        # El correo NO es vía de entrada. Solo si la contraseña es correcta (demuestra que es el dueño) se le indica su @; si no, error genérico.
+        if user_dict and verify_password(user_input.password, user_dict.get("hashed_password") or ""):
+            await record_login(request, user_id=user_dict["id"], identifier=identifier, method="password", success=False, reason="email_login_disabled")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={
+                "code": "use_username", "username": user_dict.get("username"),
+                "message": f"Tu identidad en BRUNO es tu @usuario. Entra con @{user_dict.get('username')} (el correo solo sirve para recuperar la cuenta)."
+                if user_dict.get("username") else "El correo no es una vía de inicio de sesión. Entra con tu @usuario o tu teléfono verificado."})
+        user_dict = None
     # Mismo mensaje exista o no la cuenta (o si el correo ya no sirve como identificador); nunca se emite token en fallo.
     if not user_dict or not verify_password(user_input.password, user_dict.get('hashed_password') or ""):
         await record_login_failure(identifier, ip)
@@ -868,19 +877,16 @@ async def refresh_session(request: Request, response: Response, body: Optional[R
     platform = body.platform or "web"
     raw_refresh = body.refresh_token or request.cookies.get(_sec.REFRESH_COOKIE)
     ip, ua = client_ip(request), request.headers.get("user-agent", "")
-    if raw_refresh:
+    if not raw_refresh:
+        # Sin refresh token no hay sesión que renovar: un access token (antiguo o copiado) nunca se canjea por una sesión nueva.
+        _sec.clear_session_cookie(response); _sec.clear_refresh_cookie(response)
+        raise HTTPException(status_code=401, detail={"code": "no_session", "message": "Sin sesión"})
+    try:
         pair = await rotate_refresh_token(raw_refresh, platform, ip=ip, ua=ua)
-        user_doc = pair["user"]
-    else:
-        legacy = _sec.token_from_request(request, credentials)
-        payload = _sec.decode_token(legacy) if legacy else None
-        user = await resolve_user_from_token(legacy) if payload and not payload.get("fam") else None
-        if not user:
-            _sec.clear_session_cookie(response); _sec.clear_refresh_cookie(response)
-            raise HTTPException(status_code=401, detail={"code": "no_session", "message": "Sin sesión"})
-        user_doc = await db.users.find_one({"id": user.id}, {"_id": 0, "hashed_password": 0, "password": 0})
-        pair = await issue_token_pair(user_doc, platform, ip=ip, ua=ua)
-        await revoke_token(legacy, user.id)
+    except HTTPException:
+        _sec.clear_session_cookie(response); _sec.clear_refresh_cookie(response)
+        raise
+    user_doc = pair["user"]
     out = {"access_token": pair["access_token"], "token_type": "bearer", "expires_in": pair["expires_in"], "user": User(**user_doc).model_dump()}
     if _is_native(platform):
         out["refresh_token"] = pair["refresh_token"]

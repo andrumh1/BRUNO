@@ -138,7 +138,8 @@ def test_03_login_with_username(client):
     assert r.status_code == 200 and r.json()["user"]["username"] == FORM_USER and r.json()["refresh_token"]
     # el correo ya NO sirve para iniciar sesión en una cuenta con @ (queda para recuperación)
     r = client.post("/api/auth/login", json={"identifier": FORM_EMAIL, "password": PW, "platform": "native"})
-    assert r.status_code == 401
+    assert r.status_code == 403 and r.json()["detail"]["code"] == "use_username" and "access_token" not in r.json(), "se le explica y se le lleva a su @, sin sesión"
+    assert client.post("/api/auth/login", json={"identifier": FORM_EMAIL, "password": "mala", "platform": "native"}).status_code == 401, "contraseña mal → genérico"
 
 
 # ───────────────────────────────── 4. Login de usuario existente con teléfono + contraseña
@@ -183,7 +184,8 @@ def test_06_legacy_user_migration(client):
     ok = client.post("/api/auth/username/claim", json={"username": chosen}, headers=_hdr(tok))
     assert ok.status_code == 200 and ok.json()["user"]["username"] == chosen
     assert client.post("/api/auth/login", json={"identifier": chosen, "password": PW, "platform": "native"}).status_code == 200
-    assert client.post("/api/auth/login", json={"identifier": LEGACY_EMAIL, "password": PW, "platform": "native"}).status_code == 401
+    r_email = client.post("/api/auth/login", json={"identifier": LEGACY_EMAIL, "password": PW, "platform": "native"})
+    assert r_email.status_code == 403 and r_email.json()["detail"]["code"] == "use_username", "con @ el correo ya no entra: se le indica su @"
     # el usuario y sus datos siguen intactos (misma id, mismo correo)
     u = db.users.find_one({"id": uid}, {"_id": 0, "email": 1, "username": 1, "email_login_disabled": 1})
     assert u == {"email": LEGACY_EMAIL, "username": chosen, "email_login_disabled": True}

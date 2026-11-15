@@ -161,12 +161,33 @@ def _hash_refresh(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+_UA_OS = (("iphone", "ios"), ("ipad", "ios"), ("android", "android"), ("windows", "windows"), ("cros", "chromeos"), ("mac os", "mac"), ("macintosh", "mac"), ("linux", "linux"))
+_UA_BROWSER = (("edg/", "edge"), ("opr/", "opera"), ("samsungbrowser", "samsung"), ("firefox", "firefox"), ("fxios", "firefox"), ("crios", "chrome"), ("chrome", "chrome"), ("safari", "safari"))
+
+
+def platform_class(platform: Optional[str]) -> str:
+    """'native' (app Capacitor: tokens en Keychain/Keystore) o 'web' (navegador/PWA: cookies). 'mobile' = web en móvil."""
+    return "native" if (platform or "") == "native" else "web"
+
+
+def device_fingerprint(ua: str, platform: str = "web") -> str:
+    """Huella estable del dispositivo a la que queda ligada la familia de refresh: clase de plataforma + SO + navegador (sin versiones).
+    Un refresh token presentado desde otro tipo de dispositivo/navegador no renueva la sesión: hay que volver a iniciar sesión."""
+    low = (ua or "").lower()
+    os_name = next((v for k, v in _UA_OS if k in low), "other")
+    if platform_class(platform) == "native":
+        return f"native|{os_name}"
+    browser = next((v for k, v in _UA_BROWSER if k in low), "other")
+    return f"web|{os_name}|{browser}"
+
+
 async def issue_token_pair(user_doc: dict, platform: str = "web", family_id: Optional[str] = None, ip: str = "", ua: str = "") -> dict:
     """Access JWT corto + refresh opaco (solo se guarda su hash). `family_id` agrupa todas las rotaciones de un mismo dispositivo."""
     now = datetime.now(timezone.utc)
     family_id = family_id or uuid.uuid4().hex
     refresh = secrets.token_urlsafe(48)
     doc = {"id": uuid.uuid4().hex, "user_id": user_doc["id"], "family_id": family_id, "token_hash": _hash_refresh(refresh), "platform": platform or "web",
+           "device": device_fingerprint(ua, platform or "web"),
            "created_at": now.isoformat(), "expires_at": (now + timedelta(days=REFRESH_TOKEN_TTL_DAYS)).isoformat(), "expires_dt": now + timedelta(days=REFRESH_TOKEN_TTL_DAYS),
            "revoked": False, "used_at": None, "replaced_by": None, "ip": ip[:64], "ua": ua[:200]}
     await db.refresh_tokens.insert_one(doc)
@@ -202,13 +223,26 @@ async def rotate_refresh_token(token: str, platform: str = "web", ip: str = "", 
     if not exp or exp < now:
         await revoke_refresh_family(rec.get("family_id"), "expired")
         raise HTTPException(status_code=401, detail={"code": "refresh_expired", "message": "Sesión caducada"})
+    # Ligado al dispositivo: la familia solo se renueva desde la misma plataforma y el mismo tipo de SO/navegador donde se inició.
+    # Un refresh token copiado, restaurado o sincronizado a otro dispositivo no abre sesión: se revoca la familia y hay que entrar con credenciales.
+    if platform_class(rec.get("platform")) != platform_class(platform):
+        await revoke_refresh_family(rec.get("family_id"), "platform_mismatch")
+        raise HTTPException(status_code=401, detail={"code": "refresh_device_mismatch", "message": "Inicia sesión en este dispositivo"})
+    fp = device_fingerprint(ua, platform or "web")
+    if rec.get("device") and rec["device"] != fp:
+        await revoke_refresh_family(rec.get("family_id"), "device_mismatch")
+        raise HTTPException(status_code=401, detail={"code": "refresh_device_mismatch", "message": "Inicia sesión en este dispositivo"})
     if rec.get("used_at"):
         used = _parse_dt(rec["used_at"])
         if not used or (now - used).total_seconds() > REFRESH_REUSE_GRACE_SECONDS:
             await revoke_refresh_family(rec.get("family_id"), "reuse_detected")
             raise HTTPException(status_code=401, detail={"code": "refresh_reused", "message": "Sesión invalidada por seguridad"})
-        if rec.get("replaced_by"):
-            await db.refresh_tokens.update_one({"id": rec["replaced_by"]}, {"$set": {"revoked": True, "revoked_at": now.isoformat(), "revoke_reason": "superseded_grace"}})
+        # Reuso dentro de la gracia (reintento de red / dos pestañas): se emite otro sucesor y el anterior sigue válido. Revocarlo
+        # dejaba a veces en el navegador una cookie ya revocada (la respuesta más lenta llegaba la última) y cerraba la sesión sin motivo.
+        if int(rec.get("grace_reissues") or 0) >= 3:
+            await revoke_refresh_family(rec.get("family_id"), "reuse_detected")
+            raise HTTPException(status_code=401, detail={"code": "refresh_reused", "message": "Sesión invalidada por seguridad"})
+        await db.refresh_tokens.update_one({"id": rec["id"]}, {"$inc": {"grace_reissues": 1}})
     user_doc = await db.users.find_one({"id": rec["user_id"]}, {"_id": 0})
     if not user_doc or user_doc.get("is_active") is False:
         await revoke_refresh_family(rec.get("family_id"), "user_inactive")
@@ -340,6 +374,10 @@ async def get_current_user_optional(
     return await resolve_user_from_token(token)
 
 
+def _username_exempt(path: str) -> bool:
+    return path.startswith(USERNAME_EXEMPT_PREFIXES)
+
+
 async def get_current_user(
     request: Request,
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(security)
@@ -351,4 +389,13 @@ async def get_current_user(
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # Identidad OVC: una cuenta sin @usuario solo puede elegirlo (o cerrar sesión); el resto de la app queda bloqueado en el servidor.
+    if not user.username and request is not None and not _username_exempt(request.url.path):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail={"code": "username_required", "message": "Elige tu @usuario para continuar"})
     return user
+
+
+# Lo único que puede hacer una cuenta autenticada sin @: elegirlo, verse a sí misma, renovar o cerrar sesión.
+USERNAME_EXEMPT_PREFIXES = ("/api/auth/username/", "/api/auth/me", "/api/auth/logout", "/api/auth/refresh", "/api/auth/session",
+                            "/api/auth/sessions", "/api/auth/login-history", "/api/auth/verify-email", "/api/sso/handle/claim-me", "/api/sso/handle/check")

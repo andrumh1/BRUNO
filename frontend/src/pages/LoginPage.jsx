@@ -116,7 +116,14 @@ const LoginPage = () => {
       navigate(safeRedirect());
     } catch (err) {
       const status = err.response?.status;
-      setError(status === 401 ? __t("Usuario o contraseña incorrectos") : describeAuthError(err, __t("No se pudo iniciar sesión. Inténtalo de nuevo.")).message);
+      const d = describeAuthError(err, __t("No se pudo iniciar sesión. Inténtalo de nuevo."));
+      if (d.code === "use_username") {
+        // El correo no es identidad: se explica y se deja el @ listo para entrar (la contraseña ya fue correcta, se conserva)
+        setError(d.username ? `${__t("Tu identidad en BRUNO es tu @usuario. Entra con")} @${d.username} ${__t("(el correo solo sirve para recuperar la cuenta).")}` : d.message);
+        if (d.username) setFormData((p) => ({ ...p, identifier: d.username }));
+        return;
+      }
+      setError(status === 401 ? __t("Usuario o contraseña incorrectos") : d.message);
     } finally {
       setLoading(false);
     }

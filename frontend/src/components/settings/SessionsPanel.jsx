@@ -27,11 +27,28 @@ export default function SessionsPanel() {
     finally { setBusy(null); }
   };
 
+  const revokeOthers = async () => {
+    setBusy("__others__");
+    try {
+      const r = await axios.post(`${API}/auth/sessions/revoke-others`, {}, H);
+      brunoToast.success(`${__t("Sesiones cerradas en los demás dispositivos")}: ${r.data.revoked}`);
+      await load();
+    } catch { brunoToast.error(__t("No se pudo cerrar las otras sesiones")); }
+    finally { setBusy(null); }
+  };
+
   if (data === null) return <div className="grid place-items-center py-6"><Loader2 className="w-5 h-5 animate-spin text-orange-500" /></div>;
   return (
     <div className="space-y-4" data-testid="sessions-panel">
       <div className="space-y-2">
-        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide px-1">{__t("Sesiones activas")} ({data.length})</p>
+        <div className="flex items-center justify-between px-1">
+          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide">{__t("Sesiones activas")} ({data.length})</p>
+          {data.length > 1 && (
+            <button onClick={revokeOthers} disabled={busy === "__others__"} className="inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-300" data-testid="sessions-revoke-others">
+              {busy === "__others__" ? <Loader2 className="h-3 w-3 animate-spin" /> : <LogOut className="h-3 w-3" />} {__t("Cerrar las demás")}
+            </button>
+          )}
+        </div>
         {data.length === 0 && <p className="text-xs text-muted-foreground px-1">{__t("No hay sesiones persistentes (inicia sesión con «Mantener sesión» para verlas aquí).")}</p>}
         {data.map((s) => {
           const Icon = s.platform === "native" || s.platform === "mobile" ? Smartphone : Monitor;

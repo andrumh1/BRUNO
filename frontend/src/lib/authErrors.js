@@ -32,7 +32,7 @@ export function describeAuthError(err, fallback) {
     const field = d.error === "username_taken" || d.error === "taken" || d.error === "reserved" || d.error === "invalid" || d.error === "already_set" || d.error === "username_required" ? "username" : d.field;
     // El backend habla español; aquí se traduce al idioma de la pantalla (las cadenas existen en i18n/en.json)
     const message = d.message ? __t(d.message) : (d.error || fallback);
-    return { message, field, suggestions: d.suggestions || [], code: d.error };
+    return { message, field, suggestions: d.suggestions || [], code: d.code || d.error, username: d.username || null };
   }
   if (typeof d === "string") {
     if (/email already registered/i.test(d)) return { message: __t("Ese correo ya tiene una cuenta. Inicia sesión o recupera tu contraseña."), field: "email", code: "email_taken" };

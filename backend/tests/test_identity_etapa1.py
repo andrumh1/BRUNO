@@ -67,9 +67,9 @@ def test_register_with_username_and_login_by_username(client):
     assert ok.status_code == 200 and ok.json()["user"]["username"] == NEW_USER
     # B4: el correo ya no sirve como identificador — mismo mensaje genérico
     bad = client.post("/api/auth/login", json={"identifier": NEW_EMAIL, "password": PW})
-    assert bad.status_code == 401 and bad.json()["detail"] == "Usuario o contraseña incorrectos"
-    bad2 = client.post("/api/auth/login", json={"email": NEW_EMAIL, "password": PW})
-    assert bad2.status_code == 401
+    assert bad.status_code == 403 and bad.json()["detail"]["code"] == "use_username" and "access_token" not in bad.json()  # se le lleva a su @, sin sesión
+    bad2 = client.post("/api/auth/login", json={"email": NEW_EMAIL, "password": "incorrecta"})
+    assert bad2.status_code == 401 and bad2.json()["detail"] == "Usuario o contraseña incorrectos"  # contraseña mal: genérico
 
 
 # ---------------------------------------------------------------- Aceptación 2: duplicado y reservado rechazados con mensaje claro
@@ -96,7 +96,7 @@ def test_legacy_user_migration(client):
     assert ok.status_code == 200 and ok.json()["user"]["username"] == f"legacy_{TAG}" and ok.json()["user"]["email_login_disabled"] is True
     again = client.post("/api/auth/username/claim", json={"username": f"legacy2_{TAG}"}, headers=_hdr(tok))
     assert again.status_code == 409 and again.json()["detail"]["error"] == "username_already_set"  # A3: no se puede cambiar
-    assert client.post("/api/auth/login", json={"email": LEGACY_EMAIL, "password": LEGACY_PW}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": LEGACY_EMAIL, "password": LEGACY_PW}).status_code == 403  # con @, el correo ya no abre sesión
     assert client.post("/api/auth/login", json={"identifier": f"legacy_{TAG}", "password": LEGACY_PW}).status_code == 200
     # teléfono verificado (simulado en BD: el envío real depende de Twilio) → login por teléfono
     db.users.update_one({"id": uid}, {"$set": {"phone": "+15550001234", "phone_verified": True}})
@@ -165,7 +165,7 @@ def test_credentials_grant_requires_confidential_client(client):
     r = client.post("/api/sso/credentials", data={"client_id": "hive", "client_secret": "x", "identifier": NEW_USER, "password": PW})
     assert r.status_code == 401 and r.json()["detail"]["error"] == "invalid_client"  # HIVE es público (PKCE): no puede usar este endpoint
     r2 = client.post("/api/sso/credentials", data={"client_id": "deal", "client_secret": "x", "identifier": NEW_USER, "password": PW})
-    assert r2.status_code == 400 and r2.json()["detail"]["error"] == "invalid_client"  # DEAL inactivo hasta tener callback + secreto
+    assert r2.status_code == 401 and r2.json()["detail"]["error"] == "invalid_client"  # DEAL activo y confidencial: sin su secreto no hay tokens
 
 
 def test_credentials_grant_with_registered_confidential_client(client, monkeypatch):

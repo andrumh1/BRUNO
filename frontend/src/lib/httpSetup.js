@@ -41,6 +41,12 @@ export function setupHttp() {
 
       const method = String(cfg.method || "get").toLowerCase();
 
+      // Cuenta sin @usuario: el servidor bloquea la app (403 username_required) → pantalla obligatoria de elegir @
+      if (status === 403 && error.response?.data?.detail?.code === "username_required" && !/^\/(choose-username|login|register|auth\/callback)/.test(window.location.pathname)) {
+        window.location.replace(`/choose-username?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return Promise.reject(error);
+      }
+
       // Access token caducado → renovar una sola vez (en vuelo compartido) y reintentar con el token nuevo. Solo un rechazo real del refresh cierra la sesión.
       if (status === 401 && !cfg.__authRetry && !cfg.__skipAuthRetry && !AUTH_ENDPOINT.test(cfg.url || "") && hasSession()) {
         cfg.__authRetry = true;

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import axios from "axios";
 import { rememberAccount, storedAccountToken, dropAccountToken, forgetAccount } from "@/lib/rememberedAccounts";
 import { isNative } from "@/native/capacitor";
-import { subscribe, loadStored, setSession, clearSession, clearPrivateCaches, refreshSession, logoutRemote, decodeExp, expiresWithin, getToken, getUser, SESSION_PERSISTENT_KEY } from "@/lib/session";
+import { subscribe, loadStored, setSession, clearSession, clearPrivateCaches, refreshSession, logoutRemote, tokenRemainingMs, expiresWithin, getToken, getUser, SESSION_PERSISTENT_KEY } from "@/lib/session";
 
 // La sesión vive en lib/session.js (access corto + refresh rotatorio). Este contexto solo la expone a React.
 const native = () => { try { return isNative(); } catch { return false; } };
@@ -55,7 +55,8 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!snap.user) return undefined;
     const renew = async () => { const r = await refreshSession(); if (r.fatal) clearSession(); };
-    const delay = snap.token ? Math.max(5000, decodeExp(snap.token) - Date.now() - 120000) : 15000;
+    // Renovar 2 min antes de caducar, medido con el reloj local desde la emisión (nunca antes de 60 s: sin bucles por relojes desajustados)
+    const delay = snap.token ? Math.max(60000, tokenRemainingMs() - 120000) : 15000;
     const timer = setTimeout(() => { if (navigator.onLine !== false) renew(); }, delay);
     const onWake = () => {
       if (document.visibilityState === "hidden" || navigator.onLine === false || Date.now() - wakeAt.current < 3000) return;

@@ -104,3 +104,9 @@
 - Login por @: viewerdos / Test1234! · testa.qa (testa@brunoqa.com ya no entra por correo: tiene @).
 - Usuario legado para migración: crear con `python3 /app/tests/make_legacy_qa_user.py` (registra y quita el @).
 - Deep link de reel: /reels?id=<postId> o /reels/<postId> (redirige).
+
+## Identidad/sesiones/DEAL (2026-06)
+- Suite: `cd /app/backend && python3 -m pytest tests/test_identity_sessions_deal.py -q -p no:cacheprovider` (pruebas 1-9; crea/borra qa.*2.<tag>@brunoqa.com; usa SSO_DEAL_CLIENT_SECRET efímero en proceso).
+- Cuenta legada sin @ para UI: `python3 /app/tests/make_legacy_qa_user.py` → entra con correo → forzada a /choose-username.
+- Regla: correo + contraseña correcta en cuenta con @ → 403 use_username (UI prellena el @). Cualquier API con cuenta sin @ → 403 username_required.
+- viewerdos: sus 145 sesiones QA acumuladas fueron revocadas (quedan las nuevas).

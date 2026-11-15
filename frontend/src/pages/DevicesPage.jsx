@@ -83,9 +83,9 @@ export default function DevicesPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       setDevices((arr) => arr.filter((d) => d.id !== id));
-      brunoToast.success(__t("Sesión cerrada en ese dispositivo"));
+      brunoToast.success(__t("Notificaciones desactivadas en ese dispositivo"));
     } catch (_) {
-      brunoToast.error(__t("No se pudo cerrar la sesión"));
+      brunoToast.error(__t("No se pudo quitar el dispositivo"));
     } finally {
       setRemoving(null);
       setPendingRemove(null);
@@ -147,15 +147,15 @@ export default function DevicesPage() {
             <div className="mx-auto h-14 w-14 rounded-2xl bg-muted grid place-items-center mb-3">
               <Smartphone className="h-7 w-7 text-muted-foreground" />
             </div>
-            <p className="font-semibold text-sm">{__t("Sin dispositivos móviles")}</p>
+            <p className="font-semibold text-sm">{__t("Sin dispositivos con notificaciones")}</p>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
-              {__t("Aún no has iniciado sesión desde la app móvil de Bruno. Cuando lo hagas, podrás administrarlas aquí.")}
+              {__t("Cuando actives las notificaciones en la app móvil de BRUNO, esos dispositivos aparecerán aquí.")}
             </p>
           </div>
         ) : (
           <div className="space-y-2" data-testid="devices-list">
             <p className="text-xs font-bold text-muted-foreground uppercase tracking-wide px-1">
-              Sesiones móviles ({devices.length})
+              {__t("Notificaciones push en dispositivos")} ({devices.length})
             </p>
             <AnimatePresence>
               {devices.map((d) => {
@@ -209,7 +209,7 @@ export default function DevicesPage() {
                       ) : (
                         <LogOut className="h-3 w-3" />
                       )}
-                      {__t("Cerrar")}
+                      {__t("Quitar")}
                     </button>
                   </motion.div>
                 );
@@ -231,7 +231,7 @@ export default function DevicesPage() {
                 className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border border-red-500/30 text-red-600 dark:text-red-300 text-sm font-semibold py-3 hover:bg-red-50 dark:hover:bg-red-500/10 mt-2"
               >
                 <Trash2 className="h-4 w-4" />
-                {__t("Cerrar sesión en todos")}
+                {__t("Quitar notificaciones en todos")}
               </motion.button>
             )}
           </div>
@@ -243,16 +243,14 @@ export default function DevicesPage() {
         open={!!pendingRemove}
         onClose={() => !removing && setPendingRemove(null)}
         variant="danger"
-        title={pendingRemove?.bulk ? __t("Cerrar sesión en todos") : __t("Cerrar esta sesión")}
+        title={pendingRemove?.bulk ? __t("Quitar notificaciones en todos") : __t("Quitar notificaciones")}
         description={
           pendingRemove?.bulk
-            ? `Vas a cerrar sesión en ${pendingRemove.count} dispositivos móviles. Tendrás que volver a iniciar sesión en cada uno.`
-            : pendingRemove?.device_name
-            ? `Vas a cerrar sesión en "${pendingRemove.device_name}". El usuario tendrá que iniciar sesión de nuevo en ese dispositivo.`
-            : "El usuario tendrá que iniciar sesión de nuevo en ese dispositivo."
+            ? `${__t("Dejarán de llegar notificaciones push a")} ${pendingRemove.count} ${__t("dispositivos. Las sesiones se gestionan arriba, en «Sesiones activas».")}`
+            : `${__t("Dejarán de llegar notificaciones push a ese dispositivo. Para cerrar su sesión usa «Sesiones activas».")}`
         }
         primaryAction={{
-          label: removing ? __t("Cerrando...") : __t("Cerrar sesión"),
+          label: removing ? __t("Quitando...") : __t("Quitar"),
           onClick: async () => {
             if (!pendingRemove) return;
             if (pendingRemove.bulk) {
@@ -266,7 +264,7 @@ export default function DevicesPage() {
                     .catch(() => {});
                 }
                 setDevices([]);
-                brunoToast.success(__t("Sesiones cerradas en todos los dispositivos"));
+                brunoToast.success(__t("Notificaciones desactivadas en todos los dispositivos"));
               } finally {
                 setRemoving(null);
                 setPendingRemove(null);

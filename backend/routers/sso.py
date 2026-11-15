@@ -361,7 +361,7 @@ async def credentials_grant(request: Request, client_id: str = Form(...), client
     ip = _sec.client_ip(request)
     await _sec.check_login_allowed(identifier, ip, scope=f"cred:{client_id}")
     user_doc, kind = await resolve_login_user(identifier)
-    if kind == "email" and user_doc:
+    if kind in ("email", "email_disabled") and user_doc:
         user_doc = None  # el correo no es identificador de login en las apps OVC
     if not user_doc or not _sec.verify_password(password, user_doc.get("hashed_password") or ""):
         await _sec.record_login_failure(identifier, ip, scope=f"cred:{client_id}")
@@ -573,7 +573,9 @@ async def logout_all_apps(request: Request, user: User = Depends(get_current_use
 CLIENT_TEMPLATES = [
     {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True, "first_party": True,
      "default_redirect_uris": ["https://hivemsn.com/auth/callback"]},
-    {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "phone", "handle", "offline_access"], "active": False, "confidential": True, "first_party": True},
+    {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "phone", "handle", "offline_access"], "active": True, "confidential": True, "first_party": True,
+     "credentials_grant": True, "default_redirect_uris": ["https://dealcrm.pro/auth/callback", "https://www.dealcrm.pro/auth/callback"],
+     "default_post_logout_uris": ["https://dealcrm.pro/login", "https://www.dealcrm.pro/login"]},
     {"client_id": "meow", "name": "MEOW", "scopes": ["openid", "profile", "email", "phone", "handle", "offline_access"], "active": False, "confidential": True, "first_party": True},
     {"client_id": "octopus", "name": "Octopus", "scopes": ["openid", "profile", "email", "handle"], "active": False},
     {"client_id": "workops", "name": "WorkOps", "scopes": ["openid", "profile", "email", "handle"], "active": False},
@@ -594,7 +596,7 @@ async def seed_clients() -> None:
         return out
     for tpl in CLIENT_TEMPLATES:
         defaults = tpl.get("default_redirect_uris") or []
-        t = {k: v for k, v in tpl.items() if k != "default_redirect_uris"}
+        t = {k: v for k, v in tpl.items() if k not in ("default_redirect_uris", "default_post_logout_uris")}
         cid = t["client_id"].upper()
         env_redirect = _csv(f"SSO_{cid}_REDIRECT_URIS")
         redirect = _union(env_redirect, defaults)
@@ -604,11 +606,15 @@ async def seed_clients() -> None:
         existing = await db.sso_clients.find_one({"client_id": t["client_id"]}, {"_id": 0})
         if not existing:
             await db.sso_clients.insert_one({**t, "allow_silent": True, "confidential": bool(t.get("confidential")), "first_party": bool(t.get("first_party")), "redirect_uris": redirect,
-                                             "post_logout_redirect_uris": post_logout or redirect, "webhook_url": webhook or None, "backchannel_logout_uri": backchannel or None, "created_at": _iso()})
+                                             "post_logout_redirect_uris": post_logout or tpl.get("default_post_logout_uris") or redirect, "webhook_url": webhook or None, "backchannel_logout_uri": backchannel or None, "created_at": _iso()})
             continue
         upd = {"first_party": bool(t.get("first_party")) or bool(existing.get("first_party"))}
         if not existing.get("active") and t["client_id"] != "hive":
-            upd.update({"scopes": t["scopes"], "confidential": bool(t.get("confidential")), "name": t["name"]})
+            upd.update({"scopes": t["scopes"], "confidential": bool(t.get("confidential")), "name": t["name"], "credentials_grant": bool(t.get("credentials_grant", True))})
+            if t.get("active") and not existing.get("admin_deactivated"):
+                upd["active"] = True  # alta de un cliente de primera parte (p. ej. DEAL): se activa al arrancar
+        if not existing.get("post_logout_redirect_uris") and tpl.get("default_post_logout_uris"):
+            upd["post_logout_redirect_uris"] = tpl["default_post_logout_uris"]
         if env_redirect:
             upd["redirect_uris"] = redirect
         elif defaults:
@@ -701,6 +707,8 @@ async def admin_patch_client(client_id: str, body: ClientPatch, user: User = Dep
     if not _is_admin(user):
         raise HTTPException(status_code=403, detail="Admin only")
     upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "active" in upd:
+        upd["admin_deactivated"] = not upd["active"]  # una desactivación manual no la deshace el arranque
     if "redirect_uris" in upd:
         _valid_uris(upd["redirect_uris"])
     if "scopes" in upd and any(s not in SCOPES for s in upd["scopes"]):

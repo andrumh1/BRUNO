@@ -249,6 +249,24 @@ async def revoke_session(family_id: str, request: Request, user: User = Depends(
     return {"ok": True}
 
 
+@router.post("/sessions/revoke-others")
+async def revoke_other_sessions(request: Request, user: User = Depends(get_current_user), credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
+    """Cierra en el servidor todas las sesiones (familias de refresh) menos la actual, incluidas las de las apps OVC conectadas."""
+    payload = _sec.decode_token(_sec.token_from_request(request, credentials) or "") or {}
+    current = payload.get("fam")
+    fams = await db.refresh_tokens.distinct("family_id", {"user_id": user.id, "revoked": {"$ne": True}, "family_id": {"$ne": current}})
+    for fam in fams:
+        await _sec.revoke_refresh_family(fam, "revoked_by_user_others")
+    try:
+        from routers.sso import end_sso_sessions  # noqa: PLC0415
+        for fam in fams:
+            await end_sso_sessions(user.id, fam, "bruno_session_revoked")
+    except Exception as e:
+        logger.warning(f"sso end on revoke-others: {e}")
+    await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user.id, "action": "sessions_revoked_others", "count": len(fams), "ip": client_ip(request), "created_at": _iso()})
+    return {"ok": True, "revoked": len(fams)}
+
+
 @router.get("/login-history")
 async def login_history(limit: int = 20, user: User = Depends(get_current_user)):
     items = [a async for a in db.login_audit.find({"user_id": user.id}, {"_id": 0, "identifier_hash": 0, "created_dt": 0}).sort("created_at", -1).limit(min(limit, 100))]

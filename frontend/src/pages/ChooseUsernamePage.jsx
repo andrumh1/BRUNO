@@ -64,7 +64,7 @@ export default function ChooseUsernamePage() {
         <CardContent>
           <form onSubmit={submit} className="space-y-4">
             {error && <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" data-testid="choose-username-error"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />{error}</div>}
-            <UsernameField value={value} onChange={(v) => { setValue(v); setError(""); setFieldError({}); }} name={user?.name || ""} autoFocus testid="choose-username"
+            <UsernameField value={value} onChange={(v) => { setValue(v); setError(""); setFieldError({}); }} name={user?.name || (user?.email || "").split("@")[0] || ""} autoFocus testid="choose-username"
                            serverError={fieldError.username || ""} serverSuggestions={fieldError.suggestions || []} />
             <div className="flex items-start gap-2 rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
               <ShieldCheck className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
