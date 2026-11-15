@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 os.environ["SSO_ENABLED"] = "true"
 DEAL_SECRET = secrets.token_urlsafe(32)
 os.environ["SSO_DEAL_CLIENT_SECRET"] = DEAL_SECRET  # solo en este proceso: el valor real lo guarda el dueño por la vía segura
+DEAL_CB_PREVIEW = "https://deal-app-preview.preview.emergentagent.com/api/auth/bruno/callback"
+os.environ["SSO_DEAL_REDIRECT_URIS"] = DEAL_CB_PREVIEW  # slot Test del secreto (lo guarda el dueño); aquí se fija en proceso para la prueba 8
 sys.path.insert(0, "/app/backend")
 
 import httpx  # noqa: E402
@@ -29,7 +31,7 @@ PHONE = f"+1555{secrets.randbelow(10**7):07d}"
 TEST_EMAILS = [LEGACY_EMAIL, FORM_EMAIL, PHONE_EMAIL, G_EMAIL]
 UA_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 UA_WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36"
-DEAL_CB = "https://dealcrm.pro/auth/callback"
+DEAL_CB = "https://dealcrm.pro/api/auth/bruno/callback"  # Live (plantilla); la de Preview llega por SSO_DEAL_REDIRECT_URIS
 LIVE = next(l.split("=", 1)[1].strip().strip('"') for l in open("/app/frontend/.env") if l.startswith("REACT_APP_BACKEND_URL="))  # Preview real por HTTPS (cookies Secure)
 
 
@@ -205,7 +207,8 @@ def test_06_logout_revokes_server_side_and_sessions_panel(client):
 def test_08_deal_oidc_full_flow(client):
     db = _sdb()
     deal = db.sso_clients.find_one({"client_id": "deal"}, {"_id": 0})
-    assert deal and deal["active"] and deal["confidential"] and DEAL_CB in deal["redirect_uris"], deal
+    assert deal and deal["active"] and deal["confidential"], deal
+    assert set(deal["redirect_uris"]) == {DEAL_CB_PREVIEW, DEAL_CB}, deal["redirect_uris"]  # exactas: env (Preview) + producción; sin www ni /auth/callback antiguas
     disc = client.get("/api/sso/.well-known/openid-configuration").json()
     assert disc["token_endpoint"].endswith("/api/sso/token") and disc["credentials_endpoint"].endswith("/api/sso/credentials")
     db.users.update_one({"email": FORM_EMAIL}, {"$set": {"email_verified": True}})  # el claim email solo se entrega verificado
@@ -213,22 +216,23 @@ def test_08_deal_oidc_full_flow(client):
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
     state, nonce = secrets.token_urlsafe(12), secrets.token_urlsafe(12)
-    prep = client.get("/api/sso/authorize/prepare", params={"client_id": "deal", "redirect_uri": DEAL_CB, "state": state, "code_challenge": challenge,
+    prep = client.get("/api/sso/authorize/prepare", params={"client_id": "deal", "redirect_uri": DEAL_CB_PREVIEW, "state": state, "code_challenge": challenge,
                                                              "scope": "openid profile email phone handle", "nonce": nonce}, headers=_hdr(login["access_token"]))
     assert prep.status_code == 200 and prep.json()["auto_approve"] is True, prep.text
     appr = client.post("/api/sso/authorize/approve", json={"rid": prep.json()["rid"], "csrf": prep.json()["csrf"], "approved": True}, headers=_hdr(login["access_token"]))
-    assert appr.status_code == 200 and appr.json()["redirect"].startswith(DEAL_CB + "?code=")
+    assert appr.status_code == 200 and appr.json()["redirect"].startswith(DEAL_CB_PREVIEW + "?code=")
     code = appr.json()["response"]["code"]
-    bad = client.post("/api/sso/token", data={"grant_type": "authorization_code", "client_id": "deal", "code": code, "redirect_uri": DEAL_CB, "code_verifier": verifier, "client_secret": "equivocado"})
+    bad = client.post("/api/sso/token", data={"grant_type": "authorization_code", "client_id": "deal", "code": code, "redirect_uri": DEAL_CB_PREVIEW, "code_verifier": verifier, "client_secret": "equivocado"})
     assert bad.status_code == 401 and bad.json()["detail"]["error"] == "invalid_client", "sin el secreto de DEAL no hay tokens"
-    tok = client.post("/api/sso/token", data={"grant_type": "authorization_code", "client_id": "deal", "code": code, "redirect_uri": DEAL_CB, "code_verifier": verifier, "client_secret": DEAL_SECRET})
+    tok = client.post("/api/sso/token", data={"grant_type": "authorization_code", "client_id": "deal", "code": code, "redirect_uri": DEAL_CB_PREVIEW, "code_verifier": verifier, "client_secret": DEAL_SECRET})
     assert tok.status_code == 200, tok.text
     body = tok.json()
     assert body["access_token"] and body["id_token"] and body.get("refresh_token")
     ui = client.get("/api/sso/userinfo", headers=_hdr(body["access_token"]))
     assert ui.status_code == 200 and ui.json()["preferred_username"] == FORM_USER and ui.json()["email"] == FORM_EMAIL
-    wrong_cb = client.get("/api/sso/authorize/prepare", params={"client_id": "deal", "redirect_uri": "https://evil.example/cb", "state": state, "code_challenge": challenge}, headers=_hdr(login["access_token"]))
-    assert wrong_cb.status_code == 400 and wrong_cb.json()["detail"]["error"] == "invalid_redirect_uri"
+    for bad_uri in ("https://evil.example/cb", "https://www.dealcrm.pro/api/auth/bruno/callback", "https://dealcrm.pro/auth/callback", DEAL_CB + "/"):
+        wrong_cb = client.get("/api/sso/authorize/prepare", params={"client_id": "deal", "redirect_uri": bad_uri, "state": state, "code_challenge": challenge}, headers=_hdr(login["access_token"]))
+        assert wrong_cb.status_code == 400 and wrong_cb.json()["detail"]["error"] == "invalid_redirect_uri", bad_uri
 
 
 # ───────────────────────────── 9. Validación real de credenciales para las apps OVC (+ bloqueo progresivo)

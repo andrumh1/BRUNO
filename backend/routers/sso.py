@@ -574,8 +574,8 @@ CLIENT_TEMPLATES = [
     {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True, "first_party": True,
      "default_redirect_uris": ["https://hivemsn.com/auth/callback"]},
     {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "phone", "handle", "offline_access"], "active": True, "confidential": True, "first_party": True,
-     "credentials_grant": True, "default_redirect_uris": ["https://dealcrm.pro/auth/callback", "https://www.dealcrm.pro/auth/callback"],
-     "default_post_logout_uris": ["https://dealcrm.pro/login", "https://www.dealcrm.pro/login"]},
+     "credentials_grant": True, "default_redirect_uris": ["https://dealcrm.pro/api/auth/bruno/callback"],  # confirmada por el equipo de DEAL (sin www, sin barra final)
+     "default_post_logout_uris": ["https://dealcrm.pro/login"]},
     {"client_id": "meow", "name": "MEOW", "scopes": ["openid", "profile", "email", "phone", "handle", "offline_access"], "active": False, "confidential": True, "first_party": True},
     {"client_id": "octopus", "name": "Octopus", "scopes": ["openid", "profile", "email", "handle"], "active": False},
     {"client_id": "workops", "name": "WorkOps", "scopes": ["openid", "profile", "email", "handle"], "active": False},
@@ -587,7 +587,17 @@ async def seed_clients() -> None:
     """Crea/actualiza las apps cliente. Las listas de URIs vienen de env (lista blanca EXACTA: reemplaza, no suma) más las
     redirect_uris de producción fijas de la plantilla (default_redirect_uris), que siempre se conservan."""
     def _csv(name):
-        return [u.strip() for u in (os.environ.get(name) or "").split(",") if u.strip()]
+        out = []
+        for u in (os.environ.get(name) or "").split(","):
+            u = u.strip().rstrip("/")
+            if not u:
+                continue
+            p = urlparse(u)
+            if (p.scheme == "https" or (p.scheme == "http" and p.hostname in ("localhost", "127.0.0.1"))) and p.netloc and "*" not in u and not p.fragment:
+                out.append(u)
+            else:
+                logger.error(f"SSO: valor inválido ignorado en {name}: '{u[:12]}…' (debe ser una URL https exacta)")
+        return out
 
     def _union(*lists):
         out = []
@@ -618,7 +628,8 @@ async def seed_clients() -> None:
         if env_redirect:
             upd["redirect_uris"] = redirect
         elif defaults:
-            upd["redirect_uris"] = _union(existing.get("redirect_uris"), defaults)
+            kept = [u for u in (existing.get("redirect_uris") or []) if urlparse(u).scheme in ("https", "http") and urlparse(u).netloc]  # purga entradas corruptas
+            upd["redirect_uris"] = _union(kept, defaults)
         if post_logout:
             upd["post_logout_redirect_uris"] = post_logout
         if webhook is not None:
