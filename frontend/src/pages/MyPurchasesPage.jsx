@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Loader2, Mail, Receipt, CheckCircle2, ExternalLink } from "lucide-react";
+import { ArrowLeft, Loader2, Mail, Receipt, CheckCircle2, ExternalLink, Repeat, Package, XCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -37,7 +37,38 @@ const PurchaseRow = ({ p, onResend, busy }) => (
   </div>
 );
 
-const TABS = [{ id: "all", label: __t("Pagos") }, { id: "orders", label: __t("Pedidos Marketplace") }, { id: "piup", label: __t("Pedidos PIUP") }];
+const TABS = [{ id: "all", label: __t("Pagos") }, { id: "orders", label: __t("Pedidos Marketplace") }, { id: "subscriptions", label: __t("Suscripciones") }, { id: "piup", label: __t("Pedidos PIUP") }];
+const SUB_LABEL = { week: "semana", month: "mes", year: "año" };
+const SUB_STATUS = { active: ["Activa", "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"], cancel_at_period_end: ["Cancelada · activa hasta fin de periodo", "bg-amber-500/10 text-amber-700 dark:text-amber-300"], canceled: ["Cancelada", "bg-zinc-500/10 text-zinc-600"] };
+
+const SubscriptionRow = ({ s, onCancel, busy }) => {
+  const [label, cls] = SUB_STATUS[s.status] || [s.status, "bg-muted text-muted-foreground"];
+  return (
+    <div className="rounded-2xl border border-border/60 p-3 text-sm space-y-2" data-testid={`subscription-${s.subscription_id}`}>
+      <div className="flex items-start gap-3">
+        {s.image ? <img src={s.image} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" /> : <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary grid place-items-center shrink-0"><Package className="w-5 h-5" /></div>}
+        <div className="min-w-0 flex-1">
+          <p className="font-medium truncate">{s.name}{s.variant?.name && <span className="text-muted-foreground font-normal"> · {s.variant.name}</span>}</p>
+          <p className="text-[11px] text-muted-foreground">{__t("Vendedor")}: {s.seller?.name}{s.seller?.username ? ` · @${s.seller.username}` : ""}</p>
+          <p className="text-[11px] text-muted-foreground">Desde {new Date(s.started_at).toLocaleDateString("es")} · {s.renewals} {s.renewals === 1 ? "renovación" : "renovaciones"}{s.last_paid_at ? ` · último cobro ${new Date(s.last_paid_at).toLocaleDateString("es")}` : ""}</p>
+          <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`} data-testid={`subscription-status-${s.subscription_id}`}>{label}{s.status === "cancel_at_period_end" && s.cancel_at ? ` (${new Date(s.cancel_at).toLocaleDateString("es")})` : ""}</span>
+        </div>
+        <div className="text-right shrink-0">
+          <p className="font-bold tabular-nums">{fmtMoney(s.amount, s.currency)}</p>
+          <p className="text-[11px] text-muted-foreground flex items-center justify-end gap-1"><Repeat className="w-3 h-3" /> cada {SUB_LABEL[s.interval] || s.interval}</p>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Button size="sm" variant="ghost" className="rounded-full h-9" asChild><a href={`/marketplace/${s.product_id}`} data-testid={`subscription-open-${s.subscription_id}`}><ExternalLink className="w-4 h-4 mr-1.5" /> {__t("Ver producto")}</a></Button>
+        {s.status === "active" && (
+          <Button size="sm" variant="outline" className="rounded-full h-9 text-destructive hover:text-destructive" onClick={() => onCancel(s)} disabled={busy === s.subscription_id} data-testid={`subscription-cancel-${s.subscription_id}`}>
+            {busy === s.subscription_id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><XCircle className="w-4 h-4 mr-1.5" /> {__t("Cancelar suscripción")}</>}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+};
 
 export default function MyPurchasesPage() {
   const { token } = useAuth();
@@ -47,6 +78,7 @@ export default function MyPurchasesPage() {
   const [list, setList] = useState(null);
   const [orders, setOrders] = useState(null);
   const [piup, setPiup] = useState(null);
+  const [subs, setSubs] = useState(null);
   const [busy, setBusy] = useState("");
   const headers = { Authorization: `Bearer ${token}` };
 
@@ -55,6 +87,7 @@ export default function MyPurchasesPage() {
     axios.get(`${API}/money/purchases`, { headers }).then((r) => setList(r.data)).catch(() => setList([]));
     axios.get(`${API}/marketplace/orders/mine`, { headers }).then((r) => setOrders(r.data)).catch(() => setOrders({ orders: [], statuses: {} }));
     axios.get(`${API}/piup/orders`, { headers }).then((r) => setPiup(r.data.orders || [])).catch(() => setPiup([]));
+    axios.get(`${API}/money/subscriptions`, { headers }).then((r) => setSubs(r.data)).catch(() => setSubs([]));
     // eslint-disable-next-line
   }, [token]);
 
@@ -62,6 +95,17 @@ export default function MyPurchasesPage() {
     setBusy(p.id);
     try { const r = await axios.post(`${API}/money/purchases/${p.id}/receipt`, {}, { headers }); brunoToast.success(__t("Recibo enviado"), { description: `Revisa ${r.data.to}` }); setList((l) => l.map((x) => (x.id === p.id ? { ...x, receipt_sent_at: new Date().toISOString(), receipt_to: r.data.to } : x))); }
     catch (e) { brunoToast.error(detailMsg(e) || "No se pudo reenviar el recibo"); }
+    finally { setBusy(""); }
+  };
+
+  const cancelSub = async (s) => {
+    if (!window.confirm(`¿Cancelar la suscripción a «${s.name}»? Seguirá activa hasta el final del periodo ya pagado y no se volverá a cobrar.`)) return;
+    setBusy(s.subscription_id);
+    try {
+      const r = await axios.post(`${API}/money/subscriptions/${s.subscription_id}/cancel`, {}, { headers });
+      setSubs((l) => l.map((x) => (x.subscription_id === s.subscription_id ? { ...x, status: r.data.status, cancel_at: r.data.cancel_at } : x)));
+      brunoToast.success(__t("Suscripción cancelada"), { description: r.data.cancel_at ? `Activa hasta ${new Date(r.data.cancel_at).toLocaleDateString("es")}` : undefined });
+    } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo cancelar la suscripción"); }
     finally { setBusy(""); }
   };
 
@@ -82,6 +126,11 @@ export default function MyPurchasesPage() {
         </>)}
         {tab === "orders" && (orders === null ? Spinner : orders.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="orders-empty">{__t("No tienes pedidos del Marketplace.")}</p>
           : orders.orders.map((o) => <MarketplaceOrderCard key={o.id} order={o} role="buyer" statuses={orders.statuses} headers={headers} onChange={(u) => setOrders((s) => ({ ...s, orders: s.orders.map((x) => (x.id === u.id ? u : x)) }))} />))}
+        {tab === "subscriptions" && (subs === null ? Spinner : subs.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="subscriptions-empty">{__t("No tienes suscripciones a productos.")}</p>
+          : <>
+            <p className="text-xs text-muted-foreground">{__t("Cada cobro llega con su recibo. Si cancelas, no se vuelve a cobrar y sigues disfrutando el periodo ya pagado.")}</p>
+            {subs.map((s) => <SubscriptionRow key={s.subscription_id} s={s} onCancel={cancelSub} busy={busy} />)}
+          </>)}
         {tab === "piup" && (piup === null ? Spinner : piup.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="piup-orders-empty">{__t("No tienes pedidos PIUP.")}</p>
           : piup.map((o) => <PiupOrderCard key={o.id} order={o} statuses={PIUP_STATUSES} />))}
         <div style={{ height: "var(--content-bottom)" }} />

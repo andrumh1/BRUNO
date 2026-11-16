@@ -94,7 +94,11 @@ class CartItem(BaseModel):
 
 
 def _slug(v: str) -> str:
-    return "".join(ch if ch.isalnum() else "-" for ch in (v or "").strip().lower()).strip("-") or "x"
+    """Mismo slug que el frontend: sin acentos, minúsculas, [a-z0-9] y guiones (Única → unica)."""
+    import re
+    import unicodedata
+    base = unicodedata.normalize("NFKD", (v or "")).encode("ascii", "ignore").decode().strip().lower()
+    return re.sub(r"[^a-z0-9]+", "-", base).strip("-") or "x"
 
 
 def normalize_options(data: dict) -> dict:
@@ -104,7 +108,10 @@ def normalize_options(data: dict) -> dict:
     given = {}
     for v in data.get("variants") or []:
         v = v if isinstance(v, dict) else v.model_dump()
-        key = v.get("id") or "|".join(x for x in (_slug(v.get("color") or ""), _slug(v.get("size") or "")) if x and x != "x") or _slug(v.get("name") or "")
+        if v.get("color") or v.get("size"):
+            key = "|".join(x for x in (_slug(v.get("color") or ""), _slug(v.get("size") or "")) if x and x != "x")
+        else:
+            key = v.get("id") or _slug(v.get("name") or "")
         given[key] = v
     variants = []
     if colors or sizes:

@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 
 const SUB_LABEL = { week: "semana", month: "mes", year: "año" };
+const CATEGORY_LABELS = { electronics: "Electrónica", clothing: "Ropa y Accesorios", home: "Hogar y Jardín", services: "Servicios", vehicles: "Vehículos", sports: "Deportes", beauty: "Belleza y Salud", food: "Alimentos", art: "Arte y Colecciones", other: "Otros" };
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
@@ -153,6 +154,9 @@ const ProductDetailPage = () => {
     return !v || v.active === false || (v.stock !== null && v.stock !== undefined && v.stock <= 0);
   };
   const availableStock = selectedVariant && selectedVariant.stock != null ? selectedVariant.stock : product?.stock;
+  useEffect(() => {
+    if (availableStock != null && availableStock > 0 && quantity > availableStock) setQuantity(availableStock);
+  }, [availableStock, quantity]);
   const unitPrice = selectedVariant && selectedVariant.price != null ? selectedVariant.price : product?.price;
   const isSubscription = product?.sale_type === "subscription";
 
@@ -227,7 +231,7 @@ const ProductDetailPage = () => {
       });
       setDealOrderResult(response.data);
     } catch (error) {
-      alert(error.response?.data?.detail || "Error al procesar la orden");
+      brunoToast.error(detailMsg(error) || "Error al procesar la orden");
     } finally {
       setDealLoading(false);
     }
@@ -243,7 +247,7 @@ const ProductDetailPage = () => {
     } catch (error) {
       // Fallback: copy to clipboard
       navigator.clipboard.writeText(window.location.href);
-      alert('Enlace copiado al portapapeles');
+      brunoToast.success('Enlace copiado al portapapeles');
     }
   };
 
@@ -277,7 +281,7 @@ const ProductDetailPage = () => {
       </div>
 
       {/* Image Gallery */}
-      <div className="relative aspect-square max-h-[60vh] bg-muted overflow-hidden">
+      <div className="relative aspect-square max-h-[60vh] w-full max-w-4xl mx-auto bg-muted overflow-hidden md:rounded-b-2xl">
         {images[currentImageIndex] ? (
           <img
             src={images[currentImageIndex]}
@@ -359,7 +363,7 @@ const ProductDetailPage = () => {
             </span>
             <span className="flex items-center gap-1">
               {CATEGORY_ICONS[product.category] || "📦"}
-              {product.category}
+              {CATEGORY_LABELS[product.category] || product.category}
             </span>
           </div>
         </div>
@@ -553,7 +557,7 @@ const ProductDetailPage = () => {
       )}
 
       {/* Bottom Action Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-background border-t p-4 z-40 max-h-[70vh] overflow-y-auto" style={{ paddingBottom: "var(--content-bottom)" }}>
+      <div className="fixed bottom-0 left-0 right-0 bg-background border-t p-4 z-40 max-h-[70vh] overflow-y-auto" style={{ paddingBottom: "calc(var(--content-bottom) + 0.5rem)" }}>
         <div className="max-w-4xl mx-auto flex flex-wrap gap-3">
           {product.is_owner ? (
             <div className="w-full space-y-2" data-testid="owner-controls">

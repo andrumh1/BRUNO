@@ -1,0 +1,56 @@
+{
+  "summary": "Frontend-only E2E of the BRUNO marketplace repair (buyer buy/quote/Stripe, cart variants, contact-seller chat, owner controls/pause/edit/sales, publish with variants+delivery, mobile 390x844, regressions). Almost all requested flows pass. Found 1 HIGH bug (variant stock is lost for option names with accents, e.g. 'Única'), 1 HIGH mobile overlay bug (the floating chat bubble covers the owner trash/delete button), and 1 chat UI bug that I fixed (an empty 'Archivo' block showed above product cards).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ProductOptionsEditor slug() vs backend marketplace._slug()", "issue": "The frontend slug uses /[^a-z0-9]+/ and drops accented letters ('Única' -> 'nica', so the variant id is 'rojo|nica'). The backend _slug keeps unicode letters ('rojo|única') and also does not collapse repeated separators. Result: normalize_options cannot find the stock the seller typed, so it is silently lost. Reproduced: published Rojo/Azul x Única with stock 3 on Rojo, and the product page showed 'Rojo / Única ∞'. The same mismatch also drops prefilled stock on /edit for these variants. The testid the review expected (variant-stock-rojo|unica) does not exist; the actual one is variant-stock-rojo|nica.", "selector": "[data-testid='variant-stock-rojo|nica']", "priority": "HIGH"},
+      {"component": "ProductDetailPage owner bottom bar (mobile 390x844)", "issue": "The floating chat bubble (chat-bubble-btn, fixed bottom-right) sits exactly on owner-delete-btn at about (354,756). elementFromPoint returns the bubble's svg, so the owner cannot tap Eliminar on mobile. The BRUNO IA mascot (bottom-left) also overlaps the left edge of 'Editar' (owner) and 'Comprar' (buyer, mobile).", "selector": "[data-testid=owner-delete-btn]", "priority": "HIGH"},
+      {"component": "ChatPage product message", "issue": "FIXED by testing agent: product messages also rendered the generic attachment block (an empty 'Archivo' file row) above the product card, because the attachments filter on line ~863 did not exclude message_type 'product'.", "selector": "[data-testid^=chat-product-]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Seller order card vs quote", "issue": "The quote says the seller gets 36,54 US$ (the processor fee of about 1,46 US$ is paid by the seller), but the seller order card for the same 40 US$ variant order shows 'recibes 38,00 US$', which leaves out the Stripe fee. These numbers do not match; check which one the ledger credits.", "affected_selectors": ["[data-testid=quote-split]", "/marketplace/my-products?tab=orders order cards"]}
+    ],
+    "design_issues": [
+      {"screen": "ProductDetailPage desktop 1920", "issues": ["The image gallery is 'aspect-square max-h-[60vh]' with no mx-auto or max-w, so the square image hugs the left edge (0-529px) while the content column is centered. It looks misaligned; add mx-auto/max-w-4xl.", "The category shows the raw id ('clothing', 'home') instead of a Spanish label."]},
+      {"screen": "ProductDetailPage desktop with quote open", "issues": ["The bottom nav dock overlaps the bottom edge of the QuoteCard and the 'Pagar con tarjeta' row."]},
+      {"screen": "NewProductPage", "issues": ["Image upload errors are swallowed silently (catch with no toast)."]}
+    ]
+  },
+  "passed_tests": [
+    "Login by username testa.qa / testb.qa",
+    "Buyer: product-buy-btn 'Comprar', contact-seller-btn and add-to-cart-btn visible; no owner-controls; fulfillment 'Se prepara en 3 días'",
+    "Comprar without a variant -> toast 'Elige color y talla', no quote",
+    "Blanco selected -> size L disabled + line-through",
+    "Negro/M -> '5 disponibles de Negro / M'; qty 2 -> quote 'Cantidad: 2 · Opción: Negro / M', total 40,00 US$, split '2,00 US$ comisión BRUNO (5 %)', 'la asume el vendedor', preparation 3 días",
+    "quote-pay-btn -> same-tab redirect to checkout.stripe.com (payment not completed)",
+    "Add to cart -> 'Agregado al carrito'; cart shows '· Negro / M' and 'se prepara en 3 d.'; removed via cart-remove",
+    "Contactar -> /chat/a29112dd-... with Prueba B, product card plus 'Hola, me interesa «Camiseta BRUNO edición QA»'; card navigates back to the product; contacting again opens the same chat with no extra card",
+    "Owner: owner-controls text, badge, owner-variants (Negro / M 5, Blanco / L 0), no buy/cart/qty/contact; Pausar -> 'Publicación pausada' + '· pausada'; Reactivar -> 'Publicación reactivada'",
+    "Edit page prefilled (title, chips, variant stock 5, prepared selected, days 3); Guardar cambios returns to the product page; Ventas -> my-products?tab=orders with variant labels",
+    "Publish Taza QA agente with 2 variant rows, prepared 2 days -> owner page 'Se prepara en 2 días'; delete with confirm -> /marketplace/my-products",
+    "Mobile 390: no horizontal overflow (scrollWidth 390) for buyer and owner; owner buttons in one row",
+    "Regression: /marketplace list loads, the card navigates to the detail page; /chat list loads for testa.qa"
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Make the frontend variant id match the backend (or have the backend match on color/size instead of the client id). For example, make slug in ProductOptionsEditor.jsx mirror Python: map each char to itself if /[\\p{L}\\p{N}]/u else '-', with no collapsing, then trim '-'. Or strip accents in both with NFKD consistently. Retest stock on publish and edit for 'Única'.",
+    "Move or hide the floating chat bubble (and the mascot) on the product detail page, or add right/left padding to the fixed bottom action bar, so owner-delete-btn, Editar and Comprar are not covered on mobile.",
+    "Make the seller net on order cards match the quote (seller absorbs the Stripe fee), or explain the difference.",
+    "Center the product image gallery on desktop and translate the category labels."
+  ],
+  "critical_code_review_comments": [
+    "ProductDetailPage.jsx is 635 lines; split out the owner bar, options picker and buy bar.",
+    "Quantity is not clamped when the variant changes (choose qty 5 on one variant, then switch to a variant with 2 in stock); the backend will reject it, but the UI should clamp it.",
+    "QuoteCard onCancel does window.location.reload(); clearing the quote state would be better.",
+    "handleDealPurchase and handleShare use alert(); use brunoToast instead."
+  ],
+  "updated_files": [
+    "/app/frontend/src/pages/ChatPage.jsx (exclude message_type 'product' from the generic attachments renderer)",
+    "/app/frontend/src/pages/NewProductPage.jsx (added data-testids: product-images-input, product-title-input, product-category-<id>, product-price-input, product-description-input)"
+  ],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "~90% (2 HIGH bugs out of about 25 checks)"},
+  "seed_data_creation": "Created product 'Taza QA agente' twice (the first run aborted before submit, so no product was saved; the second run created c284424b-bfc1-4e5f-ae50-0b3e9f7d3ece and deleted it through the UI). The demo product bbc71ebc was paused and then reactivated (status active), and saved unchanged through edit. A cart item was added and then removed. Contact-seller added one product message to the testa/testb chat a29112dd (expected behavior).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login uses usernames testa.qa / testb.qa (Prueba1234!). Demo product bbc71ebc-c4bc-4458-9b7c-00d541214ffa; testa/testb chat a29112dd-966c-4dcd-b218-974b520a65c7. Stripe Pay redirects in the same tab. Variant testids use the frontend slug (accents dropped: 'rojo|nica'). Retest the accent stock bug and the mobile owner-delete-btn overlay after the fix. Marketplace list cards have no data-testid (click by title text)."
+}

@@ -3,7 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Plus, X, Palette, Ruler, Timer, Repeat } from "lucide-react";
 
-const slug = (v) => (v || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "x";
+const slug = (v) => (v || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "x";
 const variantKey = (c, z) => [c && slug(c), z && slug(z)].filter(Boolean).join("|");
 
 // Rebuilds the colours × sizes grid, keeping stock already typed for existing combinations.

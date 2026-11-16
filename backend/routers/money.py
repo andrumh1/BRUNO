@@ -592,8 +592,12 @@ async def _fulfil_marketplace_order(entry: dict):
         upd = {"status": "paid", "paid_at": ts, "payment_intent": pi, "updated_at": ts}
         # tarifa Stripe prorrateada por vendedor según su parte del cobro
         share_fee = int(round(total_fee * (c["total_minor"] / entry["total_minor"]))) if entry["total_minor"] else 0
-        await L.credit_sale(idem_base=f"pi:{pi}:child:{c['id']}", seller_id=c["seller_id"], source="marketplace", gross_minor=c["total_minor"], fee_pct=c["fee_pct"], payment_intent=pi, currency=c["currency"],
-                            name=c.get("name") or "Pedido Marketplace", ref={"order_id": entry["id"], "ledger_entry_id": c["id"], "buyer_id": entry["buyer_id"]}, stripe_fee_minor=share_fee)
+        out = await L.credit_sale(idem_base=f"pi:{pi}:child:{c['id']}", seller_id=c["seller_id"], source="marketplace", gross_minor=c["total_minor"], fee_pct=c["fee_pct"], payment_intent=pi, currency=c["currency"],
+                                  name=c.get("name") or "Pedido Marketplace", ref={"order_id": entry["id"], "ledger_entry_id": c["id"], "buyer_id": entry["buyer_id"]}, stripe_fee_minor=share_fee)
+        se = (out or {}).get("seller") or {}
+        if se.get("net_minor") is not None:  # el pedido refleja el neto real (tras comisión BRUNO y tarifa Stripe), como la cotización
+            upd["seller_net_minor"], upd["stripe_fee_minor"] = int(se["net_minor"]), int(se.get("stripe_fee_minor") or 0)
+            await db.ledger_entries.update_one({"id": c["id"]}, {"$set": {"seller_net_minor": int(se["net_minor"]), "stripe_fee_minor": int(se.get("stripe_fee_minor") or 0)}})
         await db.marketplace_orders.update_one({"id": c["id"]}, {"$set": upd, "$push": {"history": {"status": "paid", "at": ts, "by": "stripe"}}})
         for it in c.get("meta", {}).get("items", []):
             await db.marketplace_products.update_one({"id": it["product_id"], "stock": {"$ne": None}}, {"$inc": {"stock": -int(it["quantity"]), "sold_count": int(it["quantity"])}})
@@ -645,8 +649,13 @@ async def _ledger_credit(entry: dict):
     base_ref = {"order_id": entry["id"], "ref_id": entry.get("ref_id"), "buyer_id": entry.get("buyer_id"), "kind": k}
     try:
         if k in CREATOR_KINDS and entry.get("seller_id"):
-            await L.credit_sale(idem_base=f"pi:{pi}", seller_id=entry["seller_id"], source=LEDGER_SOURCE[k], gross_minor=entry["total_minor"], fee_pct=float(entry.get("fee_pct") or 0), payment_intent=pi,
-                                currency=entry["currency"], name=entry.get("name") or k, ref=base_ref)
+            out = await L.credit_sale(idem_base=f"pi:{pi}", seller_id=entry["seller_id"], source=LEDGER_SOURCE[k], gross_minor=entry["total_minor"], fee_pct=float(entry.get("fee_pct") or 0), payment_intent=pi,
+                                      currency=entry["currency"], name=entry.get("name") or k, ref=base_ref)
+            seller_entry = (out or {}).get("seller") or {}
+            if k == "marketplace" and seller_entry.get("net_minor") is not None:
+                # El pedido muestra lo que realmente recibe el vendedor (bruto − comisión BRUNO − tarifa Stripe), igual que la cotización
+                await db.marketplace_orders.update_one({"ledger_id": entry["id"]}, {"$set": {"seller_net_minor": int(seller_entry["net_minor"]), "stripe_fee_minor": int(seller_entry.get("stripe_fee_minor") or 0)}})
+                await db.ledger_entries.update_one({"id": entry["id"]}, {"$set": {"seller_net_minor": int(seller_entry["net_minor"]), "stripe_fee_minor": int(seller_entry.get("stripe_fee_minor") or 0)}})
         else:
             await L.credit_platform_sale(idem_key=f"pi:{pi}:platform", source=LEDGER_SOURCE.get(k, "platform_sale"), gross_minor=entry["total_minor"], payment_intent=pi, currency=entry["currency"], name=entry.get("name") or k, ref=base_ref)
     except Exception as e:
@@ -1096,6 +1105,57 @@ async def admin_overview(current_user: User = Depends(get_current_user)):
     return {"by_currency": agg, "platform_balance": platform_balance, "connected_accounts": {"total": accounts, "payouts_enabled": active}, "fees": await get_fees(), "fees_history": (fees_doc or {}).get("history", [])[-20:], "pending_refunds": pending_refunds,
             "recent": [{k: e.get(k) for k in ("id", "kind", "name", "currency", "status", "created_at", "buyer_id", "seller_id", "fee_pct")} | {"total": fmt_minor(e["total_minor"], e["currency"]), "bruno_fee": fmt_minor(e["fee_minor"], e["currency"]), "seller_net": fmt_minor(e["seller_net_minor"], e["currency"]), "refunded": fmt_minor(int(e.get("refunded_minor") or 0), e["currency"]), "disputed": bool(e.get("disputed"))} for e in entries[:200]],
             "reconciliation_note": "El dinero de terceros (bruto de creadores/vendedores) no es ingreso de BRUNO; solo las comisiones netas y las ventas comerciales (PIUP, promociones) lo son."}
+
+
+@router.get("/subscriptions")
+async def my_subscriptions(current_user: User = Depends(get_current_user)):
+    """Suscripciones de productos del Marketplace contratadas por el comprador (alta + estado + renovaciones)."""
+    heads = await db.ledger_entries.find({"buyer_id": current_user.id, "kind": "marketplace", "meta.sale_type": "subscription", "meta.subscription_id": {"$ne": None},
+                                          "meta.billing_reason": {"$ne": "subscription_cycle"}, "status": {"$in": ["paid", "partially_refunded", "refunded"]}}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    out = []
+    for e in heads:
+        m = e.get("meta") or {}
+        sub_id = m["subscription_id"]
+        renewals = await db.ledger_entries.count_documents({"meta.subscription_id": sub_id, "meta.billing_reason": "subscription_cycle", "status": "paid"})
+        last = await db.ledger_entries.find_one({"meta.subscription_id": sub_id, "status": "paid"}, {"_id": 0, "paid_at": 1, "created_at": 1}, sort=[("created_at", -1)])
+        p = await db.marketplace_products.find_one({"id": m.get("product_id")}, {"_id": 0, "title": 1, "images": 1, "seller_id": 1})
+        seller = await db.users.find_one({"id": e.get("seller_id")}, {"_id": 0, "id": 1, "name": 1, "username": 1})
+        out.append({"id": e["id"], "subscription_id": sub_id, "product_id": m.get("product_id"), "name": (p or {}).get("title") or e.get("name"), "image": (p or {}).get("images", [None])[0] if p else m.get("image"),
+                    "variant": m.get("variant"), "quantity": e.get("quantity") or 1, "currency": e["currency"], "amount": fmt_minor(e["total_minor"], e["currency"]), "interval": m.get("subscription_interval") or "month",
+                    "status": m.get("subscription_status") or "active", "cancel_at": m.get("cancel_at"), "started_at": e.get("paid_at") or e["created_at"], "last_paid_at": (last or {}).get("paid_at") or (last or {}).get("created_at"),
+                    "renewals": renewals, "seller": seller or {"id": e.get("seller_id"), "name": "Vendedor"}})
+    return out
+
+
+@router.post("/subscriptions/{sub_id}/cancel")
+async def cancel_subscription(sub_id: str, current_user: User = Depends(get_current_user)):
+    """El comprador cancela: sigue activa hasta el fin del periodo ya pagado (Stripe cancel_at_period_end); el webhook la marca cancelada al expirar."""
+    head = await db.ledger_entries.find_one({"buyer_id": current_user.id, "kind": "marketplace", "meta.subscription_id": sub_id, "meta.billing_reason": {"$ne": "subscription_cycle"}}, {"_id": 0})
+    if not head:
+        raise HTTPException(status_code=404, detail="Suscripción no encontrada")
+    st = (head.get("meta") or {}).get("subscription_status") or "active"
+    if st in ("canceled", "cancel_at_period_end"):
+        raise HTTPException(status_code=400, detail="Esta suscripción ya está cancelada")
+    cancel_at = None
+    try:
+        sub = stripe.Subscription.modify(sub_id, cancel_at_period_end=True)
+        item = ((sub.get("items") or {}).get("data") or [{}])[0]
+        end = item.get("current_period_end") or sub.get("current_period_end") or sub.get("cancel_at")
+        cancel_at = datetime.fromtimestamp(int(end), tz=timezone.utc).isoformat() if end else None
+    except stripe.error.StripeError as e:
+        raise HTTPException(status_code=502, detail={"code": "stripe_error", "message": f"Stripe no pudo cancelar la suscripción: {getattr(e, 'user_message', None) or str(e)[:120]}"})
+    ts = now_iso()
+    await db.ledger_entries.update_many({"meta.subscription_id": sub_id, "kind": "marketplace"}, {"$set": {"meta.subscription_status": "cancel_at_period_end", "meta.cancel_at": cancel_at, "meta.canceled_by": current_user.id, "updated_at": ts}})
+    await db.marketplace_orders.update_many({"subscription_id": sub_id}, {"$set": {"subscription_status": "cancel_at_period_end", "cancel_at": cancel_at, "updated_at": ts}})
+    try:
+        notif = {"id": str(uuid.uuid4()), "user_id": head["seller_id"], "actor_id": current_user.id, "type": "order_status", "message": f"Suscripción cancelada por el comprador · «{head.get('name')}»" + (f" · activa hasta {cancel_at[:10]}" if cancel_at else ""),
+                 "from_user_id": current_user.id, "target_id": head["id"], "target_type": "marketplace_order", "url": "/marketplace/my-products?tab=orders", "is_read": False, "created_at": ts}
+        await db.notifications.insert_one(dict(notif))
+        from utils.notification_realtime import emit_notification_ws
+        await emit_notification_ws(notif)
+    except Exception:
+        pass
+    return {"status": "cancel_at_period_end", "cancel_at": cancel_at}
 
 
 @router.get("/purchases")

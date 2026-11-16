@@ -31,7 +31,9 @@ import {
   Crown,
   Sparkles,
   Zap,
-  BadgeCheck
+  BadgeCheck,
+  Repeat,
+  Timer
 } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
@@ -52,6 +54,36 @@ const CATEGORY_ICONS = {
 };
 
 // Product Card Component
+const SUB_SHORT = { week: "sem", month: "mes", year: "año" };
+
+const ProductOptionChips = ({ product }) => {
+  const colors = product.colors || [];
+  const sizes = product.sizes || [];
+  if (!colors.length && !sizes.length) return null;
+  const soldOut = (c, z) => {
+    const v = (product.variants || []).find((x) => (x.color || null) === (c || null) && (x.size || null) === (z || null));
+    return v && (v.active === false || (v.stock !== null && v.stock !== undefined && v.stock <= 0));
+  };
+  const colorDead = (c) => (sizes.length ? sizes.every((z) => soldOut(c, z)) : soldOut(c, null));
+  const sizeDead = (z) => (colors.length ? colors.every((c) => soldOut(c, z)) : soldOut(null, z));
+  return (
+    <div className="mt-1.5 space-y-1" data-testid={`card-options-${product.id}`}>
+      {colors.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          {colors.slice(0, 3).map((c) => <span key={c} className={`rounded-full border px-1.5 py-px text-[10px] leading-4 ${colorDead(c) ? "line-through opacity-50" : "text-foreground/80"}`}>{c}</span>)}
+          {colors.length > 3 && <span className="text-[10px] text-muted-foreground">+{colors.length - 3}</span>}
+        </div>
+      )}
+      {sizes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          {sizes.slice(0, 4).map((z) => <span key={z} className={`rounded-md bg-muted px-1.5 py-px text-[10px] leading-4 font-medium ${sizeDead(z) ? "line-through opacity-50" : ""}`}>{z}</span>)}
+          {sizes.length > 4 && <span className="text-[10px] text-muted-foreground">+{sizes.length - 4}</span>}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ProductCard = ({ product, onFavorite, isFavorited }) => {
   const navigate = useNavigate();
   
@@ -94,14 +126,22 @@ const ProductCard = ({ product, onFavorite, isFavorited }) => {
       <div className="p-3">
         <p className="font-bold text-lg text-primary">
           ${product.price?.toLocaleString()} <span className="text-xs text-muted-foreground">{product.currency}</span>
+          {product.sale_type === "subscription" && <span className="ml-1.5 align-middle inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-semibold" data-testid={`card-subscription-${product.id}`}><Repeat className="w-2.5 h-2.5" />/{SUB_SHORT[product.subscription_interval] || product.subscription_interval}</span>}
         </p>
         <h3 className="font-medium text-sm line-clamp-2 mt-1">{product.title}</h3>
+        <ProductOptionChips product={product} />
         
         <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
           {product.location && (
             <span className="flex items-center gap-1">
               <MapPin className="w-3 h-3" />
               {product.location}
+            </span>
+          )}
+          {product.delivery_mode === "prepared" && product.preparation_days && (
+            <span className="flex items-center gap-1" data-testid={`card-prep-${product.id}`}>
+              <Timer className="w-3 h-3" />
+              {product.preparation_days} d.
             </span>
           )}
         </div>

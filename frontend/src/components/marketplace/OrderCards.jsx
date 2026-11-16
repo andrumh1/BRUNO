@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { Loader2, MessageCircle, Package, Truck, CheckCircle2, XCircle, MapPin, Store } from "lucide-react";
+import { Loader2, MessageCircle, Package, Truck, CheckCircle2, XCircle, MapPin, Store, BellRing, CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -51,6 +51,41 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
     finally { setBusy(false); }
   };
 
+  const [readyOpen, setReadyOpen] = useState(false);
+  const [readyDate, setReadyDate] = useState(() => (order.fulfillment?.ready_by || "").slice(0, 10));
+  const [readyNote, setReadyNote] = useState("");
+  const notifyReady = async (now = false) => {
+    setBusy(true);
+    try {
+      const r = await axios.post(`${API}/marketplace/orders/${order.id}/notify-ready`, { ready_at: now ? null : (readyDate || null), note: readyNote || null }, { headers });
+      const { chat_id, ...updated } = r.data;
+      onChange?.(updated);
+      setReadyOpen(false); setReadyNote("");
+      brunoToast.success(__t("Aviso enviado al comprador"), { action: { label: __t("Ver chat"), onClick: () => navigate(`/chat/${chat_id}`) } });
+    } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo enviar el aviso"); }
+    finally { setBusy(false); }
+  };
+  const readyQuickReply = role === "seller" && ["paid", "processing"].includes(order.status) && (
+    <div className="space-y-2" data-testid={`order-ready-block-${order.id}`}>
+      {!readyOpen ? (
+        <Button size="sm" variant="secondary" className="rounded-full h-8" disabled={busy} onClick={() => setReadyOpen(true)} data-testid={`order-ready-btn-${order.id}`}><BellRing className="w-3.5 h-3.5 mr-1" /> {order.ready_notified_at ? __t("Avisar de nuevo") : __t("Avisar cuándo estará listo")}</Button>
+      ) : (
+        <div className="rounded-xl border border-border/60 bg-muted/30 p-2.5 space-y-2">
+          <p className="text-[11px] text-muted-foreground">{__t("Se envía como mensaje al comprador en vuestro chat.")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input type="date" value={readyDate} onChange={(e) => setReadyDate(e.target.value)} className="h-8 w-40 text-xs" data-testid={`order-ready-date-${order.id}`} />
+            <Input value={readyNote} onChange={(e) => setReadyNote(e.target.value)} placeholder={__t("Nota opcional (p. ej. te escribo al salir)")} maxLength={300} className="h-8 flex-1 min-w-[10rem] text-xs" data-testid={`order-ready-note-${order.id}`} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" className="rounded-full h-8" disabled={busy || !readyDate} onClick={() => notifyReady(false)} data-testid={`order-ready-send-${order.id}`}><CalendarCheck className="w-3.5 h-3.5 mr-1" /> {__t("Estará listo ese día")}</Button>
+            <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => notifyReady(true)} data-testid={`order-ready-now-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {__t("Ya está listo")}</Button>
+            <Button size="sm" variant="ghost" className="rounded-full h-8" disabled={busy} onClick={() => setReadyOpen(false)} data-testid={`order-ready-cancel-${order.id}`}>{__t("Cerrar")}</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   const sellerActions = role === "seller" && (
     <div className="flex flex-wrap gap-2">
       {order.status === "paid" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("processing")} data-testid={`order-processing-${order.id}`}><Package className="w-3.5 h-3.5 mr-1" /> {__t("Preparando")}</Button>}
@@ -90,6 +125,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
         <span>{order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />Envío {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />{__t("Entrega coordinada por chat")}</>}</span>
         <span className="font-bold text-foreground tabular-nums">Total {fmtMoney(order.total, order.currency)}</span>
       </div>
+      {order.ready_at && <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1" data-testid={`order-ready-at-${order.id}`}><CalendarCheck className="w-3 h-3" /> {role === "buyer" ? __t("El vendedor avisó: listo") : __t("Avisaste: listo")} {new Date(order.ready_at) > new Date(order.ready_notified_at || 0) ? `el ${new Date(order.ready_at).toLocaleDateString("es")}` : __t("ya")}</p>}
       {order.fulfillment?.mode === "prepared" && <p className="text-[11px] text-muted-foreground" data-testid={`order-fulfillment-${order.id}`}>Preparación: {order.fulfillment.preparation_days} día{order.fulfillment.preparation_days === 1 ? "" : "s"}{order.fulfillment.ready_by ? ` · listo aprox. ${new Date(order.fulfillment.ready_by).toLocaleDateString("es")}` : ""}</p>}
       {order.sale_type === "subscription" && <p className="text-[11px] text-primary font-medium" data-testid={`order-subscription-${order.id}`}>Suscripción{order.billing_reason === "subscription_cycle" ? " · renovación" : ""}{order.subscription_status === "canceled" ? " · cancelada" : ""}</p>}
       {role === "seller" && <p className="text-[11px] text-muted-foreground">Comisión BRUNO {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}</p>}
@@ -97,6 +133,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
         <p className="text-[11px] text-muted-foreground flex items-start gap-1" data-testid={`order-address-${order.id}`}><MapPin className="w-3 h-3 mt-0.5 shrink-0" />{order.address.name} · {order.address.line1}{order.address.line2 ? `, ${order.address.line2}` : ""}, {order.address.city}{order.address.state ? `, ${order.address.state}` : ""} {order.address.postal_code || ""} · {order.address.country}{order.address.phone ? ` · ${order.address.phone}` : ""}</p>
       )}
       <Timeline history={order.history} statuses={statuses} />
+      {readyQuickReply}
       <div className="flex flex-wrap items-center gap-2">
         {sellerActions}{buyerActions}
         {other?.id && <Button size="sm" variant="ghost" className="rounded-full h-8" onClick={openChat} data-testid={`order-chat-${order.id}`}><MessageCircle className="w-3.5 h-3.5 mr-1" /> {__t("Chat")}</Button>}

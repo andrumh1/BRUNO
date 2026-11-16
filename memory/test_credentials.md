@@ -110,3 +110,8 @@
 - Cuenta legada sin @ para UI: `python3 /app/tests/make_legacy_qa_user.py` → entra con correo → forzada a /choose-username.
 - Regla: correo + contraseña correcta en cuenta con @ → 403 use_username (UI prellena el @). Cualquier API con cuenta sin @ → 403 username_required.
 - viewerdos: sus 145 sesiones QA acumuladas fueron revocadas (quedan las nuevas).
+
+## Marketplace QA (2026-06)
+- Producto demo con variantes (dueño testb.qa): /marketplace/bbc71ebc-c4bc-4458-9b7c-00d541214ffa (Negro/Blanco × M/L, Negro/M stock 5, Blanco/L agotado, preparación 3 días)
+- Chat testa↔testb: a29112dd-966c-4dcd-b218-974b520a65c7
+- Regresión marketplace: `cd /app/backend && python3 tests/test_marketplace_buy_flow.py` (53 comprobaciones; login por @usuario testa.qa / testb.qa)

@@ -50,6 +50,10 @@ async def main():
         check("1 entrega con anticipación 3 días guardada", p.get("delivery_mode") == "prepared" and p.get("preparation_days") == 3)
         r = await c.post(f"{API}/marketplace/products", json={**body, "delivery_mode": "prepared", "preparation_days": None}, headers=H(tB))
         check("1 'prepared' sin días → 400", r.status_code == 400)
+        r = await c.post(f"{API}/marketplace/products", json={**body, "title": "Taza QA acentos", "colors": ["Rojo", "Azul"], "sizes": ["Única"], "variants": [{"id": "rojo|unica", "color": "Rojo", "size": "Única", "stock": 3}]}, headers=H(tB)); acc = r.json()
+        vv = {v["id"]: v for v in acc.get("variants") or []}
+        check("1 acentos: id 'rojo|unica' (sin tilde) y stock 3 conservado", "rojo|unica" in vv and vv["rojo|unica"]["stock"] == 3 and vv["rojo|unica"]["name"] == "Rojo / Única", str(vv)[:160])
+        await c.delete(f"{API}/marketplace/products/{acc.get('id')}", headers=H(tB))
 
         # ── 2. vista dueño vs comprador ──
         r = await c.get(f"{API}/marketplace/products/{pid}", headers=H(tB)); check("2 dueño ve is_owner=true", r.json().get("is_owner") is True)
@@ -93,6 +97,7 @@ async def main():
         r = await c.get(f"{API}/marketplace/orders/sales", headers=H(tB)); sales = r.json().get("orders", [])
         sale = next((x for x in sales if x.get("ledger_id") == lid), None)
         check("4 vendedor ve la venta con variante y neto", bool(sale) and sale["items"][0].get("variant_label") == "Negro / M" and sale["seller_net"] > 0 and sale["total"] == 40.0, str(sale)[:160] if sale else str(sales)[:120])
+        check("4 neto del pedido = neto del libro (= cotización, tras tarifa Stripe)", bool(sale) and led and sale["seller_net_minor"] == led["net_minor"] and abs(sale["seller_net"] - q["seller_net"]) < 0.011, f"{sale and sale.get('seller_net')} vs quote {q.get('seller_net')}")
         r = await c.get(f"{API}/marketplace/orders/mine", headers=H(tA)); mine = r.json().get("orders", [])
         check("4 comprador ve su pedido", any(x.get("ledger_id") == lid for x in mine))
         r = await c.get(f"{API}/money/purchases", headers=H(tA)); check("4 compra en /money/purchases como pagada", any(x["id"] == lid and x["status"] == "paid" for x in r.json()))
@@ -159,7 +164,53 @@ async def main():
         await c.post(f"{API}/stripe/webhook", content=s["body"], headers=s["headers"])
         check("8 cancelación marca los pedidos", mdb.marketplace_orders.count_documents({"subscription_id": sub_id, "subscription_status": "canceled"}) == 2)
 
-        # ── 9. limpieza (productos QA) ──
+        # ── 9. respuesta rápida del vendedor: «listo el …» → chat + estado ──
+        r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={"ready_at": "2026-11-19", "note": "Te escribo cuando salga."}, headers=H(tA)); check("9 comprador no puede avisar (404)", r.status_code == 404)
+        r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={"ready_at": "2026-11-19", "note": "Te escribo cuando salga."}, headers=H(tB)); rd = r.json()
+        check("9 vendedor avisa fecha: pedido pasa a 'Preparando', ready_at guardado, chat devuelto", r.status_code == 200 and rd.get("status") == "processing" and (rd.get("ready_at") or "").startswith("2026-11-19") and rd.get("chat_id") == cid and any(h["status"] == "ready_notice" for h in rd["history"]), r.text[:200])
+        msg = mdb.messages.find_one({"chat_id": cid, "sender_id": uB, "content": {"$regex": "estará listo el 19/11/2026"}})
+        check("9 mensaje en el chat comprador↔vendedor con variante y nota", bool(msg) and "Negro / M" in msg["content"] and "Te escribo cuando salga." in msg["content"], (msg or {}).get("content", "sin mensaje")[:160])
+        check("9 notificación al comprador enlaza al chat", mdb.notifications.find_one({"user_id": uA, "target_id": o["id"], "url": f"/chat/{cid}"}) is not None)
+        r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={}, headers=H(tB)); rd2 = r.json()
+        check("9 'ya está listo' (sin fecha) también se envía", r.status_code == 200 and mdb.messages.find_one({"chat_id": cid, "sender_id": uB, "content": {"$regex": "ya está listo para entregarse"}}) is not None, r.text[:120])
+        r = await c.get(f"{API}/marketplace/orders/mine", headers=H(tA)); mo = next((x for x in r.json()["orders"] if x["id"] == o["id"]), {})
+        check("9 comprador ve ready_at en su pedido", bool(mo.get("ready_at")) and mo.get("status") == "processing")
+        r = await c.get(f"{API}/marketplace/products?limit=50", headers=H(tA)); lst = r.json(); lp = next((x for x in (lst.get("products") if isinstance(lst, dict) else lst) if x["id"] == pid), None)
+        check("9 el listado trae colores/tallas/variantes/entrega para los chips", bool(lp) and lp.get("colors") == ["Negro", "Blanco", "Rojo"] and lp.get("sizes") == ["M", "L"] and lp.get("delivery_mode") == "prepared", str(lp and {k: lp.get(k) for k in ('colors', 'sizes', 'delivery_mode')}))
+
+        # ── 10. suscripciones del comprador: listado y cancelación (suscripción REAL en Stripe test) ──
+        try:
+            cust = stripe.Customer.create(email="testa@brunoqa.com", payment_method="pm_card_visa", invoice_settings={"default_payment_method": "pm_card_visa"})
+            prod = stripe.Product.create(name="Caja mensual QA (test)")
+            real = stripe.Subscription.create(customer=cust.id, items=[{"price_data": {"currency": "usd", "unit_amount": 1000, "recurring": {"interval": "month"}, "product": prod.id}}], metadata={"ledger_id": "qa"})
+            real_id = real.id
+        except Exception as ex:
+            real_id = None; check("10 suscripción real creada en Stripe test", False, str(ex)[:120])
+        if real_id:
+            r = await c.post(f"{API}/money/checkout", json={"kind": "marketplace", "ref_id": spid, "quantity": 1, "origin_url": API}, headers=H(tA)); co3 = r.json()
+            s = signed(ev("checkout.session.completed", {"id": co3["session_id"], "object": "checkout.session", "mode": "subscription", "payment_status": "paid", "payment_intent": None, "subscription": real_id, "invoice": real.get("latest_invoice")}))
+            await c.post(f"{API}/stripe/webhook", content=s["body"], headers=s["headers"]); await asyncio.sleep(1.5)
+            r = await c.get(f"{API}/money/subscriptions", headers=H(tA)); subs = r.json(); mine_sub = next((x for x in subs if x["subscription_id"] == real_id), None)
+            check("10 listado de suscripciones del comprador: activa, mensual, 10.00, vendedor", bool(mine_sub) and mine_sub["status"] == "active" and mine_sub["interval"] == "month" and mine_sub["amount"] == 10.0 and mine_sub["seller"]["id"] == uB and mine_sub["name"] == "Caja mensual QA", str(mine_sub)[:200])
+            fake = next((x for x in subs if x["subscription_id"] == sub_id), None)
+            check("10 la suscripción cancelada (webhook) aparece como 'canceled'", bool(fake) and fake["status"] == "canceled" and fake["renewals"] == 1, str(fake and (fake['status'], fake['renewals'])))
+            r = await c.post(f"{API}/money/subscriptions/{real_id}/cancel", headers=H(tB)); check("10 otro usuario no puede cancelarla (404)", r.status_code == 404)
+            r = await c.post(f"{API}/money/subscriptions/{real_id}/cancel", headers=H(tA)); cr = r.json()
+            check("10 cancelar → cancel_at_period_end con fecha", r.status_code == 200 and cr.get("status") == "cancel_at_period_end" and cr.get("cancel_at"), r.text[:160])
+            try:
+                st = stripe.Subscription.retrieve(real_id); check("10 Stripe confirma cancel_at_period_end=True", st.get("cancel_at_period_end") is True, str(st.get("cancel_at_period_end")))
+            except Exception as ex:
+                check("10 Stripe confirma cancel_at_period_end=True", False, str(ex)[:100])
+            r = await c.post(f"{API}/money/subscriptions/{real_id}/cancel", headers=H(tA)); check("10 segunda cancelación → 400", r.status_code == 400)
+            r = await c.get(f"{API}/money/subscriptions", headers=H(tA)); mine_sub = next((x for x in r.json() if x["subscription_id"] == real_id), {})
+            check("10 listado refleja la cancelación", mine_sub.get("status") == "cancel_at_period_end")
+            check("10 el vendedor recibe notificación de la cancelación", mdb.notifications.find_one({"user_id": uB, "message": {"$regex": "Suscripción cancelada"}}) is not None)
+            try:
+                stripe.Subscription.cancel(real_id); stripe.Customer.delete(cust.id)
+            except Exception:
+                pass
+
+        # ── 11. limpieza (productos QA) ──
         for x in (pid, spid):
             await c.delete(f"{API}/marketplace/products/{x}", headers=H(tB))
     failed = [n for n, ok in results if not ok]

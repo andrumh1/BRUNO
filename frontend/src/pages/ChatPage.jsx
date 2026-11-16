@@ -860,7 +860,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                       {message.message_type === 'poll' && message.attachments?.[0]?.poll_id && (
                         <PollMessage pollId={message.attachments[0].poll_id} isOwn={isOwn} token={token} currentUserId={currentUserId} isAdmin={chat?.admin_id === currentUserId} />
                       )}
-                      {message.message_type !== 'sticker' && message.message_type !== 'card' && message.message_type !== 'reel' && message.message_type !== 'location_share' && message.message_type !== 'poll' && message.attachments?.length > 0 && (
+                      {message.message_type !== 'sticker' && message.message_type !== 'card' && message.message_type !== 'reel' && message.message_type !== 'location_share' && message.message_type !== 'poll' && message.message_type !== 'product' && message.attachments?.length > 0 && (
                         <div className="mb-2">
                           {message.attachments.map((att, idx) => (
                             <FileAttachment key={`att-${idx}`} file={att} isOwn={isOwn} />

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ProductOptionsEditor, buildVariants } from "@/components/marketplace/ProductOptionsEditor";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
+import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -144,7 +145,8 @@ const NewProductPage = () => {
           images: [...prev.images, response.data.url]
         }));
       } catch (error) {
-        // error handled
+        const d = error.response?.data?.detail;
+        brunoToast.error((typeof d === 'string' ? d : d?.message) || `No se pudo subir ${file.name}`);
       }
     }
     
@@ -309,6 +311,7 @@ const NewProductPage = () => {
             multiple
             className="hidden"
             onChange={handleImageUpload}
+            data-testid="product-images-input"
           />
           
           {errors.images && (
@@ -330,6 +333,7 @@ const NewProductPage = () => {
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             placeholder={__t("¿Qué estás vendiendo?")}
             maxLength={100}
+            data-testid="product-title-input"
           />
           {errors.title && (
             <p className="text-sm text-red-500 mt-1">{errors.title}</p>
@@ -347,6 +351,7 @@ const NewProductPage = () => {
                 key={cat.id}
                 type="button"
                 onClick={() => setFormData({ ...formData, category: cat.id })}
+                data-testid={`product-category-${cat.id}`}
                 className={`p-3 rounded-xl text-left flex items-center gap-2 transition-colors ${
                   formData.category === cat.id
                     ? 'bg-primary text-white'
@@ -377,6 +382,7 @@ const NewProductPage = () => {
                 onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                 placeholder="0.00"
                 className="pl-9"
+                data-testid="product-price-input"
                 step="0.01"
                 min="0"
               />
@@ -435,6 +441,7 @@ const NewProductPage = () => {
             className="w-full p-3 bg-muted rounded-lg resize-none"
             rows={5}
             maxLength={2000}
+            data-testid="product-description-input"
           />
           <p className="text-xs text-muted-foreground mt-1 text-right">
             {formData.description.length}/2000

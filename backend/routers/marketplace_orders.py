@@ -23,7 +23,7 @@ router = APIRouter(prefix="/marketplace", tags=["marketplace-orders"])
 ORDER_STATUSES = ["pending_payment", "paid", "processing", "shipped", "delivered", "cancelled", "refunded", "partially_refunded", "disputed", "failed", "expired"]
 SELLER_TRANSITIONS = {"paid": ["processing", "shipped", "cancelled"], "processing": ["shipped", "cancelled"], "shipped": ["delivered"]}
 STATUS_LABEL = {"pending_payment": "Pendiente de pago", "paid": "Pagado", "processing": "Preparando", "shipped": "Enviado", "delivered": "Entregado", "cancelled": "Cancelado",
-                "refunded": "Reembolsado", "partially_refunded": "Reembolso parcial", "disputed": "En disputa", "failed": "Pago rechazado", "expired": "Expirado"}
+                "refunded": "Reembolsado", "partially_refunded": "Reembolso parcial", "disputed": "En disputa", "failed": "Pago rechazado", "expired": "Expirado", "ready_notice": "Aviso de listo"}
 CARRIERS: List[dict] = []  # Se llenará cuando OVC contrate transportadoras; la UI muestra el espacio reservado.
 
 
@@ -60,6 +60,11 @@ class StatusBody(BaseModel):
     tracking_number: Optional[str] = None
     carrier: Optional[str] = None
     note: Optional[str] = None
+
+
+class ReadyBody(BaseModel):
+    ready_at: Optional[str] = None  # ISO date (YYYY-MM-DD); None = listo ahora
+    note: Optional[str] = Field(None, max_length=300)
 
 
 @router.put("/cart/{product_id}")
@@ -241,6 +246,56 @@ async def get_order(order_id: str, current_user: User = Depends(get_current_user
 async def orders_by_ledger(ledger_id: str, current_user: User = Depends(get_current_user)):
     rows = await db.marketplace_orders.find({"order_id": ledger_id, "buyer_id": current_user.id}, {"_id": 0}).to_list(50)
     return {"orders": await _with_people(rows)}
+
+
+def _fmt_day(iso: str) -> str:
+    try:
+        d = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+        return d.strftime("%d/%m/%Y")
+    except ValueError:
+        return iso
+
+
+@router.post("/orders/{order_id}/notify-ready")
+async def notify_ready(order_id: str, body: ReadyBody, current_user: User = Depends(get_current_user)):
+    """Respuesta rápida del vendedor: avisa al comprador (chat + notificación) cuándo estará listo el pedido preparado."""
+    o = await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})
+    if not o or o["seller_id"] != current_user.id:
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    if o["status"] not in ("paid", "processing"):
+        raise HTTPException(status_code=400, detail="Solo puedes avisar en pedidos pagados o en preparación")
+    ready_at = None
+    if body.ready_at:
+        try:
+            ready_at = datetime.fromisoformat(body.ready_at.replace("Z", "+00:00"))
+            if ready_at.tzinfo is None:
+                ready_at = ready_at.replace(tzinfo=timezone.utc)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Fecha no válida")
+    title = ", ".join(f"{i.get('title')}{' · ' + i['variant_label'] if i.get('variant_label') else ''}" for i in (o.get("items") or [])) or "tu pedido"
+    code = o["id"][:8].upper()
+    when = f"estará listo el {_fmt_day(ready_at.isoformat())}" if ready_at else ("ya está listo para enviarse" if o.get("delivery_mode") == "ship" else "ya está listo para entregarse")
+    text = f"Pedido {code} · «{title}» {when}." + (f" {body.note.strip()}" if body.note and body.note.strip() else "")
+    from routers.posts_feed import create_or_get_chat, send_message, MessageCreate
+    chat = await create_or_get_chat(o["buyer_id"], current_user)
+    await send_message(chat["id"], MessageCreate(content=text, message_type="text"), current_user)
+    ts = now_iso()
+    upd = {"ready_at": ready_at.isoformat() if ready_at else ts, "ready_notified_at": ts, "updated_at": ts}
+    if o["status"] == "paid":
+        upd["status"] = "processing"
+    await db.marketplace_orders.update_one({"id": order_id}, {"$set": upd, "$push": {"history": {"status": "ready_notice", "at": ts, "by": current_user.id, "note": text}}})
+    try:
+        notif = {"id": str(uuid.uuid4()), "user_id": o["buyer_id"], "actor_id": current_user.id, "type": "order_status", "message": f"Pedido {code} · {'listo el ' + _fmt_day(ready_at.isoformat()) if ready_at else 'listo'}",
+                 "from_user_id": current_user.id, "target_id": order_id, "target_type": "marketplace_order", "url": f"/chat/{chat['id']}", "is_read": False, "created_at": ts}
+        await db.notifications.insert_one(dict(notif))
+        from utils.notification_realtime import emit_notification_ws
+        await emit_notification_ws(notif)
+        from routers.push_notifications import send_push_notification, NotificationPayload
+        await send_push_notification(o["buyer_id"], NotificationPayload(title="Tu pedido", body=text[:140], url=notif["url"], tag=f"order_{order_id}_ready", data={"category": "order_updates"}))
+    except Exception:
+        pass
+    out = (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+    return {**out, "chat_id": chat["id"]}
 
 
 @router.patch("/orders/{order_id}/status")
