@@ -79,9 +79,9 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
       </div>
       <ul className="space-y-1">
         {order.items.map((it) => (
-          <li key={it.product_id} className="flex items-center gap-2">
+          <li key={`${it.product_id}:${it.variant_label || ""}`} className="flex items-center gap-2">
             {it.image ? <img src={it.image} alt="" className="w-9 h-9 rounded-lg object-cover" /> : <div className="w-9 h-9 rounded-lg bg-muted grid place-items-center"><Package className="w-4 h-4 text-muted-foreground" /></div>}
-            <span className="flex-1 truncate">{it.title} <span className="text-muted-foreground">× {it.quantity}</span></span>
+            <span className="flex-1 truncate">{it.title}{it.variant_label && <span className="text-primary font-medium" data-testid={`order-item-variant-${order.id}`}> · {it.variant_label}</span>} <span className="text-muted-foreground">× {it.quantity}</span></span>
             <span className="tabular-nums">{fmtMoney(it.subtotal, order.currency)}</span>
           </li>
         ))}
@@ -90,6 +90,8 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
         <span>{order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />Envío {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />{__t("Entrega coordinada por chat")}</>}</span>
         <span className="font-bold text-foreground tabular-nums">Total {fmtMoney(order.total, order.currency)}</span>
       </div>
+      {order.fulfillment?.mode === "prepared" && <p className="text-[11px] text-muted-foreground" data-testid={`order-fulfillment-${order.id}`}>Preparación: {order.fulfillment.preparation_days} día{order.fulfillment.preparation_days === 1 ? "" : "s"}{order.fulfillment.ready_by ? ` · listo aprox. ${new Date(order.fulfillment.ready_by).toLocaleDateString("es")}` : ""}</p>}
+      {order.sale_type === "subscription" && <p className="text-[11px] text-primary font-medium" data-testid={`order-subscription-${order.id}`}>Suscripción{order.billing_reason === "subscription_cycle" ? " · renovación" : ""}{order.subscription_status === "canceled" ? " · cancelada" : ""}</p>}
       {role === "seller" && <p className="text-[11px] text-muted-foreground">Comisión BRUNO {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}</p>}
       {order.delivery_mode === "ship" && order.address && role === "seller" && (
         <p className="text-[11px] text-muted-foreground flex items-start gap-1" data-testid={`order-address-${order.id}`}><MapPin className="w-3 h-3 mt-0.5 shrink-0" />{order.address.name} · {order.address.line1}{order.address.line2 ? `, ${order.address.line2}` : ""}, {order.address.city}{order.address.state ? `, ${order.address.state}` : ""} {order.address.postal_code || ""} · {order.address.country}{order.address.phone ? ` · ${order.address.phone}` : ""}</p>

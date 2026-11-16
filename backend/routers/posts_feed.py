@@ -164,6 +164,11 @@ class ChatRoom(BaseModel):
 class MessageAttachment(BaseModel):
     type: str = "image"
     url: Optional[str] = None
+    product_id: Optional[str] = None
+    product_title: Optional[str] = None
+    product_price: Optional[float] = None
+    product_currency: Optional[str] = None
+    card_image: Optional[str] = None
     filename: Optional[str] = None
     size: Optional[int] = None
     duration: Optional[int] = None

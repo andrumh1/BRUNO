@@ -5,6 +5,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout } from "@/hooks/useBrunoCheckout";
 import { QuoteCard } from "@/components/money/QuoteCard";
 import { Button } from "@/components/ui/button";
+import { brunoToast } from "@/components/bruno/BrunoToast";
+import { detailMsg } from "@/hooks/useBrunoCheckout";
 import axios from "axios";
 import {
   ArrowLeft,
@@ -26,8 +28,17 @@ import {
   Plus,
   Minus,
   Zap,
-  CheckCircle2
+  CheckCircle2,
+  Pencil,
+  Pause,
+  Play,
+  Trash2,
+  Receipt,
+  Repeat,
+  Timer
 } from "lucide-react";
+
+const SUB_LABEL = { week: "semana", month: "mes", year: "año" };
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
@@ -59,6 +70,11 @@ const ProductDetailPage = () => {
   const [addingToCart, setAddingToCart] = useState(false);
   const [dealLoading, setDealLoading] = useState(false);
   const [dealOrderResult, setDealOrderResult] = useState(null);
+  const [color, setColor] = useState(null);
+  const [size, setSize] = useState(null);
+  const [variantId, setVariantId] = useState(null);
+  const [contacting, setContacting] = useState(false);
+  const [ownerBusy, setOwnerBusy] = useState(false);
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -100,30 +116,93 @@ const ProductDetailPage = () => {
       return;
     }
     
+    if (!ensureVariant()) return;
     setAddingToCart(true);
     try {
       await axios.post(`${API}/marketplace/cart/add`, {
         product_id: productId,
-        quantity
+        quantity,
+        variant_id: variantId
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      // Show success feedback
-      alert('Producto agregado al carrito');
+      brunoToast.success('Agregado al carrito', { action: { label: 'Ver carrito', onClick: () => navigate('/marketplace/cart') } });
     } catch (error) {
-      // error handled
-      alert(error.response?.data?.detail || 'Error al agregar al carrito');
+      brunoToast.error(detailMsg(error) || 'Error al agregar al carrito');
     } finally {
       setAddingToCart(false);
     }
   };
 
-  const handleContactSeller = () => {
+  const hasVariants = (product?.variants || []).some(v => v.active !== false);
+  const selectedVariant = hasVariants ? (product.variants || []).find(v => v.id === variantId) : null;
+  const ensureVariant = () => {
+    if (hasVariants && !variantId) {
+      brunoToast.error(product.colors?.length && product.sizes?.length ? 'Elige color y talla' : 'Elige una opción');
+      return false;
+    }
+    return true;
+  };
+  const pickVariant = (c, z) => {
+    const v = (product.variants || []).find(x => x.active !== false && (x.color || null) === (c || null) && (x.size || null) === (z || null));
+    setVariantId(v ? v.id : null);
+  };
+  const variantFor = (c, z) => (product.variants || []).find(x => (x.color || null) === (c || null) && (x.size || null) === (z || null));
+  const optionSoldOut = (c, z) => {
+    const v = variantFor(c, z);
+    return !v || v.active === false || (v.stock !== null && v.stock !== undefined && v.stock <= 0);
+  };
+  const availableStock = selectedVariant && selectedVariant.stock != null ? selectedVariant.stock : product?.stock;
+  const unitPrice = selectedVariant && selectedVariant.price != null ? selectedVariant.price : product?.price;
+  const isSubscription = product?.sale_type === "subscription";
+
+  const handleBuy = () => {
     if (!token) {
       navigate('/login');
       return;
     }
-    navigate(`/chat?new=${product.seller?.id}`);
+    if (!ensureVariant()) return;
+    checkout.getQuote({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null });
+  };
+
+  const ownerAction = async (fn, okMsg) => {
+    setOwnerBusy(true);
+    try {
+      await fn();
+      if (okMsg) brunoToast.success(okMsg);
+    } catch (error) {
+      brunoToast.error(detailMsg(error) || 'No se pudo completar la acción');
+    } finally {
+      setOwnerBusy(false);
+    }
+  };
+  const toggleStatus = () => ownerAction(async () => {
+    const status = product.status === 'paused' ? 'active' : 'paused';
+    await axios.put(`${API}/marketplace/products/${productId}`, { status }, { headers: { Authorization: `Bearer ${token}` } });
+    setProduct(p => ({ ...p, status }));
+  }, product.status === 'paused' ? 'Publicación reactivada' : 'Publicación pausada');
+  const deleteProduct = () => {
+    if (!window.confirm('¿Eliminar esta publicación? Esta acción no se puede deshacer.')) return;
+    ownerAction(async () => {
+      await axios.delete(`${API}/marketplace/products/${productId}`, { headers: { Authorization: `Bearer ${token}` } });
+      navigate('/marketplace/my-products');
+    }, 'Publicación eliminada');
+  };
+
+  const handleContactSeller = async () => {
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+    setContacting(true);
+    try {
+      const r = await axios.post(`${API}/marketplace/products/${productId}/contact`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      navigate(`/chat/${r.data.chat_id}`);
+    } catch (error) {
+      brunoToast.error(detailMsg(error) || 'No se pudo abrir el chat con el vendedor');
+    } finally {
+      setContacting(false);
+    }
   };
 
   const handleDealPurchase = async () => {
@@ -255,11 +334,17 @@ const ProductDetailPage = () => {
         {/* Price and Title */}
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-3xl font-bold text-primary">
-              ${product.price?.toLocaleString()}
+            <span className="text-3xl font-bold text-primary" data-testid="product-price">
+              ${Number(unitPrice || 0).toLocaleString()}
             </span>
             <span className="text-muted-foreground">{product.currency}</span>
+            {isSubscription && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 py-1 text-xs font-semibold" data-testid="product-subscription-badge"><Repeat className="w-3 h-3" /> / {SUB_LABEL[product.subscription_interval] || product.subscription_interval}</span>}
           </div>
+          {product.is_owner && (
+            <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 px-3 py-1 text-xs font-semibold" data-testid="product-owner-badge">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Esta publicación es tuya{product.status === 'paused' ? ' · pausada' : ''}{product.status === 'sold' ? ' · vendida' : ''}
+            </div>
+          )}
           <h1 className="text-xl font-semibold">{product.title}</h1>
           
           {/* Stats */}
@@ -311,6 +396,71 @@ const ProductDetailPage = () => {
           </div>
         )}
 
+        {/* Options: colors / sizes / free variants */}
+        {hasVariants && !product.is_owner && (
+          <div className="space-y-4" data-testid="product-options">
+            {product.colors?.length > 0 && (
+              <div>
+                <p className="text-sm font-semibold mb-2">Color{color ? <span className="text-muted-foreground font-normal"> · {color}</span> : null}</p>
+                <div className="flex flex-wrap gap-2">
+                  {product.colors.map(c => {
+                    const dead = product.sizes?.length ? product.sizes.every(z => optionSoldOut(c, z)) : optionSoldOut(c, null);
+                    return (
+                      <button key={c} type="button" disabled={dead} onClick={() => { setColor(c); pickVariant(c, size); }} data-testid={`option-color-${c}`}
+                        className={`px-3.5 py-1.5 rounded-full border text-sm transition-colors ${color === c ? 'bg-primary text-primary-foreground border-primary' : 'hover:border-primary/60'} ${dead ? 'opacity-40 line-through cursor-not-allowed' : ''}`}>
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {product.sizes?.length > 0 && (
+              <div>
+                <p className="text-sm font-semibold mb-2">Talla{size ? <span className="text-muted-foreground font-normal"> · {size}</span> : null}</p>
+                <div className="flex flex-wrap gap-2">
+                  {product.sizes.map(z => {
+                    const dead = product.colors?.length ? (color ? optionSoldOut(color, z) : product.colors.every(c => optionSoldOut(c, z))) : optionSoldOut(null, z);
+                    return (
+                      <button key={z} type="button" disabled={dead} onClick={() => { setSize(z); pickVariant(color, z); }} data-testid={`option-size-${z}`}
+                        className={`min-w-[2.75rem] px-3 py-1.5 rounded-lg border text-sm transition-colors ${size === z ? 'bg-primary text-primary-foreground border-primary' : 'hover:border-primary/60'} ${dead ? 'opacity-40 line-through cursor-not-allowed' : ''}`}>
+                        {z}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {!product.colors?.length && !product.sizes?.length && (
+              <div>
+                <p className="text-sm font-semibold mb-2">Opción</p>
+                <div className="flex flex-wrap gap-2">
+                  {product.variants.filter(v => v.active !== false).map(v => {
+                    const dead = v.stock != null && v.stock <= 0;
+                    return (
+                      <button key={v.id} type="button" disabled={dead} onClick={() => setVariantId(v.id)} data-testid={`option-variant-${v.id}`}
+                        className={`px-3.5 py-1.5 rounded-full border text-sm transition-colors ${variantId === v.id ? 'bg-primary text-primary-foreground border-primary' : 'hover:border-primary/60'} ${dead ? 'opacity-40 line-through cursor-not-allowed' : ''}`}>
+                        {v.name}{v.price != null && v.price !== product.price ? ` · $${Number(v.price).toLocaleString()}` : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {selectedVariant && availableStock != null && (
+              <p className="text-xs text-muted-foreground" data-testid="option-stock">{availableStock > 0 ? `${availableStock} disponibles de ${selectedVariant.name}` : `${selectedVariant.name} agotado`}</p>
+            )}
+          </div>
+        )}
+        {hasVariants && product.is_owner && (
+          <div className="rounded-xl border p-4 text-sm" data-testid="owner-variants">
+            <p className="font-semibold mb-2">Opciones y disponibilidad</p>
+            <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-muted-foreground">
+              {product.variants.map(v => <li key={v.id} className="flex justify-between gap-2"><span>{v.name}</span><span className="tabular-nums">{v.stock == null ? '∞' : v.stock}</span></li>)}
+            </ul>
+          </div>
+        )}
+
         {/* Description */}
         <div>
           <h2 className="font-semibold mb-2">{__t("Descripción")}</h2>
@@ -343,6 +493,22 @@ const ProductDetailPage = () => {
               )}
             </div>
           </div>
+          <div className="flex items-center gap-3" data-testid="product-fulfillment">
+            <Timer className="w-5 h-5 text-primary" />
+            <div>
+              <p className="font-medium">{product.delivery_mode === 'prepared' ? `Se prepara en ${product.preparation_days} día${product.preparation_days === 1 ? '' : 's'}` : 'Entrega inmediata'}</p>
+              <p className="text-sm text-muted-foreground">{product.delivery_mode === 'prepared' ? 'El vendedor necesita este tiempo antes de entregar o enviar.' : 'Disponible para entregar o enviar en cuanto se confirme el pago.'}</p>
+            </div>
+          </div>
+          {isSubscription && (
+            <div className="flex items-center gap-3" data-testid="product-subscription-info">
+              <Repeat className="w-5 h-5 text-primary" />
+              <div>
+                <p className="font-medium">Venta por suscripción</p>
+                <p className="text-sm text-muted-foreground">Se cobra cada {SUB_LABEL[product.subscription_interval] || product.subscription_interval} hasta que canceles.</p>
+              </div>
+            </div>
+          )}
           <div className="flex items-center gap-3">
             <Shield className="w-5 h-5 text-green-500" />
             <p className="text-sm">{__t("Compra protegida por BRUNO")}</p>
@@ -389,62 +555,77 @@ const ProductDetailPage = () => {
       {/* Bottom Action Bar */}
       <div className="fixed bottom-0 left-0 right-0 bg-background border-t p-4 z-40 max-h-[70vh] overflow-y-auto" style={{ paddingBottom: "var(--content-bottom)" }}>
         <div className="max-w-4xl mx-auto flex flex-wrap gap-3">
-          {/* Quantity selector */}
-          <div className="flex items-center border rounded-lg">
-            <button
-              onClick={() => setQuantity(q => Math.max(1, q - 1))}
-              className="p-2 hover:bg-muted"
-              disabled={quantity <= 1}
-            >
-              <Minus className="w-4 h-4" />
-            </button>
-            <span className="px-4 font-medium">{quantity}</span>
-            <button
-              onClick={() => setQuantity(q => q + 1)}
-              className="p-2 hover:bg-muted"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </div>
-          
-          {/* Contact button */}
-          <Button variant="outline" className="flex-1" onClick={handleContactSeller}>
-            <MessageCircle className="w-4 h-4 mr-2" />
-            {__t("Contactar")}
-          </Button>
-          
-          {product.seller_id !== user?.id && (
-            product.deal_enabled ? (
-              /* DEAL Purchase Button */
-              <Button
-                className="flex-1 bg-emerald-600 hover:bg-emerald-700"
-                onClick={handleDealPurchase}
-                disabled={dealLoading}
-                data-testid="deal-purchase-btn"
-              >
-                {dealLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                ) : (
-                  <Zap className="w-4 h-4 mr-2" />
-                )}
-                {product.category === "services" ? __t("Solicitar Servicio") : __t("Comprar")}
+          {product.is_owner ? (
+            <div className="w-full space-y-2" data-testid="owner-controls">
+              <p className="text-xs text-muted-foreground">Gestiona tu publicación. No puedes comprar tu propio producto.</p>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate(`/marketplace/${product.id}/edit`)} data-testid="owner-edit-btn"><Pencil className="w-4 h-4 mr-1.5" />Editar</Button>
+                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={toggleStatus} disabled={ownerBusy || product.status === 'sold'} data-testid="owner-toggle-status-btn">
+                  {product.status === 'paused' ? <><Play className="w-4 h-4 mr-1.5" />Reactivar</> : <><Pause className="w-4 h-4 mr-1.5" />Pausar</>}
+                </Button>
+                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate('/marketplace/my-products?tab=orders')} data-testid="owner-sales-btn"><Receipt className="w-4 h-4 mr-1.5" />Ventas</Button>
+                <Button variant="ghost" size="icon" className="shrink-0 text-destructive hover:text-destructive" onClick={deleteProduct} disabled={ownerBusy} title="Eliminar publicación" data-testid="owner-delete-btn"><Trash2 className="w-4 h-4" /></Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Quantity selector */}
+              {!isSubscription && (
+                <div className="flex items-center border rounded-lg" data-testid="quantity-selector">
+                  <button
+                    onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                    className="p-2 hover:bg-muted"
+                    disabled={quantity <= 1}
+                    data-testid="quantity-minus"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <span className="px-4 font-medium" data-testid="quantity-value">{quantity}</span>
+                  <button
+                    onClick={() => setQuantity(q => (availableStock != null ? Math.min(availableStock, q + 1) : q + 1))}
+                    className="p-2 hover:bg-muted"
+                    disabled={availableStock != null && quantity >= availableStock}
+                    data-testid="quantity-plus"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Contact button */}
+              <Button variant="outline" onClick={handleContactSeller} disabled={contacting} data-testid="contact-seller-btn">
+                {contacting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <MessageCircle className="w-4 h-4 mr-2" />}
+                {__t("Contactar")}
               </Button>
-            ) : (<>
-              {/* Standard Add to Cart */}
-              <Button className="flex-1" onClick={handleAddToCart} disabled={addingToCart}>
-                {addingToCart ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                ) : (
-                  <ShoppingCart className="w-4 h-4 mr-2" />
-                )}
-                {__t("Agregar")}
-              </Button>
-            </>)
+
+              {product.deal_enabled ? (
+                <Button
+                  className="flex-1 bg-emerald-600 hover:bg-emerald-700"
+                  onClick={handleDealPurchase}
+                  disabled={dealLoading}
+                  data-testid="deal-purchase-btn"
+                >
+                  {dealLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
+                  {product.category === "services" ? __t("Solicitar Servicio") : __t("Comprar")}
+                </Button>
+              ) : (
+                <>
+                  {!isSubscription && (
+                    <Button variant="outline" size="icon" onClick={handleAddToCart} disabled={addingToCart || product.status !== 'active' || (availableStock != null && availableStock <= 0)} title="Agregar al carrito" data-testid="add-to-cart-btn">
+                      {addingToCart ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingCart className="w-4 h-4" />}
+                    </Button>
+                  )}
+                  {Number(product.price) > 0 && (
+                    <Button className="flex-1 min-w-[10rem]" onClick={handleBuy} disabled={checkout.busy || product.status !== 'active' || (availableStock != null && availableStock <= 0)} data-testid="product-buy-btn">
+                      {checkout.busy ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : (isSubscription ? <Repeat className="w-4 h-4 mr-2" /> : <Shield className="w-4 h-4 mr-2" />)}
+                      {product.status !== 'active' ? 'No disponible' : (availableStock != null && availableStock <= 0) ? 'Agotado' : isSubscription ? 'Suscribirme' : __t("Comprar")}
+                    </Button>
+                  )}
+                </>
+              )}
+              {checkout.quote && <div className="basis-full"><QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} onPay={() => checkout.pay({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null })} onCancel={() => window.location.reload()} cta={isSubscription ? "Suscribirme y pagar" : "Pagar con tarjeta"} /></div>}
+            </>
           )}
-          {Number(product.price) > 0 && product.seller_id !== user?.id && product.user_id !== user?.id && (
-            <Button variant="secondary" className="flex-1" onClick={() => checkout.getQuote({ kind: "marketplace", ref_id: product.id })} disabled={checkout.busy} data-testid="product-pay-in-bruno-btn">{__t("Pagar en BRUNO")}</Button>
-          )}
-          {checkout.quote && <div className="basis-full"><QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} onPay={() => checkout.pay({ kind: "marketplace", ref_id: product.id })} onCancel={() => window.location.reload()} /></div>}
         </div>
       </div>
     </div>

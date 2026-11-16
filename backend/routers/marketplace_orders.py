@@ -33,6 +33,7 @@ def now_iso():
 
 class CartQty(BaseModel):
     quantity: int = Field(..., ge=1, le=50)
+    variant_id: Optional[str] = None
 
 
 class Address(BaseModel):
@@ -63,10 +64,15 @@ class StatusBody(BaseModel):
 
 @router.put("/cart/{product_id}")
 async def set_cart_quantity(product_id: str, body: CartQty, current_user: User = Depends(get_current_user)):
-    p = await db.marketplace_products.find_one({"id": product_id}, {"_id": 0, "stock": 1})
-    if p and p.get("stock") is not None and p["stock"] < body.quantity:
-        raise HTTPException(status_code=400, detail=f"Solo quedan {p['stock']} unidades")
-    res = await db.shopping_carts.update_one({"user_id": current_user.id, "items.product_id": product_id}, {"$set": {"items.$.quantity": body.quantity}})
+    p = await db.marketplace_products.find_one({"id": product_id}, {"_id": 0, "stock": 1, "variants": 1})
+    variant = next((v for v in (p or {}).get("variants") or [] if v.get("id") == body.variant_id), None) if body.variant_id else None
+    stock = variant["stock"] if variant and variant.get("stock") is not None else (p or {}).get("stock")
+    if stock is not None and stock < body.quantity:
+        raise HTTPException(status_code=400, detail=f"Solo quedan {stock} unidades")
+    match = {"product_id": product_id}
+    if body.variant_id:
+        match["variant_id"] = body.variant_id
+    res = await db.shopping_carts.update_one({"user_id": current_user.id, "items": {"$elemMatch": match}}, {"$set": {"items.$.quantity": body.quantity}})
     if not res.matched_count:
         raise HTTPException(status_code=404, detail="Producto no está en el carrito")
     return {"status": "updated"}
@@ -81,16 +87,23 @@ async def _cart_groups(user_id: str):
         if not p or p.get("status") != "active":
             problems.append({"product_id": it["product_id"], "issue": "unavailable", "message": "Ya no está disponible"})
             continue
-        if p.get("stock") is not None and p["stock"] < it["quantity"]:
-            problems.append({"product_id": p["id"], "issue": "stock", "message": f"Solo quedan {p['stock']} unidades de {p['title']}"})
+        variant = next((v for v in (p.get("variants") or []) if v.get("id") == it.get("variant_id")), None) if it.get("variant_id") else None
+        if (p.get("variants") and not variant) or (variant and not variant.get("active", True)):
+            problems.append({"product_id": p["id"], "issue": "variant", "message": f"La opción elegida de {p['title']} ya no está disponible"})
+        stock = variant["stock"] if variant and variant.get("stock") is not None else p.get("stock")
+        if stock is not None and stock < it["quantity"]:
+            problems.append({"product_id": p["id"], "issue": "stock", "message": f"Solo quedan {stock} unidades de {p['title']}" + (f" ({variant['name']})" if variant else "")})
+        unit_price = float(variant["price"]) if variant and variant.get("price") is not None else float(p["price"])
         cur = (p.get("currency") or "USD").lower()
         currency = currency or cur
         if cur != currency:
             problems.append({"product_id": p["id"], "issue": "currency", "message": "Todos los productos deben estar en la misma moneda"})
         sid = p["seller_id"]
         g = groups.setdefault(sid, {"seller_id": sid, "items": [], "subtotal": 0.0, "shipping": 0.0, "can_ship": True, "can_chat": True, "currency": cur})
-        line = {"product_id": p["id"], "title": p["title"], "image": (p.get("images") or [None])[0], "price": float(p["price"]), "quantity": it["quantity"], "subtotal": round(float(p["price"]) * it["quantity"], 2),
-                "stock": p.get("stock"), "shipping_available": bool(p.get("shipping_available")), "shipping_cost": float(p.get("shipping_cost") or 0), "chat_delivery": p.get("chat_delivery", True)}
+        line = {"product_id": p["id"], "title": p["title"], "image": (p.get("images") or [None])[0], "price": unit_price, "quantity": it["quantity"], "subtotal": round(unit_price * it["quantity"], 2),
+                "stock": stock, "shipping_available": bool(p.get("shipping_available")), "shipping_cost": float(p.get("shipping_cost") or 0), "chat_delivery": p.get("chat_delivery", True),
+                "variant_id": it.get("variant_id"), "variant": {"id": variant["id"], "name": variant.get("name"), "color": variant.get("color"), "size": variant.get("size")} if variant else None,
+                "variant_label": (variant or {}).get("name"), "fulfillment": {"mode": p.get("delivery_mode") or "immediate", "preparation_days": p.get("preparation_days") if (p.get("delivery_mode") == "prepared") else None}}
         g["items"].append(line)
         g["subtotal"] = round(g["subtotal"] + line["subtotal"], 2)
         g["can_ship"] = g["can_ship"] and line["shipping_available"]
@@ -139,7 +152,7 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
         ship_minor = money.to_minor(g["shipping"], cur) if mode == "ship" else 0
         fee = int(round(sub_minor * pct / 100))
         for i in g["items"]:
-            line_items.append({"price_data": {"currency": cur, "unit_amount": money.to_minor(i["price"], cur), "product_data": {"name": i["title"][:120]}}, "quantity": i["quantity"]})
+            line_items.append({"price_data": {"currency": cur, "unit_amount": money.to_minor(i["price"], cur), "product_data": {"name": (i["title"] + (f" · {i['variant_label']}" if i.get("variant_label") else ""))[:120]}}, "quantity": i["quantity"]})
         if ship_minor:
             line_items.append({"price_data": {"currency": cur, "unit_amount": ship_minor, "product_data": {"name": f"Envío · {g['seller']['name']}"[:120]}}, "quantity": 1})
         children.append({"id": str(uuid.uuid4()), "seller_id": g["seller_id"], "seller_account": g["account_id"], "items": g["items"], "subtotal_minor": sub_minor, "shipping_minor": ship_minor, "fee_minor": fee,
@@ -183,9 +196,10 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
 
 def _order_out(o: dict) -> dict:
     cur = o["currency"]
-    return {**o, "status_label": STATUS_LABEL.get(o["status"], o["status"]), "subtotal": money.fmt_minor(o["subtotal_minor"], cur), "shipping": money.fmt_minor(o["shipping_minor"], cur),
-            "total": money.fmt_minor(o["total_minor"], cur), "bruno_fee": money.fmt_minor(o["bruno_fee_minor"], cur), "seller_net": money.fmt_minor(o["seller_net_minor"], cur),
-            "refunded": money.fmt_minor(int(o.get("refunded_minor") or 0), cur)}
+    g = lambda k: int(o.get(k) or 0)  # noqa: E731 — pedidos antiguos de compra directa no traían todos los importes
+    return {**o, "items": o.get("items") or [], "history": o.get("history") or [], "status_label": STATUS_LABEL.get(o["status"], o["status"]), "subtotal": money.fmt_minor(g("subtotal_minor") or g("total_minor"), cur),
+            "shipping": money.fmt_minor(g("shipping_minor"), cur), "total": money.fmt_minor(g("total_minor"), cur), "bruno_fee": money.fmt_minor(g("bruno_fee_minor"), cur),
+            "seller_net": money.fmt_minor(g("seller_net_minor"), cur), "refunded": money.fmt_minor(g("refunded_minor"), cur)}
 
 
 async def _with_people(orders: List[dict]) -> List[dict]:

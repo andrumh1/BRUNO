@@ -16,6 +16,22 @@ from models.user import User
 router = APIRouter(prefix="/marketplace", tags=["marketplace"])
 
 
+class Variant(BaseModel):
+    """Una combinación concreta (color × talla u opción libre) con su propia disponibilidad y, opcionalmente, su precio."""
+    id: Optional[str] = None
+    color: Optional[str] = None
+    size: Optional[str] = None
+    name: Optional[str] = None
+    stock: Optional[int] = Field(None, ge=0)  # None = ilimitado / hereda el stock general
+    price: Optional[float] = Field(None, ge=0)  # None = precio base del producto
+    active: bool = True
+
+
+DELIVERY_MODES = ("immediate", "prepared")  # entrega inmediata | con anticipación (días de preparación)
+SALE_TYPES = ("one_time", "subscription")
+SUB_INTERVALS = ("week", "month", "year")
+
+
 class ProductCreate(BaseModel):
     title: str
     description: str
@@ -34,6 +50,14 @@ class ProductCreate(BaseModel):
     deal_enabled: bool = False  # Enable purchase via DEAL
     deal_partner_id: Optional[str] = None
     deal_referral_code: Optional[str] = None
+    # Opciones del producto
+    colors: List[str] = []
+    sizes: List[str] = []
+    variants: List[Variant] = []
+    delivery_mode: str = "immediate"
+    preparation_days: Optional[int] = Field(None, ge=1, le=365)
+    sale_type: str = "one_time"
+    subscription_interval: str = "month"
 
 
 class ProductUpdate(BaseModel):
@@ -54,11 +78,82 @@ class ProductUpdate(BaseModel):
     deal_enabled: Optional[bool] = None
     deal_partner_id: Optional[str] = None
     deal_referral_code: Optional[str] = None
+    colors: Optional[List[str]] = None
+    sizes: Optional[List[str]] = None
+    variants: Optional[List[Variant]] = None
+    delivery_mode: Optional[str] = None
+    preparation_days: Optional[int] = Field(None, ge=1, le=365)
+    sale_type: Optional[str] = None
+    subscription_interval: Optional[str] = None
 
 
 class CartItem(BaseModel):
     product_id: str
     quantity: int = 1
+    variant_id: Optional[str] = None
+
+
+def _slug(v: str) -> str:
+    return "".join(ch if ch.isalnum() else "-" for ch in (v or "").strip().lower()).strip("-") or "x"
+
+
+def normalize_options(data: dict) -> dict:
+    """Variantes coherentes con colores × tallas: id estable, etiqueta legible, stock por variante. Valida entrega y tipo de venta."""
+    colors = [c.strip() for c in (data.get("colors") or []) if c and c.strip()][:20]
+    sizes = [z.strip() for z in (data.get("sizes") or []) if z and z.strip()][:20]
+    given = {}
+    for v in data.get("variants") or []:
+        v = v if isinstance(v, dict) else v.model_dump()
+        key = v.get("id") or "|".join(x for x in (_slug(v.get("color") or ""), _slug(v.get("size") or "")) if x and x != "x") or _slug(v.get("name") or "")
+        given[key] = v
+    variants = []
+    if colors or sizes:
+        for c in (colors or [None]):
+            for z in (sizes or [None]):
+                key = "|".join(x for x in (_slug(c or ""), _slug(z or "")) if x and x != "x")
+                g = given.get(key, {})
+                variants.append({"id": key, "color": c, "size": z, "name": " / ".join(x for x in (c, z) if x), "stock": g.get("stock"), "price": g.get("price"), "active": g.get("active", True)})
+    else:  # opciones libres (p. ej. "Edición limitada")
+        for key, g in given.items():
+            if g.get("name") or g.get("color") or g.get("size"):
+                variants.append({"id": key, "color": g.get("color"), "size": g.get("size"), "name": g.get("name") or " / ".join(x for x in (g.get("color"), g.get("size")) if x), "stock": g.get("stock"), "price": g.get("price"), "active": g.get("active", True)})
+    out = {"colors": colors, "sizes": sizes, "variants": variants}
+    if "delivery_mode" in data and data["delivery_mode"] is not None:
+        if data["delivery_mode"] not in DELIVERY_MODES:
+            raise HTTPException(status_code=400, detail="Modo de entrega no válido")
+        out["delivery_mode"] = data["delivery_mode"]
+        if data["delivery_mode"] == "prepared" and not data.get("preparation_days"):
+            raise HTTPException(status_code=400, detail="Indica los días de preparación")
+        out["preparation_days"] = data.get("preparation_days") if data["delivery_mode"] == "prepared" else None
+    if "sale_type" in data and data["sale_type"] is not None:
+        if data["sale_type"] not in SALE_TYPES:
+            raise HTTPException(status_code=400, detail="Tipo de venta no válido")
+        if data["sale_type"] == "subscription" and data.get("subscription_interval") not in SUB_INTERVALS:
+            raise HTTPException(status_code=400, detail="Periodo de suscripción no válido")
+        out["sale_type"] = data["sale_type"]
+        out["subscription_interval"] = data.get("subscription_interval") or "month"
+    return out
+
+
+def resolve_variant(product: dict, variant_id: Optional[str]) -> Optional[dict]:
+    """Variante elegida por el comprador (obligatoria si el producto tiene variantes activas). Lanza 400 si no existe o está agotada."""
+    variants = [v for v in (product.get("variants") or []) if v.get("active", True)]
+    if not variants:
+        return None
+    if not variant_id:
+        raise HTTPException(status_code=400, detail={"code": "variant_required", "message": "Elige una opción (color/talla) antes de comprar"})
+    v = next((v for v in variants if v["id"] == variant_id), None)
+    if not v:
+        raise HTTPException(status_code=400, detail="Esa opción ya no está disponible")
+    if v.get("stock") is not None and v["stock"] <= 0:
+        raise HTTPException(status_code=400, detail=f"La opción {v.get('name')} está agotada")
+    return v
+
+
+def available_stock(product: dict, variant: Optional[dict]) -> Optional[int]:
+    if variant and variant.get("stock") is not None:
+        return int(variant["stock"])
+    return product.get("stock")
 
 
 # Product Categories
@@ -88,11 +183,13 @@ async def create_product(
     current_user: User = Depends(get_current_user)
 ):
     """Create a new product listing"""
+    data = product.model_dump()
+    data.update(normalize_options(data))
     product_doc = {
         "id": str(uuid.uuid4()),
         "seller_id": current_user.id,
         "seller_name": current_user.name,
-        **product.model_dump(),
+        **data,
         "status": "active",
         "views": 0,
         "favorites": 0,
@@ -223,8 +320,11 @@ async def get_product(
         product["seller"] = {
             "id": seller["id"],
             "name": seller.get("name", ""),
+            "username": seller.get("username"),
             "avatar_url": seller.get("avatar_url")
         }
+    product["is_owner"] = bool(current_user and product["seller_id"] == current_user.id)
+    product["sold_count"] = int(product.get("sold_count") or 0)
     
     # Check if user has favorited
     if current_user:
@@ -253,6 +353,11 @@ async def update_product(
         raise HTTPException(status_code=403, detail="Not authorized")
     
     update_data = {k: v for k, v in updates.model_dump().items() if v is not None}
+    if any(k in update_data for k in ("colors", "sizes", "variants", "delivery_mode", "preparation_days", "sale_type", "subscription_interval")):
+        merged = {**product, **update_data}
+        update_data.update(normalize_options(merged))
+    if update_data.get("status") and update_data["status"] not in ("active", "paused", "sold"):
+        raise HTTPException(status_code=400, detail="Estado no válido")
     update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
     
     await db.marketplace_products.update_one(
@@ -338,6 +443,25 @@ async def get_my_products(
     return products
 
 
+@router.post("/products/{product_id}/contact")
+async def contact_seller(product_id: str, current_user: User = Depends(get_current_user)):
+    """Abre (o crea) la conversación directa con el vendedor y deja el producto como contexto del hilo."""
+    product = await db.marketplace_products.find_one({"id": product_id}, {"_id": 0})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    seller_id = product["seller_id"]
+    if seller_id == current_user.id:
+        raise HTTPException(status_code=400, detail="Es tu propio producto")
+    from routers.posts_feed import create_or_get_chat, send_message, MessageCreate
+    chat = await create_or_get_chat(seller_id, current_user)
+    recent = await db.messages.find_one({"chat_id": chat["id"], "sender_id": current_user.id, "message_type": "product", "attachments.product_id": product_id}, {"_id": 0, "id": 1})
+    if not recent:  # una sola tarjeta de contexto por producto y comprador
+        att = {"type": "product", "product_id": product_id, "product_title": product.get("title"), "product_price": float(product.get("price") or 0),
+               "product_currency": product.get("currency") or "USD", "url": f"/marketplace/{product_id}", "card_title": product.get("title"), "card_image": (product.get("images") or [None])[0]}
+        await send_message(chat["id"], MessageCreate(content=f"Hola, me interesa «{product.get('title')}»", message_type="product", attachments=[att]), current_user)
+    return {"chat_id": chat["id"], "seller_id": seller_id}
+
+
 # Shopping Cart
 @router.get("/cart")
 async def get_cart(current_user: User = Depends(get_current_user)):
@@ -394,9 +518,13 @@ async def add_to_cart(
     if product["seller_id"] == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot buy your own product")
     
-    # Check stock
-    if product.get("stock") is not None and product["stock"] < item.quantity:
+    variant = resolve_variant(product, item.variant_id)
+    stock = available_stock(product, variant)
+    if stock is not None and stock < item.quantity:
         raise HTTPException(status_code=400, detail="Insufficient stock")
+    if (product.get("sale_type") or "one_time") == "subscription":
+        raise HTTPException(status_code=400, detail={"code": "subscription_direct", "message": "Las suscripciones se contratan con «Comprar», no por carrito"})
+    item.variant_id = variant["id"] if variant else None
     
     # Get or create cart
     cart = await db.shopping_carts.find_one({"user_id": current_user.id})
@@ -404,14 +532,14 @@ async def add_to_cart(
     if cart:
         # Check if item already in cart
         existing_item = next(
-            (i for i in cart["items"] if i["product_id"] == item.product_id),
+            (i for i in cart["items"] if i["product_id"] == item.product_id and (i.get("variant_id") or None) == item.variant_id),
             None
         )
         
         if existing_item:
             # Update quantity
             await db.shopping_carts.update_one(
-                {"user_id": current_user.id, "items.product_id": item.product_id},
+                {"user_id": current_user.id, "items": {"$elemMatch": {"product_id": item.product_id, "variant_id": item.variant_id}}},
                 {"$inc": {"items.$.quantity": item.quantity}}
             )
         else:
@@ -434,12 +562,16 @@ async def add_to_cart(
 @router.delete("/cart/{product_id}")
 async def remove_from_cart(
     product_id: str,
+    variant_id: Optional[str] = None,
     current_user: User = Depends(get_current_user)
 ):
-    """Remove item from cart"""
+    """Remove item from cart (a specific variant if given)"""
+    cond = {"product_id": product_id}
+    if variant_id:
+        cond["variant_id"] = variant_id
     await db.shopping_carts.update_one(
         {"user_id": current_user.id},
-        {"$pull": {"items": {"product_id": product_id}}}
+        {"$pull": {"items": cond}}
     )
     return {"status": "removed"}
 

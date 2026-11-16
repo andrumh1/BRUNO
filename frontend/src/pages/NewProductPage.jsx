@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ProductOptionsEditor, buildVariants } from "@/components/marketplace/ProductOptionsEditor";
+import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,11 +46,14 @@ const CONDITIONS = [
 
 const NewProductPage = () => {
   const navigate = useNavigate();
+  const { productId } = useParams();
+  const isEdit = Boolean(productId);
   const { user, token } = useAuth();
   const fileInputRef = useRef(null);
   
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [fetching, setFetching] = useState(isEdit);
   
   const [formData, setFormData] = useState({
     title: "",
@@ -66,7 +71,14 @@ const NewProductPage = () => {
     stock: "",
     deal_enabled: false,
     deal_partner_id: "",
-    deal_referral_code: ""
+    deal_referral_code: "",
+    colors: [],
+    sizes: [],
+    variants: [],
+    delivery_mode: "immediate",
+    preparation_days: "",
+    sale_type: "one_time",
+    subscription_interval: "month"
   });
   
   const [tagInput, setTagInput] = useState("");
@@ -77,6 +89,32 @@ const NewProductPage = () => {
       navigate('/login');
     }
   }, [token, navigate]);
+
+  useEffect(() => {
+    if (!isEdit || !token) return;
+    (async () => {
+      try {
+        const r = await axios.get(`${API}/marketplace/products/${productId}`, { headers: { Authorization: `Bearer ${token}` } });
+        const p = r.data;
+        if (!p.is_owner) { navigate(`/marketplace/${productId}`); return; }
+        const colors = p.colors || [], sizes = p.sizes || [];
+        const prev = (p.variants || []).map(v => ({ ...v, stock: v.stock ?? "" }));
+        setFormData(f => ({
+          ...f, title: p.title || "", description: p.description || "", price: String(p.price ?? ""), currency: p.currency || "USD", category: p.category || "",
+          condition: p.condition || "new", location: p.location || "", images: p.images || [], tags: p.tags || [], shipping_available: !!p.shipping_available,
+          shipping_cost: p.shipping_cost != null ? String(p.shipping_cost) : "", chat_delivery: p.chat_delivery !== false, stock: p.stock != null ? String(p.stock) : "",
+          deal_enabled: !!p.deal_enabled, deal_partner_id: p.deal_partner_id || "", deal_referral_code: p.deal_referral_code || "",
+          colors, sizes, variants: colors.length || sizes.length ? buildVariants(colors, sizes, prev) : prev,
+          delivery_mode: p.delivery_mode || "immediate", preparation_days: p.preparation_days != null ? String(p.preparation_days) : "",
+          sale_type: p.sale_type || "one_time", subscription_interval: p.subscription_interval || "month",
+        }));
+      } catch {
+        navigate('/marketplace/my-products');
+      } finally {
+        setFetching(false);
+      }
+    })();
+  }, [isEdit, productId, token, navigate]);
 
   const handleImageUpload = async (e) => {
     const files = Array.from(e.target.files);
@@ -146,6 +184,7 @@ const NewProductPage = () => {
     if (!formData.price || parseFloat(formData.price) <= 0) newErrors.price = "Precio inválido";
     if (!formData.category) newErrors.category = "Categoría requerida";
     if (formData.images.length === 0) newErrors.images = "Agrega al menos una imagen";
+    if (formData.delivery_mode === "prepared" && !(parseInt(formData.preparation_days) >= 1)) newErrors.preparation_days = "Indica los días de preparación";
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -175,21 +214,34 @@ const NewProductPage = () => {
         stock: formData.stock ? parseInt(formData.stock) : null,
         deal_enabled: formData.deal_enabled,
         deal_partner_id: formData.deal_partner_id.trim() || null,
-        deal_referral_code: formData.deal_referral_code.trim() || null
+        deal_referral_code: formData.deal_referral_code.trim() || null,
+        colors: formData.colors,
+        sizes: formData.sizes,
+        variants: formData.variants.map(v => ({ id: v.id, color: v.color, size: v.size, name: v.name, active: v.active !== false, stock: v.stock === "" || v.stock == null ? null : parseInt(v.stock) })),
+        delivery_mode: formData.delivery_mode,
+        preparation_days: formData.delivery_mode === "prepared" ? parseInt(formData.preparation_days) : null,
+        sale_type: formData.sale_type,
+        subscription_interval: formData.subscription_interval
       };
       
-      await axios.post(`${API}/marketplace/products`, productData, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      
-      navigate('/marketplace/my-products');
+      if (isEdit) {
+        await axios.put(`${API}/marketplace/products/${productId}`, productData, { headers: { Authorization: `Bearer ${token}` } });
+        navigate(`/marketplace/${productId}`);
+      } else {
+        const r = await axios.post(`${API}/marketplace/products`, productData, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        navigate(r.data?.id ? `/marketplace/${r.data.id}` : '/marketplace/my-products');
+      }
     } catch (error) {
-      // error handled
-      alert(error.response?.data?.detail || 'Error al publicar producto');
+      const d = error.response?.data?.detail;
+      alert((typeof d === 'string' ? d : d?.message) || (isEdit ? 'Error al guardar los cambios' : 'Error al publicar producto'));
     } finally {
       setLoading(false);
     }
   };
+
+  if (fetching) return <BrunoLoader />;
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -200,7 +252,7 @@ const NewProductPage = () => {
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <h1 className="text-xl font-bold">{__t("Nuevo Producto")}</h1>
+            <h1 className="text-xl font-bold">{isEdit ? "Editar Producto" : __t("Nuevo Producto")}</h1>
           </div>
         </div>
       </div>
@@ -476,6 +528,10 @@ const NewProductPage = () => {
           />
         </div>
 
+        {/* Options, fulfillment timing, sale type */}
+        <ProductOptionsEditor form={formData} setForm={setFormData} />
+        {errors.preparation_days && <p className="text-xs text-destructive -mt-3">{errors.preparation_days}</p>}
+
         {/* Tags */}
         <div>
           <label className="text-sm font-medium mb-2 block">
@@ -567,13 +623,13 @@ const NewProductPage = () => {
         </div>
 
         {/* Submit */}
-        <Button type="submit" className="w-full" size="lg" disabled={loading}>
+        <Button type="submit" className="w-full" size="lg" disabled={loading} data-testid="product-submit-btn">
           {loading ? (
             <Loader2 className="w-5 h-5 animate-spin mr-2" />
           ) : (
             <Package className="w-5 h-5 mr-2" />
           )}
-          {__t("Publicar Producto")}
+          {isEdit ? "Guardar cambios" : __t("Publicar Producto")}
         </Button>
       </form>
     </div>

@@ -30,19 +30,29 @@ const CouponBox = ({ quote, busy, couponError, onApply }) => {
 };
 
 // Transparent split shown before confirming any purchase (who pays what, who funds discounts and processor fees).
+const SUB_LABEL = { week: "semana", month: "mes", year: "año" };
+
 export const QuoteCard = ({ quote, busy, error, couponError, onApplyCoupon, onPay, onCancel, cta = "Pagar con tarjeta" }) => {
   if (!quote) return null;
   const c = quote.currency;
   return (
     <div className="rounded-2xl border border-border/60 bg-card p-4 space-y-2 text-sm" data-testid="checkout-quote">
       <p className="font-semibold leading-tight" data-testid="quote-name">{quote.name}</p>
+      {(quote.quantity > 1 || quote.variant) && (
+        <p className="text-xs text-muted-foreground" data-testid="quote-selection">
+          {quote.quantity > 1 && <>Cantidad: {quote.quantity}</>}{quote.quantity > 1 && quote.variant && " · "}{quote.variant && <>Opción: {quote.variant.name}</>}
+        </p>
+      )}
+      {quote.sale_type === "subscription" && <p className="text-xs font-medium text-primary" data-testid="quote-subscription">Suscripción · se cobra cada {SUB_LABEL[quote.subscription_interval] || quote.subscription_interval}. Puedes cancelarla cuando quieras.</p>}
+      {quote.delivery_mode === "prepared" && quote.preparation_days && <p className="text-xs text-muted-foreground" data-testid="quote-preparation">Tiempo de preparación: {quote.preparation_days} día{quote.preparation_days === 1 ? "" : "s"} antes de la entrega/envío.</p>}
+      {quote.collects_shipping_address && <p className="text-xs text-muted-foreground">La dirección de envío se pide en el pago seguro.</p>}
       <div className="flex justify-between"><span className="text-muted-foreground">{__t("Importe")}</span><span>{fmtMoney(quote.subtotal, c)}</span></div>
       {quote.discount > 0 && <div className="flex justify-between text-emerald-600" data-testid="quote-discount"><span>Descuento ({quote.discount_code}) · lo financia el vendedor</span><span>−{fmtMoney(quote.discount, c)}</span></div>}
       {quote.shipping > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{__t("Envío")}</span><span>{fmtMoney(quote.shipping, c)}</span></div>}
       <div className="flex justify-between font-bold text-base border-t pt-2"><span>{__t("Total")}</span><span data-testid="quote-total">{fmtMoney(quote.total, c)}</span></div>
       {quote.accepts_coupons && onApplyCoupon && <CouponBox quote={quote} busy={busy} couponError={couponError} onApply={onApplyCoupon} />}
       {!quote.is_platform_sale && (
-        <p className="text-[11px] text-muted-foreground leading-snug" data-testid="quote-split">Reparto: {fmtMoney(quote.seller_net, c)} para el creador/vendedor · {fmtMoney(quote.bruno_fee, c)} comisión BRUNO ({quote.bruno_fee_pct} %). BRUNO asume las comisiones del procesador de pago. Impuestos y envío no llevan comisión.</p>
+        <p className="text-[11px] text-muted-foreground leading-snug" data-testid="quote-split">Reparto: {fmtMoney(quote.seller_net, c)} para el creador/vendedor · {fmtMoney(quote.bruno_fee, c)} comisión BRUNO ({quote.bruno_fee_pct} %). {quote.processor_fees_paid_by === "seller" ? `La tarifa del procesador de pago (≈ ${fmtMoney(quote.stripe_fee_estimate, c)}) la asume el vendedor.` : "BRUNO asume las comisiones del procesador de pago."} Impuestos y envío no llevan comisión.</p>
       )}
       {quote.is_platform_sale && <p className="text-[11px] text-muted-foreground">{__t("Venta directa de BRUNO. Pago seguro procesado por Stripe.")}</p>}
       <p className="text-[11px] text-muted-foreground">{__t("Recibirás el recibo por correo al confirmarse el pago.")}</p>

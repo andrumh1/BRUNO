@@ -73,8 +73,8 @@ const CartPage = () => {
 
   useEffect(() => { if (!user) navigate("/login"); else load(); }, [user, load, navigate]);
 
-  const setQty = async (pid, q) => { try { await axios.put(`${API}/marketplace/cart/${pid}`, { quantity: q }, { headers }); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar"); } };
-  const remove = async (pid) => { await axios.delete(`${API}/marketplace/cart/${pid}`, { headers }); load(); };
+  const setQty = async (pid, q, vid) => { try { await axios.put(`${API}/marketplace/cart/${pid}`, { quantity: q, variant_id: vid || null }, { headers }); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar"); } };
+  const remove = async (pid, vid) => { await axios.delete(`${API}/marketplace/cart/${pid}`, { headers, params: vid ? { variant_id: vid } : {} }); load(); };
 
   const needsAddress = summary?.groups.some((g) => delivery[g.seller_id] === "ship");
   const shippingTotal = (summary?.groups || []).reduce((a, g) => a + (delivery[g.seller_id] === "ship" ? g.shipping : 0), 0);
@@ -129,12 +129,12 @@ const CartPage = () => {
                   {!g.seller_ready && <span className="text-[10px] font-semibold rounded-full bg-amber-500/15 text-amber-700 px-2 py-0.5" data-testid={`seller-not-ready-${g.seller_id}`}>{__t("Cobros no activados")}</span>}
                 </div>
                 {g.items.map((it) => (
-                  <div key={it.product_id} className="flex items-center gap-3" data-testid={`cart-item-${it.product_id}`}>
+                  <div key={`${it.product_id}:${it.variant_id || ""}`} className="flex items-center gap-3" data-testid={`cart-item-${it.product_id}`}>
                     <Link to={`/marketplace/${it.product_id}`} className="shrink-0">{it.image ? <img src={it.image} alt="" className="w-14 h-14 rounded-xl object-cover" /> : <div className="w-14 h-14 rounded-xl bg-muted grid place-items-center"><Package className="w-5 h-5 text-muted-foreground" /></div>}</Link>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{it.title}</p>
-                      <p className="text-xs text-muted-foreground">{fmtMoney(it.price, g.currency)} c/u{it.stock != null && ` · ${it.stock} disp.`}</p>
-                      <QtyControl item={it} onChange={(q) => setQty(it.product_id, q)} onRemove={() => remove(it.product_id)} />
+                      <p className="text-sm font-medium truncate">{it.title}{it.variant_label && <span className="text-muted-foreground font-normal" data-testid={`cart-item-variant-${it.product_id}`}> · {it.variant_label}</span>}</p>
+                      <p className="text-xs text-muted-foreground">{fmtMoney(it.price, g.currency)} c/u{it.stock != null && ` · ${it.stock} disp.`}{it.fulfillment?.mode === "prepared" && ` · se prepara en ${it.fulfillment.preparation_days} d.`}</p>
+                      <QtyControl item={it} onChange={(q) => setQty(it.product_id, q, it.variant_id)} onRemove={() => remove(it.product_id, it.variant_id)} />
                     </div>
                     <p className="text-sm font-bold tabular-nums">{fmtMoney(it.subtotal, g.currency)}</p>
                   </div>

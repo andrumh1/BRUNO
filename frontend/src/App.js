@@ -258,6 +258,7 @@ function AppRouter() {
       <Route path="/analytics/:cardId" element={<ProtectedRoute><CardAnalyticsPage /></ProtectedRoute>} />
       <Route path="/camera" element={<ProtectedRoute><BrunoCameraPage /></ProtectedRoute>} />
       <Route path="/marketplace/new" element={<ProtectedRoute><NewProductPage /></ProtectedRoute>} />
+      <Route path="/marketplace/:productId/edit" element={<ProtectedRoute><NewProductPage /></ProtectedRoute>} />
       <Route path="/marketplace/my-products" element={<ProtectedRoute><MyProductsPage /></ProtectedRoute>} />
       <Route path="/marketplace/cart" element={<ProtectedRoute><CartPage /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><Navigate to="/my-profile" replace /></ProtectedRoute>} />

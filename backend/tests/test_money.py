@@ -25,7 +25,7 @@ async def main():
     async with httpx.AsyncClient(timeout=40) as c:
         async def login(email):
             r = await c.post(f"{API}/auth/login", json={"identifier": email, "password": PW}); return r.json()
-        A, B = await login("testa@brunoqa.com"), await login("testb@brunoqa.com")
+        A, B = await login("testa.qa"), await login("testb.qa")
         tA, tB = A["access_token"], B["access_token"]; uA, uB = A["user"]["id"], B["user"]["id"]
         H = lambda t: {"Authorization": f"Bearer {t}"}
 

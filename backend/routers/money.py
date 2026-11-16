@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from typing import Optional, List
 
 import stripe
+from pymongo import ReturnDocument
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -220,6 +221,8 @@ async def connect_dashboard(current_user: User = Depends(get_current_user)):
         raise HTTPException(status_code=503, detail={"code": "connect_error", "message": str(e)[:200]})
 
 
+SHIP_COUNTRIES = ["US", "CO", "MX", "ES", "AR", "CL", "PE", "EC", "PA", "CR", "DO", "GT", "HN", "SV", "NI", "BO", "PY", "UY", "VE", "PR", "CA", "BR", "PT", "IT", "FR", "DE", "GB"]
+
 # ───────────────────────── checkout (server computes everything) ─────────────────────────
 class CheckoutBody(BaseModel):
     kind: str  # live_ticket | gift | marketplace | piup | promotion
@@ -249,13 +252,27 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
             raise HTTPException(status_code=400, detail="Este live no acepta regalos ahora")
         return {"name": f"Regalo {g['name']} · {live.get('title', '')}", "unit_minor": g["usd"], "currency": "usd", "seller_id": live["host_id"], "meta": {"live_id": body.ref_id, "gift_type": body.option}}
     if k == "marketplace":
+        from routers.marketplace import resolve_variant, available_stock
         p = await db.marketplace_products.find_one({"id": body.ref_id}, {"_id": 0})
         if not p or p.get("status") not in (None, "active", "available"):
             raise HTTPException(status_code=404, detail="Producto no disponible")
         if p.get("seller_id") == buyer.id or p.get("user_id") == buyer.id:
-            raise HTTPException(status_code=400, detail="Es tu propio producto")
+            raise HTTPException(status_code=400, detail={"code": "own_product", "message": "Es tu propio producto: no puedes comprarlo"})
+        variant = resolve_variant(p, body.option)
+        stock = available_stock(p, variant)
+        if stock is not None and stock < body.quantity:
+            raise HTTPException(status_code=400, detail=f"Solo quedan {stock} unidades" if stock else "Agotado")
         cur = (p.get("currency") or "usd").lower()
-        return {"name": p.get("title") or p.get("name") or "Producto", "unit_minor": to_minor(float(p["price"]), cur), "currency": cur, "seller_id": p.get("seller_id") or p.get("user_id"), "meta": {"product_id": p["id"]}, "shipping_minor": to_minor(float(p.get("shipping_cost") or 0), cur)}
+        price = float(variant["price"]) if variant and variant.get("price") is not None else float(p["price"])
+        name = p.get("title") or p.get("name") or "Producto"
+        if variant:
+            name = f"{name} · {variant.get('name')}"
+        sub = (p.get("sale_type") or "one_time") == "subscription"
+        meta = {"product_id": p["id"], "variant": {"id": variant["id"], "name": variant.get("name"), "color": variant.get("color"), "size": variant.get("size")} if variant else None,
+                "delivery_mode": p.get("delivery_mode") or "immediate", "preparation_days": p.get("preparation_days"), "shipping_available": bool(p.get("shipping_available")),
+                "sale_type": "subscription" if sub else "one_time", "subscription_interval": p.get("subscription_interval") if sub else None, "image": (p.get("images") or [None])[0]}
+        return {"name": name, "unit_minor": to_minor(price, cur), "currency": cur, "seller_id": p.get("seller_id") or p.get("user_id"), "meta": meta,
+                "shipping_minor": to_minor(float(p.get("shipping_cost") or 0), cur) if p.get("shipping_available") else 0}
     if k == "piup":
         o = await db.piup_orders.find_one({"id": body.ref_id, "user_id": buyer.id}, {"_id": 0})
         if not o:
@@ -426,10 +443,13 @@ async def quote(body: CheckoutBody, current_user: User = Depends(get_current_use
     cfg = await get_money_config()
     est_stripe = L.estimate_stripe_fee(base + shipping, cfg)
     seller_stripe = est_stripe if cfg["stripe_fee_paid_by"] == "seller" else 0
+    m = item.get("meta") or {}
     return {"name": item["name"], "currency": cur, "subtotal": fmt_minor(subtotal, cur), "discount": fmt_minor(disc["minor"], cur), "discount_code": disc["code"], "shipping": fmt_minor(shipping, cur),
             "total": fmt_minor(base + shipping, cur), "bruno_fee_pct": pct, "bruno_fee": fmt_minor(fee, cur), "stripe_fee_estimate": fmt_minor(est_stripe, cur),
             "seller_net": fmt_minor(base - fee + shipping - seller_stripe, cur) if item.get("seller_id") else None,
-            "processor_fees_paid_by": cfg["stripe_fee_paid_by"], "discount_funded_by": "seller", "is_platform_sale": body.kind in PLATFORM_KINDS, "accepts_coupons": bool(item.get("seller_id"))}
+            "processor_fees_paid_by": cfg["stripe_fee_paid_by"], "discount_funded_by": "seller", "is_platform_sale": body.kind in PLATFORM_KINDS, "accepts_coupons": bool(item.get("seller_id")),
+            "quantity": body.quantity, "variant": m.get("variant"), "sale_type": m.get("sale_type") or "one_time", "subscription_interval": m.get("subscription_interval"),
+            "delivery_mode": m.get("delivery_mode"), "preparation_days": m.get("preparation_days"), "collects_shipping_address": bool(m.get("shipping_available"))}
 
 
 @router.post("/checkout")
@@ -458,14 +478,28 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
         seller_acct = (acct or {}).get("account_id")
 
     entry_id = str(uuid.uuid4())
-    line_items = [{"price_data": {"currency": cur, "unit_amount": item["unit_minor"] if not disc["minor"] else int(base / body.quantity), "product_data": {"name": item["name"]}}, "quantity": body.quantity}]
+    m = item.get("meta") or {}
+    is_sub = body.kind == "marketplace" and m.get("sale_type") == "subscription"
+    unit = item["unit_minor"] if not disc["minor"] else int(base / body.quantity)
+    price_data = {"currency": cur, "unit_amount": unit, "product_data": {"name": item["name"]}}
+    if is_sub:
+        price_data["recurring"] = {"interval": m.get("subscription_interval") or "month"}
+    line_items = [{"price_data": price_data, "quantity": body.quantity}]
     if shipping:
-        line_items.append({"price_data": {"currency": cur, "unit_amount": shipping, "product_data": {"name": "Envío"}}, "quantity": 1})
-    kwargs = dict(mode="payment", line_items=line_items, client_reference_id=entry_id,
+        ship_pd = {"currency": cur, "unit_amount": shipping, "product_data": {"name": "Envío"}}
+        if is_sub:
+            ship_pd["recurring"] = {"interval": m.get("subscription_interval") or "month"}
+        line_items.append({"price_data": ship_pd, "quantity": 1})
+    meta = {"ledger_id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id") or ""}
+    kwargs = dict(mode="subscription" if is_sub else "payment", line_items=line_items, client_reference_id=entry_id,
                   success_url=f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&kind={body.kind}&ref={body.ref_id}",
-                  cancel_url=f"{body.origin_url}/payment/cancel?kind={body.kind}&ref={body.ref_id}",
-                  metadata={"ledger_id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id") or ""},
-                  payment_intent_data={"metadata": {"ledger_id": entry_id, "kind": body.kind, "seller_id": item.get("seller_id") or ""}})
+                  cancel_url=f"{body.origin_url}/payment/cancel?kind={body.kind}&ref={body.ref_id}", metadata=meta)
+    if is_sub:
+        kwargs["subscription_data"] = {"metadata": meta}
+    else:
+        kwargs["payment_intent_data"] = {"metadata": {"ledger_id": entry_id, "kind": body.kind, "seller_id": item.get("seller_id") or ""}}
+    if body.kind == "marketplace" and m.get("shipping_available"):
+        kwargs["shipping_address_collection"] = {"allowed_countries": SHIP_COUNTRIES}
     try:
         session = stripe.checkout.Session.create(**kwargs)
     except stripe.error.StripeError as e:
@@ -496,7 +530,7 @@ async def _fulfil(entry: dict):
         except Exception:
             pass
     elif k == "marketplace":
-        await db.marketplace_orders.update_one({"ledger_id": entry["id"]}, {"$set": {"id": str(uuid.uuid4()), "ledger_id": entry["id"], "product_id": m["product_id"], "buyer_id": entry["buyer_id"], "seller_id": entry["seller_id"], "quantity": entry["quantity"], "total_minor": entry["total_minor"], "currency": entry["currency"], "status": "paid", "paid_in_bruno": True, "created_at": ts}}, upsert=True)
+        await _fulfil_marketplace_direct(entry, m, ts)
     elif k == "piup":
         await db.piup_orders.update_one({"id": m["piup_order_id"]}, {"$set": {"payment_status": "paid", "status": "paid", "ledger_id": entry["id"], "paid_at": ts, "payment_intent": entry.get("payment_intent")}, "$push": {"history": {"status": "paid", "at": ts, "by": "stripe"}}})
         o = await db.piup_orders.find_one({"id": m["piup_order_id"]}, {"_id": 0, "product_id": 1, "quantity": 1})
@@ -512,6 +546,38 @@ async def _fulfil(entry: dict):
         ends = (datetime.now(timezone.utc) + timedelta(days=int(m.get("days") or 7))).isoformat()
         await db.promotions.update_one({"ledger_id": entry["id"]}, {"$set": {"id": str(uuid.uuid4()), "ledger_id": entry["id"], "post_id": m["post_id"], "user_id": entry["buyer_id"], "package": m.get("package"), "status": "active", "starts_at": ts, "ends_at": ends, "is_ad": True, "impressions": 0, "clicks": 0}}, upsert=True)
         await db.posts.update_one({"id": m["post_id"]}, {"$set": {"is_promoted": True, "promoted_until": ends, "is_ad": True}})
+
+
+async def _fulfil_marketplace_direct(entry: dict, m: dict, ts: str):
+    """Compra directa («Comprar») de un producto: pedido completo para comprador y vendedor, con variante, entrega y dirección; stock por variante."""
+    from datetime import timedelta
+    p = await db.marketplace_products.find_one({"id": m["product_id"]}, {"_id": 0}) or {}
+    qty = int(entry.get("quantity") or 1)
+    cur = entry["currency"]
+    unit_minor = int(entry["subtotal_minor"] / qty) if qty else int(entry["subtotal_minor"])
+    variant = m.get("variant")
+    prep_days = m.get("preparation_days") if (m.get("delivery_mode") == "prepared") else None
+    ready_by = (datetime.now(timezone.utc) + timedelta(days=int(prep_days))).isoformat() if prep_days else None
+    ship_addr = m.get("shipping_address")
+    oid = str(uuid.uuid4())
+    sub = m.get("sale_type") == "subscription"
+    doc = {"id": oid, "order_id": entry["id"], "ledger_id": entry["id"], "buyer_id": entry["buyer_id"], "seller_id": entry["seller_id"], "currency": cur,
+           "items": [{"product_id": m["product_id"], "title": p.get("title") or entry.get("name"), "image": m.get("image"), "price": fmt_minor(unit_minor, cur), "quantity": qty,
+                      "subtotal": fmt_minor(entry["subtotal_minor"], cur), "variant": variant, "variant_label": (variant or {}).get("name")}],
+           "subtotal_minor": entry["subtotal_minor"], "shipping_minor": int(entry.get("shipping_minor") or 0), "discount_minor": int(entry.get("discount_minor") or 0), "total_minor": entry["total_minor"],
+           "bruno_fee_minor": int(entry.get("fee_minor") or 0), "seller_net_minor": int(entry.get("seller_net_minor") or 0), "delivery_mode": "ship" if ship_addr or (m.get("shipping_available") and entry.get("shipping_minor")) else "chat",
+           "address": ship_addr, "fulfillment": {"mode": m.get("delivery_mode") or "immediate", "preparation_days": prep_days, "ready_by": ready_by},
+           "sale_type": "subscription" if sub else "one_time", "subscription_id": m.get("subscription_id"), "billing_reason": m.get("billing_reason") or ("subscription_create" if sub else None),
+           "status": "paid", "history": [{"status": "paid", "at": ts, "by": "stripe"}], "carrier": None, "tracking_number": None, "payment_intent": entry.get("payment_intent"),
+           "paid_in_bruno": True, "created_at": ts, "updated_at": ts, "product_id": m["product_id"], "quantity": qty}
+    await db.marketplace_orders.update_one({"ledger_id": entry["id"]}, {"$set": doc}, upsert=True)
+    if m.get("billing_reason") == "subscription_cycle":
+        return  # renovación: no descuenta stock físico otra vez
+    if variant and variant.get("id"):
+        await db.marketplace_products.update_one({"id": m["product_id"], "variants": {"$elemMatch": {"id": variant["id"], "stock": {"$ne": None}}}}, {"$inc": {"variants.$.stock": -qty}})
+    await db.marketplace_products.update_one({"id": m["product_id"], "stock": {"$ne": None}}, {"$inc": {"stock": -qty, "sold_count": qty}})
+    await db.marketplace_products.update_one({"id": m["product_id"], "stock": None}, {"$inc": {"sold_count": qty}})
+    await db.marketplace_products.update_one({"id": m["product_id"], "stock": {"$lte": 0, "$ne": None}}, {"$set": {"status": "sold"}})
 
 
 async def _fulfil_marketplace_order(entry: dict):
@@ -536,12 +602,30 @@ async def _fulfil_marketplace_order(entry: dict):
     await db.shopping_carts.delete_one({"user_id": entry["buyer_id"]})
 
 
+def _session_shipping(session: dict) -> Optional[dict]:
+    sd = session.get("shipping_details") or (session.get("collected_information") or {}).get("shipping_details") or {}
+    addr = sd.get("address") or {}
+    if not addr:
+        return None
+    return {"name": sd.get("name"), "phone": (session.get("customer_details") or {}).get("phone"), "line1": addr.get("line1"), "line2": addr.get("line2"), "city": addr.get("city"),
+            "state": addr.get("state"), "postal_code": addr.get("postal_code"), "country": addr.get("country")}
+
+
 async def _mark_paid(session: dict) -> Optional[dict]:
+    pi = session.get("payment_intent")
+    extra = {}
+    if session.get("mode") == "subscription":
+        # Suscripción de marketplace: la primera factura es el cobro; su id sirve de clave idempotente (no hay payment_intent en la sesión)
+        pi = pi or (f"in:{session.get('invoice')}" if session.get("invoice") else None)
+        extra = {"meta.subscription_id": session.get("subscription"), "meta.billing_reason": "subscription_create"}
+    ship = _session_shipping(session)
+    if ship:
+        extra["meta.shipping_address"] = ship
     entry = await db.ledger_entries.find_one_and_update({"session_id": session["id"], "status": {"$nin": ["paid", "refunded", "partially_refunded"]}, "parent_id": {"$exists": False}},
-                                                        {"$set": {"status": "paid", "paid_at": now_iso(), "payment_intent": session.get("payment_intent"), "updated_at": now_iso()}}, projection={"_id": 0})
+                                                        {"$set": {"status": "paid", "paid_at": now_iso(), "payment_intent": pi, "updated_at": now_iso(), **extra}}, projection={"_id": 0}, return_document=ReturnDocument.AFTER)
     if entry:
-        await _fulfil({**entry, "payment_intent": session.get("payment_intent")})
-        await _ledger_credit({**entry, "payment_intent": session.get("payment_intent")})
+        await _fulfil({**entry, "payment_intent": pi})
+        await _ledger_credit({**entry, "payment_intent": pi})
         if entry.get("coupon_id"):
             await db.discount_codes.update_one({"id": entry["coupon_id"]}, {"$inc": {"uses_count": 1}, "$set": {"last_used_at": now_iso()}})
         asyncio.create_task(_send_receipt(entry, quiet=True))
@@ -678,6 +762,28 @@ async def payment_status(session_id: str):
     return {"session_id": session_id, "status": entry["status"], "kind": entry["kind"], "ref_id": entry["ref_id"]}
 
 
+async def _renew_marketplace_subscription(invoice: dict):
+    """Renovación de una suscripción de marketplace: nueva entrada en el libro (clave = factura), pedido de renovación y abono al vendedor."""
+    sub_id = invoice.get("subscription") or ((invoice.get("parent") or {}).get("subscription_details") or {}).get("subscription")
+    if not sub_id:
+        return
+    parent = await db.ledger_entries.find_one({"meta.subscription_id": sub_id, "kind": "marketplace", "parent_id": {"$exists": False}}, {"_id": 0}, sort=[("created_at", 1)])
+    if not parent:
+        return
+    pi = f"in:{invoice['id']}"
+    if await db.ledger_entries.find_one({"payment_intent": pi}, {"_id": 0, "id": 1}):
+        return
+    ts = now_iso()
+    entry = {**parent, "id": str(uuid.uuid4()), "session_id": None, "status": "paid", "paid_at": ts, "payment_intent": pi, "created_at": ts, "updated_at": ts,
+             "meta": {**(parent.get("meta") or {}), "billing_reason": "subscription_cycle", "renews_ledger_id": parent["id"], "invoice_id": invoice["id"]}}
+    entry.pop("_id", None)
+    await db.ledger_entries.insert_one(dict(entry))
+    entry.pop("_id", None)
+    await _fulfil(entry)
+    await _ledger_credit(entry)
+    await _notify_sale(entry)
+
+
 async def handle_stripe_event(event: dict) -> dict:
     """Idempotent on event id; tolerant to out-of-order delivery."""
     if await db.stripe_events.find_one({"id": event["id"]}, {"_id": 0, "id": 1}):
@@ -755,6 +861,11 @@ async def handle_stripe_event(event: dict) -> dict:
         await db.connected_accounts.update_one({"account_id": obj["id"]}, {"$set": {"charges_enabled": bool(obj.get("charges_enabled")), "payouts_enabled": bool(obj.get("payouts_enabled")), "requirements_due": list((obj.get("requirements") or {}).get("currently_due") or []), "checked_at": now_iso()}})
     elif t in ("payout.paid", "payout.failed"):
         await db.payout_requests.update_one({"payout_id": obj["id"]}, {"$set": {"status": "paid" if t == "payout.paid" else "failed", "failure": obj.get("failure_message"), "updated_at": now_iso()}})
+    elif t == "invoice.paid" and obj.get("billing_reason") == "subscription_cycle":
+        await _renew_marketplace_subscription(obj)
+    elif t == "customer.subscription.deleted":
+        await db.ledger_entries.update_many({"meta.subscription_id": obj.get("id"), "kind": "marketplace"}, {"$set": {"meta.subscription_status": "canceled", "updated_at": now_iso()}})
+        await db.marketplace_orders.update_many({"subscription_id": obj.get("id")}, {"$set": {"subscription_status": "canceled", "updated_at": now_iso()}})
     try:  # Stripe Billing (suscripciones propias de BRUNO)
         from routers.billing import handle_billing_event
         await handle_billing_event(event)

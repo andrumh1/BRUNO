@@ -57,7 +57,8 @@ import {
   CreditCard,
   Camera,
   Clock,
-  Wallet
+  Wallet,
+  ShoppingBag,
 } from "lucide-react";
 import OfflineBanner from "@/components/chat/OfflineBanner";
 import ChatSearchBar from "@/components/chat/ChatSearchBar";
@@ -893,6 +894,20 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                             </button>
                           )}
                         </div>
+                      )}
+
+                      {/* Marketplace product context */}
+                      {message.message_type === 'product' && message.attachments?.[0] && (
+                        <button type="button" onClick={() => navigate(`/marketplace/${message.attachments[0].product_id}`)} className={`flex w-[240px] max-w-full my-1 rounded-2xl overflow-hidden text-left border active:scale-[0.98] transition-transform ${isOwn ? "bg-white/10 border-white/20" : "bg-background border-border/60"}`} data-testid={`chat-product-${message.attachments[0].product_id}`}>
+                          <div className="w-20 h-20 shrink-0 bg-muted grid place-items-center">
+                            {message.attachments[0].card_image ? <img src={message.attachments[0].card_image} alt="" className="w-full h-full object-cover" /> : <ShoppingBag className="w-6 h-6 opacity-50" />}
+                          </div>
+                          <div className="p-2.5 min-w-0">
+                            <span className="text-[10px] uppercase tracking-wide opacity-70 font-semibold">{__t("Producto")}</span>
+                            <p className="text-sm font-semibold leading-tight line-clamp-2">{message.attachments[0].product_title}</p>
+                            <p className="text-xs mt-0.5 opacity-80">${Number(message.attachments[0].product_price || 0).toLocaleString()} {message.attachments[0].product_currency}</p>
+                          </div>
+                        </button>
                       )}
 
                       {/* Location share messages */}

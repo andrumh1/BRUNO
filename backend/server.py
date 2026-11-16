@@ -626,8 +626,13 @@ class ChatRoom(BaseModel):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class MessageAttachment(BaseModel):
-    type: str = "image"  # image, video, audio, file, sticker, card
+    type: str = "image"  # image, video, audio, file, sticker, card, product
     url: Optional[str] = None  # Optional for stickers/cards
+    product_id: Optional[str] = None
+    product_title: Optional[str] = None
+    product_price: Optional[float] = None
+    product_currency: Optional[str] = None
+    card_image: Optional[str] = None
     filename: Optional[str] = None
     size: Optional[int] = None  # in bytes
     duration: Optional[int] = None  # for audio/video in seconds
