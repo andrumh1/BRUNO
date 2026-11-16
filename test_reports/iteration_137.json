@@ -1,0 +1,46 @@
+{
+  "summary": "Frontend-only test of 3 features (list variant chips, buyer Subscriptions tab, seller 'Avisar cuándo estará listo' quick reply + buyer view/chat) plus regressions, as testa.qa / testb.qa on the preview URL. All main flows work. Found one real bug: the ready date shows one day early for users west of UTC (America/Mexico_City shows 24/11/2026 instead of 25/11/2026). Also a layout problem on the 'Ver producto' button and a few edge cases. The 'Cancelada · activa hasta fin de periodo' chip could not be checked because no subscription is in that state in the data.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "POST /api/marketplace/orders/{id}/notify-ready", "issue": "Past dates and today's date are accepted without validation. If the seller picks today, ready_at (today 00:00 UTC) is earlier than ready_notified_at, so the card says 'listo ya' instead of 'listo el <hoy>'."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "OrderCards order-ready-at", "issue": "TIMEZONE OFF-BY-ONE: the date input value '2026-11-25' is sent as a date-only string and stored as 2026-11-25T00:00Z. The card renders it with new Date(ready_at).toLocaleDateString('es'), so in America/Mexico_City (UTC-6) both buyer and seller see 'listo el 24/11/2026'. The chat message, formatted on the server, says 25/11/2026. Reproduced with a CDP timezone override. For a Spanish-language audience that is mostly in the Americas, this affects most users. Fix: render with {timeZone:'UTC'}, or store a date-only string / local noon.", "selector": "[data-testid^=order-ready-at-]", "priority": "HIGH"},
+      {"component": "MyPurchasesPage SubscriptionRow", "issue": "The 'Ver producto' link (Button asChild + <a>) renders the ExternalLink icon on its own line above the text, left-aligned and below the row content. It looks broken on desktop and mobile. It should be an inline icon+text pill aligned with the row.", "selector": "[data-testid^=subscription-open-]", "priority": "MEDIUM"},
+      {"component": "SubscriptionRow / buyer order cards", "issue": "For deleted products, 'Ver producto' quietly redirects to /marketplace, and buyer order item rows show a blank thumbnail space. Suggest hiding the link or showing 'Producto no disponible'.", "selector": "[data-testid^=subscription-open-]", "priority": "LOW"},
+      {"component": "OrderCards ready date input", "issue": "No min attribute, so past dates can be picked.", "selector": "[data-testid^=order-ready-date-]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/marketplace mobile 390", "issues": ["The bottom-left mascot overlaps the first card's colour/size chips ('Negro' is covered)", "The header title is cut to 'Marketpl' next to 'Mis productos' (existing issue)"]}
+    ]
+  },
+  "passed_checks": [
+    "card-options-bbc71ebc shows Negro, Blanco, M, L with none struck through (text-decoration none); card-prep shows '3 d.'; clicking the card opens the product page; 390px has no horizontal overflow (scrollWidth 390)",
+    "Subscriptions tab: 7 rows, each with 'Caja mensual QA', 'Vendedor: Prueba B · @testb.qa', '10,00 US$', 'cada mes', 'Ver producto', status 'Cancelada'; 0 cancel buttons; empty state not shown; no overflow at 390",
+    "Seller quick reply on order 5623E0E1 (was Pagado): date field type=date; send button disabled while empty and enabled once filled; toast 'Aviso enviado al comprador' with 'Ver chat'; form closes; 'Avisaste: listo el 25/11/2026'; chip changed to Preparando; timeline shows 'Aviso de listo'; button became 'Avisar de nuevo'",
+    "'Ya está listo' on 6D17C1F1: toast; 'Avisaste: listo ya'; 'Ver chat' goes to /chat/a29112dd-…, which contains '…ya está listo para entregarse.'",
+    "'Cerrar' closes the form; mobile form has no overflow",
+    "Buyer /purchases?tab=orders: 5623E0E1 shows 'El vendedor avisó: listo el 25/11/2026' (in UTC); 6D17C1F1 shows 'listo ya'; no seller buttons on buyer cards",
+    "Buyer chat with Prueba B contains both messages, including 'Pedido 5623E0E1 · «Caja mensual QA» estará listo el 25/11/2026. Prueba agente QA'",
+    "Regression: product-buy-btn 'Comprar' for testa; owner-edit/toggle-status/sales/delete buttons for testb; /purchases default 'Pagos' tab lists payments"
+  ],
+  "not_verified": "The status chip 'Cancelada · activa hasta fin de periodo (dd/mm/yyyy)' could not be checked. No subscription is in that state. The DB shows the real Stripe sub sub_1UcGqSErriBRecUta1bsbgRZ with meta.subscription_status='canceled' (cancel_at 2026-12-16), updated about 6s after creation, probably by backend test cleanup or the customer.subscription.deleted webhook. The code path (SUB_STATUS + cancel_at) was reviewed only.",
+  "test_report_links": [],
+  "action_items": [
+    "Fix the timezone off-by-one in the order-ready-at render (and the fulfillment ready_by display): use toLocaleDateString('es',{timeZone:'UTC'}) for date-only values, or send local noon from the date input",
+    "Validate ready_at >= today (frontend min + backend 400), and handle 'today' so it shows 'listo hoy' rather than 'listo ya'",
+    "Fix the 'Ver producto' button layout in SubscriptionRow (icon and text inline, aligned)",
+    "Optionally hide 'Ver producto' for deleted products; keep a cancel_at_period_end subscription in the QA data so the UI can be checked"
+  ],
+  "critical_code_review_comments": [
+    "OrderCards.jsx:128 compares new Date(ready_at) > new Date(ready_notified_at) to choose between 'el <fecha>' and 'ya'. This breaks for same-day dates and depends on the client timezone. Store an explicit ready_now flag.",
+    "money.py webhook handles only customer.subscription.deleted for marketplace subs; customer.subscription.updated (cancel_at_period_end set from the Stripe dashboard) is not synced"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "~92% (all flows work; 1 HIGH timezone bug, 1 layout bug)"},
+  "seed_data_creation": "Sent ready notices on testb's orders 5623E0E1 (date 25/11/2026, note 'Prueba agente QA'; Pagado→Preparando) and 6D17C1F1 ('Ya está listo'; Pagado→Preparando). This added 2 chat messages in chat a29112dd. No subscriptions cancelled and no payments made.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "testb has 29 sales orders; most are 'Pagado' with ready buttons. To reproduce the timezone bug, use a CDP session Emulation.setTimezoneOverride {timezoneId:'America/Mexico_City'} on /purchases?tab=orders and check order-ready-at-5623e0e1-529a-4f4c-8160-4fee61c52972 (should be 25/11/2026). Chat messages take about 10s to load."
+}

@@ -18,6 +18,15 @@ const STATUS_STYLE = {
   partially_refunded: "bg-rose-500/10 text-rose-700", disputed: "bg-rose-600/15 text-rose-800", pending_payment: "bg-zinc-500/10 text-zinc-600", pending: "bg-zinc-500/10 text-zinc-600",
 };
 
+// Fechas «de día» (YYYY-MM-DD) se muestran tal cual, sin desplazamiento por huso horario
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const fmtDay = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
+const readyLabel = (o) => {
+  const day = o.ready_date || (o.ready_at && !o.ready_now && o.ready_at !== o.ready_notified_at ? String(o.ready_at).slice(0, 10) : null);
+  if (!day) return __t("ya");
+  return day === todayIso() ? __t("hoy") : `el ${fmtDay(day)}`;
+};
+
 export const StatusChip = ({ status, label }) => (
   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[status] || "bg-muted text-muted-foreground"}`} data-testid={`order-status-${status}`}>{label || status}</span>
 );
@@ -52,7 +61,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
   };
 
   const [readyOpen, setReadyOpen] = useState(false);
-  const [readyDate, setReadyDate] = useState(() => (order.fulfillment?.ready_by || "").slice(0, 10));
+  const [readyDate, setReadyDate] = useState(() => { const rb = order.fulfillment?.ready_by ? new Date(order.fulfillment.ready_by) : null; const iso = rb ? `${rb.getFullYear()}-${String(rb.getMonth() + 1).padStart(2, "0")}-${String(rb.getDate()).padStart(2, "0")}` : ""; return iso && iso >= todayIso() ? iso : todayIso(); });
   const [readyNote, setReadyNote] = useState("");
   const notifyReady = async (now = false) => {
     setBusy(true);
@@ -73,7 +82,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
         <div className="rounded-xl border border-border/60 bg-muted/30 p-2.5 space-y-2">
           <p className="text-[11px] text-muted-foreground">{__t("Se envía como mensaje al comprador en vuestro chat.")}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <Input type="date" value={readyDate} onChange={(e) => setReadyDate(e.target.value)} className="h-8 w-40 text-xs" data-testid={`order-ready-date-${order.id}`} />
+            <Input type="date" min={todayIso()} value={readyDate} onChange={(e) => setReadyDate(e.target.value)} className="h-8 w-40 text-xs" data-testid={`order-ready-date-${order.id}`} />
             <Input value={readyNote} onChange={(e) => setReadyNote(e.target.value)} placeholder={__t("Nota opcional (p. ej. te escribo al salir)")} maxLength={300} className="h-8 flex-1 min-w-[10rem] text-xs" data-testid={`order-ready-note-${order.id}`} />
           </div>
           <div className="flex flex-wrap gap-2">
@@ -125,7 +134,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
         <span>{order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />Envío {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />{__t("Entrega coordinada por chat")}</>}</span>
         <span className="font-bold text-foreground tabular-nums">Total {fmtMoney(order.total, order.currency)}</span>
       </div>
-      {order.ready_at && <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1" data-testid={`order-ready-at-${order.id}`}><CalendarCheck className="w-3 h-3" /> {role === "buyer" ? __t("El vendedor avisó: listo") : __t("Avisaste: listo")} {new Date(order.ready_at) > new Date(order.ready_notified_at || 0) ? `el ${new Date(order.ready_at).toLocaleDateString("es")}` : __t("ya")}</p>}
+      {order.ready_at && <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1" data-testid={`order-ready-at-${order.id}`}><CalendarCheck className="w-3 h-3" /> {role === "buyer" ? __t("El vendedor avisó: listo") : __t("Avisaste: listo")} {readyLabel(order)}</p>}
       {order.fulfillment?.mode === "prepared" && <p className="text-[11px] text-muted-foreground" data-testid={`order-fulfillment-${order.id}`}>Preparación: {order.fulfillment.preparation_days} día{order.fulfillment.preparation_days === 1 ? "" : "s"}{order.fulfillment.ready_by ? ` · listo aprox. ${new Date(order.fulfillment.ready_by).toLocaleDateString("es")}` : ""}</p>}
       {order.sale_type === "subscription" && <p className="text-[11px] text-primary font-medium" data-testid={`order-subscription-${order.id}`}>Suscripción{order.billing_reason === "subscription_cycle" ? " · renovación" : ""}{order.subscription_status === "canceled" ? " · cancelada" : ""}</p>}
       {role === "seller" && <p className="text-[11px] text-muted-foreground">Comisión BRUNO {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}</p>}

@@ -872,6 +872,14 @@ async def handle_stripe_event(event: dict) -> dict:
         await db.payout_requests.update_one({"payout_id": obj["id"]}, {"$set": {"status": "paid" if t == "payout.paid" else "failed", "failure": obj.get("failure_message"), "updated_at": now_iso()}})
     elif t == "invoice.paid" and obj.get("billing_reason") == "subscription_cycle":
         await _renew_marketplace_subscription(obj)
+    elif t == "customer.subscription.updated":
+        if await db.ledger_entries.find_one({"meta.subscription_id": obj.get("id"), "kind": "marketplace"}, {"_id": 0, "id": 1}):
+            cape = bool(obj.get("cancel_at_period_end"))
+            st = "canceled" if obj.get("status") == "canceled" else ("cancel_at_period_end" if cape else "active")
+            end = obj.get("cancel_at") or (((obj.get("items") or {}).get("data") or [{}])[0].get("current_period_end") if cape else None)
+            cancel_at = datetime.fromtimestamp(int(end), tz=timezone.utc).isoformat() if (cape and end) else None
+            await db.ledger_entries.update_many({"meta.subscription_id": obj.get("id"), "kind": "marketplace"}, {"$set": {"meta.subscription_status": st, "meta.cancel_at": cancel_at, "updated_at": now_iso()}})
+            await db.marketplace_orders.update_many({"subscription_id": obj.get("id")}, {"$set": {"subscription_status": st, "cancel_at": cancel_at, "updated_at": now_iso()}})
     elif t == "customer.subscription.deleted":
         await db.ledger_entries.update_many({"meta.subscription_id": obj.get("id"), "kind": "marketplace"}, {"$set": {"meta.subscription_status": "canceled", "updated_at": now_iso()}})
         await db.marketplace_orders.update_many({"subscription_id": obj.get("id")}, {"$set": {"subscription_status": "canceled", "updated_at": now_iso()}})
@@ -1120,7 +1128,7 @@ async def my_subscriptions(current_user: User = Depends(get_current_user)):
         last = await db.ledger_entries.find_one({"meta.subscription_id": sub_id, "status": "paid"}, {"_id": 0, "paid_at": 1, "created_at": 1}, sort=[("created_at", -1)])
         p = await db.marketplace_products.find_one({"id": m.get("product_id")}, {"_id": 0, "title": 1, "images": 1, "seller_id": 1})
         seller = await db.users.find_one({"id": e.get("seller_id")}, {"_id": 0, "id": 1, "name": 1, "username": 1})
-        out.append({"id": e["id"], "subscription_id": sub_id, "product_id": m.get("product_id"), "name": (p or {}).get("title") or e.get("name"), "image": (p or {}).get("images", [None])[0] if p else m.get("image"),
+        out.append({"id": e["id"], "subscription_id": sub_id, "product_id": m.get("product_id"), "product_available": bool(p), "name": (p or {}).get("title") or e.get("name"), "image": (p or {}).get("images", [None])[0] if p else m.get("image"),
                     "variant": m.get("variant"), "quantity": e.get("quantity") or 1, "currency": e["currency"], "amount": fmt_minor(e["total_minor"], e["currency"]), "interval": m.get("subscription_interval") or "month",
                     "status": m.get("subscription_status") or "active", "cancel_at": m.get("cancel_at"), "started_at": e.get("paid_at") or e["created_at"], "last_paid_at": (last or {}).get("paid_at") or (last or {}).get("created_at"),
                     "renewals": renewals, "seller": seller or {"id": e.get("seller_id"), "name": "Vendedor"}})

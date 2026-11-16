@@ -6,7 +6,7 @@ Ledger: one parent entry (kind=marketplace_order, is_parent) + one child entry p
 refunds and reports stay per seller. PIUP (OVC) never goes through here: it is a platform sale (routers/piup.py).
 """
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -267,11 +267,11 @@ async def notify_ready(order_id: str, body: ReadyBody, current_user: User = Depe
     ready_at = None
     if body.ready_at:
         try:
-            ready_at = datetime.fromisoformat(body.ready_at.replace("Z", "+00:00"))
-            if ready_at.tzinfo is None:
-                ready_at = ready_at.replace(tzinfo=timezone.utc)
+            ready_at = datetime.fromisoformat(body.ready_at[:10]).replace(tzinfo=timezone.utc)  # solo la fecha (día civil), sin hora
         except ValueError:
             raise HTTPException(status_code=400, detail="Fecha no válida")
+        if ready_at.date() < (datetime.now(timezone.utc) - timedelta(hours=14)).date():  # tolera «hoy» en cualquier huso horario
+            raise HTTPException(status_code=400, detail="La fecha ya pasó: elige hoy o un día posterior")
     title = ", ".join(f"{i.get('title')}{' · ' + i['variant_label'] if i.get('variant_label') else ''}" for i in (o.get("items") or [])) or "tu pedido"
     code = o["id"][:8].upper()
     when = f"estará listo el {_fmt_day(ready_at.isoformat())}" if ready_at else ("ya está listo para enviarse" if o.get("delivery_mode") == "ship" else "ya está listo para entregarse")
@@ -280,7 +280,7 @@ async def notify_ready(order_id: str, body: ReadyBody, current_user: User = Depe
     chat = await create_or_get_chat(o["buyer_id"], current_user)
     await send_message(chat["id"], MessageCreate(content=text, message_type="text"), current_user)
     ts = now_iso()
-    upd = {"ready_at": ready_at.isoformat() if ready_at else ts, "ready_notified_at": ts, "updated_at": ts}
+    upd = {"ready_at": ready_at.isoformat() if ready_at else ts, "ready_date": ready_at.date().isoformat() if ready_at else None, "ready_now": ready_at is None, "ready_notified_at": ts, "updated_at": ts}
     if o["status"] == "paid":
         upd["status"] = "processing"
     await db.marketplace_orders.update_one({"id": order_id}, {"$set": upd, "$push": {"history": {"status": "ready_notice", "at": ts, "by": current_user.id, "note": text}}})

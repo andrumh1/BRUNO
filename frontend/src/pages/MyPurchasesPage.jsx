@@ -59,7 +59,9 @@ const SubscriptionRow = ({ s, onCancel, busy }) => {
         </div>
       </div>
       <div className="flex gap-2">
-        <Button size="sm" variant="ghost" className="rounded-full h-9" asChild><a href={`/marketplace/${s.product_id}`} data-testid={`subscription-open-${s.subscription_id}`}><ExternalLink className="w-4 h-4 mr-1.5" /> {__t("Ver producto")}</a></Button>
+        {s.product_available !== false
+          ? <a href={`/marketplace/${s.product_id}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-sm font-medium hover:bg-muted transition-colors" data-testid={`subscription-open-${s.subscription_id}`}><ExternalLink className="w-4 h-4" /> {__t("Ver producto")}</a>
+          : <span className="inline-flex items-center h-9 px-3 text-xs text-muted-foreground" data-testid={`subscription-unavailable-${s.subscription_id}`}>{__t("Producto ya no disponible")}</span>}
         {s.status === "active" && (
           <Button size="sm" variant="outline" className="rounded-full h-9 text-destructive hover:text-destructive" onClick={() => onCancel(s)} disabled={busy === s.subscription_id} data-testid={`subscription-cancel-${s.subscription_id}`}>
             {busy === s.subscription_id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><XCircle className="w-4 h-4 mr-1.5" /> {__t("Cancelar suscripción")}</>}

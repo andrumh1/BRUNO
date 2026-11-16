@@ -171,7 +171,10 @@ async def main():
         msg = mdb.messages.find_one({"chat_id": cid, "sender_id": uB, "content": {"$regex": "estará listo el 19/11/2026"}})
         check("9 mensaje en el chat comprador↔vendedor con variante y nota", bool(msg) and "Negro / M" in msg["content"] and "Te escribo cuando salga." in msg["content"], (msg or {}).get("content", "sin mensaje")[:160])
         check("9 notificación al comprador enlaza al chat", mdb.notifications.find_one({"user_id": uA, "target_id": o["id"], "url": f"/chat/{cid}"}) is not None)
+        check("9 ready_date de día civil y ready_now=False", rd.get("ready_date") == "2026-11-19" and rd.get("ready_now") is False)
+        r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={"ready_at": "2020-01-01"}, headers=H(tB)); check("9 fecha pasada → 400", r.status_code == 400)
         r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={}, headers=H(tB)); rd2 = r.json()
+        check("9 'ya está listo' marca ready_now", rd2.get("ready_now") is True)
         check("9 'ya está listo' (sin fecha) también se envía", r.status_code == 200 and mdb.messages.find_one({"chat_id": cid, "sender_id": uB, "content": {"$regex": "ya está listo para entregarse"}}) is not None, r.text[:120])
         r = await c.get(f"{API}/marketplace/orders/mine", headers=H(tA)); mo = next((x for x in r.json()["orders"] if x["id"] == o["id"]), {})
         check("9 comprador ve ready_at en su pedido", bool(mo.get("ready_at")) and mo.get("status") == "processing")
@@ -205,6 +208,10 @@ async def main():
             r = await c.get(f"{API}/money/subscriptions", headers=H(tA)); mine_sub = next((x for x in r.json() if x["subscription_id"] == real_id), {})
             check("10 listado refleja la cancelación", mine_sub.get("status") == "cancel_at_period_end")
             check("10 el vendedor recibe notificación de la cancelación", mdb.notifications.find_one({"user_id": uB, "message": {"$regex": "Suscripción cancelada"}}) is not None)
+            s = signed(ev("customer.subscription.updated", {"id": real_id, "object": "subscription", "status": "active", "cancel_at_period_end": False, "items": {"data": [{"current_period_end": int(time.time()) + 86400}]}}))
+            await c.post(f"{API}/stripe/webhook", content=s["body"], headers=s["headers"])
+            r = await c.get(f"{API}/money/subscriptions", headers=H(tA)); mine_sub = next((x for x in r.json() if x["subscription_id"] == real_id), {})
+            check("10 webhook subscription.updated (reanudada en Stripe) → vuelve a 'active'", mine_sub.get("status") == "active", mine_sub.get("status"))
             try:
                 stripe.Subscription.cancel(real_id); stripe.Customer.delete(cust.id)
             except Exception:
