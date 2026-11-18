@@ -10,7 +10,7 @@ import { MarketplaceOrderCard, PiupOrderCard } from "@/components/marketplace/Or
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const KIND = { live_ticket: "Entrada a live", gift: "Regalo en vivo", marketplace: "Marketplace", marketplace_order: "Marketplace", piup: "PIUP · OVC", promotion: "Promoción", credits: "Créditos" };
+const KIND = { live_ticket: "Entrada a live", gift: "Regalo en vivo", marketplace: "Marketplace", marketplace_order: "Marketplace", piup: "PIUP · OVC", promotion: "Promoción", credits: "Octo Oro" };
 const STATUS = { paid: "Pagado", partially_refunded: "Reembolso parcial", refunded: "Reembolsado", initiated: "Pendiente", failed: "Fallido", expired: "Caducado" };
 const LINK = { live_ticket: (r) => `/lives/${r}`, gift: (r) => `/lives/${r}`, marketplace: (r) => `/marketplace/${r}`, marketplace_order: () => "/purchases?tab=orders", piup: () => "/purchases?tab=piup", promotion: () => "/monetization" };
 const PIUP_STATUSES = { pending_payment: "Pendiente de pago", pending: "Solicitud manual", paid: "Pagado", processing: "En producción", encoding: "Grabando NFC", shipped: "Enviado", delivered: "Entregado", cancelled: "Cancelado", refunded: "Reembolsado", partially_refunded: "Reembolso parcial", failed: "Pago rechazado", expired: "Expirado" };

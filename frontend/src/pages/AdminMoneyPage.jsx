@@ -12,7 +12,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const PCT = [["marketplace_pct", "Marketplace · % BRUNO"], ["gift_pct", "Regalos en vivo · % BRUNO"], ["live_ticket_pct", "Live privado · % BRUNO"]];
-const NUM = [["stripe_fee_pct", "Tarifa Stripe estimada (%)", 0.1], ["stripe_fee_fixed_minor", "Tarifa Stripe fija (centavos)", 1], ["release_days", "Días hasta «disponible»", 1], ["min_withdrawal_minor", "Retiro mínimo (centavos)", 1], ["withdrawal_fee_minor", "Fee de retiro (centavos)", 1], ["coins_per_usd", "Monedas por 1 USD", 1], ["views_rate_per_1000_minor", "Pago por 1 000 views (centavos)", 1]];
+const NUM = [["stripe_fee_pct", "Tarifa Stripe estimada (%)", 0.1], ["stripe_fee_fixed_minor", "Tarifa Stripe fija (centavos)", 1], ["release_days", "Días hasta «disponible»", 1], ["min_withdrawal_minor", "Retiro mínimo (centavos)", 1], ["withdrawal_fee_minor", "Fee de retiro (centavos)", 1], ["coins_per_usd", "Octo Oro por 1 USD", 1], ["views_rate_per_1000_minor", "Pago por 1 000 views (centavos)", 1]];
 const SRC = { marketplace: "Marketplace", gift: "Regalos", live_ticket: "Live privado", views: "Views", subscription: "Suscripciones", platform_sale: "Ventas propias", coins_sale: "Octo Oro", withdrawal_fee: "Fee retiro", refund: "Reembolsos", chargeback: "Contracargos", adjustment: "Ajustes" };
 
 // Admin: parámetros de monetización (editables), ingresos de BRUNO vs. saldos de usuarios, cobertura Stripe, conciliación y libro contable.

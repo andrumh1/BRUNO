@@ -301,7 +301,7 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
     if k == "credits":
         pk = CREDIT_PACKS.get(body.option or "")
         if not pk:
-            raise HTTPException(status_code=404, detail="Paquete de créditos no válido")
+            raise HTTPException(status_code=404, detail="Paquete de Octo Oro no válido")
         return {"name": pk["name"], "unit_minor": pk["usd"], "currency": "usd", "seller_id": None, "meta": {"pack": body.option, "credits_minor": pk["usd"], "return_live_id": body.ref_id if body.ref_id and body.ref_id != "none" else None}}
     if k == "promotion":
         pk = PROMO_PACKAGES.get(body.option or "")
@@ -765,7 +765,7 @@ async def _notify_sale(entry: dict):
         logger.warning(f"sale email failed for {entry['id']}: {getattr(e, 'detail', e)}")
 
 
-KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Créditos BRUNO"}
+KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro"}
 
 
 async def _send_receipt(entry: dict, quiet: bool = False) -> Optional[str]:

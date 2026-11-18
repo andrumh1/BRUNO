@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only test of the OCTO rename (Oro/Plata/Bronce), real error messages and the double-click guard on transfers. Almost everything passed. /octo for testa.qa at 1920x800 and 390x844: no old names in the page text (regex /Octo [ABC]\\b|\\d [ABC]\\b|monedas|coins/i, 0 matches) and no horizontal overflow at 390 (scrollWidth 390). Card titles, amounts (21.265 Oro, ≈212,65 US$, 5.116 Plata, 1.407 Bronce), buttons, earn badges and counters, the 00:00 UTC footer, the filter chips Todos/Oro/Plata/Bronce, history badges and the packs (100 Oro / 1,00 US$ up to 10.000 Oro / 100,00 US$, note '100 Octo Oro = 1 USD') all match the spec. Transfer sheet: currency labels and balances are correct; the amount label switches between '(Octo Plata)' and '(en USD; 1 USD = 100 Oro)'; the daily cap line shows the unit. F23: the inline errors 'Supera tu saldo de Octo Bronce', 'No existe ningún usuario con ese @' and 'Ese eres tú: no puedes transferirte a ti mismo' (typed as TESTA.QA) each disable Send. Sending 1 Bronce showed the toast 'Transferiste 1 Bronce a @testb.qa', closed the sheet, lowered Bronce by exactly 1 and added the top row 'Transferencia a @testb.qa -1 Bronce'. testb.qa sees '+1 Bronce' and '+2 Plata' from @testa.qa, and its notification '@testa.qa te transfirió 1 Bronce' opens /octo. A5: Playwright dblclick and a scripted triple click each sent exactly 1 POST, showed 1 toast and lowered Plata by exactly 2 with one new row. Marketplace quote: all strings correct (400 Plata, −4,00 US$, total 16,00 US$), no 'Octo B'; I did not pay. Event templates: buttons read 199 Oro/Plata/Bronce with titles 'Pagar 199 …'; I did not buy. /earnings strings, the /purchases 'Billetera Octo →' link and the profile button (title 'Billetera Octo', goes to /octo) all pass. The live gift sheet was skipped because GET /api/lives returned []. One failure: /purchases still shows an old purchase named '100 Octo A'.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/money/purchases (rendered on /purchases)", "issue": "An old purchase row shows the name '100 Octo A' (kind credits, ledger_entries id c0499dc2-bcfc-433c-b2ef-045356b4c158, created 2026-11-18T02:53). Cause: services/octo.py migrate_names() renames names in db.ledger, but purchases are read from db.ledger_entries, so the migration never touches them. New packs are fine because CREDIT_PACKS now use '100 Octo Oro'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MyPurchasesPage KIND label", "issue": "The purchase-type tag for packs reads 'Créditos', not an Octo Oro name. It is not on the banned list but does not match the new naming.", "selector": "MyPurchasesPage.jsx KIND.credits", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/octo at 1920x800", "issues": ["The floating bottom nav overlaps the 'Movimientos' header and filter chips (Todos/Oro) until the user scrolls. Cosmetic only."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Rename leftover names in db.ledger_entries as well as db.ledger (for example extend migrate_names to ledger_entries.name with the same _RENAMES), so '100 Octo A' becomes '100 Octo Oro' on /purchases and in receipts.",
+    "Optional: change MyPurchasesPage KIND.credits 'Créditos' to 'Octo Oro'; also KIND_RECEIPT credits 'Créditos BRUNO' in routers/money.py."
+  ],
+  "critical_code_review_comments": [
+    "migrate_names() writes to db.ledger, but money purchases and receipts use db.ledger_entries. Check which collection each ledger rename is meant to target.",
+    "AdminMoneyPage still has the label 'Monedas por 1 USD' (coins_per_usd). Admin only, but it is the old naming.",
+    "TransferSheet double-click guard (sendingRef plus an idem key kept per payload) works: 1 POST under a scripted triple click."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "~97% (1 name failure on /purchases from old data)"},
+  "seed_data_creation": "Created the event 'QA nombres' for testa.qa (id a4abaeb9-32b5-4c1f-8aad-c751016d08eb) because testa had no events. Transfers testa.qa→testb.qa: 1 Bronce, 2 Plata (dblclick test), 2 Plata (scripted triple-click test). Nothing bought or paid.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login with the username (testa.qa / testb.qa, password Prueba1234!). No lives are running, so the live gift sheet is still untested. After the fix, check /purchases for testa.qa: the row for ledger_entries id c0499dc2... should no longer read '100 Octo A'.",
+  "rca of the issue": "'100 Octo A' on /purchases: CREDIT_PACKS used to be named 'N Octo A'. The rename migration (services/octo.py migrate_names) covers octo_movements.note, db.ledger.name and notifications, but not db.ledger_entries.name, which is what /api/money/purchases returns. Fix: apply the same regex replace to db.ledger_entries.name (and to any stored receipt names)."
+}

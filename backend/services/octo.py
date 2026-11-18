@@ -480,12 +480,14 @@ async def migrate_names() -> dict:
             note = re.sub(rf"{a}\b", b, note)
         await db.octo_movements.update_one({"id": m["id"]}, {"$set": {"note": note}})
         changed += 1
-    async for e in db.ledger.find({"name": {"$regex": "Octo [ABC]\\b"}}, {"_id": 0, "id": 1, "name": 1}):
-        name = e["name"]
-        for a, b in _RENAMES:
-            name = re.sub(rf"{a}\b", b, name)
-        await db.ledger.update_one({"id": e["id"]}, {"$set": {"name": name}})
-        changed += 1
+    for coll, field in (("ledger", "name"), ("ledger_entries", "name"), ("credit_movements", "note"), ("event_purchases", "name"), ("live_gifts", "name")):
+        async for e in db[coll].find({field: {"$regex": "Octo [ABC]\\b|en créditos|monedas"}}, {"_id": 0, "id": 1, field: 1}):
+            txt = e.get(field) or ""
+            for a, b in _RENAMES:
+                txt = re.sub(rf"{a}\b", b, txt)
+            txt = re.sub(r"(\d+) USD en créditos", lambda m: f"{int(m.group(1)) * 100:,}".replace(",", ".") + " Octo Oro", txt).replace("monedas", "Octo Oro")
+            await db[coll].update_one({"id": e["id"]}, {"$set": {field: txt}})
+            changed += 1
     async for n in db.notifications.find({"type": "octo_transfer", "$or": [{"message": {"$regex": "Octo [ABC]\\b"}}, {"url": "/wallet"}]}, {"_id": 0, "id": 1, "message": 1}):
         msg = n.get("message") or ""
         for a, b in _RENAMES:

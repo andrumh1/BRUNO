@@ -14,7 +14,7 @@ API = open("/app/frontend/.env").read().split("REACT_APP_BACKEND_URL=")[1].split
 PW = "Prueba1234!"
 WH = os.environ["STRIPE_WEBHOOK_SECRET"]
 mdb = MongoClient(os.environ["MONGO_URL"])[os.environ["DB_NAME"]]
-OLD = re.compile(r"Octo [ABC]\b|\bmoneda [ABC]\b|\bcoins\b|\bmonedas\b", re.I)
+OLD = re.compile(r"Octo [ABC]\b|\bmoneda [ABC]\b|\bcoins\b|\bmonedas\b|en créditos", re.I)
 R = []
 
 
@@ -83,7 +83,7 @@ async def main():
         check("0.1 packs de compra se llaman «… Octo Oro»", all("Octo Oro" in p["name"] and not OLD.search(p["name"]) for p in wA["packs"]), str([p["name"] for p in wA["packs"]]))
         g = (await c.get(f"{API}/credits/gifts")).json()
         check("0.1 catálogo de regalos expone los nombres nuevos", g.get("octo_names") == cfg["names"])
-        texts = [h["concept"] for h in wA["history"]] + [h["concept"] for h in (await wallet(tB))["history"]] + [m.get("note") or "" for m in mdb.octo_movements.find({}, {"note": 1})] + [e.get("name") or "" for e in mdb.ledger.find({"name": {"$regex": "Octo"}}, {"name": 1})] + [n.get("message") or "" for n in mdb.notifications.find({"type": "octo_transfer"}, {"message": 1})]
+        texts = [h["concept"] for h in wA["history"]] + [h["concept"] for h in (await wallet(tB))["history"]] + [m.get("note") or "" for m in mdb.octo_movements.find({}, {"note": 1})] + [e.get("name") or "" for e in mdb.ledger.find({"name": {"$regex": "Octo"}}, {"name": 1})] + [e.get("name") or "" for e in mdb.ledger_entries.find({"kind": "credits"}, {"name": 1})] + [m.get("note") or "" for m in mdb.credit_movements.find({}, {"note": 1})] + [n.get("message") or "" for n in mdb.notifications.find({"type": "octo_transfer"}, {"message": 1})]
         bad = [t for t in texts if OLD.search(t or "")]
         check("0.1 historial/libro/notificaciones: ningún texto guardado dice «Octo A/B/C», «monedas» ni «coins»", not bad, str(bad[:3]))
         check("0.1 constancia de migración renombrada (saldo anterior → Octo Oro, 1:1)", all("Octo Oro" in (m.get("note") or "") or "Oro" in (m.get("note") or "") for m in mdb.octo_movements.find({"kind": "migration"}, {"note": 1})))
