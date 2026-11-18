@@ -33,7 +33,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
     <button key={g.id} onClick={() => { setSel(g); setQty(1); }} disabled={!accepts(g)} title={accepts(g) ? g.name : `Solo acepta ${(g.accepted || []).map((c) => OCTO_SHORT[c]).join(", ")}`} className={`h-[74px] rounded-2xl flex flex-col items-center justify-center gap-0.5 disabled:opacity-35 ${sel?.id === g.id ? "bg-primary/20 ring-2 ring-primary" : "bg-foreground/[0.05]"}`} data-testid={`gift-${g.id}`} aria-pressed={sel?.id === g.id}>
       {g.image_url ? <img src={g.image_url} alt="" className="w-8 h-8 object-contain" /> : <span className="text-2xl leading-none">{g.emoji}</span>}
       <span className="text-[10px] font-semibold leading-tight truncate max-w-full px-1">{g.name}</span>
-      <span className="text-[10px] text-primary font-bold" data-testid={`gift-price-${g.id}`}>{accepts(g) ? fmtOcto(priceOf(g), cur) : "—"}</span>
+      <span className="text-[10px] font-bold text-foreground/90 bg-background/70 rounded-full px-1.5 leading-4" data-testid={`gift-price-${g.id}`}>{accepts(g) ? fmtOcto(priceOf(g), cur) : "—"}</span>
     </button>
   );
   const total = sel ? priceOf(sel) * qty : 0;
@@ -46,7 +46,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
     try {
       const r = await axios.post(`${API}/credits/gift`, { live_id: liveId, gift_id: sel.id, quantity: qty, currency: cur }, { headers });
       setWallet((w) => ({ ...w, balance_minor: r.data.balance_minor, octo: w?.octo ? { ...w.octo, A: { ...w.octo.A, amount: r.data.balances.A }, B: { ...w.octo.B, amount: r.data.balances.B }, C: { ...w.octo.C, amount: r.data.balances.C } } : w?.octo }));
-      brunoToast.success(`Enviaste ${sel.emoji} ${sel.name} ×${qty}`, { description: `${fmtOcto(r.data.total, cur)} · el creador recibe ${fmtOcto(r.data.creator_received, cur)} (${catalog?.creator_pct ?? 70} %)` });
+      brunoToast.success(`Enviaste ${sel.emoji || "🎁"} ${sel.name} ×${qty}`, { description: `${fmtOcto(r.data.total, cur)} · el creador recibe ${fmtOcto(r.data.creator_received, cur)} (${catalog?.creator_pct ?? 70} %)` });
       onSent?.(r.data); setSel(null); setQty(1);
     } catch (e) {
       const d = e?.response?.data?.detail;

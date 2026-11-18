@@ -110,7 +110,7 @@ export default function MyGiftsPage() {
       <div className="max-w-3xl mx-auto px-4 py-5 space-y-4">
         <p className="text-xs text-muted-foreground">Diseña regalos propios para tus lives: emoji o imagen, nombre, animación y precio. Tú eliges qué Octo aceptan. Recibes el 70 % en la misma moneda con la que te lo envían (BRUNO retiene el 30 %). Precio entre {usdOfA(data.limits?.min_price_minor || 10)} y {usdOfA(data.limits?.max_price_minor || 100000)}.</p>
         {data.limits && data.limits.enabled === false && <p className="text-sm text-destructive" data-testid="my-gifts-disabled">Los regalos personalizados están desactivados temporalmente.</p>}
-        {editing && <GiftForm initial={editing === "new" ? null : editing} limits={data.limits} token={token} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
+        {editing && <GiftForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} limits={data.limits} token={token} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
         {!editing && <Button className="rounded-full" onClick={() => setEditing("new")} disabled={data.items.length >= max} data-testid="my-gifts-new"><Plus className="w-4 h-4 mr-1" /> Nuevo regalo {data.items.length >= max ? `(máximo ${max})` : ""}</Button>}
         {data.items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="my-gifts-empty">Aún no tienes regalos propios.</p> : (
           <ul className="grid sm:grid-cols-2 gap-3" data-testid="my-gifts-list">

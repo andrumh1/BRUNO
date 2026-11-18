@@ -221,8 +221,9 @@ async def streak_info(user_id: str, cfg: Optional[dict] = None) -> dict:
     alive = st.get("last_day") in (today, yday)
     current = int(st.get("current") or 0) if alive else 0
     today_done = st.get("last_day") == today
-    next_days = current + 1 if not today_done else current + 1
-    return {"current": current, "best": int(st.get("best") or 0), "today_counted": today_done, "today_bonus": streak_bonus(current, cfg) if today_done else 0,
+    next_days = current + 1
+    mv = await db.octo_movements.find_one({"idem": f"streak:{user_id}:{today}"}, {"_id": 0, "amount": 1}) if today_done else None
+    return {"current": current, "best": int(st.get("best") or 0), "today_counted": today_done, "today_bonus": int(mv["amount"]) if mv else 0,
             "next_bonus": streak_bonus(next_days, cfg), "next_days": next_days, "config": cfg.get("streak"), "currency": (cfg["earn"].get("streak") or {}).get("currency", "B"), "day_reset": cfg.get("day_reset")}
 
 

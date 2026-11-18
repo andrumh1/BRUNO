@@ -54,6 +54,7 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
   const idemRef = useRef(null);      // misma clave mientras no cambie lo que se envía → doble pulsación = UNA transferencia
   const sendingRef = useRef(false);  // guardia síncrona (el estado `busy` llega un tick tarde)
   useEffect(() => { idemRef.current = null; }, [to, cur, amount, note, open]);
+  useEffect(() => { if (!open) return; const onKey = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [open, onClose]);
   useEffect(() => {
     if (!open) return;
     const h = to.replace(/^@/, "").trim();

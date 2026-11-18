@@ -11,4 +11,4 @@ export const OCTO_COLOR = { A: "emerald", B: "amber", C: "sky" };
 const grp = (n) => { const neg = n < 0 ? "-" : ""; return neg + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
 // Oro se cuenta en unidades enteras (1 Oro = 1 centavo); Plata y Bronce son enteros.
 export const fmtOcto = (n, cur) => `${grp(Math.round(n || 0))} ${OCTO_UNIT[cur] || cur}`;
-export const usdOfA = (a) => `${(Math.round(a || 0) / 100).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} US$`;
+export const usdOfA = (a) => { const v = Math.round(a || 0); const ent = Math.floor(Math.abs(v) / 100); const dec = String(Math.abs(v) % 100).padStart(2, "0"); return `${v < 0 ? "-" : ""}${grp(ent)},${dec} US$`; };

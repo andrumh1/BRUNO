@@ -32,10 +32,11 @@ export default function AdminOctoPage() {
   const [log, setLog] = useState([]);
   const [busy, setBusy] = useState(false);
   const [forbidden, setForbidden] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
-  const load = () => Promise.all([axios.get(`${API}/octo/admin/config`, { headers }), axios.get(`${API}/octo/admin/config/log`, { headers })])
+  const load = () => { setLoadError(false); return Promise.all([axios.get(`${API}/octo/admin/config`, { headers }), axios.get(`${API}/octo/admin/config/log`, { headers })])
     .then(([c, l]) => { setData(c.data); setCfg(JSON.parse(JSON.stringify(c.data.effective))); setLog(l.data); })
-    .catch((e) => { if (e?.response?.status === 403) setForbidden(true); else brunoToast.error(detailMsg(e) || "No se pudo cargar"); });
+    .catch((e) => { if (e?.response?.status === 403) setForbidden(true); else { setLoadError(true); brunoToast.error(detailMsg(e) || "No se pudo cargar"); } }); };
   useEffect(() => { if (token) load(); /* eslint-disable-next-line */ }, [token]);
 
   const setEarn = (ev, k, v) => setCfg((c) => ({ ...c, earn: { ...c.earn, [ev]: { ...c.earn[ev], [k]: v } } }));
@@ -54,27 +55,33 @@ export default function AdminOctoPage() {
   const resetDefaults = () => { setCfg(JSON.parse(JSON.stringify(data.defaults))); brunoToast.info("Valores por defecto cargados", { description: "Pulsa Guardar para aplicarlos." }); };
 
   if (forbidden) return <div className="min-h-screen grid place-items-center p-6 text-center" data-testid="admin-octo-forbidden"><div><ShieldAlert className="w-10 h-10 mx-auto text-destructive mb-2" /><p className="font-semibold">Solo administración</p></div></div>;
+  if (loadError && !cfg) return <div className="min-h-screen grid place-items-center p-6 text-center" data-testid="admin-octo-error"><div><p className="font-semibold mb-2">No se pudo cargar la configuración</p><Button variant="outline" className="rounded-full" onClick={load} data-testid="admin-octo-retry">Reintentar</Button></div></div>;
   if (!cfg) return <div className="grid place-items-center py-24"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
   const dirty = JSON.stringify(cfg) !== JSON.stringify(data.effective);
+  // campos obligatorios vacíos (null) → no se puede guardar
+  const required = [cfg.marketplace_b_discount_pct, cfg.referral_claim_days, cfg.streak.start_day, cfg.streak.base, cfg.streak.step, cfg.streak.max, cfg.custom_gifts.max_per_creator, cfg.custom_gifts.min_price_minor, cfg.custom_gifts.max_price_minor,
+    ...Object.values(cfg.earn).map((r) => r.amount), ...["A", "B", "C"].flatMap((c) => [cfg.transfer.daily_caps[c], cfg.transfer.min[c]])];
+  const invalid = required.some((v) => v === null || v === undefined || Number.isNaN(v));
 
   return (
     <div className="min-h-screen bg-background" style={{ paddingBottom: "calc(var(--content-bottom) + 1rem)" }} data-testid="admin-octo-page">
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur border-b">
         <div className="max-w-4xl mx-auto h-14 px-3 flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="admin-octo-back"><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-base font-bold">{cfg.brand || OCTO_BRAND} · Administración</h1>
-          <Button variant="ghost" size="sm" className="ml-auto rounded-full" onClick={resetDefaults} data-testid="admin-octo-defaults"><RotateCcw className="w-4 h-4 mr-1" /> Por defecto</Button>
-          <Button size="sm" className="rounded-full" onClick={save} disabled={busy || !dirty} data-testid="admin-octo-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" /> Guardar</>}</Button>
+          <h1 className="text-base font-bold min-w-0 truncate">{cfg.brand || OCTO_BRAND} · <span className="hidden sm:inline">Administración</span><span className="sm:hidden">Admin</span></h1>
+          <Button variant="ghost" size="sm" className="ml-auto rounded-full shrink-0" onClick={resetDefaults} title="Cargar valores por defecto" data-testid="admin-octo-defaults"><RotateCcw className="w-4 h-4 sm:mr-1" /><span className="hidden sm:inline">Por defecto</span></Button>
+          <Button size="sm" className="rounded-full shrink-0" onClick={save} disabled={busy || !dirty || invalid} data-testid="admin-octo-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" /> Guardar</>}</Button>
         </div>
       </div>
       <div className="max-w-4xl mx-auto px-4 py-5 space-y-6">
+        {invalid && <p className="text-xs text-destructive" data-testid="admin-octo-invalid">Hay campos vacíos: complétalos para poder guardar.</p>}
         <p className="text-xs text-muted-foreground">Los cambios se aplican al instante (sin publicar código). 100 Oro = 1 USD no se puede cambiar; las ganancias solo pueden ser en Plata o Bronce. Los topes diarios se reinician a las {cfg.day_reset}.</p>
 
         <section className="rounded-2xl border p-4 space-y-3" data-testid="admin-octo-earn">
           <p className="font-semibold text-sm">Tabla de ganancias (importe por evento · tope de eventos por día)</p>
           <div className="divide-y">
             {Object.entries(cfg.earn).map(([ev, r]) => (
-              <div key={ev} className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2 items-end py-2" data-testid={`admin-earn-${ev}`}>
+              <div key={ev} className="grid grid-cols-1 sm:grid-cols-[minmax(200px,1fr)_minmax(0,360px)] gap-2 items-end py-2" data-testid={`admin-earn-${ev}`}>
                 <div className="min-w-0"><p className="text-sm font-medium truncate">{r.label}</p><p className="text-[10px] text-muted-foreground">{ev}</p></div>
                 <div className="grid grid-cols-3 gap-2 items-end">
                   <label className="block min-w-0"><span className="text-[11px] text-muted-foreground">Moneda</span>

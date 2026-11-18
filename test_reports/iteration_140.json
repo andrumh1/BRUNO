@@ -1,0 +1,43 @@
+{
+  "summary": "Frontend testing (Playwright, desktop 1920 and mobile 390) of the 3 new OCTO features plus regression. ADMIN /admin/octo: page, title, all sections and default values correct. Save is disabled until something changes. product_share 1→2 save shows the toast 'Configuración guardada', the log gains a new top entry '1 → 2' and /octo shows '+2 Plata'. Restored 2→1 and the log shows '2 → 1'. Validation 80% shows the toast 'descuento Marketplace: entre 0 y 50 %' and a reload still shows 20. 'Por defecto' shows its toast and Save stays disabled. testb.qa sees admin-octo-forbidden. The /admin/money admin-octo-link opens /admin/octo. STREAK (testa.qa): card shows 'Racha: 5 días seguidos · hoy ya cuenta' and next 'Mañana (día 6): +6 Plata.'. Title is 'Billetera Octo Coins'. The octo-earn-streak row reads '+2 Plata 0/1'. Mis regalos links to /my-gifts. The pending→today switch could not be tested because today already counted. MY GIFTS (testb.qa): all checks passed: counter 0/6, validation (0.05 and 1000.01 disable Save; 'Elige al menos uno'), create Pulpo QA (helper '= 55 Oro · 55 Plata · 55 Bronce', Explota, Acepta: Plata, Bronce), edit to 'Pulpo QA 2', hide/show ('· oculto', dimmed), PNG upload with preview and saving (Cloudinary), delete back to 0/6. LIVE: I started a real live for testb.qa through the API (Daily key is set up) and kept it alive with heartbeats. As testa.qa the sheet shows 'Regalos de @testb.qa'. With Oro selected the gift is disabled with '—'; with Plata it shows '55 Plata'. Sending it showed live-gift-burst, the toast and the chat line 'Prueba A envió 🐙 Pulpo QA 2 ×1'. The live was ended afterwards. The setup-card link live-my-gifts-link appears and hides with the gifts toggle. Regression: /octo balances and the transfer sheet open/close, /marketplace, /purchases and /earnings all load with no page errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "services/octo.py streak_info", "issue": "today_bonus is calculated from current days, not read from the bonus actually credited. testa.qa has a streak row for today (last_day 2026-11-18, current 5), probably set by the backend test while the streak was disabled. There is no 'streak' octo_movement for today, yet the card says 'Hoy ganaste +5 Plata'. The earn table says 0/1 for the same day, so the two disagree."},
+      {"endpoint": "POST /api/credits/gift (custom gift with image)", "issue": "The live chat line for an image-only custom gift reads 'Prueba A envió  TEST_Img ×1': the emoji is empty and there is no image. The chat message should use the image or a fallback such as 🎁."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminOctoPage earn table (desktop ≥640px)", "issue": "The event label column shrinks to about 1 character: labels show as 'S', 'L', 'C', 'G' and event keys are cut off. Cause: the row uses grid 'sm:grid-cols-[1fr_auto]' while the inner 3-column grid in the auto column takes all the width. Fix: e.g. 'sm:grid-cols-[minmax(180px,1fr)_minmax(0,2fr)]' or give the control grid a fixed width.", "selector": "[data-testid^=admin-earn-]", "priority": "HIGH"},
+      {"component": "AdminOctoPage header (mobile 390)", "issue": "Horizontal overflow (scrollWidth 402 > 390). The Guardar button is cut off at the right edge because the title, 'Por defecto' and Guardar don't fit. Fix: let the title truncate (min-w-0 truncate) or use an icon-only 'Por defecto' on mobile.", "selector": "[data-testid=admin-octo-save]", "priority": "MEDIUM"},
+      {"component": "LiveGiftSheet send toast", "issue": "For image-based custom gifts the toast reads 'Enviaste null TEST_Img ×1' because sel.emoji is null (MyGiftsPage saves emoji:null when an image is set). Use `${sel.emoji || '🎁'}` or leave it out.", "selector": "[data-testid=gift-send-btn]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "MyGiftsPage intro", "issues": ["The max price shows '1000,00 US$' instead of the expected '1.000,00 US$'. toLocaleString('es') doesn't group 4-digit numbers (minimumGroupingDigits=2). Use useGrouping:'always' or 'es-ES' with manual grouping in usdOfA."]},
+      {"screen": "LiveGiftSheet", "issues": ["Orange prices (text-primary) on the grey glass background have low contrast and are hard to read, especially on the selected currency pill."]},
+      {"screen": "OctoWallet transfer sheet", "issues": ["Escape key does not close the sheet; only the X button or the backdrop does (minor a11y)."]},
+      {"screen": "LiveSetupCard", "issues": ["live-my-gifts-link is a raw <a href>, so it reloads the whole page and loses the live form state. Use navigate or Link, maybe opening in a new tab."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix the AdminOctoPage desktop earn-row grid so event labels and keys are readable",
+    "Fix the AdminOctoPage mobile header overflow (402px) so Guardar is fully visible",
+    "LiveGiftSheet toast: don't print 'null' for image gifts; backend chat line: add an emoji fallback or image for image-only custom gifts",
+    "usdOfA: group thousands ('1.000,00 US$')",
+    "streak_info.today_bonus: read the bonus actually credited today (the streak movement) instead of calculating it"
+  ],
+  "critical_code_review_comments": [
+    "AdminOctoPage: a load error other than 403 leaves an endless spinner and offers no retry",
+    "AdminOctoPage Field: clearing a field that doesn't allow empty sends null. The backend rejects it, but the UI could disable Save instead",
+    "MyGiftsPage GiftForm has no key, so opening edit on another gift while the form is open would keep the old state. Add key={editing.id || 'new'}"
+  ],
+  "updated_files": ["/app/test_reports/iteration_140.json"],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "~90% (all requested flows pass; 3 UI bugs + minor design issues)"},
+  "seed_data_creation": "Admin product_share changed 1→2→1 (restored; 2 log entries added). Created 2 custom gifts for testb.qa (Pulpo QA/Pulpo QA 2 and TEST_Img) and deleted them (0/6). Created live 882cd972-716c-4129-a7e6-4eece017d8d1 'TEST_live gifts QA' for testb.qa and ended it. testa.qa sent 2 gifts paid in Plata (55 + 100 Plata) to testb.qa.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Log in with a username at /login. You can start a live without a camera via POST /api/lives + /api/lives/{id}/start as testb.qa; send /heartbeat every ~10s, then view /lives/{id} as testa.qa and click live-gift-btn. testa.qa streak was already 'hoy ya cuenta' (5 days), so the pending→today switch is still untested. Retest: admin desktop earn labels, admin mobile overflow, gift toast 'null', the '1.000,00' format."
+}

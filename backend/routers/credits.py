@@ -114,7 +114,7 @@ async def send_gift(body: GiftBody, current_user: User = Depends(get_current_use
         raise HTTPException(status_code=404, detail="Regalo no disponible")
     if is_custom and cur not in (g.get("accepted") or []):
         raise HTTPException(status_code=400, detail=f"Este regalo solo acepta {', '.join(O.short(x, ocfg) for x in g.get('accepted') or [])}")
-    g.setdefault("emoji", "🎁"); g.setdefault("animation", "float")
+    g["emoji"] = g.get("emoji") or "🎁"; g.setdefault("animation", "float")
     total_minor = int(g["price_minor"]) * body.quantity
     total = O.prices_for_minor(total_minor, ocfg)[cur]  # precio en la moneda elegida (equivalencia de configuración)
     pct = await _gift_fee_pct()
