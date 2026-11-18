@@ -36,10 +36,11 @@ class GiftPatch(BaseModel):
     accepted: Optional[List[str]] = None
     active: Optional[bool] = None
     sort: Optional[int] = None
+    featured: Optional[bool] = None  # solo uno destacado por creador: aparece primero en el sheet de regalos
 
 
 def _public(g: dict, cfg: dict) -> dict:
-    return {**{k: g.get(k) for k in ("id", "creator_id", "name", "emoji", "image_url", "animation", "price_minor", "accepted", "active", "sort", "created_at", "updated_at")}, "prices": O.prices_for_minor(int(g["price_minor"]), cfg), "custom": True}
+    return {**{k: g.get(k) for k in ("id", "creator_id", "name", "emoji", "image_url", "animation", "price_minor", "accepted", "active", "sort", "created_at", "updated_at")}, "featured": bool(g.get("featured")), "prices": O.prices_for_minor(int(g["price_minor"]), cfg), "custom": True}
 
 
 def _validate(data: dict, cfg: dict):
@@ -66,7 +67,7 @@ def _validate(data: dict, cfg: dict):
 @router.get("/mine")
 async def my_gifts(current_user: User = Depends(get_current_user)):
     cfg = await O.get_config()
-    items = await db.creator_gifts.find({"creator_id": current_user.id}, {"_id": 0}).sort([("sort", 1), ("created_at", 1)]).to_list(100)
+    items = await db.creator_gifts.find({"creator_id": current_user.id}, {"_id": 0}).sort([("featured", -1), ("sort", 1), ("created_at", 1)]).to_list(100)
     return {"items": [_public(g, cfg) for g in items], "limits": cfg["custom_gifts"], "fee_pct": None, "names": cfg["names"], "short": cfg["short"], "unit": cfg["unit"]}
 
 
@@ -75,7 +76,7 @@ async def gifts_of(user_id: str):
     cfg = await O.get_config()
     if not cfg["custom_gifts"].get("enabled", True):
         return {"items": []}
-    items = await db.creator_gifts.find({"creator_id": user_id, "active": True}, {"_id": 0}).sort([("sort", 1), ("created_at", 1)]).to_list(50)
+    items = await db.creator_gifts.find({"creator_id": user_id, "active": True}, {"_id": 0}).sort([("featured", -1), ("sort", 1), ("created_at", 1)]).to_list(50)
     return {"items": [_public(g, cfg) for g in items]}
 
 
@@ -105,6 +106,8 @@ async def update_gift(gift_id: str, body: GiftPatch, current_user: User = Depend
     merged = {**g, **data}
     if not merged.get("emoji") and not merged.get("image_url"):
         raise HTTPException(status_code=400, detail="El regalo necesita un emoji o una imagen")
+    if data.get("featured"):
+        await db.creator_gifts.update_many({"creator_id": current_user.id, "id": {"$ne": gift_id}}, {"$set": {"featured": False}})
     await db.creator_gifts.update_one({"id": gift_id}, {"$set": {**data, "updated_at": now_iso()}})
     return _public({**merged, "updated_at": now_iso()}, cfg)
 

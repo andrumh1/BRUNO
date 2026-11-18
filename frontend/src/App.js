@@ -81,6 +81,7 @@ const ReceivedCardsPage = lazyPage(() => import("@/pages/ReceivedCardsPage"));
 const OctoWalletPage = lazyPage(() => import("@/pages/OctoWalletPage"));
 const AdminOctoPage = lazyPage(() => import("@/pages/AdminOctoPage"));
 const MyGiftsPage = lazyPage(() => import("@/pages/MyGiftsPage"));
+const RankingPage = lazyPage(() => import("@/pages/RankingPage"));
 const ActivateNFCPage = lazyPage(() => import("@/pages/ActivateNFCPage"));
 const NFCWritePage = lazyPage(() => import("@/pages/NFCWritePage"));
 const NFCRedirectPage = lazyPage(() => import("@/pages/NFCRedirectPage"));
@@ -245,6 +246,7 @@ function AppRouter() {
       <Route path="/purchases" element={<ProtectedRoute><MyPurchasesPage /></ProtectedRoute>} />
       <Route path="/octo" element={<ProtectedRoute><OctoWalletPage /></ProtectedRoute>} />
       <Route path="/my-gifts" element={<ProtectedRoute><MyGiftsPage /></ProtectedRoute>} />
+      <Route path="/ranking" element={<ProtectedRoute><RankingPage /></ProtectedRoute>} />
       <Route path="/admin/octo" element={<ProtectedRoute><AdminOctoPage /></ProtectedRoute>} />
       <Route path="/t/:token" element={<TransferReceivePage />} />
       <Route path="/wallet" element={<ProtectedRoute><ReceivedCardsPage /></ProtectedRoute>} />

@@ -323,9 +323,10 @@ async def create_post(
     
     await db.posts.insert_one(post_doc)
     octo_upload = None
-    try:  # OCTO Plata: subir un video (importe y tope diario desde la configuración Octo), una sola vez por post
+    try:  # OCTO Plata: subir un video (importe y tope diario desde la configuración Octo), una sola vez por post; publicar cualquier cosa cuenta para la racha
+        from services import octo as O  # noqa: PLC0415
+        await O.touch_streak(current_user.id)
         if post_doc.get("video_url") or any((m or {}).get("type") == "video" for m in (post_doc.get("media") or [])):
-            from services import octo as O  # noqa: PLC0415
             octo_upload = await O.earn(current_user.id, "video_upload", idem=f"upload:{post_doc['id']}", ref={"video_id": post_doc["id"]})
     except Exception as e:  # noqa: BLE001
         logger.warning(f"octo upload credit failed: {e}")

@@ -56,8 +56,8 @@ async def gifts(live_id: Optional[str] = None):
         live = await db.lives.find_one({"id": live_id}, {"_id": 0, "host_id": 1})
         if live:
             host = await db.users.find_one({"id": live["host_id"]}, {"_id": 0, "id": 1, "username": 1, "name": 1})
-            for g in await db.creator_gifts.find({"creator_id": live["host_id"], "active": True}, {"_id": 0}).sort([("sort", 1), ("created_at", 1)]).to_list(50):
-                custom.append({**g, "custom": True, "prices": {k: (v if k in g.get("accepted", []) else None) for k, v in O.prices_for_minor(g["price_minor"], ocfg).items()}})
+            for g in await db.creator_gifts.find({"creator_id": live["host_id"], "active": True}, {"_id": 0}).sort([("featured", -1), ("sort", 1), ("created_at", 1)]).to_list(50):
+                custom.append({**g, "custom": True, "featured": bool(g.get("featured")), "prices": {k: (v if k in g.get("accepted", []) else None) for k, v in O.prices_for_minor(g["price_minor"], ocfg).items()}})
     return {"gifts": [{**d, "coins": await _coins(d["price_minor"]), "prices": O.prices_for_minor(d["price_minor"], ocfg), "accepted": list(O.CURRENCIES)} for d in docs], "custom": custom, "host": host,
             "bruno_fee_pct": await _gift_fee_pct(), "creator_pct": 100 - await _gift_fee_pct(), "currency": "usd", "coins_per_usd": int(cfg["coins_per_usd"]), "octo_names": ocfg["names"], "octo_short": ocfg["short"], "octo_unit": ocfg["unit"], "octo_rates": ocfg["rates"]}
 

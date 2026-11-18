@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X, Flame, Gift } from "lucide-react";
+import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X, Flame, Gift, Trophy } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 import { OCTO_SHORT, OCTO_UNIT, OCTO_HINT, OCTO_BRAND, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const EVENT_ICON = { video_upload: Video, like_received: Heart, comment_received: MessageCircle, save_received: Bookmark, marketplace_purchase: ShoppingBag, marketplace_sale: ShoppingBag, product_share: Share2, referral: UserPlus, view_received: Eye, view_watched: Eye, streak: Flame };
+const EVENT_ICON = { weekly_prize: Trophy, video_upload: Video, like_received: Heart, comment_received: MessageCircle, save_received: Bookmark, marketplace_purchase: ShoppingBag, marketplace_sale: ShoppingBag, product_share: Share2, referral: UserPlus, view_received: Eye, view_watched: Eye, streak: Flame };
 const CUR_STYLE = { A: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30", B: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30", C: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30" };
 
 const BalanceCard = ({ cur, data, accent }) => (
@@ -145,6 +145,7 @@ export default function OctoWalletPage() {
           <Button variant="outline" className="rounded-full" onClick={() => setTransfer(true)} data-testid="octo-transfer-btn"><ArrowLeftRight className="w-4 h-4 mr-2" /> {__t("Transferir")}</Button>
           <Button variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="octo-withdraw-btn"><ArrowDownToLine className="w-4 h-4 mr-2" /> {__t("Retirar")} <span className="ml-1 text-[10px] text-muted-foreground">(solo Oro)</span></Button>
           <Button variant="ghost" className="rounded-full" onClick={() => navigate("/my-gifts")} data-testid="octo-my-gifts-link"><Gift className="w-4 h-4 mr-2" /> {__t("Mis regalos")}</Button>
+          <Button variant="ghost" className="rounded-full" onClick={() => navigate("/ranking")} data-testid="octo-ranking-link"><Trophy className="w-4 h-4 mr-2 text-amber-500" /> {__t("Ranking")}</Button>
           <Button variant="ghost" className="rounded-full ml-auto" onClick={() => navigate("/purchases")} data-testid="octo-purchases-link"><Receipt className="w-4 h-4 mr-2" /> {__t("Mis compras")}</Button>
         </div>
         {streak && <StreakCard streak={streak} />}

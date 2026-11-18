@@ -49,11 +49,16 @@ OCTO_DEFAULTS = {
         "view_received": {"currency": "C", "amount": 5, "max_per_day": None, "label": "View válida en tu video"},
         "view_watched": {"currency": "C", "amount": 1, "max_per_day": 100, "label": "Ver un video (view válida)"},
         "streak": {"currency": "B", "amount": 2, "max_per_day": 1, "label": "Racha diaria (días seguidos con actividad)"},
+        "weekly_prize": {"currency": "B", "amount": 300, "max_per_day": None, "label": "Premio del ranking semanal (top 3)"},
     },
     # Racha: desde el día `start_day` seguido con actividad se paga `base` y sube `step` por día hasta `max` (misma moneda que earn.streak); un día sin actividad la reinicia
     "streak": {"enabled": True, "start_day": 2, "base": 2, "step": 1, "max": 10},
     # Regalos personalizados del creador (emoji o imagen, precio en Oro con equivalencia 1:1, el creador elige qué Octo acepta)
     "custom_gifts": {"enabled": True, "max_per_creator": 6, "min_price_minor": 10, "max_price_minor": 100000, "animations": ["float", "burst", "rain", "bounce", "spin"]},
+    # Ranking semanal de creadores por Octo recibido (semana ISO UTC). board: "all" (regalos + likes/comentarios/guardados/views) | "gifts" (solo regalos). Premios al top 3 en Plata.
+    "weekly_ranking": {"enabled": True, "board": "all", "prizes": [300, 150, 75], "currency": "B"},
+    # Recordatorio de racha (campana + push) a quien tiene racha activa y aún no interactuó hoy, a estas horas UTC (la última es «última llamada»)
+    "streak_reminders": {"enabled": True, "hours_utc": [22, 23]},
     "transfer": {"daily_caps": {"A": 50000, "B": 5000, "C": 5000}, "min": {"A": 100, "B": 1, "C": 1}},  # A en centavos (50000 = $500/día)
     "marketplace_b_discount_pct": 20,     # % máximo del precio pagable con Octo Plata
     "fee_rounding": "half_up",            # regla ÚNICA de redondeo del corte de plataforma (half_up | floor | ceil); siempre fee + neto = total
@@ -259,7 +264,7 @@ async def earn(user_id: str, event: str, idem: str, ref: Optional[dict] = None, 
     return {"credited": amount, "currency": cur, "amount": amount, "reason": "ok", "movement_id": mv["id"]}
 
 
-async def credit(user_id: str, currency: str, amount: int, idem: str, kind: str, ref: Optional[dict] = None, note: str = "") -> bool:
+async def credit(user_id: str, currency: str, amount: int, idem: str, kind: str, ref: Optional[dict] = None, note: str = "", event: Optional[str] = None) -> bool:
     """Abono Plata/Bronce/Oro (Oro → saldo comprado/recibido, no retirable). Idempotente."""
     if amount <= 0:
         return False
@@ -268,9 +273,11 @@ async def credit(user_id: str, currency: str, amount: int, idem: str, kind: str,
             return False
         await wallet_of(user_id)
         await db.credit_wallets.update_one({"user_id": user_id}, {"$inc": {"balance_minor": int(amount)}, "$set": {"updated_at": now_iso()}})
-        mv = await _record(idem=idem, user_id=user_id, currency="A", amount=amount, kind=kind, ref=ref, note=note)
+        mv = await _record(idem=idem, user_id=user_id, currency="A", amount=amount, kind=kind, event=event, ref=ref, note=note)
         return bool(mv)
-    mv = await _record(idem=idem, user_id=user_id, currency=currency, amount=amount, kind=kind, ref=ref, note=note)
+    if await db.octo_movements.find_one({"idem": idem}, {"_id": 0, "id": 1}):
+        return False
+    mv = await _record(idem=idem, user_id=user_id, currency=currency, amount=amount, kind=kind, event=event, ref=ref, note=note)
     if not mv:
         return False
     await _inc(user_id, currency, amount)

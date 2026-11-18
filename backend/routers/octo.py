@@ -1,5 +1,6 @@
 """Billetera Octo: saldos Oro/Plata/Bronce (claves internas A/B/C), historial único, transferencias, referidos, compartir producto, plantillas premium con Octo y configuración (admin)."""
 import logging
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -19,7 +20,8 @@ logger = logging.getLogger(__name__)
 
 def _public_config(cfg: dict) -> dict:
     return {"brand": cfg["brand"], "names": cfg["names"], "short": cfg["short"], "unit": cfg["unit"], "rates": cfg["rates"], "earn": cfg["earn"], "transfer": cfg["transfer"], "marketplace_b_discount_pct": cfg["marketplace_b_discount_pct"],
-            "fee_rounding": cfg["fee_rounding"], "referral_claim_days": cfg["referral_claim_days"], "day_reset": cfg["day_reset"], "streak": cfg["streak"], "custom_gifts": cfg["custom_gifts"]}
+            "fee_rounding": cfg["fee_rounding"], "referral_claim_days": cfg["referral_claim_days"], "day_reset": cfg["day_reset"], "streak": cfg["streak"], "custom_gifts": cfg["custom_gifts"],
+            "weekly_ranking": cfg["weekly_ranking"], "streak_reminders": cfg["streak_reminders"]}
 
 
 @router.get("/config")
@@ -247,7 +249,43 @@ def _validate_config(c: dict) -> list:
     cg = c.get("custom_gifts") or {}
     if not (1 <= int(cg.get("max_per_creator", 0)) <= 50) or int(cg.get("min_price_minor", 0)) < 1 or int(cg.get("max_price_minor", 0)) < int(cg.get("min_price_minor", 0)):
         errs.append("regalos personalizados: máximo 1–50 por creador y rango de precio válido")
+    wr = c.get("weekly_ranking") or {}
+    if wr.get("board") not in ("all", "gifts") or wr.get("currency") not in ("B", "C") or not isinstance(wr.get("prizes"), list) or not 1 <= len(wr["prizes"]) <= 10 or any(not isinstance(p, int) or p < 0 for p in wr["prizes"]):
+        errs.append("ranking semanal: tabla all|gifts, premio en Plata o Bronce y lista de 1–10 premios enteros ≥ 0")
+    sr = c.get("streak_reminders") or {}
+    if not isinstance(sr.get("hours_utc"), list) or not 1 <= len(sr["hours_utc"]) <= 4 or any(not isinstance(h, int) or not 0 <= h <= 23 for h in sr["hours_utc"]):
+        errs.append("recordatorios de racha: entre 1 y 4 horas UTC (0–23)")
     return errs
+
+
+@router.get("/ranking")
+async def ranking(board: str = "all", week: str = "current", current_user: User = Depends(get_current_user)):
+    """Ranking semanal de creadores por Octo recibido (tabla all|gifts; semana current|last|YYYY-Www)."""
+    from services import octo_cron as C  # noqa: PLC0415
+    if board not in ("all", "gifts"):
+        raise HTTPException(status_code=400, detail="Tabla no válida")
+    wk = None if week == "current" else (C.previous_week_key() if week == "last" else week)
+    if wk and not re.match(r"^\d{4}-W\d{2}$", wk):
+        raise HTTPException(status_code=400, detail="Semana no válida")
+    out = await C.leaderboard(board, wk, limit=10, viewer_id=current_user.id)
+    out["history"] = await C.results_history(6)
+    return out
+
+
+@router.post("/admin/weekly-close")
+async def admin_weekly_close(week: Optional[str] = None, force: bool = False, current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    from services import octo_cron as C  # noqa: PLC0415
+    return await C.close_week(week, force=force)
+
+
+@router.post("/admin/streak-reminders")
+async def admin_streak_reminders(hour: Optional[int] = None, current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    from services import octo_cron as C  # noqa: PLC0415
+    return await C.streak_reminders(hour, force=True)
 
 
 @router.get("/admin/config/log")

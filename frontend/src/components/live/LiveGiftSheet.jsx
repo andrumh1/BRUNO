@@ -30,7 +30,8 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
   const accepts = (g) => !g.custom || (g.accepted || []).includes(cur);
   useEffect(() => { if (sel && !accepts(sel)) setSel(null); /* eslint-disable-next-line */ }, [cur]);
   const GiftTile = ({ g }) => (
-    <button key={g.id} onClick={() => { setSel(g); setQty(1); }} disabled={!accepts(g)} title={accepts(g) ? g.name : `Solo acepta ${(g.accepted || []).map((c) => OCTO_SHORT[c]).join(", ")}`} className={`h-[74px] rounded-2xl flex flex-col items-center justify-center gap-0.5 disabled:opacity-35 ${sel?.id === g.id ? "bg-primary/20 ring-2 ring-primary" : "bg-foreground/[0.05]"}`} data-testid={`gift-${g.id}`} aria-pressed={sel?.id === g.id}>
+    <button key={g.id} onClick={() => { setSel(g); setQty(1); }} disabled={!accepts(g)} title={accepts(g) ? g.name : `Solo acepta ${(g.accepted || []).map((c) => OCTO_SHORT[c]).join(", ")}`} className={`relative h-[74px] rounded-2xl flex flex-col items-center justify-center gap-0.5 disabled:opacity-35 ${sel?.id === g.id ? "bg-primary/20 ring-2 ring-primary" : g.featured ? "bg-amber-500/15 ring-1 ring-amber-400/60" : "bg-foreground/[0.05]"}`} data-testid={`gift-${g.id}`} aria-pressed={sel?.id === g.id}>
+      {g.featured && <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[8px] font-black bg-amber-400 text-black rounded-full px-1.5 leading-3" data-testid={`gift-featured-${g.id}`}>★ Destacado</span>}
       {g.image_url ? <img src={g.image_url} alt="" className="w-8 h-8 object-contain" /> : <span className="text-2xl leading-none">{g.emoji}</span>}
       <span className="text-[10px] font-semibold leading-tight truncate max-w-full px-1">{g.name}</span>
       <span className="text-[10px] font-bold text-foreground/90 bg-background/70 rounded-full px-1.5 leading-4" data-testid={`gift-price-${g.id}`}>{accepts(g) ? fmtOcto(priceOf(g), cur) : "—"}</span>

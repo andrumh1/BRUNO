@@ -45,7 +45,8 @@ export default function AdminOctoPage() {
   const save = async () => {
     setBusy(true);
     try {
-      const body = { earn: cfg.earn, transfer: cfg.transfer, marketplace_b_discount_pct: cfg.marketplace_b_discount_pct, fee_rounding: cfg.fee_rounding, streak: cfg.streak, custom_gifts: cfg.custom_gifts, referral_claim_days: cfg.referral_claim_days };
+      const body = { earn: cfg.earn, transfer: cfg.transfer, marketplace_b_discount_pct: cfg.marketplace_b_discount_pct, fee_rounding: cfg.fee_rounding, streak: cfg.streak, custom_gifts: cfg.custom_gifts, referral_claim_days: cfg.referral_claim_days,
+        weekly_ranking: { ...cfg.weekly_ranking, prizes: (cfg.weekly_ranking.prizes || []).filter((p) => p !== null && p !== undefined) }, streak_reminders: { ...cfg.streak_reminders, hours_utc: (cfg.streak_reminders.hours_utc || []).filter((h) => h !== null && h !== undefined) } };
       await axios.put(`${API}/octo/admin/config`, body, { headers });
       brunoToast.success("Configuración guardada", { description: "Ya está en vigor para todos los usuarios." });
       await load();
@@ -59,7 +60,7 @@ export default function AdminOctoPage() {
   if (!cfg) return <div className="grid place-items-center py-24"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
   const dirty = JSON.stringify(cfg) !== JSON.stringify(data.effective);
   // campos obligatorios vacíos (null) → no se puede guardar
-  const required = [cfg.marketplace_b_discount_pct, cfg.referral_claim_days, cfg.streak.start_day, cfg.streak.base, cfg.streak.step, cfg.streak.max, cfg.custom_gifts.max_per_creator, cfg.custom_gifts.min_price_minor, cfg.custom_gifts.max_price_minor,
+  const required = [cfg.marketplace_b_discount_pct, cfg.referral_claim_days, cfg.streak.start_day, cfg.streak.base, cfg.streak.step, cfg.streak.max, cfg.custom_gifts.max_per_creator, cfg.custom_gifts.min_price_minor, cfg.custom_gifts.max_price_minor, cfg.streak_reminders.hours_utc[0],
     ...Object.values(cfg.earn).map((r) => r.amount), ...["A", "B", "C"].flatMap((c) => [cfg.transfer.daily_caps[c], cfg.transfer.min[c]])];
   const invalid = required.some((v) => v === null || v === undefined || Number.isNaN(v));
 
@@ -130,6 +131,27 @@ export default function AdminOctoPage() {
               <Field label="Precio mín. (Oro)" value={cfg.custom_gifts.min_price_minor} onChange={(v) => setPath("custom_gifts.min_price_minor", v)} testId="admin-gifts-min-price" min={1} />
               <Field label="Precio máx. (Oro)" value={cfg.custom_gifts.max_price_minor} onChange={(v) => setPath("custom_gifts.max_price_minor", v)} testId="admin-gifts-max-price" min={1} />
             </div>
+          </section>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4">
+          <section className="rounded-2xl border p-4 space-y-2" data-testid="admin-octo-ranking">
+            <p className="font-semibold text-sm">Ranking semanal (cierra lunes 00:00 UTC)</p>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!cfg.weekly_ranking.enabled} onChange={(e) => setPath("weekly_ranking.enabled", e.target.checked)} data-testid="admin-ranking-enabled" /> Activo (reparte premios)</label>
+            <label className="block"><span className="text-[11px] text-muted-foreground">Tabla con premio</span>
+              <select value={cfg.weekly_ranking.board} onChange={(e) => setPath("weekly_ranking.board", e.target.value)} className="h-8 w-full rounded-md border bg-background text-sm px-2" data-testid="admin-ranking-board"><option value="all">Todo lo recibido (regalos + likes/comentarios/guardados/views)</option><option value="gifts">Solo regalos recibidos</option></select></label>
+            <div className="grid grid-cols-3 gap-2">
+              {[0, 1, 2].map((i) => <Field key={i} label={`Premio #${i + 1}`} value={cfg.weekly_ranking.prizes[i]} onChange={(v) => setPath(`weekly_ranking.prizes.${i}`, v)} testId={`admin-ranking-prize-${i + 1}`} suffix={OCTO_UNIT[cfg.weekly_ranking.currency || "B"]} />)}
+            </div>
+            <p className="text-[11px] text-muted-foreground">Premios en {OCTO_UNIT[cfg.weekly_ranking.currency || "B"]}; se acreditan al cerrar la semana y quedan en el historial del ganador.</p>
+          </section>
+          <section className="rounded-2xl border p-4 space-y-2" data-testid="admin-octo-reminders">
+            <p className="font-semibold text-sm">Recordatorio de racha (campana + push)</p>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!cfg.streak_reminders.enabled} onChange={(e) => setPath("streak_reminders.enabled", e.target.checked)} data-testid="admin-reminders-enabled" /> Activo</label>
+            <div className="grid grid-cols-2 gap-2">
+              {[0, 1].map((i) => <Field key={i} label={i === 0 ? "Primer aviso (hora UTC)" : "Última llamada (hora UTC)"} value={cfg.streak_reminders.hours_utc[i]} onChange={(v) => setPath(`streak_reminders.hours_utc.${i}`, v)} testId={`admin-reminders-hour-${i + 1}`} min={0} allowEmpty={i === 1} />)}
+            </div>
+            <p className="text-[11px] text-muted-foreground">Solo a quien tiene racha activa y aún no interactuó ese día; un aviso por hora configurada. El día se reinicia a las 00:00 UTC (22 UTC = 5 pm Bogotá · 4 pm CDMX).</p>
           </section>
         </div>
 

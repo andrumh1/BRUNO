@@ -13,7 +13,7 @@ crons:
     method: POST
     enabled: true
   - name: poll-reminders
-    description: "Avisa a quienes no han votado cuando una encuesta está por cerrarse y cierra las vencidas (cada hora)"
+    description: "Cada hora: recordatorios de encuestas + Octo Coins (aviso de racha 22/23 UTC y cierre del ranking semanal)"
     cron: "0 * * * *"
     endpoint: "{{BASE_URL}}/api/cron/poll-reminders"
     method: POST

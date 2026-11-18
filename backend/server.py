@@ -2864,6 +2864,8 @@ async def auth_hardening_startup():
         if not await db.money_settings.find_one({"key": "octo_migration"}, {"_id": 0, "key": 1}):
             logger.info(f"octo migration: {await _octo.migrate_coins()}")
         logger.info(f"octo names: {await _octo.migrate_names()} · transfers: {await _octo.repair_transfers()}")
+        from services import octo_cron as _octo_cron
+        await _octo_cron.ensure_indexes()
     except Exception as e:
         logger.error(f"octo startup failed: {e}")
     try:

@@ -176,4 +176,6 @@ async def cron_poll_reminders(request: Request, background: BackgroundTasks):
     if not secret or not token or not hmac.compare_digest(token, secret):
         raise HTTPException(status_code=401, detail="Unauthorized")
     background.add_task(run_poll_reminders)
+    from services import octo_cron as _octo_cron  # noqa: PLC0415
+    background.add_task(_octo_cron.hourly)  # Octo Coins: recordatorios de racha (22/23 UTC) + cierre del ranking semanal (lunes 00:00 UTC)
     return {"accepted": True, "run_id": request.headers.get("x-webhook-id")}

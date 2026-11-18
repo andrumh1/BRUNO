@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Gift, Loader2, Plus, Trash2, Upload, Pencil, X } from "lucide-react";
+import { ArrowLeft, Gift, Loader2, Plus, Trash2, Upload, Pencil, X, Star } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,6 +93,9 @@ export default function MyGiftsPage() {
     if (!window.confirm(`¿Borrar «${g.name}»?`)) return;
     try { await axios.delete(`${API}/creator-gifts/${g.id}`, { headers }); brunoToast.success("Regalo borrado"); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo borrar"); }
   };
+  const toggleFeatured = async (g) => {
+    try { await axios.patch(`${API}/creator-gifts/${g.id}`, { featured: !g.featured }, { headers }); brunoToast.success(g.featured ? "Ya no está destacado" : `«${g.name}» aparecerá primero en tus lives`); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar"); }
+  };
   const toggleActive = async (g) => {
     try { await axios.patch(`${API}/creator-gifts/${g.id}`, { active: !g.active }, { headers }); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar"); }
   };
@@ -108,14 +111,15 @@ export default function MyGiftsPage() {
         </div>
       </div>
       <div className="max-w-3xl mx-auto px-4 py-5 space-y-4">
-        <p className="text-xs text-muted-foreground">Diseña regalos propios para tus lives: emoji o imagen, nombre, animación y precio. Tú eliges qué Octo aceptan. Recibes el 70 % en la misma moneda con la que te lo envían (BRUNO retiene el 30 %). Precio entre {usdOfA(data.limits?.min_price_minor || 10)} y {usdOfA(data.limits?.max_price_minor || 100000)}.</p>
+        <p className="text-xs text-muted-foreground">Diseña regalos propios para tus lives: emoji o imagen, nombre, animación y precio. Tú eliges qué Octo aceptan. Puedes <b>destacar uno</b> (★) para que aparezca el primero en el panel de regalos. Recibes el 70 % en la misma moneda con la que te lo envían (BRUNO retiene el 30 %). Precio entre {usdOfA(data.limits?.min_price_minor || 10)} y {usdOfA(data.limits?.max_price_minor || 100000)}.</p>
         {data.limits && data.limits.enabled === false && <p className="text-sm text-destructive" data-testid="my-gifts-disabled">Los regalos personalizados están desactivados temporalmente.</p>}
         {editing && <GiftForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} limits={data.limits} token={token} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
         {!editing && <Button className="rounded-full" onClick={() => setEditing("new")} disabled={data.items.length >= max} data-testid="my-gifts-new"><Plus className="w-4 h-4 mr-1" /> Nuevo regalo {data.items.length >= max ? `(máximo ${max})` : ""}</Button>}
         {data.items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="my-gifts-empty">Aún no tienes regalos propios.</p> : (
           <ul className="grid sm:grid-cols-2 gap-3" data-testid="my-gifts-list">
             {data.items.map((g) => (
-              <li key={g.id} className={`rounded-2xl border p-3 flex items-center gap-3 ${g.active ? "" : "opacity-60"}`} data-testid={`my-gift-${g.id}`}>
+              <li key={g.id} className={`rounded-2xl border p-3 flex items-center gap-3 relative ${g.active ? "" : "opacity-60"} ${g.featured ? "border-amber-400 bg-amber-500/5" : ""}`} data-testid={`my-gift-${g.id}`}>
+                {g.featured && <span className="absolute -top-2 left-3 text-[10px] font-bold bg-amber-400 text-black rounded-full px-2 py-0.5 inline-flex items-center gap-1" data-testid={`my-gift-featured-${g.id}`}><Star className="w-3 h-3 fill-current" /> Destacado</span>}
                 <div className="w-14 h-14 rounded-xl bg-muted grid place-items-center shrink-0 overflow-hidden">{g.image_url ? <img src={g.image_url} alt="" className="w-10 h-10 object-contain" /> : <span className="text-3xl">{g.emoji}</span>}</div>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-sm truncate" data-testid={`my-gift-name-${g.id}`}>{g.name}</p>
@@ -123,6 +127,7 @@ export default function MyGiftsPage() {
                   <p className="text-[11px] text-muted-foreground" data-testid={`my-gift-accepted-${g.id}`}>Acepta: {g.accepted.map((c) => OCTO_UNIT[c]).join(", ")}{g.active ? "" : " · oculto"}</p>
                 </div>
                 <div className="flex flex-col gap-1">
+                  <button onClick={() => toggleFeatured(g)} className={`w-8 h-8 rounded-full grid place-items-center ${g.featured ? "bg-amber-400 text-black" : "bg-muted"}`} aria-label={g.featured ? "Quitar destacado" : "Destacar"} title={g.featured ? "Quitar destacado" : "Destacar (aparece primero)"} data-testid={`my-gift-feature-${g.id}`}><Star className={`w-3.5 h-3.5 ${g.featured ? "fill-current" : ""}`} /></button>
                   <button onClick={() => setEditing(g)} className="w-8 h-8 rounded-full bg-muted grid place-items-center" aria-label="Editar" data-testid={`my-gift-edit-${g.id}`}><Pencil className="w-3.5 h-3.5" /></button>
                   <button onClick={() => toggleActive(g)} className="h-6 px-2 rounded-full bg-muted text-[10px] font-semibold" data-testid={`my-gift-toggle-${g.id}`}>{g.active ? "Ocultar" : "Mostrar"}</button>
                   <button onClick={() => remove(g)} className="w-8 h-8 rounded-full bg-destructive/10 text-destructive grid place-items-center" aria-label="Borrar" data-testid={`my-gift-delete-${g.id}`}><Trash2 className="w-3.5 h-3.5" /></button>
