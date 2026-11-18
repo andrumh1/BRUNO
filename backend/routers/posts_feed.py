@@ -1277,8 +1277,9 @@ async def set_post_like(post: dict, user_id: str, user_name: str, liked: Optiona
         except DuplicateKeyError:
             pass  # carrera doble-tap: la fila ya existe → sigue siendo UN like
         if post["user_id"] != user_id:
-            try:  # OCTO B: un like único por usuario/video acredita UNA vez al creador (quitar y reponer no vuelve a acreditar)
+            try:  # OCTO Plata: un like único por usuario/video acredita UNA vez al creador (quitar y reponer no vuelve a acreditar); el like cuenta como actividad del día para la racha
                 from services import octo as O  # noqa: PLC0415
+                await O.touch_streak(user_id)
                 await O.earn(post["user_id"], "like_received", idem=f"like:{post_id}:{user_id}", ref={"video_id": post_id, "from_user_id": user_id})
             except Exception as e:  # noqa: BLE001
                 logger.warning(f"octo like credit failed: {e}")
@@ -1335,8 +1336,13 @@ async def create_comment(
     
     # Update post's comment count
     await db.posts.update_one({"id": post_id}, {"$inc": {"comments_count": 1}})
+    try:  # racha: comentar cuenta como actividad del día
+        from services import octo as _O  # noqa: PLC0415
+        await _O.touch_streak(current_user.id)
+    except Exception:  # noqa: BLE001
+        pass
     if post.get("user_id") and post["user_id"] != current_user.id:
-        try:  # OCTO B: comentario recibido (idempotente por comentario)
+        try:  # OCTO Plata: comentario recibido (idempotente por comentario)
             from services import octo as O  # noqa: PLC0415
             await O.earn(post["user_id"], "comment_received", idem=f"comment:{comment.id}", ref={"video_id": post_id, "comment_id": comment.id, "from_user_id": current_user.id})
         except Exception as e:  # noqa: BLE001

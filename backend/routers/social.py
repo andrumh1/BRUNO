@@ -228,12 +228,13 @@ async def toggle_bookmark(post_id: str, current_user: dict = Depends(_get_user))
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.bookmarks.insert_one(bookmark)
-        if post.get("user_id") and post["user_id"] != current_user["id"]:
-            try:  # OCTO B: guardaron tu video (una vez por usuario y video)
-                from services import octo as O  # noqa: PLC0415
+        try:
+            from services import octo as O  # noqa: PLC0415
+            await O.touch_streak(current_user["id"])  # racha: guardar cuenta como actividad del día
+            if post.get("user_id") and post["user_id"] != current_user["id"]:  # OCTO Plata: guardaron tu video (una vez por usuario y video)
                 await O.earn(post["user_id"], "save_received", idem=f"save:post:{post_id}:{current_user['id']}", ref={"video_id": post_id, "from_user_id": current_user["id"]})
-            except Exception:  # noqa: BLE001
-                pass
+        except Exception:  # noqa: BLE001
+            pass
         return {"bookmarked": True}
 
 @router.get("/posts/saved/list")

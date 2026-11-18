@@ -31,6 +31,7 @@ DAY_RESET = "00:00 UTC"  # los topes diarios y de transferencia se reinician a m
 
 # ───────────────────────── configuración única (valores por defecto) ─────────────────────────
 OCTO_DEFAULTS = {
+    "brand": "Octo Coins",  # nombre del sistema (billetera, encabezados); las tres monedas son Octo Oro / Plata / Bronce
     "names": {"A": "Octo Oro · Dinero real", "B": "Octo Plata · Interacción", "C": "Octo Bronce · Views"},
     "short": {"A": "Octo Oro", "B": "Octo Plata", "C": "Octo Bronce"},
     "unit": {"A": "Oro", "B": "Plata", "C": "Bronce"},
@@ -47,7 +48,12 @@ OCTO_DEFAULTS = {
         "referral": {"currency": "B", "amount": 50, "max_per_day": None, "label": "Referido registrado"},
         "view_received": {"currency": "C", "amount": 5, "max_per_day": None, "label": "View válida en tu video"},
         "view_watched": {"currency": "C", "amount": 1, "max_per_day": 100, "label": "Ver un video (view válida)"},
+        "streak": {"currency": "B", "amount": 2, "max_per_day": 1, "label": "Racha diaria (días seguidos con actividad)"},
     },
+    # Racha: desde el día `start_day` seguido con actividad se paga `base` y sube `step` por día hasta `max` (misma moneda que earn.streak); un día sin actividad la reinicia
+    "streak": {"enabled": True, "start_day": 2, "base": 2, "step": 1, "max": 10},
+    # Regalos personalizados del creador (emoji o imagen, precio en Oro con equivalencia 1:1, el creador elige qué Octo acepta)
+    "custom_gifts": {"enabled": True, "max_per_creator": 6, "min_price_minor": 10, "max_price_minor": 100000, "animations": ["float", "burst", "rain", "bounce", "spin"]},
     "transfer": {"daily_caps": {"A": 50000, "B": 5000, "C": 5000}, "min": {"A": 100, "B": 1, "C": 1}},  # A en centavos (50000 = $500/día)
     "marketplace_b_discount_pct": 20,     # % máximo del precio pagable con Octo Plata
     "fee_rounding": "half_up",            # regla ÚNICA de redondeo del corte de plataforma (half_up | floor | ceil); siempre fee + neto = total
@@ -102,6 +108,9 @@ async def ensure_indexes():
     await db.octo_movements.create_index([("user_id", ASCENDING), ("event", ASCENDING), ("day", ASCENDING)], name="octo_user_event_day")
     await db.octo_movements.create_index([("ref.transfer_id", ASCENDING)], name="octo_transfer_id", sparse=True)
     await db.octo_wallets.create_index([("user_id", ASCENDING)], unique=True, name="octo_wallet_user")
+    await db.octo_streaks.create_index([("user_id", ASCENDING)], unique=True, name="octo_streak_user")
+    await db.creator_gifts.create_index([("creator_id", ASCENDING), ("active", ASCENDING)], name="creator_gifts_owner")
+    await db.octo_config_log.create_index([("created_at", DESCENDING)], name="octo_config_log_time")
 
 
 def _day() -> str:
@@ -156,9 +165,65 @@ async def _record(**kw) -> Optional[dict]:
     doc = _movement(**kw)
     try:
         await db.octo_movements.insert_one(dict(doc))
-        return doc
     except DuplicateKeyError:
         return None
+    if doc["user_id"] != PLATFORM and doc["kind"] != "migration" and not doc.get("status"):
+        await touch_streak(doc["user_id"])  # cualquier movimiento Octo del día cuenta como actividad
+    return doc
+
+
+# ───────────────────────── rachas diarias ─────────────────────────
+def _yesterday() -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")
+
+
+def streak_bonus(days: int, cfg: dict) -> int:
+    st = cfg.get("streak") or {}
+    if not st.get("enabled", True) or days < int(st.get("start_day", 2)):
+        return 0
+    return int(min(int(st.get("max", 10)), int(st.get("base", 2)) + int(st.get("step", 1)) * (days - int(st.get("start_day", 2)))))
+
+
+async def touch_streak(user_id: str) -> Optional[dict]:
+    """Marca actividad de hoy (UTC). Día seguido → racha +1 y, si toca, bono en Plata (idempotente por usuario y día). Un día sin actividad la reinicia."""
+    if not user_id or user_id == PLATFORM:
+        return None
+    today, yday = _day(), _yesterday()
+    cur = await db.octo_streaks.find_one({"user_id": user_id}, {"_id": 0})
+    if cur and cur.get("last_day") == today:
+        return cur
+    if cur and cur.get("last_day") == yday:
+        days = int(cur.get("current") or 0) + 1
+    else:
+        days = 1
+    r = await db.octo_streaks.find_one_and_update({"user_id": user_id, "last_day": {"$ne": today}}, {"$set": {"user_id": user_id, "last_day": today, "current": days, "updated_at": now_iso()}, "$max": {"best": days}, "$setOnInsert": {"created_at": now_iso()}}, upsert=False)
+    if not r and not cur:
+        try:
+            await db.octo_streaks.insert_one({"user_id": user_id, "last_day": today, "current": 1, "best": 1, "created_at": now_iso(), "updated_at": now_iso()})
+        except DuplicateKeyError:
+            return await db.octo_streaks.find_one({"user_id": user_id}, {"_id": 0})
+    elif not r:
+        return await db.octo_streaks.find_one({"user_id": user_id}, {"_id": 0})  # otra petición ya marcó hoy
+    cfg = await get_config()
+    bonus = streak_bonus(days, cfg)
+    if bonus > 0:
+        rule = cfg["earn"].get("streak") or {}
+        mv = await _record(idem=f"streak:{user_id}:{today}", user_id=user_id, currency=rule.get("currency", "B"), amount=bonus, kind="earn", event="streak", ref={"days": days}, note=f"Racha de {days} días seguidos · bono +{bonus}")
+        if mv:
+            await _inc(user_id, rule.get("currency", "B"), bonus)
+    return await db.octo_streaks.find_one({"user_id": user_id}, {"_id": 0})
+
+
+async def streak_info(user_id: str, cfg: Optional[dict] = None) -> dict:
+    cfg = cfg or await get_config()
+    st = await db.octo_streaks.find_one({"user_id": user_id}, {"_id": 0}) or {}
+    today, yday = _day(), _yesterday()
+    alive = st.get("last_day") in (today, yday)
+    current = int(st.get("current") or 0) if alive else 0
+    today_done = st.get("last_day") == today
+    next_days = current + 1 if not today_done else current + 1
+    return {"current": current, "best": int(st.get("best") or 0), "today_counted": today_done, "today_bonus": streak_bonus(current, cfg) if today_done else 0,
+            "next_bonus": streak_bonus(next_days, cfg), "next_days": next_days, "config": cfg.get("streak"), "currency": (cfg["earn"].get("streak") or {}).get("currency", "B"), "day_reset": cfg.get("day_reset")}
 
 
 async def _inc(user_id: str, currency: str, amount: int):
@@ -418,6 +483,7 @@ async def transfer(sender: dict, to_username: str, currency: str, amount, note: 
         except Exception as e2:  # noqa: BLE001
             logger.error(f"octo transfer {tid} left pending for repair: {e2}")
             return {"status": "pending", "transfer_id": tid, "currency": currency, "amount": amount, "to": {"id": to["id"], "username": to["username"], "name": to.get("name")}}
+    await touch_streak(sender["id"])
     try:
         from utils.notification_realtime import emit_notification_ws  # noqa: PLC0415
         doc = {"id": str(uuid.uuid4()), "user_id": to["id"], "actor_id": sender["id"], "type": "octo_transfer", "target_id": tid, "target_type": "octo", "url": "/octo",

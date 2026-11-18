@@ -22,11 +22,20 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
   const [busy, setBusy] = useState(false);
   const [topup, setTopup] = useState(false);
 
-  const load = () => Promise.all([axios.get(`${API}/credits/gifts`), axios.get(`${API}/credits/wallet`, { headers })]).then(([g, w]) => { setCatalog(g.data); setWallet(w.data); }).catch(() => brunoToast.error(__t("No se pudo cargar el catálogo")));
+  const load = () => Promise.all([axios.get(`${API}/credits/gifts`, { params: { live_id: liveId } }), axios.get(`${API}/credits/wallet`, { headers })]).then(([g, w]) => { setCatalog(g.data); setWallet(w.data); }).catch(() => brunoToast.error(__t("No se pudo cargar el catálogo")));
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
   const balances = wallet?.octo ? { A: wallet.octo.A.amount, B: wallet.octo.B.amount, C: wallet.octo.C.amount } : { A: wallet?.balance_minor ?? 0, B: 0, C: 0 };
   const priceOf = (g) => (g.prices ? g.prices[cur] : g.price_minor) * 1;
+  const accepts = (g) => !g.custom || (g.accepted || []).includes(cur);
+  useEffect(() => { if (sel && !accepts(sel)) setSel(null); /* eslint-disable-next-line */ }, [cur]);
+  const GiftTile = ({ g }) => (
+    <button key={g.id} onClick={() => { setSel(g); setQty(1); }} disabled={!accepts(g)} title={accepts(g) ? g.name : `Solo acepta ${(g.accepted || []).map((c) => OCTO_SHORT[c]).join(", ")}`} className={`h-[74px] rounded-2xl flex flex-col items-center justify-center gap-0.5 disabled:opacity-35 ${sel?.id === g.id ? "bg-primary/20 ring-2 ring-primary" : "bg-foreground/[0.05]"}`} data-testid={`gift-${g.id}`} aria-pressed={sel?.id === g.id}>
+      {g.image_url ? <img src={g.image_url} alt="" className="w-8 h-8 object-contain" /> : <span className="text-2xl leading-none">{g.emoji}</span>}
+      <span className="text-[10px] font-semibold leading-tight truncate max-w-full px-1">{g.name}</span>
+      <span className="text-[10px] text-primary font-bold" data-testid={`gift-price-${g.id}`}>{accepts(g) ? fmtOcto(priceOf(g), cur) : "—"}</span>
+    </button>
+  );
   const total = sel ? priceOf(sel) * qty : 0;
   const balance = balances[cur] ?? 0;
   const enough = total > 0 && balance >= total;
@@ -72,19 +81,19 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
           </div>
         )}
         {!catalog ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : (
-          <div className="grid grid-cols-4 gap-1.5 overflow-y-auto no-scrollbar" data-testid="gift-catalog">
-            {catalog.gifts.map((g) => (
-              <button key={g.id} onClick={() => { setSel(g); setQty(1); }} className={`h-[74px] rounded-2xl flex flex-col items-center justify-center gap-0.5 ${sel?.id === g.id ? "bg-primary/20 ring-2 ring-primary" : "bg-foreground/[0.05]"}`} data-testid={`gift-${g.id}`} aria-pressed={sel?.id === g.id}>
-                <span className="text-2xl leading-none">{g.emoji}</span>
-                <span className="text-[10px] font-semibold leading-tight truncate max-w-full px-1">{g.name}</span>
-                <span className="text-[10px] text-primary font-bold" data-testid={`gift-price-${g.id}`}>{fmtOcto(priceOf(g), cur)}</span>
-              </button>
-            ))}
+          <div className="overflow-y-auto no-scrollbar space-y-2" data-testid="gift-catalog">
+            {catalog.custom?.length > 0 && (
+              <div data-testid="gift-custom-section">
+                <p className="text-[10px] font-semibold text-muted-foreground mb-1">Regalos de @{catalog.host?.username || "creador"}</p>
+                <div className="grid grid-cols-4 gap-1.5">{catalog.custom.map((g) => <GiftTile key={g.id} g={g} />)}</div>
+              </div>
+            )}
+            <div className="grid grid-cols-4 gap-1.5">{catalog.gifts.map((g) => <GiftTile key={g.id} g={g} />)}</div>
           </div>
         )}
         {sel && (
           <div className="rounded-2xl bg-foreground/[0.05] p-3 flex items-center gap-3" data-testid="gift-confirm-row">
-            <span className="text-2xl">{sel.emoji}</span>
+            {sel.image_url ? <img src={sel.image_url} alt="" className="w-8 h-8 object-contain" /> : <span className="text-2xl">{sel.emoji}</span>}
             <div className="flex items-center gap-1">
               <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-8 h-8 rounded-full bg-foreground/[0.08] grid place-items-center" aria-label={__t("Menos")} data-testid="gift-qty-minus"><Minus className="w-4 h-4" /></button>
               <span className="w-7 text-center text-sm font-bold" data-testid="gift-qty">{qty}</span>

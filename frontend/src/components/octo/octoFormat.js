@@ -1,4 +1,6 @@
 // Claves internas A/B/C → nombres definitivos visibles: Octo Oro (dinero real) · Octo Plata (interacción) · Octo Bronce (views).
+export const OCTO_BRAND = "Octo Coins";
+export const GIFT_ANIMATIONS = { float: "Flota", burst: "Explota", rain: "Lluvia", bounce: "Rebota", spin: "Gira" };
 export const OCTO_SHORT = { A: "Octo Oro", B: "Octo Plata", C: "Octo Bronce" };
 export const OCTO_UNIT = { A: "Oro", B: "Plata", C: "Bronce" };
 export const OCTO_NAMES = { A: "Octo Oro · Dinero real", B: "Octo Plata · Interacción", C: "Octo Bronce · Views" };

@@ -97,6 +97,7 @@ export default function LiveSetupCard({ form, setForm, categories, videoRef, onS
           <Toggle icon={MessageCircle} label={__t("Comentarios")} value={form.allow_comments} onChange={set("allow_comments")} testid="live-toggle-comments" />
           <Toggle icon={Heart} label={__t("Likes (corazones gratis)")} value={form.allow_likes} onChange={set("allow_likes")} testid="live-toggle-likes" />
           <Toggle icon={Gift} label={__t("Regalos")} hint="los espectadores pueden enviarte regalos de pago" value={form.allow_gifts} onChange={set("allow_gifts")} testid="live-toggle-gifts" />
+          {form.allow_gifts && <a href="/my-gifts" className="text-[11px] font-semibold text-primary underline px-3 -mt-0.5" data-testid="live-my-gifts-link">Diseña tus regalos personalizados (Oro, Plata o Bronce) →</a>}
           <Toggle icon={Share2} label={__t("Permitir compartir")} hint={form.is_private ? "comparte la invitación; nunca salta PIN, edad ni pago" : undefined} value={form.allow_share} onChange={set("allow_share")} testid="live-toggle-share" />
           <Toggle icon={Disc3} label={__t("Grabar el live")} hint="se avisa a los espectadores · tú decides al final si lo publicas" value={form.record} onChange={set("record")} testid="live-toggle-record" />
         </div>

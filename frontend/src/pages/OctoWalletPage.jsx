@@ -1,17 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X } from "lucide-react";
+import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X, Flame, Gift } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
 import { t as __t } from "@/contexts/LanguageContext";
-import { OCTO_SHORT, OCTO_UNIT, OCTO_HINT, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
+import { OCTO_SHORT, OCTO_UNIT, OCTO_HINT, OCTO_BRAND, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const EVENT_ICON = { video_upload: Video, like_received: Heart, comment_received: MessageCircle, save_received: Bookmark, marketplace_purchase: ShoppingBag, marketplace_sale: ShoppingBag, product_share: Share2, referral: UserPlus, view_received: Eye, view_watched: Eye };
+const EVENT_ICON = { video_upload: Video, like_received: Heart, comment_received: MessageCircle, save_received: Bookmark, marketplace_purchase: ShoppingBag, marketplace_sale: ShoppingBag, product_share: Share2, referral: UserPlus, view_received: Eye, view_watched: Eye, streak: Flame };
 const CUR_STYLE = { A: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30", B: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30", C: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30" };
 
 const BalanceCard = ({ cur, data, accent }) => (
@@ -25,6 +25,23 @@ const BalanceCard = ({ cur, data, accent }) => (
     <p className="text-[10px] opacity-70 mt-1 leading-snug">{OCTO_HINT[cur]}</p>
   </div>
 );
+
+const StreakCard = ({ streak }) => {
+  const st = streak.config || {};
+  const unit = OCTO_UNIT[streak.currency] || "Plata";
+  return (
+    <div className="rounded-2xl border p-4 flex items-center gap-4 bg-orange-500/5 border-orange-500/30" data-testid="octo-streak">
+      <div className="w-12 h-12 rounded-full grid place-items-center bg-orange-500/15 text-orange-600 shrink-0"><Flame className="w-6 h-6" /></div>
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-sm">Racha: <span data-testid="octo-streak-days">{streak.current}</span> {streak.current === 1 ? "día" : "días"} seguidos {streak.today_counted ? <span className="text-[10px] font-semibold text-emerald-600 ml-1" data-testid="octo-streak-today">· hoy ya cuenta</span> : <span className="text-[10px] font-semibold text-orange-600 ml-1" data-testid="octo-streak-pending">· interactúa hoy para no perderla</span>}</p>
+        <p className="text-[11px] text-muted-foreground" data-testid="octo-streak-next">
+          {streak.today_counted && streak.today_bonus > 0 ? `Hoy ganaste +${streak.today_bonus} ${unit}. ` : ""}
+          {streak.next_bonus > 0 ? `Mañana (día ${streak.next_days}): +${streak.next_bonus} ${unit}.` : `Desde el día ${st.start_day}: +${st.base} ${unit}, sube +${st.step} por día hasta +${st.max}.`} Un día sin actividad la reinicia. Mejor racha: {streak.best}.
+        </p>
+      </div>
+    </div>
+  );
+};
 
 const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) => {
   const { token } = useAuth();
@@ -105,7 +122,7 @@ export default function OctoWalletPage() {
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
   if (!data) return <div className="grid place-items-center py-24"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
-  const { balances, history, config, earned_today: today, packs, transfer_used_today: used } = data;
+  const { balances, history, config, earned_today: today, packs, transfer_used_today: used, streak } = data;
   const items = filter === "all" ? history : history.filter((h) => h.currency === filter);
 
   return (
@@ -113,7 +130,7 @@ export default function OctoWalletPage() {
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur border-b">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full hover:bg-muted grid place-items-center" aria-label="Volver" data-testid="octo-back"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="font-bold text-lg flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> {__t("Billetera Octo")}</h1>
+          <h1 className="font-bold text-lg flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> {__t("Billetera")} {config.brand || OCTO_BRAND}</h1>
           {data.username && <span className="ml-auto text-xs text-muted-foreground">@{data.username}</span>}
         </div>
       </div>
@@ -126,8 +143,10 @@ export default function OctoWalletPage() {
           <Button className="rounded-full" onClick={() => setBuy((b) => !b)} data-testid="octo-buy-btn"><Coins className="w-4 h-4 mr-2" /> {__t("Comprar Octo Oro")}</Button>
           <Button variant="outline" className="rounded-full" onClick={() => setTransfer(true)} data-testid="octo-transfer-btn"><ArrowLeftRight className="w-4 h-4 mr-2" /> {__t("Transferir")}</Button>
           <Button variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="octo-withdraw-btn"><ArrowDownToLine className="w-4 h-4 mr-2" /> {__t("Retirar")} <span className="ml-1 text-[10px] text-muted-foreground">(solo Oro)</span></Button>
+          <Button variant="ghost" className="rounded-full" onClick={() => navigate("/my-gifts")} data-testid="octo-my-gifts-link"><Gift className="w-4 h-4 mr-2" /> {__t("Mis regalos")}</Button>
           <Button variant="ghost" className="rounded-full ml-auto" onClick={() => navigate("/purchases")} data-testid="octo-purchases-link"><Receipt className="w-4 h-4 mr-2" /> {__t("Mis compras")}</Button>
         </div>
+        {streak && <StreakCard streak={streak} />}
         {buy && (
           <div className="rounded-2xl border p-4" data-testid="octo-packs">
             <p className="text-sm font-semibold mb-2">Comprar Octo Oro con tarjeta (Stripe)</p>
@@ -139,13 +158,13 @@ export default function OctoWalletPage() {
         )}
 
         <section className="rounded-2xl border p-4 space-y-3" data-testid="octo-earn-table">
-          <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /><p className="font-semibold text-sm">Cómo ganar Octo</p></div>
+          <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /><p className="font-semibold text-sm">Cómo ganar {config.brand || OCTO_BRAND}</p></div>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             {Object.entries(config.earn).map(([ev, r]) => { const Icon = EVENT_ICON[ev] || TrendingUp; const got = today?.[ev] || 0; return (
-              <li key={ev} className="flex items-center gap-2" data-testid={`octo-earn-${ev}`}>
+              <li key={ev} className="flex items-center gap-2 min-w-0" data-testid={`octo-earn-${ev}`}>
                 <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="flex-1 min-w-0 truncate">{r.label}</span>
-                <span className={`text-xs font-semibold rounded-full border px-2 py-0.5 ${CUR_STYLE[r.currency]}`}>+{fmtOcto(r.amount, r.currency)}</span>
+                <span className="flex-1 min-w-0 truncate" title={r.label}>{r.label}</span>
+                <span className={`text-xs font-semibold rounded-full border px-2 py-0.5 shrink-0 whitespace-nowrap ${CUR_STYLE[r.currency]}`}>+{fmtOcto(r.amount, r.currency)}</span>
                 {r.max_per_day != null && <span className="text-[10px] text-muted-foreground tabular-nums w-14 text-right" title="veces hoy / tope diario" data-testid={`octo-earn-today-${ev}`}>{got}/{r.max_per_day}</span>}
               </li>); })}
           </ul>

@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 
 
 def _public_config(cfg: dict) -> dict:
-    return {"names": cfg["names"], "short": cfg["short"], "unit": cfg["unit"], "rates": cfg["rates"], "earn": cfg["earn"], "transfer": cfg["transfer"], "marketplace_b_discount_pct": cfg["marketplace_b_discount_pct"],
-            "fee_rounding": cfg["fee_rounding"], "referral_claim_days": cfg["referral_claim_days"], "day_reset": cfg["day_reset"]}
+    return {"brand": cfg["brand"], "names": cfg["names"], "short": cfg["short"], "unit": cfg["unit"], "rates": cfg["rates"], "earn": cfg["earn"], "transfer": cfg["transfer"], "marketplace_b_discount_pct": cfg["marketplace_b_discount_pct"],
+            "fee_rounding": cfg["fee_rounding"], "referral_claim_days": cfg["referral_claim_days"], "day_reset": cfg["day_reset"], "streak": cfg["streak"], "custom_gifts": cfg["custom_gifts"]}
 
 
 @router.get("/config")
@@ -33,7 +33,8 @@ async def wallet(limit: int = 40, current_user: User = Depends(get_current_user)
     bal = await O.balances(current_user.id)
     hist = await O.history(current_user.id, limit=limit)
     today = {ev: await O.events_today(current_user.id, ev) for ev in cfg["earn"]}
-    return {"balances": bal, "history": hist, "config": _public_config(cfg), "earned_today": today,
+    return {"balances": bal, "history": hist, "config": _public_config(cfg), "earned_today": today, "streak": await O.streak_info(current_user.id, cfg),
+            "custom_gifts_count": await db.creator_gifts.count_documents({"creator_id": current_user.id}),
             "packs": [{"id": k, "usd": v["usd"], "octo_a": v["usd"], "name": v["name"]} for k, v in CREDIT_PACKS.items()],
             "transfer_used_today": {c: await O.transferred_today(current_user.id, c) for c in O.CURRENCIES}, "username": getattr(current_user, "username", None)}
 
@@ -186,14 +187,79 @@ async def admin_update_config(changes: dict, current_user: User = Depends(get_cu
     """Ajusta cualquier valor de la configuración Octo (fusión profunda) sin tocar código."""
     if not is_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administración")
-    allowed = set(O.OCTO_DEFAULTS)
+    allowed = set(O.OCTO_DEFAULTS) - {"day_reset"}
     bad = [k for k in changes if k not in allowed]
     if bad:
         raise HTTPException(status_code=400, detail=f"Claves no válidas: {', '.join(bad)}")
+    before = await O.get_config()
     doc = await db.money_settings.find_one({"key": "octo"}, {"_id": 0}) or {}
     merged = O._deep_merge({k: v for k, v in doc.items() if k in allowed}, changes)
+    after_preview = O._deep_merge(O.OCTO_DEFAULTS, merged)
+    errs = _validate_config(after_preview)
+    if errs:
+        raise HTTPException(status_code=400, detail="; ".join(errs))
     await db.money_settings.update_one({"key": "octo"}, {"$set": {"key": "octo", **merged, "updated_at": now_iso(), "updated_by": current_user.id}}, upsert=True)
-    return await O.get_config()
+    after = await O.get_config()
+    diff = _diff(before, after)
+    if diff:
+        await db.octo_config_log.insert_one({"id": str(uuid.uuid4()), "admin_id": current_user.id, "admin_username": getattr(current_user, "username", None) or current_user.email, "changes": diff, "created_at": now_iso()})
+    return after
+
+
+def _flatten(d: dict, prefix: str = "") -> dict:
+    out = {}
+    for k, v in (d or {}).items():
+        key = f"{prefix}.{k}" if prefix else k
+        if isinstance(v, dict):
+            out.update(_flatten(v, key))
+        else:
+            out[key] = v
+    return out
+
+
+def _diff(before: dict, after: dict) -> list:
+    fb, fa = _flatten(before), _flatten(after)
+    return [{"path": k, "before": fb.get(k), "after": fa.get(k)} for k in sorted(set(fb) | set(fa)) if fb.get(k) != fa.get(k)]
+
+
+def _validate_config(c: dict) -> list:
+    errs = []
+    for ev, r in (c.get("earn") or {}).items():
+        if r.get("currency") not in ("B", "C"):
+            errs.append(f"{ev}: la moneda de ganancia debe ser Plata (B) o Bronce (C), nunca Oro")
+        if not isinstance(r.get("amount"), int) or r["amount"] < 0:
+            errs.append(f"{ev}: importe entero ≥ 0")
+        if r.get("max_per_day") is not None and (not isinstance(r["max_per_day"], int) or r["max_per_day"] < 0):
+            errs.append(f"{ev}: tope diario entero ≥ 0 o vacío")
+    pct = c.get("marketplace_b_discount_pct")
+    if not isinstance(pct, (int, float)) or not 0 <= pct <= 50:
+        errs.append("descuento Marketplace: entre 0 y 50 %")
+    if c.get("fee_rounding") not in ("half_up", "floor", "ceil"):
+        errs.append("redondeo: half_up, floor o ceil")
+    st = c.get("streak") or {}
+    if any(not isinstance(st.get(k), int) or st.get(k) < 0 for k in ("start_day", "base", "step", "max")) or st.get("start_day", 0) < 1:
+        errs.append("racha: start_day ≥ 1 y base/step/max enteros ≥ 0")
+    for k in ("A", "B", "C"):
+        if not isinstance((c.get("transfer") or {}).get("daily_caps", {}).get(k), int) or c["transfer"]["daily_caps"][k] < 0 or not isinstance(c["transfer"]["min"].get(k), int) or c["transfer"]["min"][k] < 1:
+            errs.append(f"transferencias {k}: tope diario ≥ 0 y mínimo ≥ 1 (enteros)")
+    if int((c.get("rates") or {}).get("a_per_usd") or 0) != 100:
+        errs.append("100 Oro = 1 USD no se puede cambiar")
+    cg = c.get("custom_gifts") or {}
+    if not (1 <= int(cg.get("max_per_creator", 0)) <= 50) or int(cg.get("min_price_minor", 0)) < 1 or int(cg.get("max_price_minor", 0)) < int(cg.get("min_price_minor", 0)):
+        errs.append("regalos personalizados: máximo 1–50 por creador y rango de precio válido")
+    return errs
+
+
+@router.get("/admin/config/log")
+async def admin_config_log(limit: int = 50, current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    return await db.octo_config_log.find({}, {"_id": 0}).sort("created_at", -1).limit(min(limit, 200)).to_list(min(limit, 200))
+
+
+@router.get("/streak")
+async def my_streak(current_user: User = Depends(get_current_user)):
+    return await O.streak_info(current_user.id)
 
 
 @router.post("/admin/migrate")

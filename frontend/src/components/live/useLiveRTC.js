@@ -63,7 +63,7 @@ export function useLiveRTC({ liveId, token, role, accessCode, enabled = true }) 
         case "host_online": setHostOnline(true); break;
         case "host_offline": setHostOnline(false); break;
         case "new_comment": pushEvent({ kind: "comment", ...msg.comment }); break;
-        case "new_gift": pushEvent({ kind: "gift", id: msg.gift.id, user_name: msg.gift.sender_name, gift_type: msg.gift.gift_type, amount: msg.gift.amount }); break;
+        case "new_gift": pushEvent({ kind: "gift", id: msg.gift.id, user_name: msg.gift.sender_name, gift_type: msg.gift.gift_type, amount: msg.gift.amount, emoji: msg.gift.emoji, name: msg.gift.name, image_url: msg.gift.image_url, animation: msg.gift.animation, octo_currency: msg.gift.octo_currency, ts: Date.now() }); break;
         case "heart": { const n = Math.min(6, Number(msg.count) || 1); const ids = Array.from({ length: n }, (_, i) => `${Date.now()}-${i}-${Math.random()}`); setHearts((p) => [...p.slice(-20), ...ids.map((id) => ({ id, dx: Math.round(Math.random() * 80 - 40) }))]); setTimeout(() => setHearts((p) => p.filter((h) => !ids.includes(h.id))), 2500); break; }
         case "pinned": setPinned(msg.comment || null); break;
         case "mod_status": window.dispatchEvent(new CustomEvent("bruno:live-mod-status", { detail: { is_moderator: !!msg.is_moderator } })); break;

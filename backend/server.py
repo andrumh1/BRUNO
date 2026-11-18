@@ -2716,6 +2716,8 @@ from routers.credits import router as credits_router  # noqa: E402
 app.include_router(credits_router)
 from routers.octo import router as octo_router  # noqa: E402
 app.include_router(octo_router)
+from routers.creator_gifts import router as creator_gifts_router  # noqa: E402
+app.include_router(creator_gifts_router)
 app.include_router(stripe_webhook_router)
 from routers.earnings import router as earnings_router, cron_router as money_cron_router  # noqa: E402
 from routers.billing import router as billing_router  # noqa: E402
