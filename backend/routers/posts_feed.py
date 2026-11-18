@@ -322,6 +322,13 @@ async def create_post(
             post_doc["visibility"] = "scheduled"
     
     await db.posts.insert_one(post_doc)
+    octo_upload = None
+    try:  # OCTO B: subir un video (+10 B, máximo 3 cobros/día), una sola vez por post
+        if post_doc.get("video_url") or any((m or {}).get("type") == "video" for m in (post_doc.get("media") or [])):
+            from services import octo as O  # noqa: PLC0415
+            octo_upload = await O.earn(current_user.id, "video_upload", idem=f"upload:{post_doc['id']}", ref={"video_id": post_doc["id"]})
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"octo upload credit failed: {e}")
     # Confirmación de tu propia gestión (categoría my_activity; push solo si el usuario la tiene activa)
     try:
         from routers.push_notifications import send_push_notification, NotificationPayload
@@ -874,9 +881,22 @@ async def track_video_view(
     if not upd["$inc"]:
         upd.pop("$inc")
     await db.video_views.update_one({**viewer_key, "post_id": post_id}, upd, upsert=True)
+    octo = None
     if counted:
         await db.posts.update_one({"id": post_id}, {"$inc": {"views_count": 1}})
-    return {"status": "ok", "counted": counted}
+        # OCTO C: una view válida (misma regla ≥50 % + dedup 30 min) acredita al creador y al espectador; idempotente por activación.
+        try:
+            from services import octo as O  # noqa: PLC0415
+            owner = await db.posts.find_one({"id": post_id}, {"_id": 0, "user_id": 1}) or {}
+            vk = current_user.id if current_user else f"anon:{ev.anon_id[:64]}"
+            octo = {"creator": None, "viewer": None}
+            if owner.get("user_id") and owner["user_id"] != (current_user.id if current_user else None):
+                octo["creator"] = await O.earn(owner["user_id"], "view_received", idem=f"view:{post_id}:{vk}:{now_iso}", ref={"video_id": post_id, "viewer": vk})
+                if current_user:
+                    octo["viewer"] = await O.earn(current_user.id, "view_watched", idem=f"watch:{post_id}:{current_user.id}:{now_iso}", ref={"video_id": post_id})
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"octo view credit failed {post_id}: {e}")
+    return {"status": "ok", "counted": counted, "octo": octo}
 
 @router.get("/posts")
 async def get_posts(
@@ -1257,6 +1277,11 @@ async def set_post_like(post: dict, user_id: str, user_name: str, liked: Optiona
         except DuplicateKeyError:
             pass  # carrera doble-tap: la fila ya existe → sigue siendo UN like
         if post["user_id"] != user_id:
+            try:  # OCTO B: un like único por usuario/video acredita UNA vez al creador (quitar y reponer no vuelve a acreditar)
+                from services import octo as O  # noqa: PLC0415
+                await O.earn(post["user_id"], "like_received", idem=f"like:{post_id}:{user_id}", ref={"video_id": post_id, "from_user_id": user_id})
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"octo like credit failed: {e}")
             await _push_notification(user_id=post["user_id"], actor_id=user_id, ntype="like", target_id=post_id, target_type="post")
             from routers.push_notifications import notify_new_like
             await notify_new_like(post["user_id"], user_name or "Alguien", "publicación")
@@ -1310,6 +1335,12 @@ async def create_comment(
     
     # Update post's comment count
     await db.posts.update_one({"id": post_id}, {"$inc": {"comments_count": 1}})
+    if post.get("user_id") and post["user_id"] != current_user.id:
+        try:  # OCTO B: comentario recibido (idempotente por comentario)
+            from services import octo as O  # noqa: PLC0415
+            await O.earn(post["user_id"], "comment_received", idem=f"comment:{comment.id}", ref={"video_id": post_id, "comment_id": comment.id, "from_user_id": current_user.id})
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"octo comment credit failed: {e}")
     
     # If it's a reply, update parent's replies count
     if comment_data.parent_id:

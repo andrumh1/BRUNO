@@ -125,6 +125,11 @@ async def save_card_to_wallet(card_id: str, via: str = "chat", current_user: Use
                                      message=f"{current_user.name or 'Alguien'} guardó tu tarjeta")
         except Exception as e:
             logger.warning(f"card_received notification failed: {e}")
+        try:  # OCTO B: guardaron tu tarjeta (una vez por usuario y tarjeta)
+            from services import octo as O
+            await O.earn(card["user_id"], "save_received", idem=f"save:card:{card_id}:{current_user.id}", ref={"card_id": card_id, "from_user_id": current_user.id})
+        except Exception as e:
+            logger.warning(f"octo card save credit failed: {e}")
     return {"saved": True, "card_id": card_id, "already": res.upserted_id is None}
 
 

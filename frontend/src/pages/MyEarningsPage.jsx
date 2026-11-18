@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Landmark, Loader2, AlertTriangle, CheckCircle2, ExternalLink, Wallet, ArrowDownToLine, Clock3, Undo2, Info, Receipt, Mail, FileDown, CalendarDays, Target, Pencil, Trophy } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -164,7 +164,7 @@ export default function MyEarningsPage() {
   return (
     <div className="min-h-screen bg-background" data-testid="earnings-page">
       <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-b border-border/60" style={{ paddingTop: "var(--safe-top)" }}>
-        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="earnings-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Mis ingresos")}</h1>{sum.mode === "test" && <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 font-bold uppercase" data-testid="earnings-test-badge">{__t("Modo prueba")}</span>}</div>
+        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="earnings-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Mis ingresos")}</h1><Link to="/octo" className="ml-2 text-xs font-semibold text-primary" data-testid="earnings-octo-link">{__t("Billetera Octo")} →</Link>{sum.mode === "test" && <span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 font-bold uppercase" data-testid="earnings-test-badge">{__t("Modo prueba")}</span>}</div>
       </header>
       <div className="max-w-3xl mx-auto px-4 pt-4 space-y-5">
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -205,11 +205,11 @@ export default function MyEarningsPage() {
         <section className="rounded-3xl border border-border/60 p-4" data-testid="earnings-fees">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">{__t("Cómo se reparte")}</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-            {[[__t("Marketplace"), `${100 - sum.fees.marketplace_pct} %`, sum.by_source.marketplace], [__t("Regalos"), `${100 - sum.fees.gift_pct} %`, sum.by_source.gift], [__t("Live privado"), `${100 - sum.fees.live_ticket_pct} %`, sum.by_source.live_ticket], [__t("Views"), `${fmtMoney(sum.fees.views_rate_per_1000, cur)}/1000`, sum.by_source.views]].map(([l, v, s]) => (
+            {[[__t("Marketplace"), `${100 - sum.fees.marketplace_pct} %`, sum.by_source.marketplace], [__t("Regalos"), `${100 - sum.fees.gift_pct} %`, sum.by_source.gift], [__t("Live privado"), `${100 - sum.fees.live_ticket_pct} %`, sum.by_source.live_ticket], [__t("Views"), "Octo C (+5 C por view válida)", sum.by_source.views]].map(([l, v, s]) => (
               <div key={l}><p className="text-[11px] text-muted-foreground">{l} · {__t("recibes")} {v}</p><p className="tabular-nums font-semibold">{s ? fmtMoney(s.net, cur) : "—"}</p></div>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2">{sum.fees.stripe_fee_paid_by === "seller" ? __t("La tarifa de procesamiento de Stripe se descuenta de tu parte.") : __t("BRUNO absorbe la tarifa de procesamiento de Stripe.")}</p>
+          <p className="text-[11px] text-muted-foreground mt-2">{sum.fees.stripe_fee_paid_by === "seller" ? __t("La tarifa de procesamiento de Stripe se descuenta de tu parte.") : __t("BRUNO absorbe la tarifa de procesamiento de Stripe.")} Lo ya ganado por views sigue aquí como Octo A; las views nuevas acreditan Octo C en tu <Link to="/octo" className="underline">Billetera Octo</Link>.</p>
         </section>
 
         <section data-testid="earnings-rows">

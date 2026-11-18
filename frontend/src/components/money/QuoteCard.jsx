@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Loader2, ShieldCheck, Ticket, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { fmtMoney } from "@/hooks/useBrunoCheckout";
 import { t as __t } from "@/contexts/LanguageContext";
 
@@ -32,7 +33,26 @@ const CouponBox = ({ quote, busy, couponError, onApply }) => {
 // Transparent split shown before confirming any purchase (who pays what, who funds discounts and processor fees).
 const SUB_LABEL = { week: "semana", month: "mes", year: "año" };
 
-export const QuoteCard = ({ quote, busy, error, couponError, onApplyCoupon, onPay, onCancel, cta = "Pagar con tarjeta" }) => {
+const OctoBBox = ({ quote, busy, onApply }) => {
+  const ob = quote.octo_b;
+  const [val, setVal] = useState(String(ob.applied_b || ""));
+  useEffect(() => { setVal(String(ob.applied_b || "")); }, [ob.applied_b]);
+  if (!ob || ob.balance_b <= 0) return null;
+  const n = Math.max(0, Math.min(parseInt(val || "0", 10) || 0, ob.max_b));
+  return (
+    <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5 space-y-1.5" data-testid="quote-octo-b">
+      <div className="flex items-center justify-between text-xs"><span className="font-semibold text-amber-700 dark:text-amber-300">Pagar parte con Octo B</span><span className="text-muted-foreground">Tienes {ob.balance_b.toLocaleString("es")} B · máx. {ob.max_b.toLocaleString("es")} B ({ob.pct} %)</span></div>
+      <div className="flex gap-2">
+        <Input type="number" min="0" max={ob.max_b} value={val} onChange={(e) => setVal(e.target.value)} className="h-8 text-xs" placeholder="0" data-testid="quote-octo-b-input" />
+        <Button type="button" size="sm" variant="secondary" className="h-8 rounded-full" disabled={busy || n === (ob.applied_b || 0)} onClick={() => onApply(n)} data-testid="quote-octo-b-apply">Aplicar</Button>
+        <Button type="button" size="sm" variant="ghost" className="h-8 rounded-full" disabled={busy || ob.max_b === (ob.applied_b || 0)} onClick={() => onApply(ob.max_b)} data-testid="quote-octo-b-max">Máx.</Button>
+      </div>
+      {ob.applied_b > 0 && <p className="text-[11px] text-amber-700 dark:text-amber-300" data-testid="quote-octo-b-applied">Aplicados {ob.applied_b.toLocaleString("es")} B = −{fmtMoney(ob.applied, quote.currency)}. El vendedor cobra el valor completo; tu B se quema.</p>}
+    </div>
+  );
+};
+
+export const QuoteCard = ({ quote, busy, error, couponError, onApplyCoupon, onOctoB, onPay, onCancel, cta = "Pagar con tarjeta" }) => {
   if (!quote) return null;
   const c = quote.currency;
   return (
@@ -49,7 +69,9 @@ export const QuoteCard = ({ quote, busy, error, couponError, onApplyCoupon, onPa
       <div className="flex justify-between"><span className="text-muted-foreground">{__t("Importe")}</span><span>{fmtMoney(quote.subtotal, c)}</span></div>
       {quote.discount > 0 && <div className="flex justify-between text-emerald-600" data-testid="quote-discount"><span>Descuento ({quote.discount_code}) · lo financia el vendedor</span><span>−{fmtMoney(quote.discount, c)}</span></div>}
       {quote.shipping > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{__t("Envío")}</span><span>{fmtMoney(quote.shipping, c)}</span></div>}
-      <div className="flex justify-between font-bold text-base border-t pt-2"><span>{__t("Total")}</span><span data-testid="quote-total">{fmtMoney(quote.total, c)}</span></div>
+      {quote.octo_b?.applied_b > 0 && <div className="flex justify-between text-amber-700 dark:text-amber-300" data-testid="quote-octo-b-line"><span>Octo B aplicados ({quote.octo_b.applied_b.toLocaleString("es")} B)</span><span>−{fmtMoney(quote.octo_b.applied, c)}</span></div>}
+      <div className="flex justify-between font-bold text-base border-t pt-2"><span>{quote.octo_b?.applied_b > 0 ? "Total con tarjeta" : __t("Total")}</span><span data-testid="quote-total">{fmtMoney(quote.total, c)}</span></div>
+      {quote.octo_b && onOctoB && <OctoBBox quote={quote} busy={busy} onApply={onOctoB} />}
       {quote.accepts_coupons && onApplyCoupon && <CouponBox quote={quote} busy={busy} couponError={couponError} onApply={onApplyCoupon} />}
       {!quote.is_platform_sale && (
         <p className="text-[11px] text-muted-foreground leading-snug" data-testid="quote-split">Reparto: {fmtMoney(quote.seller_net, c)} para el creador/vendedor · {fmtMoney(quote.bruno_fee, c)} comisión BRUNO ({quote.bruno_fee_pct} %). {quote.processor_fees_paid_by === "seller" ? `La tarifa del procesador de pago (≈ ${fmtMoney(quote.stripe_fee_estimate, c)}) la asume el vendedor.` : "BRUNO asume las comisiones del procesador de pago."} Impuestos y envío no llevan comisión.</p>

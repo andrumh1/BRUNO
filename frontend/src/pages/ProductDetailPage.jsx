@@ -75,6 +75,7 @@ const ProductDetailPage = () => {
   const [size, setSize] = useState(null);
   const [variantId, setVariantId] = useState(null);
   const [contacting, setContacting] = useState(false);
+  const [octoB, setOctoB] = useState(0);
   const [ownerBusy, setOwnerBusy] = useState(false);
 
   useEffect(() => {
@@ -166,7 +167,11 @@ const ProductDetailPage = () => {
       return;
     }
     if (!ensureVariant()) return;
-    checkout.getQuote({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null });
+    checkout.getQuote({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null, octo_b: octoB });
+  };
+  const applyOctoB = (n) => {
+    setOctoB(n);
+    checkout.getQuote({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null, octo_b: n });
   };
 
   const ownerAction = async (fn, okMsg) => {
@@ -237,6 +242,13 @@ const ProductDetailPage = () => {
     }
   };
 
+  const rewardShare = async () => {
+    if (!token || product.is_owner) return;
+    try {
+      const r = await axios.post(`${API}/octo/share/product/${productId}`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      if (r.data?.credited > 0) brunoToast.success(`+${r.data.credited} Octo B por compartir`);
+    } catch { /* la recompensa es opcional */ }
+  };
   const handleShare = async () => {
     try {
       await navigator.share({
@@ -244,10 +256,12 @@ const ProductDetailPage = () => {
         text: product.description,
         url: window.location.href
       });
+      rewardShare();
     } catch (error) {
       // Fallback: copy to clipboard
       navigator.clipboard.writeText(window.location.href);
       brunoToast.success('Enlace copiado al portapapeles');
+      rewardShare();
     }
   };
 
@@ -627,7 +641,7 @@ const ProductDetailPage = () => {
                   )}
                 </>
               )}
-              {checkout.quote && <div className="basis-full"><QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} onPay={() => checkout.pay({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null })} onCancel={() => window.location.reload()} cta={isSubscription ? "Suscribirme y pagar" : "Pagar con tarjeta"} /></div>}
+              {checkout.quote && <div className="basis-full"><QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} onOctoB={applyOctoB} onPay={() => checkout.pay({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null, octo_b: octoB })} onCancel={() => window.location.reload()} cta={isSubscription ? "Suscribirme y pagar" : "Pagar con tarjeta"} /></div>}
             </>
           )}
         </div>

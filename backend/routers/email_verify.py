@@ -39,6 +39,11 @@ async def _mark_verified(user_id: str, email: str):
     await db.users.update_one({"id": user_id}, {"$set": {"email_verified": True, "email_verified_at": _now().isoformat()}})
     await db.email_verifications.update_many({"user_id": user_id, "used": False}, {"$set": {"used": True}})
     logger.info(f"email verified for {email}")
+    try:  # OCTO B: el referido completó su registro → +50 B al referidor (una vez por referido)
+        from routers.octo import settle_referral  # noqa: PLC0415
+        await settle_referral(user_id)
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"octo referral settle failed {user_id}: {e}")
 
 
 async def send_verification(user: dict, ip: str = "") -> bool:

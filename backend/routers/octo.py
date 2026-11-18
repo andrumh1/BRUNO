@@ -1,0 +1,220 @@
+"""Billetera Octo: saldos A/B/C, historial único, transferencias, referidos, compartir producto, plantillas premium con Octo y configuración (admin)."""
+import logging
+import uuid
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from utils.security import get_current_user
+from utils.database import db
+from models.user import User
+from services.financial import CREDIT_PACKS, is_admin, now_iso
+from services import octo as O
+
+router = APIRouter(prefix="/api/octo", tags=["octo"])
+logger = logging.getLogger(__name__)
+
+
+def _public_config(cfg: dict) -> dict:
+    return {"names": cfg["names"], "rates": cfg["rates"], "earn": cfg["earn"], "transfer": cfg["transfer"], "marketplace_b_discount_pct": cfg["marketplace_b_discount_pct"], "referral_claim_days": cfg["referral_claim_days"]}
+
+
+@router.get("/config")
+async def public_config():
+    return _public_config(await O.get_config())
+
+
+@router.get("/wallet")
+async def wallet(limit: int = 40, current_user: User = Depends(get_current_user)):
+    cfg = await O.get_config()
+    bal = await O.balances(current_user.id)
+    hist = await O.history(current_user.id, limit=limit)
+    today = {ev: await O.credited_today(current_user.id, ev) for ev in cfg["earn"]}
+    return {"balances": bal, "history": hist, "config": _public_config(cfg), "earned_today": today,
+            "packs": [{"id": k, "usd": v["usd"], "octo_a": v["usd"], "name": v["name"]} for k, v in CREDIT_PACKS.items()],
+            "transfer_used_today": {c: await O.transferred_today(current_user.id, c) for c in O.CURRENCIES}, "username": getattr(current_user, "username", None)}
+
+
+@router.get("/history")
+async def history(currency: Optional[str] = None, limit: int = 100, current_user: User = Depends(get_current_user)):
+    if currency and currency not in O.CURRENCIES:
+        raise HTTPException(status_code=400, detail="Moneda no válida")
+    return await O.history(current_user.id, limit=min(limit, 300), currency=currency)
+
+
+class TransferBody(BaseModel):
+    to_username: str
+    currency: str
+    amount: int = Field(..., ge=1)
+    note: Optional[str] = Field(None, max_length=140)
+    idem: Optional[str] = None  # clave del cliente para reintentos seguros
+
+
+@router.post("/transfer")
+async def transfer(body: TransferBody, current_user: User = Depends(get_current_user)):
+    """Transferencia privada, sin corte, conserva la moneda. A en centavos (100 = 1 USD)."""
+    sender = {"id": current_user.id, "username": getattr(current_user, "username", None), "name": current_user.name}
+    try:
+        out = await O.transfer(sender, body.to_username, body.currency.upper(), body.amount, body.note or "", idem=body.idem)
+    except O.InsufficientFunds as e:
+        raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente en Octo {e.currency}", "currency": e.currency, "balance": e.balance, "needed": e.needed})
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {**out, "balances": {k: v["amount"] for k, v in (await O.balances(current_user.id)).items() if k in O.CURRENCIES}}
+
+
+@router.get("/resolve/{username}")
+async def resolve_user(username: str, current_user: User = Depends(get_current_user)):
+    """Confirma a quién se va a transferir (nombre y avatar) antes de enviar."""
+    from utils import handles as H
+    import re
+    h = H.normalize_username(username)
+    u = await db.users.find_one({"username": {"$regex": f"^{re.escape(h)}$", "$options": "i"}}, {"_id": 0, "id": 1, "username": 1, "name": 1}) if h else None
+    if not u:
+        raise HTTPException(status_code=404, detail="No existe ningún usuario con ese @")
+    prof = await db.user_profiles.find_one({"user_id": u["id"]}, {"_id": 0, "avatar_url": 1, "display_name": 1})
+    return {"id": u["id"], "username": u["username"], "name": (prof or {}).get("display_name") or u.get("name"), "avatar_url": (prof or {}).get("avatar_url"), "is_self": u["id"] == current_user.id}
+
+
+# ───────────────────────── compartir producto (+B) ─────────────────────────
+@router.post("/share/product/{product_id}")
+async def share_product(product_id: str, current_user: User = Depends(get_current_user)):
+    p = await db.marketplace_products.find_one({"id": product_id}, {"_id": 0, "id": 1, "seller_id": 1, "title": 1})
+    if not p:
+        raise HTTPException(status_code=404, detail="Producto no encontrado")
+    day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    res = await O.earn(current_user.id, "product_share", idem=f"share:{product_id}:{current_user.id}:{day}", ref={"product_id": product_id}, note=f"Compartiste «{(p.get('title') or '')[:40]}»")
+    await db.marketplace_products.update_one({"id": product_id}, {"$inc": {"shares_count": 1}})
+    return res
+
+
+# ───────────────────────── referidos ─────────────────────────
+class ReferralBody(BaseModel):
+    ref: str  # @usuario que invitó
+
+
+@router.post("/referral/claim")
+async def claim_referral(body: ReferralBody, current_user: User = Depends(get_current_user)):
+    """Vincula al referidor (una sola vez, dentro de la ventana tras crear la cuenta). El +50 B se acredita cuando el referido completa su registro (correo verificado)."""
+    from utils import handles as H
+    import re
+    cfg = await O.get_config()
+    me = await db.users.find_one({"id": current_user.id}, {"_id": 0, "created_at": 1, "referred_by": 1, "email_verified": 1})
+    if me.get("referred_by"):
+        raise HTTPException(status_code=400, detail="Tu cuenta ya tiene un referidor")
+    try:
+        created = datetime.fromisoformat(str(me.get("created_at")).replace("Z", "+00:00"))
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError):
+        created = datetime.now(timezone.utc)
+    if (datetime.now(timezone.utc) - created).days > int(cfg["referral_claim_days"]):
+        raise HTTPException(status_code=400, detail="La ventana para vincular un referidor ya pasó")
+    h = H.normalize_username(body.ref)
+    ref_user = await db.users.find_one({"username": {"$regex": f"^{re.escape(h)}$", "$options": "i"}}, {"_id": 0, "id": 1, "username": 1}) if h else None
+    if not ref_user:
+        raise HTTPException(status_code=404, detail="Ese @ no existe")
+    if ref_user["id"] == current_user.id:
+        raise HTTPException(status_code=400, detail="No puedes referirte a ti mismo")
+    await db.users.update_one({"id": current_user.id}, {"$set": {"referred_by": ref_user["id"], "referred_at": now_iso()}})
+    settled = await settle_referral(current_user.id)
+    return {"linked": True, "referrer": ref_user["username"], "credited_now": bool(settled and settled.get("credited"))}
+
+
+async def settle_referral(user_id: str) -> Optional[dict]:
+    """+50 B al referidor cuando el referido completó su registro (correo verificado). Idempotente por referido."""
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "referred_by": 1, "email_verified": 1, "username": 1})
+    if not u or not u.get("referred_by") or not u.get("email_verified"):
+        return None
+    return await O.earn(u["referred_by"], "referral", idem=f"referral:{user_id}", ref={"referred_user_id": user_id}, note=f"Referido @{u.get('username') or ''} completó su registro")
+
+
+# ───────────────────────── plantillas premium con Octo ─────────────────────────
+class TemplatePayBody(BaseModel):
+    template_id: str
+    currency: str = "A"
+
+
+@router.post("/pay/event-template/{eid}")
+async def pay_event_template(eid: str, body: TemplatePayBody, current_user: User = Depends(get_current_user)):
+    """Plantilla premium de tarjeta de evento pagada con Octo A, B o C (precio USD de referencia × equivalencia)."""
+    from routers.smart_cards import _get_event, get_settings, _fulfill
+    cur = body.currency.upper()
+    if cur not in O.CURRENCIES:
+        raise HTTPException(status_code=400, detail="Moneda no válida")
+    e = await _get_event(eid)
+    if e["owner_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo el organizador puede comprar")
+    s = await get_settings()
+    tpl = next((t for t in s["templates"]["items"] if t["id"] == body.template_id and t.get("active")), None)
+    if not tpl:
+        raise HTTPException(status_code=404, detail="Plantilla no disponible")
+    if body.template_id in (e.get("templates_owned") or []):
+        raise HTTPException(status_code=409, detail="Ya tienes esta plantilla")
+    usd = float((tpl.get("prices") or s["templates"]["default_price"]).get("US") or 0)
+    minor = int(round(usd * 100))
+    cfg = await O.get_config()
+    price = O.prices_for_minor(minor, cfg)[cur]
+    purchase_id = str(uuid.uuid4())
+    try:
+        await O.spend(current_user.id, cur, price, idem=f"template:{purchase_id}", kind="template", ref={"event_id": eid, "template_id": body.template_id, "purchase_id": purchase_id}, note=f"Plantilla premium «{tpl['name']}»")
+    except O.InsufficientFunds as ex:
+        raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente en Octo {cur}", "currency": cur, "balance": ex.balance, "needed": ex.needed})
+    purchase = {"id": purchase_id, "event_id": eid, "user_id": current_user.id, "kind": "template", "pack_id": None, "template_id": body.template_id, "amount": usd, "currency": "USD", "provider": f"octo_{cur.lower()}",
+                "octo_currency": cur, "octo_amount": price, "status": "processing", "created_at": now_iso()}
+    await db.event_purchases.insert_one(dict(purchase))
+    await _fulfill(purchase, f"octo_{cur.lower()}", f"octo:{purchase_id}", current_user.id)
+    return {"paid": True, "purchase_id": purchase_id, "currency": cur, "amount": price, "template_id": body.template_id, "balances": {k: v["amount"] for k, v in (await O.balances(current_user.id)).items() if k in O.CURRENCIES}}
+
+
+@router.get("/prices")
+async def prices(minor: int):
+    """Equivalencia de un importe en centavos (A) en las tres monedas."""
+    return O.prices_for_minor(int(minor), await O.get_config())
+
+
+# ───────────────────────── admin ─────────────────────────
+@router.get("/admin/config")
+async def admin_config(current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    doc = await db.money_settings.find_one({"key": "octo"}, {"_id": 0})
+    return {"effective": await O.get_config(), "defaults": O.OCTO_DEFAULTS, "overrides": {k: v for k, v in (doc or {}).items() if k not in ("key",)}}
+
+
+@router.put("/admin/config")
+async def admin_update_config(changes: dict, current_user: User = Depends(get_current_user)):
+    """Ajusta cualquier valor de la configuración Octo (fusión profunda) sin tocar código."""
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    allowed = set(O.OCTO_DEFAULTS)
+    bad = [k for k in changes if k not in allowed]
+    if bad:
+        raise HTTPException(status_code=400, detail=f"Claves no válidas: {', '.join(bad)}")
+    doc = await db.money_settings.find_one({"key": "octo"}, {"_id": 0}) or {}
+    merged = O._deep_merge({k: v for k, v in doc.items() if k in allowed}, changes)
+    await db.money_settings.update_one({"key": "octo"}, {"$set": {"key": "octo", **merged, "updated_at": now_iso(), "updated_by": current_user.id}}, upsert=True)
+    return await O.get_config()
+
+
+@router.post("/admin/migrate")
+async def admin_migrate(current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    return await O.migrate_coins()
+
+
+@router.get("/admin/overview")
+async def admin_overview(current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    agg = await db.octo_wallets.aggregate([{"$match": {"user_id": {"$ne": O.PLATFORM}}}, {"$group": {"_id": None, "B": {"$sum": "$B"}, "C": {"$sum": "$C"}, "users": {"$sum": 1}}}]).to_list(1)
+    plat = await db.octo_wallets.find_one({"user_id": O.PLATFORM}, {"_id": 0, "B": 1, "C": 1}) or {}
+    burned = await db.octo_movements.aggregate([{"$match": {"kind": "marketplace_discount_burn"}}, {"$group": {"_id": None, "b": {"$sum": "$amount"}, "n": {"$sum": 1}}}]).to_list(1)
+    by_event = await db.octo_movements.aggregate([{"$match": {"kind": "earn", "amount": {"$gt": 0}}}, {"$group": {"_id": {"event": "$event", "currency": "$currency"}, "total": {"$sum": "$amount"}, "n": {"$sum": 1}}}]).to_list(50)
+    a_purchased = await db.credit_wallets.aggregate([{"$group": {"_id": None, "s": {"$sum": "$balance_minor"}}}]).to_list(1)
+    return {"circulation": {"B": int((agg or [{}])[0].get("B", 0)), "C": int((agg or [{}])[0].get("C", 0)), "users": int((agg or [{}])[0].get("users", 0))}, "platform_cut": {"B": int(plat.get("B") or 0), "C": int(plat.get("C") or 0)},
+            "burned_b": {"amount": -int(burned[0]["b"]) if burned else 0, "orders": int(burned[0]["n"]) if burned else 0}, "a_purchased_minor": int(a_purchased[0]["s"]) if a_purchased else 0,
+            "earn_by_event": [{"event": r["_id"]["event"], "currency": r["_id"]["currency"], "total": int(r["total"]), "count": int(r["n"])} for r in by_event]}

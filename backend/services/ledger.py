@@ -28,7 +28,8 @@ logger = logging.getLogger(__name__)
 PLATFORM = "platform"
 SOURCES = ("marketplace", "gift", "live_ticket", "views", "subscription", "platform_sale", "coins_sale", "withdrawal_fee", "refund", "chargeback", "adjustment")
 SOURCE_LABEL = {"marketplace": "Venta Marketplace", "gift": "Regalo en vivo", "live_ticket": "Entrada a live privado", "views": "Views de video", "subscription": "Suscripción BRUNO",
-                "platform_sale": "Venta propia BRUNO", "coins_sale": "Venta de monedas", "withdrawal_fee": "Fee de retiro", "refund": "Reembolso", "chargeback": "Contracargo", "adjustment": "Ajuste"}
+                "platform_sale": "Venta propia BRUNO", "coins_sale": "Venta de Octo A", "withdrawal_fee": "Fee de retiro", "refund": "Reembolso", "chargeback": "Contracargo", "adjustment": "Ajuste",
+                "octo_spend": "Gasto con Octo A", "octo_subsidy": "Descuento Octo B (Marketplace)"}
 
 
 def now() -> datetime:
@@ -471,6 +472,15 @@ async def settle_views(date_str: Optional[str] = None) -> dict:
     date_str = date_str or now().strftime("%Y-%m-%d")
     settled, entries = 0, 0
     credited_users = set()
+    from services.octo import get_config as _octo_cfg  # noqa: PLC0415
+    pay_money = bool((await _octo_cfg()).get("views_to_money_enabled"))
+    if not pay_money:
+        # OCTO Fase 1: las views nuevas acreditan Octo C (en el momento de la view). El cursor avanza igual para que, si algún día
+        # se reactivara el pago en dinero, solo cuenten views posteriores (lo ya liquidado/retirado nunca se regenera).
+        async for post in db.posts.find({"views_count": {"$gt": 0}}, {"_id": 0, "id": 1, "views_count": 1}):
+            await db.views_settlement_cursors.update_one({"video_id": post["id"]}, {"$set": {"video_id": post["id"], "last_counted_views": int(post["views_count"]), "last_settled_at": now_iso(), "last_date": date_str, "mode": "octo_c"}, "$setOnInsert": {"carry_micro": 0}}, upsert=True)
+            settled += 1
+        return {"date": date_str, "videos_processed": settled, "entries_created": 0, "rate_per_1000_minor": rate, "mode": "octo_c", "note": "views → Octo C; pago en dinero desactivado (views_to_money_enabled=false)"}
     q = {"views_count": {"$gt": 0}, "$or": [{"media.type": "video"}, {"post_type": "video"}, {"video_url": {"$nin": [None, ""]}}]}
     async for post in db.posts.find(q, {"_id": 0, "id": 1, "user_id": 1, "views_count": 1, "content": 1}):
         cur = await db.views_settlement_cursors.find_one({"video_id": post["id"]}, {"_id": 0}) or {"video_id": post["id"], "last_counted_views": 0, "carry_micro": 0}

@@ -231,6 +231,23 @@ class CheckoutBody(BaseModel):
     option: Optional[str] = None  # gift type / promo package
     quantity: int = Field(1, ge=1, le=20)
     discount_code: Optional[str] = None
+    octo_b: int = Field(0, ge=0)  # Octo B a aplicar como descuento parcial (solo marketplace, hasta el % configurado)
+
+
+async def _octo_b_discount(body: CheckoutBody, buyer_id: str, base_minor: int, shipping_minor: int, cur: str) -> dict:
+    """Descuento parcial con Octo B en el marketplace: tope = % configurado del precio (tras cupón), saldo B del comprador y mínimo de cobro Stripe."""
+    from services import octo as O
+    if body.kind != "marketplace" or (body.octo_b or 0) <= 0 or cur != "usd":
+        cfg = await O.get_config()
+        return {"b": 0, "minor": 0, "max_b": 0, "pct": cfg["marketplace_b_discount_pct"]}
+    cfg = await O.get_config()
+    pct = float(cfg["marketplace_b_discount_pct"])
+    bal = int(((await O._octo_wallet(buyer_id)).get("B")) or 0)
+    max_minor = int(base_minor * pct / 100)
+    max_minor = min(max_minor, max(0, base_minor + shipping_minor - MIN_CHARGE.get(cur, 50)))  # el cobro restante debe cumplir el mínimo de Stripe
+    max_b = min(O.prices_for_minor(max_minor, cfg)["B"], bal)
+    b = min(int(body.octo_b), max_b)
+    return {"b": b, "minor": O.b_to_minor(b, cfg) if b > 0 else 0, "max_b": max_b, "pct": pct, "balance_b": bal}
 
 
 async def _price_for(body: CheckoutBody, buyer: User) -> dict:
@@ -444,8 +461,19 @@ async def quote(body: CheckoutBody, current_user: User = Depends(get_current_use
     est_stripe = L.estimate_stripe_fee(base + shipping, cfg)
     seller_stripe = est_stripe if cfg["stripe_fee_paid_by"] == "seller" else 0
     m = item.get("meta") or {}
+    ob = await _octo_b_discount(body, current_user.id, base, shipping, cur)
+    charge = base + shipping - ob["minor"]
+    est_stripe = L.estimate_stripe_fee(charge, cfg)
+    seller_stripe = est_stripe if cfg["stripe_fee_paid_by"] == "seller" else 0
+    octo_info = None
+    if body.kind == "marketplace" and cur == "usd":
+        from services import octo as O
+        ocfg = await O.get_config()
+        bal = int(((await O._octo_wallet(current_user.id)).get("B")) or 0)
+        cap_minor = min(int(base * float(ocfg["marketplace_b_discount_pct"]) / 100), max(0, base + shipping - MIN_CHARGE.get(cur, 50)))
+        octo_info = {"pct": ocfg["marketplace_b_discount_pct"], "balance_b": bal, "max_b": min(O.prices_for_minor(cap_minor, ocfg)["B"], bal), "applied_b": ob["b"], "applied": fmt_minor(ob["minor"], cur)}
     return {"name": item["name"], "currency": cur, "subtotal": fmt_minor(subtotal, cur), "discount": fmt_minor(disc["minor"], cur), "discount_code": disc["code"], "shipping": fmt_minor(shipping, cur),
-            "total": fmt_minor(base + shipping, cur), "bruno_fee_pct": pct, "bruno_fee": fmt_minor(fee, cur), "stripe_fee_estimate": fmt_minor(est_stripe, cur),
+            "total": fmt_minor(charge, cur), "value_total": fmt_minor(base + shipping, cur), "octo_b": octo_info, "bruno_fee_pct": pct, "bruno_fee": fmt_minor(fee, cur), "stripe_fee_estimate": fmt_minor(est_stripe, cur),
             "seller_net": fmt_minor(base - fee + shipping - seller_stripe, cur) if item.get("seller_id") else None,
             "processor_fees_paid_by": cfg["stripe_fee_paid_by"], "discount_funded_by": "seller", "is_platform_sale": body.kind in PLATFORM_KINDS, "accepts_coupons": bool(item.get("seller_id")),
             "quantity": body.quantity, "variant": m.get("variant"), "sale_type": m.get("sale_type") or "one_time", "subscription_interval": m.get("subscription_interval"),
@@ -461,7 +489,10 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
     disc = await _discount(body.discount_code, item.get("seller_id"), subtotal, body.kind, cur)
     base = subtotal - disc["minor"]
     shipping = int(item.get("shipping_minor") or 0)
-    total = base + shipping
+    m0 = item.get("meta") or {}
+    ob = await _octo_b_discount(body, current_user.id, base, shipping, cur) if m0.get("sale_type") != "subscription" else {"b": 0, "minor": 0}
+    value_total = base + shipping           # valor COMPLETO que recibe el vendedor (en A)
+    total = value_total - ob["minor"]       # lo que se cobra con tarjeta
     if total < MIN_CHARGE.get(cur, 50):
         raise HTTPException(status_code=400, detail="Importe inferior al mínimo permitido")
     pct = fees[CREATOR_KINDS[body.kind]] if body.kind in CREATOR_KINDS else 0.0
@@ -480,11 +511,21 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
     entry_id = str(uuid.uuid4())
     m = item.get("meta") or {}
     is_sub = body.kind == "marketplace" and m.get("sale_type") == "subscription"
-    unit = item["unit_minor"] if not disc["minor"] else int(base / body.quantity)
+    if ob["b"] > 0:
+        # Reserva la B del comprador ahora (débito atómico, sin negativos); se quema al confirmarse el pago o se devuelve si la sesión expira/falla.
+        from services import octo as O
+        try:
+            await O.spend(current_user.id, "B", ob["b"], idem=f"mkt_b_hold:{entry_id}", kind="marketplace_discount_hold", ref={"ledger_id": entry_id, "product_id": body.ref_id, "minor": ob["minor"]}, note=f"Descuento Octo B · {item['name'][:60]}")
+        except O.InsufficientFunds as e:
+            raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": "Saldo de Octo B insuficiente", "currency": "B", "balance": e.balance, "needed": e.needed})
+        m = {**m, "octo_b": ob["b"], "octo_b_minor": ob["minor"]}
+    unit = item["unit_minor"] if not (disc["minor"] or ob["minor"]) else max(1, int((base - ob["minor"]) / body.quantity))
     price_data = {"currency": cur, "unit_amount": unit, "product_data": {"name": item["name"]}}
     if is_sub:
         price_data["recurring"] = {"interval": m.get("subscription_interval") or "month"}
     line_items = [{"price_data": price_data, "quantity": body.quantity}]
+    if ob["minor"] and unit * body.quantity != base - ob["minor"]:  # redondeo del precio unitario: ajustar en la línea para cobrar exactamente el total
+        line_items = [{"price_data": {"currency": cur, "unit_amount": base - ob["minor"], "product_data": {"name": item["name"] + (f" ×{body.quantity}" if body.quantity > 1 else "")}}, "quantity": 1}]
     if shipping:
         ship_pd = {"currency": cur, "unit_amount": shipping, "product_data": {"name": "Envío"}}
         if is_sub:
@@ -503,11 +544,14 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
     try:
         session = stripe.checkout.Session.create(**kwargs)
     except stripe.error.StripeError as e:
+        if ob["b"] > 0:
+            from services import octo as O
+            await O.credit(current_user.id, "B", ob["b"], idem=f"mkt_b_release:{entry_id}", kind="marketplace_discount_release", ref={"ledger_id": entry_id}, note="Descuento Octo B devuelto (pago no iniciado)")
         raise _stripe_unavailable(e)
     entry = {"id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id"), "seller_account": seller_acct,
-             "currency": cur, "subtotal_minor": subtotal, "discount_minor": disc["minor"], "discount_code": disc["code"], "shipping_minor": shipping, "total_minor": total,
+             "currency": cur, "subtotal_minor": subtotal, "discount_minor": disc["minor"], "discount_code": disc["code"], "shipping_minor": shipping, "total_minor": total, "value_total_minor": value_total, "octo_b": ob["b"], "octo_b_minor": ob["minor"],
              "fee_pct": pct, "fee_minor": fee, "seller_net_minor": (base - fee + shipping) if item.get("seller_id") else 0, "platform_revenue_minor": total if body.kind in PLATFORM_KINDS else fee, "split_model": "platform_collects",
-             "refunded_minor": 0, "disputed": False, "status": "initiated", "session_id": session.id, "payment_intent": None, "meta": item.get("meta") or {}, "name": item["name"],
+             "refunded_minor": 0, "disputed": False, "status": "initiated", "session_id": session.id, "payment_intent": None, "meta": m, "name": item["name"],
              "quantity": body.quantity, "created_at": now_iso(), "updated_at": now_iso(), "fee_snapshot": fees, "coupon_id": disc.get("coupon_id"), "origin_url": body.origin_url.rstrip("/")}
     await db.ledger_entries.insert_one(dict(entry))
     return {"checkout_url": session.url, "session_id": session.id, "ledger_id": entry_id}
@@ -564,13 +608,22 @@ async def _fulfil_marketplace_direct(entry: dict, m: dict, ts: str):
     doc = {"id": oid, "order_id": entry["id"], "ledger_id": entry["id"], "buyer_id": entry["buyer_id"], "seller_id": entry["seller_id"], "currency": cur,
            "items": [{"product_id": m["product_id"], "title": p.get("title") or entry.get("name"), "image": m.get("image"), "price": fmt_minor(unit_minor, cur), "quantity": qty,
                       "subtotal": fmt_minor(entry["subtotal_minor"], cur), "variant": variant, "variant_label": (variant or {}).get("name")}],
-           "subtotal_minor": entry["subtotal_minor"], "shipping_minor": int(entry.get("shipping_minor") or 0), "discount_minor": int(entry.get("discount_minor") or 0), "total_minor": entry["total_minor"],
+           "subtotal_minor": entry["subtotal_minor"], "shipping_minor": int(entry.get("shipping_minor") or 0), "discount_minor": int(entry.get("discount_minor") or 0), "total_minor": int(entry.get("value_total_minor") or entry["total_minor"]),
+           "charged_minor": entry["total_minor"], "octo_b": int(entry.get("octo_b") or 0), "octo_b_minor": int(entry.get("octo_b_minor") or 0),
            "bruno_fee_minor": int(entry.get("fee_minor") or 0), "seller_net_minor": int(entry.get("seller_net_minor") or 0), "delivery_mode": "ship" if ship_addr or (m.get("shipping_available") and entry.get("shipping_minor")) else "chat",
            "address": ship_addr, "fulfillment": {"mode": m.get("delivery_mode") or "immediate", "preparation_days": prep_days, "ready_by": ready_by},
            "sale_type": "subscription" if sub else "one_time", "subscription_id": m.get("subscription_id"), "billing_reason": m.get("billing_reason") or ("subscription_create" if sub else None),
            "status": "paid", "history": [{"status": "paid", "at": ts, "by": "stripe"}], "carrier": None, "tracking_number": None, "payment_intent": entry.get("payment_intent"),
            "paid_in_bruno": True, "created_at": ts, "updated_at": ts, "product_id": m["product_id"], "quantity": qty}
     await db.marketplace_orders.update_one({"ledger_id": entry["id"]}, {"$set": doc}, upsert=True)
+    try:  # OCTO B: compra y venta completadas (una vez por pedido)
+        from services import octo as O
+        await O.earn(entry["buyer_id"], "marketplace_purchase", idem=f"mkt_buy:{oid}", ref={"order_id": oid, "ledger_id": entry["id"]})
+        await O.earn(entry["seller_id"], "marketplace_sale", idem=f"mkt_sell:{oid}", ref={"order_id": oid, "ledger_id": entry["id"]})
+        if int(entry.get("octo_b") or 0) > 0:  # la B reservada queda QUEMADA (sale de circulación)
+            await db.octo_movements.update_one({"idem": f"mkt_b_hold:{entry['id']}"}, {"$set": {"kind": "marketplace_discount_burn", "note": f"Descuento Octo B quemado · pedido {oid[:8].upper()}", "ref.order_id": oid, "burned_at": ts}})
+    except Exception as e:
+        logger.warning(f"octo marketplace credit failed {oid}: {e}")
     if m.get("billing_reason") == "subscription_cycle":
         return  # renovación: no descuenta stock físico otra vez
     if variant and variant.get("id"):
@@ -599,6 +652,12 @@ async def _fulfil_marketplace_order(entry: dict):
             upd["seller_net_minor"], upd["stripe_fee_minor"] = int(se["net_minor"]), int(se.get("stripe_fee_minor") or 0)
             await db.ledger_entries.update_one({"id": c["id"]}, {"$set": {"seller_net_minor": int(se["net_minor"]), "stripe_fee_minor": int(se.get("stripe_fee_minor") or 0)}})
         await db.marketplace_orders.update_one({"id": c["id"]}, {"$set": upd, "$push": {"history": {"status": "paid", "at": ts, "by": "stripe"}}})
+        try:  # OCTO B: compra/venta completadas por pedido
+            from services import octo as O
+            await O.earn(entry["buyer_id"], "marketplace_purchase", idem=f"mkt_buy:{c['id']}", ref={"order_id": c["id"], "ledger_id": entry["id"]})
+            await O.earn(c["seller_id"], "marketplace_sale", idem=f"mkt_sell:{c['id']}", ref={"order_id": c["id"], "ledger_id": entry["id"]})
+        except Exception as e:
+            logger.warning(f"octo cart credit failed {c['id']}: {e}")
         for it in c.get("meta", {}).get("items", []):
             await db.marketplace_products.update_one({"id": it["product_id"], "stock": {"$ne": None}}, {"$inc": {"stock": -int(it["quantity"]), "sold_count": int(it["quantity"])}})
             await db.marketplace_products.update_one({"id": it["product_id"], "stock": {"$lte": 0, "$ne": None}}, {"$set": {"status": "sold"}})
@@ -649,8 +708,13 @@ async def _ledger_credit(entry: dict):
     base_ref = {"order_id": entry["id"], "ref_id": entry.get("ref_id"), "buyer_id": entry.get("buyer_id"), "kind": k}
     try:
         if k in CREATOR_KINDS and entry.get("seller_id"):
-            out = await L.credit_sale(idem_base=f"pi:{pi}", seller_id=entry["seller_id"], source=LEDGER_SOURCE[k], gross_minor=entry["total_minor"], fee_pct=float(entry.get("fee_pct") or 0), payment_intent=pi,
-                                      currency=entry["currency"], name=entry.get("name") or k, ref=base_ref)
+            gross_value = int(entry.get("value_total_minor") or entry["total_minor"])  # con descuento Octo B el vendedor recibe el valor COMPLETO
+            stripe_fee_real = await L.stripe_fee_for_payment_intent(pi, entry["total_minor"], await get_money_config()) if gross_value != entry["total_minor"] else None
+            out = await L.credit_sale(idem_base=f"pi:{pi}", seller_id=entry["seller_id"], source=LEDGER_SOURCE[k], gross_minor=gross_value, fee_pct=float(entry.get("fee_pct") or 0), payment_intent=pi,
+                                      currency=entry["currency"], name=entry.get("name") or k, ref=base_ref, stripe_fee_minor=stripe_fee_real)
+            if int(entry.get("octo_b_minor") or 0) > 0:  # la parte pagada con B la cubre la plataforma: asiento negativo propio, ligado al pedido
+                await L.post_entry(idem_key=f"pi:{pi}:octo_subsidy", user_id=L.PLATFORM, source="octo_subsidy", gross_minor=0, stripe_fee_minor=0, bruno_fee_minor=0, net_minor=-int(entry["octo_b_minor"]), currency=entry["currency"],
+                                   ref={**base_ref, "payment_intent": pi, "octo_b": int(entry.get("octo_b") or 0)}, name=f"Descuento Octo B · {entry.get('name') or ''}", release_days=0)
             seller_entry = (out or {}).get("seller") or {}
             if k == "marketplace" and seller_entry.get("net_minor") is not None:
                 # El pedido muestra lo que realmente recibe el vendedor (bruto − comisión BRUNO − tarifa Stripe), igual que la cotización
@@ -803,7 +867,11 @@ async def handle_stripe_event(event: dict) -> dict:
         await _mark_paid(obj)
     elif t in ("checkout.session.async_payment_failed", "checkout.session.expired"):
         st = "failed" if t.endswith("failed") else "expired"
+        held = await db.ledger_entries.find_one({"session_id": obj["id"], "status": "initiated", "octo_b": {"$gt": 0}}, {"_id": 0, "id": 1, "buyer_id": 1, "octo_b": 1})
         await db.ledger_entries.update_many({"session_id": obj["id"], "status": "initiated"}, {"$set": {"status": st, "updated_at": now_iso()}})
+        if held:  # devolver la Octo B reservada
+            from services import octo as O
+            await O.credit(held["buyer_id"], "B", int(held["octo_b"]), idem=f"mkt_b_release:{held['id']}", kind="marketplace_discount_release", ref={"ledger_id": held["id"]}, note="Descuento Octo B devuelto (pago no completado)")
         await db.marketplace_orders.update_many({"order_id": (obj.get("metadata") or {}).get("ledger_id"), "status": "pending_payment"}, {"$set": {"status": st, "updated_at": now_iso()}})
         await db.piup_orders.update_many({"stripe_session_id": obj["id"], "payment_status": "pending"}, {"$set": {"status": st, "payment_status": st, "updated_at": now_iso()}})
     elif t == "payment_intent.payment_failed":

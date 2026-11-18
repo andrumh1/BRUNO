@@ -2714,6 +2714,8 @@ from routers.money import router as money_router, webhook_router as stripe_webho
 app.include_router(money_router)
 from routers.credits import router as credits_router  # noqa: E402
 app.include_router(credits_router)
+from routers.octo import router as octo_router  # noqa: E402
+app.include_router(octo_router)
 app.include_router(stripe_webhook_router)
 from routers.earnings import router as earnings_router, cron_router as money_cron_router  # noqa: E402
 from routers.billing import router as billing_router  # noqa: E402
@@ -2854,6 +2856,13 @@ async def auth_hardening_startup():
         logger.info(f"card examples: {await seed_examples()}")
     except Exception as e:
         logger.error(f"card examples seed failed: {e}")
+    try:  # OCTO: índices + migración coins→Octo A (idempotente, una constancia por billetera)
+        from services import octo as _octo
+        await _octo.ensure_indexes()
+        if not await db.money_settings.find_one({"key": "octo_migration"}, {"_id": 0, "key": 1}):
+            logger.info(f"octo migration: {await _octo.migrate_coins()}")
+    except Exception as e:
+        logger.error(f"octo startup failed: {e}")
     try:
         from utils.search_sync import sync_loop
         asyncio.get_event_loop().create_task(sync_loop())

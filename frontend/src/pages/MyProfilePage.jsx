@@ -612,7 +612,7 @@ const MyProfilePage = () => {
             <Button variant="outline" size="icon" onClick={handleShareProfile} title={__t("Compartir perfil")} data-testid="profile-share-btn">
               <Share2 className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={() => navigate("/purchases")} title={__t("Mis compras")} data-testid="profile-purchases-btn">
+            <Button variant="outline" size="icon" onClick={() => navigate("/octo")} title={__t("Billetera Octo")} data-testid="profile-purchases-btn">
               <Receipt className="w-4 h-4" />
             </Button>
             <Button variant="outline" size="icon" onClick={() => setProfileShareSheet(true)} title={__t("Imagen para redes")} data-testid="profile-share-image-btn" className="border-primary/40 text-primary">

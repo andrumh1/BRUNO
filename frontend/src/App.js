@@ -38,6 +38,7 @@ const AccountScoped = () => {
       <FloatingChatBubble />
       <CallOrchestrator />
       <AccentSync />
+      <ReferralClaim />
     </React.Fragment>
   );
 };
@@ -77,6 +78,7 @@ const QRCodePage = lazyPage(() => import("@/pages/QRCodePage"));
 const CardTransferPage = lazyPage(() => import("@/pages/CardTransferPage"));
 const TransferReceivePage = lazyPage(() => import("@/pages/TransferReceivePage"));
 const ReceivedCardsPage = lazyPage(() => import("@/pages/ReceivedCardsPage"));
+const OctoWalletPage = lazyPage(() => import("@/pages/OctoWalletPage"));
 const ActivateNFCPage = lazyPage(() => import("@/pages/ActivateNFCPage"));
 const NFCWritePage = lazyPage(() => import("@/pages/NFCWritePage"));
 const NFCRedirectPage = lazyPage(() => import("@/pages/NFCRedirectPage"));
@@ -165,6 +167,22 @@ function AccentSync() {
   return null;
 }
 
+// OCTO: captura ?ref=@usuario al llegar y, una vez con sesión, vincula al referidor (una sola vez; el +50 B llega al verificar el correo).
+function ReferralClaim() {
+  const { token } = useAuth();
+  React.useEffect(() => {
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    if (ref) localStorage.setItem("bruno_ref", ref.replace(/^@/, ""));
+  }, []);
+  React.useEffect(() => {
+    const saved = localStorage.getItem("bruno_ref");
+    if (!token || !saved) return;
+    axios.post(`${process.env.REACT_APP_BACKEND_URL}/api/octo/referral/claim`, { ref: saved }, { headers: { Authorization: `Bearer ${token}` } })
+      .catch(() => {}).finally(() => localStorage.removeItem("bruno_ref"));
+  }, [token]);
+  return null;
+}
+
 function AppRouter() {
   const location = useLocation();
   
@@ -223,6 +241,7 @@ function AppRouter() {
       <Route path="/c/:cardId" element={<ViewCardPage />} />
       <Route path="/cupon/:couponId" element={<CouponLandingPage />} />
       <Route path="/purchases" element={<ProtectedRoute><MyPurchasesPage /></ProtectedRoute>} />
+      <Route path="/octo" element={<ProtectedRoute><OctoWalletPage /></ProtectedRoute>} />
       <Route path="/t/:token" element={<TransferReceivePage />} />
       <Route path="/wallet" element={<ProtectedRoute><ReceivedCardsPage /></ProtectedRoute>} />
       <Route path="/cards/:cardId/transfer" element={<ProtectedRoute><CardTransferPage /></ProtectedRoute>} />

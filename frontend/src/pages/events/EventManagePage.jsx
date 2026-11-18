@@ -34,6 +34,29 @@ const BuyButton = ({ ev, kind, packId, templateId, label, price, settings, token
   );
 };
 
+// Plantilla premium pagada con Octo (A, B o C) — precio USD de referencia × equivalencia; sin pasar por Stripe/Wompi.
+const OctoTemplateButtons = ({ ev, templateId, usd, token, onDone }) => {
+  const [busy, setBusy] = useState("");
+  const [bal, setBal] = useState(null);
+  useEffect(() => { axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/octo/wallet?limit=1`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setBal(r.data.balances)).catch(() => {}); }, [token]);
+  const minor = Math.round((usd || 0) * 100);
+  const pay = async (cur) => {
+    setBusy(cur);
+    try {
+      await axios.post(`${process.env.REACT_APP_BACKEND_URL}/api/octo/pay/event-template/${ev.id}`, { template_id: templateId, currency: cur }, { headers: { Authorization: `Bearer ${token}` } });
+      brunoToast.success(`Plantilla desbloqueada con Octo ${cur}`); onDone?.();
+    } catch (e) { brunoToast.error(errText(e, "No se pudo pagar con Octo")); } finally { setBusy(""); }
+  };
+  if (!minor) return null;
+  return (
+    <div className="flex flex-wrap gap-1 mt-1" data-testid={`tpl-octo-${templateId}`}>
+      {["A", "B", "C"].map((cur) => { const price = minor; const enough = bal ? (bal[cur]?.amount || 0) >= price : true; return (
+        <button key={cur} type="button" onClick={() => pay(cur)} disabled={!!busy || !enough} title={enough ? `Pagar ${price} Octo ${cur}` : `Saldo insuficiente en Octo ${cur}`} className="h-6 px-2 rounded-full border text-[10px] font-semibold disabled:opacity-40" data-testid={`tpl-octo-${templateId}-${cur}`}>{busy === cur ? "…" : `${price} ${cur}`}</button>
+      ); })}
+    </div>
+  );
+};
+
 const InviteRow = ({ inv, ev, onDelete }) => {
   const [qr, setQr] = useState("");
   const url = `${window.location.origin}/e/${ev.id}/i/${inv.id}`;
@@ -125,7 +148,7 @@ export default function EventManagePage() {
                 {t.preview_url ? <img src={t.preview_url} alt={t.name} className="h-24 w-full object-cover rounded-lg mb-1.5" /> : <div className="h-24 rounded-lg mb-1.5" style={{ background: t.theme?.bg || "#222" }} />}
                 <p className="font-semibold">{t.name} <span className="text-[10px] uppercase text-primary">Premium</span></p>
                 {owned ? <Button size="sm" variant={d.template_id === t.id ? "default" : "outline"} className="rounded-full mt-1 h-7" onClick={() => api.update(token, id, { template_id: t.id }).then(load).catch((e) => brunoToast.error(errText(e, "No se pudo aplicar")))} data-testid={`tpl-use-${t.id}`}>{d.template_id === t.id ? __t("En uso") : __t("Usar")}</Button>
-                  : <div className="mt-1"><BuyButton ev={d} kind="template" templateId={t.id} label={__t("Comprar")} price={fmtPrice(t.prices?.[d.market] ?? d.settings?.templates?.default_price?.[d.market], d.market)} settings={d.settings} token={token} testId={`buy-tpl-${t.id}`} small /></div>}
+                  : <div className="mt-1"><BuyButton ev={d} kind="template" templateId={t.id} label={__t("Comprar")} price={fmtPrice(t.prices?.[d.market] ?? d.settings?.templates?.default_price?.[d.market], d.market)} settings={d.settings} token={token} testId={`buy-tpl-${t.id}`} small /><OctoTemplateButtons ev={d} templateId={t.id} usd={t.prices?.US ?? d.settings?.templates?.default_price?.US} token={token} onDone={load} /></div>}
               </div>
             ); })}
           </div>

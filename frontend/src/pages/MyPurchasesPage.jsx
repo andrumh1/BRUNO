@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Mail, Receipt, CheckCircle2, ExternalLink, Repeat, Package, XCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -116,7 +116,7 @@ export default function MyPurchasesPage() {
   return (
     <div className="min-h-screen bg-background" data-testid="purchases-page">
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur-xl border-b border-border/40" style={{ paddingTop: "var(--safe-top, 0px)" }}>
-        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="purchases-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Mis compras")}</h1></div>
+        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="purchases-back"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Mis compras")}</h1><Link to="/octo" className="ml-auto text-xs font-semibold text-primary" data-testid="purchases-octo-link">{__t("Billetera Octo")} →</Link></div>
         <div className="flex gap-1 px-3 pb-2 overflow-x-auto">
           {TABS.map((t) => <button key={t.id} onClick={() => setParams({ tab: t.id })} className={`px-3 h-8 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${tab === t.id ? "bg-primary text-white" : "bg-muted text-muted-foreground"}`} data-testid={`purchases-tab-${t.id}`}>{t.label}</button>)}
         </div>
