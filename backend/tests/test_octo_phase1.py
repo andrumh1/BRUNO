@@ -33,7 +33,19 @@ def ev(type_, obj):
 async def seed(user_id: str, cur: str, amount: int):
     """Semilla QA (fuera de la API): abono idempotente etiquetado, para poder probar gastos/transferencias con saldo suficiente."""
     from services import octo as O
-    await O.credit(user_id, cur, amount, idem=f"qa_seed:{cur}:{uuid.uuid4().hex[:8]}", kind="earn" if cur != "A" else "purchase", note=f"Semilla QA Octo {cur}")
+    await O.credit(user_id, cur, amount, idem=f"qa_seed:{cur}:{uuid.uuid4().hex[:8]}", kind="earn" if cur != "A" else "purchase", note=f"Semilla QA {O.short(cur)}")
+
+
+def _today():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+
+def reset_today(uid, events):
+    """Solo cuentas QA: borra las ganancias de HOY de esos eventos y recalcula Plata/Bronce desde el libro (saldo = Σ movimientos)."""
+    mdb.octo_movements.delete_many({"user_id": uid, "event": {"$in": events}, "day": _today(), "kind": "earn"})
+    sums = {cur: sum(m["amount"] for m in mdb.octo_movements.find({"user_id": uid, "currency": cur, "status": {"$ne": "pending"}}, {"amount": 1})) for cur in "BC"}
+    mdb.octo_wallets.update_one({"user_id": uid}, {"$set": {"B": max(0, sums["B"]), "C": max(0, sums["C"])}}, upsert=True)
 
 
 async def main():
@@ -43,6 +55,7 @@ async def main():
             r = await c.post(f"{API}/auth/login", json={"identifier": u, "password": PW}); return r.json()
         A, B = await login("testa.qa"), await login("testb.qa")
         tA, tB = A["access_token"], B["access_token"]; uA, uB = A["user"]["id"], B["user"]["id"]
+        reset_today(uB, ["video_upload", "like_received", "comment_received", "save_received"]); reset_today(uA, ["view_watched", "product_share", "video_upload"])
         H = lambda t: {"Authorization": f"Bearer {t}"}
         async def wallet(t):
             return (await c.get(f"{API}/octo/wallet", headers=H(t))).json()
@@ -57,22 +70,21 @@ async def main():
         check("1 saldo de monedas aparece como Octo A (comprado 1:1) y A = comprado + ganado disponible", a["purchased"] == int(cw["balance_minor"]) and a["amount"] == a["purchased"] + a["earned_available"], str({k: a[k] for k in ('amount', 'purchased', 'earned_available')}))
         check("1 equivalencia en $ correcta (100 A = 1 USD)", abs(a["usd"] - a["amount"] / 100) < 0.005 and wA["config"]["rates"]["a_per_usd"] == 100, f"{a['amount']} A = ${a['usd']}")
         check("1 migración registrada (constancia por billetera con saldo)", mdb.money_settings.find_one({"key": "octo_migration"}) is not None and mdb.octo_movements.count_documents({"kind": "migration"}) >= 1)
-        check("1 etiquetas: packs se llaman Octo A", all("Octo A" in p["name"] for p in wA["packs"]))
+        check("1 etiquetas: packs se llaman Octo Oro", all("Octo Oro" in p["name"] for p in wA["packs"]))
 
         # ── 3. subir video: +10 B una vez; 4.º del día no acredita (relativo al tope restante de hoy) ──
         before_b_B = (await bal(tB))["B"]
-        used_today = (await wallet(tB))["earned_today"].get("video_upload", 0)
-        remaining = max(0, 30 - used_today)
+        used_today = (await wallet(tB))["earned_today"].get("video_upload", 0)  # nº de subidas acreditadas hoy
+        remaining = max(0, 3 - used_today)
         posts = []
         for i in range(4):
             r = await c.post(f"{API}/posts", json={"content": f"Video QA Octo {i}", "post_type": "video", "media": [{"type": "video", "url": f"https://example.com/qa{uuid.uuid4().hex[:6]}.mp4", "duration": 20}], "visibility": "public"}, headers=H(tB))
             posts.append(r.json().get("id") or r.json().get("post", {}).get("id"))
         after_b_B = (await bal(tB))["B"]
-        expected = min(remaining, 40) if remaining > 0 else 0
-        expected = min(expected, 30)
-        check("3 subir 4 videos acredita como máximo 3 cobros (+10 B c/u) en el día", after_b_B - before_b_B == expected, f"antes hoy={used_today} B · acreditado ahora={after_b_B - before_b_B} (esperado {expected})")
+        expected = min(remaining, 4) * 10
+        check("3 subir 4 videos acredita como máximo 3 cobros (+10 Plata c/u) en el día", after_b_B - before_b_B == expected, f"antes hoy={used_today} subidas · acreditado ahora={after_b_B - before_b_B} (esperado {expected})")
         mv4 = mdb.octo_movements.find_one({"idem": f"upload:{posts[3]}"}, {"_id": 0})
-        check("3 el 4.º video del día deja constancia con 0 B (tope diario)", bool(mv4) and mv4["amount"] == 0 and "tope" in (mv4.get("note") or "")) if remaining >= 30 or used_today >= 30 else check("3 el 4.º video del día no acredita más allá del tope", after_b_B - before_b_B <= 30)
+        check("3 el 4.º video del día deja constancia con 0 Plata (tope diario)", bool(mv4) and mv4["amount"] == 0 and "tope" in (mv4.get("note") or ""))
         mv1 = mdb.octo_movements.find_one({"idem": f"upload:{posts[0]}"}, {"_id": 0})
         check("3 cada video genera UN movimiento con su referencia (idempotente)", bool(mv1) and mdb.octo_movements.count_documents({"idem": f"upload:{posts[0]}"}) == 1 and mv1["ref"].get("video_id") == posts[0])
         vid = posts[0]
@@ -143,7 +155,7 @@ async def main():
         a1, b1_ = await bal(tA), await bal(tB)
         check("6 transferir 25 B: saldos exactos (−25 / +25), llega como B, sin corte", r.status_code == 200 and a0["B"] - a1["B"] == 25 and b1_["B"] - b0_["B"] == 25 and a0["A"] == a1["A"] and a0["C"] == a1["C"], f"{r.status_code} −{a0['B'] - a1['B']} / +{b1_['B'] - b0_['B']}")
         r = await c.post(f"{API}/octo/transfer", json={"to_username": "@testa.qa", "currency": "B", "amount": 5}, headers=H(tA)); check("6 transferirse a uno mismo → 400", r.status_code == 400 and "ti mismo" in r.text, r.text[:100])
-        r = await c.post(f"{API}/octo/transfer", json={"to_username": "testb.qa", "currency": "B", "amount": a1["B"] + 1}, headers=H(tA)); check("6 transferir más que el saldo → 402 y nada se mueve", r.status_code == 402 and (await bal(tA))["B"] == a1["B"], r.text[:100])
+        r = await c.post(f"{API}/octo/transfer", json={"to_username": "testb.qa", "currency": "C", "amount": a1["C"] + 1}, headers=H(tA)); check("6 transferir más que el saldo → 402 y nada se mueve", r.status_code == 402 and (await bal(tA))["C"] == a1["C"] and (await bal(tA))["B"] == a1["B"], r.text[:100])
         r = await c.post(f"{API}/octo/transfer", json={"to_username": "no_existe_qa_xyz", "currency": "B", "amount": 1}, headers=H(tA)); check("6 @ inexistente → 400", r.status_code == 400)
         r = await c.post(f"{API}/octo/transfer", json={"to_username": "testb.qa", "currency": "C", "amount": 10}, headers=H(tA)); a2, b2_ = await bal(tA), await bal(tB)
         check("6 transferir C conserva la moneda (C→C)", r.status_code == 200 and a1["C"] - a2["C"] == 10 and b2_["C"] - b1_["C"] == 10)
@@ -195,7 +207,7 @@ async def main():
         # ── 8. billetera: tres saldos + historial con moneda y concepto ──
         wA = await wallet(tA); wB = await wallet(tB)
         kindsA = {(h["currency"], h["kind"]) for h in wA["history"]}; kindsB = {(h["currency"], h["kind"]) for h in wB["history"]}
-        check("8 la billetera muestra los tres saldos con nombre", all(k in wA["balances"] for k in ("A", "B", "C")) and wA["balances"]["B"]["name"].startswith("Octo B") and wA["balances"]["C"]["name"].startswith("Octo C"))
+        check("8 la billetera muestra los tres saldos con nombre", all(k in wA["balances"] for k in ("A", "B", "C")) and wA["balances"]["B"]["name"].startswith("Octo Plata") and wA["balances"]["C"]["name"].startswith("Octo Bronce"))
         check("8 historial del comprador: regalos en A/B/C, transferencias, descuento quemado, view, compra", {("C", "gift_sent"), ("A", "gift_sent"), ("B", "gift_sent"), ("B", "transfer_out"), ("C", "transfer_out"), ("A", "transfer_out"), ("B", "marketplace_discount_burn"), ("C", "earn"), ("B", "earn")} <= kindsA, str(sorted(kindsA))[:300])
         check("8 historial del creador: views (C), likes/comentarios/guardados/uploads (B), regalos recibidos, transferencias, venta (A)", {("C", "earn"), ("B", "earn"), ("C", "gift_received"), ("B", "gift_received"), ("A", "earn_gift"), ("B", "transfer_in"), ("A", "transfer_in"), ("A", "earn_marketplace")} <= kindsB, str(sorted(kindsB))[:300])
         check("8 cada movimiento trae moneda, concepto, monto y fecha", all(h.get("currency") and h.get("concept") and "amount" in h and h.get("created_at") for h in wA["history"] + wB["history"]))

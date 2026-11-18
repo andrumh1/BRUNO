@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { OCTO_SHORT, fmtOcto } from "@/components/octo/octoFormat";
 import QRCode from "qrcode";
 import { ArrowLeft, Copy, ExternalLink, Loader2, Plus, QrCode, Save, Smartphone, Trash2, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ const BuyButton = ({ ev, kind, packId, templateId, label, price, settings, token
   );
 };
 
-// Plantilla premium pagada con Octo (A, B o C) — precio USD de referencia × equivalencia; sin pasar por Stripe/Wompi.
+// Plantilla premium pagada con Octo (Oro, Plata o Bronce) — precio USD de referencia × equivalencia; sin pasar por Stripe/Wompi.
 const OctoTemplateButtons = ({ ev, templateId, usd, token, onDone }) => {
   const [busy, setBusy] = useState("");
   const [bal, setBal] = useState(null);
@@ -44,14 +45,14 @@ const OctoTemplateButtons = ({ ev, templateId, usd, token, onDone }) => {
     setBusy(cur);
     try {
       await axios.post(`${process.env.REACT_APP_BACKEND_URL}/api/octo/pay/event-template/${ev.id}`, { template_id: templateId, currency: cur }, { headers: { Authorization: `Bearer ${token}` } });
-      brunoToast.success(`Plantilla desbloqueada con Octo ${cur}`); onDone?.();
+      brunoToast.success(`Plantilla desbloqueada con ${OCTO_SHORT[cur]}`); onDone?.();
     } catch (e) { brunoToast.error(errText(e, "No se pudo pagar con Octo")); } finally { setBusy(""); }
   };
   if (!minor) return null;
   return (
     <div className="flex flex-wrap gap-1 mt-1" data-testid={`tpl-octo-${templateId}`}>
       {["A", "B", "C"].map((cur) => { const price = minor; const enough = bal ? (bal[cur]?.amount || 0) >= price : true; return (
-        <button key={cur} type="button" onClick={() => pay(cur)} disabled={!!busy || !enough} title={enough ? `Pagar ${price} Octo ${cur}` : `Saldo insuficiente en Octo ${cur}`} className="h-6 px-2 rounded-full border text-[10px] font-semibold disabled:opacity-40" data-testid={`tpl-octo-${templateId}-${cur}`}>{busy === cur ? "…" : `${price} ${cur}`}</button>
+        <button key={cur} type="button" onClick={() => pay(cur)} disabled={!!busy || !enough} title={enough ? `Pagar ${fmtOcto(price, cur)}` : `Saldo insuficiente en ${OCTO_SHORT[cur]}`} className="h-6 px-2 rounded-full border text-[10px] font-semibold disabled:opacity-40" data-testid={`tpl-octo-${templateId}-${cur}`}>{busy === cur ? "…" : fmtOcto(price, cur)}</button>
       ); })}
     </div>
   );

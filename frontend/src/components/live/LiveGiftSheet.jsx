@@ -9,7 +9,7 @@ import { OCTO_SHORT, fmtOcto } from "@/components/octo/octoFormat";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-/** Regalos pagados con Octo A (100 A = 1 USD), B o C: el creador recibe la misma moneda menos el corte de plataforma. Débito atómico en servidor. */
+/** Regalos pagados con Octo Oro (100 Oro = 1 USD), Plata o Bronce: el creador recibe la misma moneda menos el corte de plataforma. Débito atómico en servidor. */
 export default function LiveGiftSheet({ liveId, onClose, onSent }) {
   const { token } = useAuth();
   const headers = { Authorization: `Bearer ${token}` };
@@ -41,7 +41,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
       onSent?.(r.data); setSel(null); setQty(1);
     } catch (e) {
       const d = e?.response?.data?.detail;
-      if (d?.code === "credits_required") { if (d.currency === "A") setTopup(true); brunoToast.error(`Saldo insuficiente en ${OCTO_SHORT[d.currency || cur]}`, { description: `Tienes ${fmtOcto(d.balance, d.currency || cur)} y necesitas ${fmtOcto(d.needed, d.currency || cur)}.` }); }
+      if (d?.code === "credits_required") { if (d.currency === "A") setTopup(true); brunoToast.error(`Saldo insuficiente en ${OCTO_SHORT[d.currency || cur]}`, { description: `Tienes ${fmtOcto(d.balance, d.currency || cur)} y necesitas ${fmtOcto(d.needed, d.currency || cur)}.` }); load(); }
       else brunoToast.error(typeof d === "string" ? d : d?.message || "No se pudo enviar el regalo");
     } finally { setBusy(false); }
   };
@@ -68,7 +68,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
         {topup && wallet && cur === "A" && (
           <div className="grid grid-cols-4 gap-1.5" data-testid="gift-packs">
             {wallet.packs.map((p) => <button key={p.id} onClick={() => buyPack(p)} disabled={checkout.busy} className="h-12 rounded-xl bg-foreground/[0.06] text-xs font-bold leading-tight" data-testid={`gift-pack-${p.id}`}>{fmtOcto(p.usd, "A")}<span className="block text-[9px] font-normal text-muted-foreground">{fmtMoney(p.usd / 100)}</span></button>)}
-            <p className="col-span-4 text-[10px] text-muted-foreground">100 Octo A = 1 USD. Pago seguro con tarjeta (Stripe). Volverás a este live al terminar.</p>
+            <p className="col-span-4 text-[10px] text-muted-foreground">100 Octo Oro = 1 USD. Pago seguro con tarjeta (Stripe). Volverás a este live al terminar.</p>
           </div>
         )}
         {!catalog ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : (
@@ -94,7 +94,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
             <button onClick={send} disabled={busy || !enough} className="h-10 px-4 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50" data-testid="gift-send-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : enough ? "Confirmar y enviar" : `Sin ${OCTO_SHORT[cur]} suficiente`}</button>
           </div>
         )}
-        {catalog && <p className="text-[10px] text-muted-foreground">El creador recibe el {catalog.creator_pct ?? 100 - catalog.bruno_fee_pct} % en el mismo Octo con el que pagas (A, B o C); BRUNO retiene el {catalog.bruno_fee_pct} %. Cada regalo guarda el precio y la comisión del momento.</p>}
+        {catalog && <p className="text-[10px] text-muted-foreground">El creador recibe el {catalog.creator_pct ?? 100 - catalog.bruno_fee_pct} % en el mismo Octo con el que pagas (Oro, Plata o Bronce); BRUNO retiene el {catalog.bruno_fee_pct} %. Cada regalo guarda el precio y la comisión del momento.</p>}
       </div>
     </div>
   );

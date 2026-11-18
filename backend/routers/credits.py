@@ -70,17 +70,18 @@ class GiftBody(BaseModel):
     live_id: str
     gift_id: str
     quantity: int = Field(1, ge=1, le=50)
-    currency: str = "A"  # Octo A | B | C — el creador recibe la MISMA moneda menos el corte de plataforma
+    currency: str = "A"  # A=Octo Oro | B=Octo Plata | C=Octo Bronce — el creador recibe la MISMA moneda menos el corte de plataforma
 
 
 @router.post("/gift")
 async def send_gift(body: GiftBody, current_user: User = Depends(get_current_user)):
-    """Regalo pagado con Octo A, B o C: débito atómico (sin saldo negativo ni doble gasto) + regalo + ingreso del creador en la MISMA moneda menos el corte (30 %)."""
+    """Regalo pagado con Octo Oro, Plata o Bronce: débito atómico (sin saldo negativo ni doble gasto) + regalo + ingreso del creador en la MISMA moneda menos el corte (30 %).
+    Sin tarifa Stripe en ningún caso (la de Oro ya se absorbió al comprarlo); el corte usa la regla única de redondeo de la configuración Octo y siempre cuadra."""
     from routers.lives import _broadcast
     from services import octo as O
     cur = (body.currency or "A").upper()
     if cur not in O.CURRENCIES:
-        raise HTTPException(status_code=400, detail="Moneda no válida (A, B o C)")
+        raise HTTPException(status_code=400, detail="Moneda no válida (Octo Oro, Plata o Bronce)")
     live = await db.lives.find_one({"id": body.live_id, "status": "live"}, {"_id": 0, "id": 1, "host_id": 1, "allow_gifts": 1, "banned_user_ids": 1, "is_private": 1})
     if not live:
         raise HTTPException(status_code=404, detail="El live no está activo")
@@ -100,13 +101,13 @@ async def send_gift(body: GiftBody, current_user: User = Depends(get_current_use
     total_minor = int(g["price_minor"]) * body.quantity
     total = O.prices_for_minor(total_minor, ocfg)[cur]  # precio en la moneda elegida (equivalencia de configuración)
     pct = await _gift_fee_pct()
-    fee = int(round(total * pct / 100))
+    fee, _net = O.split_cut(total, pct, ocfg)  # regla única de redondeo: fee + neto == total
     gift_doc_id = str(uuid.uuid4())
     name = f"{g['emoji']} {g['name']} ×{body.quantity}"
     try:
         sp = await O.spend(current_user.id, cur, total, idem=f"gift:{gift_doc_id}:spend", kind="gift_sent", ref={"gift_id": gift_doc_id, "live_id": live["id"], "to_user_id": live["host_id"]}, note=f"Regalo {name}")
     except O.InsufficientFunds as e:
-        raise HTTPException(status_code=402, detail={"code": "credits_required", "message": f"Saldo insuficiente en Octo {cur}", "currency": cur, "balance": e.balance, "needed": e.needed,
+        raise HTTPException(status_code=402, detail={"code": "credits_required", "message": f"Saldo insuficiente en {O.short(cur, ocfg)}: tienes {O.fmt(e.balance, cur, ocfg)} y necesitas {O.fmt(e.needed, cur, ocfg)}", "currency": cur, "balance": e.balance, "needed": e.needed,
                                                      "balance_minor": e.balance if cur == "A" else None, "needed_minor": e.needed if cur == "A" else None})
     ts = now_iso()
     ledger_id = None

@@ -1,54 +1,63 @@
 """OCTO — la moneda única del ecosistema OVC dentro de BRUNO (Fase 1).
 
-Tres saldos por usuario:
-- A (dinero real, 100 A = 1 USD): comprado (credit_wallets) + ganado (ledger, retirable). 1 A = 1 centavo.
-- B (interacción): se gana con acciones verificables; se gasta en regalos, plantillas y descuento parcial del marketplace. No se convierte a dinero.
-- C (views): se gana solo con views válidas; circuito cerrado (regalos, plantillas, funciones). Nunca se convierte en dinero ni en B.
+Tres saldos por usuario (A/B/C son solo la clave interna; el usuario ve Octo Oro / Octo Plata / Octo Bronce):
+- A · Octo Oro (dinero real, 100 Oro = 1 USD): comprado (credit_wallets) + ganado (ledger, retirable). 1 Oro = 1 centavo.
+- B · Octo Plata (interacción): se gana con acciones verificables; se gasta en regalos, plantillas y descuento parcial del marketplace. No se convierte a dinero.
+- C · Octo Bronce (views): se gana solo con views válidas; circuito cerrado (regalos, plantillas, funciones). Nunca se convierte en dinero ni en Plata.
 
-Reglas: toda ganancia nace de un evento del backend con clave idempotente (`idem`, índice único); topes diarios por evento;
-ningún saldo queda negativo (débitos condicionales); TODA la configuración vive en OCTO_DEFAULTS (ajustable desde admin sin tocar código).
+Reglas: toda ganancia nace de un evento del backend con clave idempotente (`idem`, índice único); topes diarios por evento (nº de eventos/día, día UTC);
+ningún saldo queda negativo (débitos condicionales); las transferencias se asientan como UN par de partidas ligadas al mismo transfer_id y se aplican
+con marcadores idempotentes (o se mueven los dos lados o ninguno; `repair_transfers` completa cualquier par a medias).
+TODA la configuración vive en OCTO_DEFAULTS (ajustable desde admin sin tocar código).
 """
 import logging
+import math
+import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Optional
 
 from pymongo import ASCENDING, DESCENDING
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import DuplicateKeyError, BulkWriteError
 
 from utils.database import db
-from services.financial import get_money_config, wallet_of, now_iso
+from services.financial import wallet_of, now_iso
 from services import ledger as L
 
 logger = logging.getLogger(__name__)
 PLATFORM = L.PLATFORM
 CURRENCIES = ("A", "B", "C")
+DAY_RESET = "00:00 UTC"  # los topes diarios y de transferencia se reinician a medianoche UTC
 
 # ───────────────────────── configuración única (valores por defecto) ─────────────────────────
 OCTO_DEFAULTS = {
-    "names": {"A": "Octo A · Dinero real", "B": "Octo B · Interacción", "C": "Octo C · Views"},
-    "rates": {"a_per_usd": 100, "b_per_a": 1, "c_per_a": 1},  # equivalencia para precios en las tres monedas (1 A = 1 B = 1 C por defecto)
-    # Ganancias: amount por evento; daily_cap = máximo de unidades acreditadas por día (UTC) por esa vía; None = sin tope
+    "names": {"A": "Octo Oro · Dinero real", "B": "Octo Plata · Interacción", "C": "Octo Bronce · Views"},
+    "short": {"A": "Octo Oro", "B": "Octo Plata", "C": "Octo Bronce"},
+    "unit": {"A": "Oro", "B": "Plata", "C": "Bronce"},
+    "rates": {"a_per_usd": 100, "b_per_a": 1, "c_per_a": 1},  # equivalencia para precios en las tres monedas (1 Oro = 1 Plata = 1 Bronce por defecto)
+    # Ganancias: amount por evento; max_per_day = nº máximo de eventos acreditados por día (UTC) por esa vía; None = sin tope
     "earn": {
-        "video_upload": {"currency": "B", "amount": 10, "daily_cap": 30, "label": "Subir un video"},                 # 3 cobros al día
-        "like_received": {"currency": "B", "amount": 1, "daily_cap": 50, "label": "Like en tu video"},
-        "comment_received": {"currency": "B", "amount": 2, "daily_cap": 60, "label": "Comentario en tu video"},  # 30 comentarios al día
-        "save_received": {"currency": "B", "amount": 3, "daily_cap": 90, "label": "Guardaron tu video o tarjeta"},  # 30 guardados al día
-        "marketplace_purchase": {"currency": "B", "amount": 20, "daily_cap": None, "label": "Compra completada en Marketplace"},
-        "marketplace_sale": {"currency": "B", "amount": 30, "daily_cap": None, "label": "Venta completada en Marketplace"},
-        "product_share": {"currency": "B", "amount": 1, "daily_cap": 10, "label": "Compartir un producto"},
-        "referral": {"currency": "B", "amount": 50, "daily_cap": None, "label": "Referido registrado"},
-        "view_received": {"currency": "C", "amount": 5, "daily_cap": None, "label": "View válida en tu video"},
-        "view_watched": {"currency": "C", "amount": 1, "daily_cap": 100, "label": "Ver un video (view válida)"},
+        "video_upload": {"currency": "B", "amount": 10, "max_per_day": 3, "label": "Subir un video"},
+        "like_received": {"currency": "B", "amount": 1, "max_per_day": 50, "label": "Like en tu video"},
+        "comment_received": {"currency": "B", "amount": 2, "max_per_day": 30, "label": "Comentario en tu video"},
+        "save_received": {"currency": "B", "amount": 3, "max_per_day": 30, "label": "Guardaron tu video o tarjeta"},
+        "marketplace_purchase": {"currency": "B", "amount": 20, "max_per_day": None, "label": "Compra completada en Marketplace"},
+        "marketplace_sale": {"currency": "B", "amount": 30, "max_per_day": None, "label": "Venta completada en Marketplace"},
+        "product_share": {"currency": "B", "amount": 1, "max_per_day": 10, "label": "Compartir un producto"},
+        "referral": {"currency": "B", "amount": 50, "max_per_day": None, "label": "Referido registrado"},
+        "view_received": {"currency": "C", "amount": 5, "max_per_day": None, "label": "View válida en tu video"},
+        "view_watched": {"currency": "C", "amount": 1, "max_per_day": 100, "label": "Ver un video (view válida)"},
     },
     "transfer": {"daily_caps": {"A": 50000, "B": 5000, "C": 5000}, "min": {"A": 100, "B": 1, "C": 1}},  # A en centavos (50000 = $500/día)
-    "marketplace_b_discount_pct": 20,     # % máximo del precio pagable con B
-    "views_to_money_enabled": False,      # desde la Fase 1 las views nuevas acreditan C, no dinero
+    "marketplace_b_discount_pct": 20,     # % máximo del precio pagable con Octo Plata
+    "fee_rounding": "half_up",            # regla ÚNICA de redondeo del corte de plataforma (half_up | floor | ceil); siempre fee + neto = total
+    "views_to_money_enabled": False,      # desde la Fase 1 las views nuevas acreditan Bronce, no dinero
     "referral_claim_days": 7,             # ventana para vincular al referidor tras crear la cuenta
+    "day_reset": DAY_RESET,
 }
 KIND_LABEL = {"earn": "Ganancia", "gift_sent": "Regalo enviado", "gift_received": "Regalo recibido", "gift_fee": "Corte de plataforma (regalo)", "transfer_out": "Transferencia enviada", "transfer_in": "Transferencia recibida",
               "template": "Plantilla premium", "marketplace_discount_hold": "Descuento Marketplace (reservado)", "marketplace_discount_burn": "Descuento Marketplace (quemado)", "marketplace_discount_release": "Descuento Marketplace (devuelto)",
-              "purchase": "Compra de Octo A", "migration": "Migración de monedas"}
+              "purchase": "Compra de Octo Oro", "migration": "Migración a Octo Oro"}
 
 
 def _deep_merge(base: dict, over: dict) -> dict:
@@ -63,10 +72,35 @@ async def get_config() -> dict:
     return _deep_merge(OCTO_DEFAULTS, doc or {})
 
 
+def short(cur: str, cfg: Optional[dict] = None) -> str:
+    return ((cfg or OCTO_DEFAULTS)["short"]).get(cur, f"Octo {cur}")
+
+
+def unit(cur: str, cfg: Optional[dict] = None) -> str:
+    return ((cfg or OCTO_DEFAULTS)["unit"]).get(cur, cur)
+
+
+def fmt(amount: int, cur: str, cfg: Optional[dict] = None) -> str:
+    """«1.500 Oro» (siempre con separador de miles)."""
+    n = int(amount or 0)
+    s = f"{abs(n):,}".replace(",", ".")
+    return f"{'-' if n < 0 else ''}{s} {unit(cur, cfg)}"
+
+
+def split_cut(total: int, pct: float, cfg: Optional[dict] = None) -> tuple:
+    """Corte de plataforma con la regla única de redondeo de la configuración. Devuelve (fee, neto) enteros con fee + neto == total."""
+    mode = ((cfg or OCTO_DEFAULTS).get("fee_rounding") or "half_up")
+    raw = int(total) * float(pct) / 100.0
+    fee = math.floor(raw + 0.5) if mode == "half_up" else (math.ceil(raw) if mode == "ceil" else math.floor(raw))
+    fee = max(0, min(int(total), int(fee)))
+    return fee, int(total) - fee
+
+
 async def ensure_indexes():
     await db.octo_movements.create_index([("idem", ASCENDING)], unique=True, name="octo_idem")
     await db.octo_movements.create_index([("user_id", ASCENDING), ("created_at", DESCENDING)], name="octo_user_time")
     await db.octo_movements.create_index([("user_id", ASCENDING), ("event", ASCENDING), ("day", ASCENDING)], name="octo_user_event_day")
+    await db.octo_movements.create_index([("ref.transfer_id", ASCENDING)], name="octo_transfer_id", sparse=True)
     await db.octo_wallets.create_index([("user_id", ASCENDING)], unique=True, name="octo_wallet_user")
 
 
@@ -76,7 +110,7 @@ def _day() -> str:
 
 class InsufficientFunds(Exception):
     def __init__(self, currency: str, balance: int, needed: int):
-        super().__init__(f"Saldo insuficiente en Octo {currency}")
+        super().__init__(f"Saldo insuficiente en {short(currency)}")
         self.currency, self.balance, self.needed = currency, balance, needed
 
 
@@ -84,7 +118,7 @@ class InsufficientFunds(Exception):
 async def _octo_wallet(user_id: str) -> dict:
     w = await db.octo_wallets.find_one({"user_id": user_id}, {"_id": 0})
     if not w:
-        w = {"user_id": user_id, "B": 0, "C": 0, "created_at": now_iso()}
+        w = {"user_id": user_id, "B": 0, "C": 0, "tx": [], "created_at": now_iso()}
         await db.octo_wallets.update_one({"user_id": user_id}, {"$setOnInsert": w}, upsert=True)
     return w
 
@@ -99,16 +133,29 @@ async def balances(user_id: str) -> dict:
     earned = int(lb["available_minor"])
     pending = int(lb["pending_minor"])
     a_total = purchased + earned
-    return {"A": {"amount": a_total, "spendable": a_total, "purchased": purchased, "earned_available": earned, "pending": pending, "withdrawable": earned, "usd": round(a_total / 100, 2), "name": cfg["names"]["A"]},
-            "B": {"amount": int(w.get("B") or 0), "name": cfg["names"]["B"]}, "C": {"amount": int(w.get("C") or 0), "name": cfg["names"]["C"]}, "rates": cfg["rates"]}
+    return {"A": {"amount": a_total, "spendable": a_total, "purchased": purchased, "earned_available": earned, "pending": pending, "withdrawable": earned, "usd": round(a_total / 100, 2), "name": cfg["names"]["A"], "short": cfg["short"]["A"], "unit": cfg["unit"]["A"]},
+            "B": {"amount": int(w.get("B") or 0), "name": cfg["names"]["B"], "short": cfg["short"]["B"], "unit": cfg["unit"]["B"]},
+            "C": {"amount": int(w.get("C") or 0), "name": cfg["names"]["C"], "short": cfg["short"]["C"], "unit": cfg["unit"]["C"]}, "rates": cfg["rates"]}
+
+
+async def balance_of(user_id: str, currency: str) -> int:
+    if currency == "A":
+        return int((await wallet_of(user_id)).get("balance_minor") or 0) + int((await L.balance(user_id))["available_minor"])
+    return int((await _octo_wallet(user_id)).get(currency) or 0)
 
 
 # ───────────────────────── movimientos (idempotentes) ─────────────────────────
-async def _record(*, idem: str, user_id: str, currency: str, amount: int, kind: str, event: Optional[str] = None, ref: Optional[dict] = None, note: str = "") -> Optional[dict]:
+def _movement(*, idem: str, user_id: str, currency: str, amount: int, kind: str, event: Optional[str] = None, ref: Optional[dict] = None, note: str = "", status: Optional[str] = None) -> dict:
     doc = {"id": str(uuid.uuid4()), "idem": idem, "user_id": user_id, "currency": currency, "amount": int(amount), "kind": kind, "event": event, "ref": ref or {}, "note": note, "day": _day(), "created_at": now_iso()}
+    if status:
+        doc["status"] = status
+    return doc
+
+
+async def _record(**kw) -> Optional[dict]:
+    doc = _movement(**kw)
     try:
         await db.octo_movements.insert_one(dict(doc))
-        doc.pop("_id", None)
         return doc
     except DuplicateKeyError:
         return None
@@ -119,13 +166,13 @@ async def _inc(user_id: str, currency: str, amount: int):
     await db.octo_wallets.update_one({"user_id": user_id}, {"$inc": {currency: int(amount)}, "$set": {"updated_at": now_iso()}})
 
 
-async def credited_today(user_id: str, event: str) -> int:
-    r = await db.octo_movements.aggregate([{"$match": {"user_id": user_id, "event": event, "day": _day(), "amount": {"$gt": 0}}}, {"$group": {"_id": None, "s": {"$sum": "$amount"}}}]).to_list(1)
-    return int(r[0]["s"]) if r else 0
+async def events_today(user_id: str, event: str) -> int:
+    """Nº de eventos acreditados hoy (UTC) por esa vía (los registros «tope alcanzado» con 0 no cuentan)."""
+    return int(await db.octo_movements.count_documents({"user_id": user_id, "event": event, "day": _day(), "amount": {"$gt": 0}}))
 
 
 async def earn(user_id: str, event: str, idem: str, ref: Optional[dict] = None, note: str = "") -> dict:
-    """Acredita la ganancia del evento (B o C) una sola vez por `idem`, respetando el tope diario. Devuelve {credited, currency, amount, reason}."""
+    """Acredita la ganancia del evento (Plata o Bronce) una sola vez por `idem`, respetando el tope diario de eventos. Devuelve {credited, currency, amount, reason}."""
     if not user_id or user_id == PLATFORM:
         return {"credited": 0, "reason": "no_user"}
     cfg = await get_config()
@@ -135,13 +182,10 @@ async def earn(user_id: str, event: str, idem: str, ref: Optional[dict] = None, 
     cur, amount = rule["currency"], int(rule["amount"])
     if await db.octo_movements.find_one({"idem": idem}, {"_id": 0, "id": 1}):
         return {"credited": 0, "currency": cur, "amount": 0, "reason": "duplicate"}
-    cap = rule.get("daily_cap")
-    if cap is not None:
-        remaining = int(cap) - await credited_today(user_id, event)
-        if remaining <= 0:
-            await _record(idem=idem, user_id=user_id, currency=cur, amount=0, kind="earn", event=event, ref=ref, note=f"{rule.get('label') or event} · tope diario alcanzado")
-            return {"credited": 0, "currency": cur, "amount": 0, "reason": "daily_cap"}
-        amount = min(amount, remaining)
+    cap = rule.get("max_per_day")
+    if cap is not None and await events_today(user_id, event) >= int(cap):
+        await _record(idem=idem, user_id=user_id, currency=cur, amount=0, kind="earn", event=event, ref=ref, note=f"{rule.get('label') or event} · tope diario alcanzado ({int(cap)}/día)")
+        return {"credited": 0, "currency": cur, "amount": 0, "reason": "daily_cap"}
     mv = await _record(idem=idem, user_id=user_id, currency=cur, amount=amount, kind="earn", event=event, ref=ref, note=note or rule.get("label") or event)
     if not mv:
         return {"credited": 0, "currency": cur, "amount": 0, "reason": "duplicate"}
@@ -150,7 +194,7 @@ async def earn(user_id: str, event: str, idem: str, ref: Optional[dict] = None, 
 
 
 async def credit(user_id: str, currency: str, amount: int, idem: str, kind: str, ref: Optional[dict] = None, note: str = "") -> bool:
-    """Abono B/C/A (A → saldo comprado/recibido, no retirable). Idempotente."""
+    """Abono Plata/Bronce/Oro (Oro → saldo comprado/recibido, no retirable). Idempotente."""
     if amount <= 0:
         return False
     if currency == "A":
@@ -168,7 +212,7 @@ async def credit(user_id: str, currency: str, amount: int, idem: str, kind: str,
 
 
 async def spend(user_id: str, currency: str, amount: int, idem: str, kind: str, ref: Optional[dict] = None, note: str = "") -> dict:
-    """Débito atómico sin saldo negativo. A: primero lo comprado (credit_wallets), después lo ganado disponible (entrada negativa del ledger).
+    """Débito atómico sin saldo negativo. Oro: primero lo comprado (credit_wallets), después lo ganado disponible (entrada negativa del ledger).
     Idempotente por `idem` (una segunda llamada no vuelve a descontar). Lanza InsufficientFunds."""
     if amount <= 0:
         raise ValueError("Importe no válido")
@@ -186,7 +230,7 @@ async def spend(user_id: str, currency: str, amount: int, idem: str, kind: str, 
             await db.octo_wallets.update_one({"user_id": user_id}, {"$inc": {currency: int(amount)}})
             return {"spent": 0, "duplicate": True}
         return {"spent": amount, "duplicate": False, "movement_id": mv["id"], "from_purchased": None}
-    # ── A ──
+    # ── Oro ──
     cw = await wallet_of(user_id)
     r = await db.credit_wallets.find_one_and_update({"user_id": user_id, "balance_minor": {"$gte": int(amount)}}, {"$inc": {"balance_minor": -int(amount)}, "$set": {"updated_at": now_iso()}})
     if r:
@@ -232,19 +276,107 @@ async def transferred_today(user_id: str, currency: str) -> int:
     return -int(r[0]["s"]) if r else 0
 
 
-async def transfer(sender: dict, to_username: str, currency: str, amount: int, note: str = "", idem: Optional[str] = None) -> dict:
+async def resolve_user(username: str) -> Optional[dict]:
+    """@ exacto sin distinguir mayúsculas → la cuenta exacta (id). None si no existe."""
     from utils import handles as H  # noqa: PLC0415
+    h = H.normalize_username(username or "")
+    if not h:
+        return None
+    return await db.users.find_one({"username": {"$regex": f"^{re.escape(h)}$", "$options": "i"}}, {"_id": 0, "id": 1, "username": 1, "name": 1})
+
+
+async def _debit_marked(user_id: str, currency: str, amount: int, tag: str, split: Optional[dict] = None):
+    """Débito idempotente por `tag` (marcador en la propia billetera, en la MISMA escritura que el $inc). Lanza InsufficientFunds sin tocar nada."""
+    if currency in ("B", "C"):
+        w = await _octo_wallet(user_id)
+        if tag in (w.get("tx") or []):
+            return
+        r = await db.octo_wallets.find_one_and_update({"user_id": user_id, currency: {"$gte": int(amount)}, "tx": {"$ne": tag}},
+                                                      {"$inc": {currency: -int(amount)}, "$push": {"tx": {"$each": [tag], "$slice": -500}}, "$set": {"updated_at": now_iso()}})
+        if not r:
+            w = await _octo_wallet(user_id)
+            if tag in (w.get("tx") or []):
+                return
+            raise InsufficientFunds(currency, int(w.get(currency) or 0), amount)
+        return
+    # Oro: reparto fijado al asentar el par (from_purchased / from_earned) para que cualquier reintento aplique exactamente lo mismo
+    fp, fe = int((split or {}).get("from_purchased") or 0), int((split or {}).get("from_earned") or 0)
+    cw = await wallet_of(user_id)
+    purchased_done = tag in (cw.get("tx") or [])
+    if fp > 0 and not purchased_done:
+        r = await db.credit_wallets.find_one_and_update({"user_id": user_id, "balance_minor": {"$gte": fp}, "tx": {"$ne": tag}},
+                                                        {"$inc": {"balance_minor": -fp}, "$push": {"tx": {"$each": [tag], "$slice": -500}}, "$set": {"updated_at": now_iso()}})
+        if not r:
+            raise InsufficientFunds("A", await balance_of(user_id, "A"), amount)
+    if fe > 0:
+        if not await db.ledger.find_one({"idem_key": f"octo:{tag}"}, {"_id": 0, "id": 1}):
+            if int((await L.balance(user_id))["available_minor"]) < fe:
+                if fp > 0 and not purchased_done:  # compensar la parte comprada: nada se movió
+                    await db.credit_wallets.update_one({"user_id": user_id}, {"$inc": {"balance_minor": fp}, "$pull": {"tx": tag}})
+                raise InsufficientFunds("A", await balance_of(user_id, "A"), amount)
+        await L.post_entry(idem_key=f"octo:{tag}", user_id=user_id, source="octo_spend", gross_minor=-fe, stripe_fee_minor=0, bruno_fee_minor=0, net_minor=-fe,
+                           ref={"transfer_id": tag.split(":")[0], "octo_kind": "transfer_out"}, name="Transferencia de Octo Oro", release_days=0)
+
+
+async def _credit_marked(user_id: str, currency: str, amount: int, tag: str):
+    """Abono idempotente por `tag` (marcador en la misma escritura que el $inc)."""
+    if currency == "A":
+        await wallet_of(user_id)
+        await db.credit_wallets.update_one({"user_id": user_id, "tx": {"$ne": tag}}, {"$inc": {"balance_minor": int(amount)}, "$push": {"tx": {"$each": [tag], "$slice": -500}}, "$set": {"updated_at": now_iso()}})
+        return
+    await _octo_wallet(user_id)
+    await db.octo_wallets.update_one({"user_id": user_id, "tx": {"$ne": tag}}, {"$inc": {currency: int(amount)}, "$push": {"tx": {"$each": [tag], "$slice": -500}}, "$set": {"updated_at": now_iso()}})
+
+
+async def _settle_transfer(tid: str) -> dict:
+    """Aplica el par (débito → crédito) de forma idempotente. Lanza InsufficientFunds solo si el débito aún no se aplicó y no hay saldo."""
+    docs = await db.octo_movements.find({"ref.transfer_id": tid, "kind": {"$in": ["transfer_out", "transfer_in"]}}, {"_id": 0}).to_list(2)
+    out = next((d for d in docs if d["kind"] == "transfer_out"), None)
+    inn = next((d for d in docs if d["kind"] == "transfer_in"), None)
+    if not out or not inn:
+        return {"ok": False, "reason": "pair_missing"}
+    cur, amount = out["currency"], -int(out["amount"])
+    if out.get("status") == "pending":
+        await _debit_marked(out["user_id"], cur, amount, tag=f"{tid}:out", split=out.get("ref"))
+        await db.octo_movements.update_one({"id": out["id"]}, {"$set": {"status": "applied", "applied_at": now_iso()}})
+    if inn.get("status") == "pending":
+        await _credit_marked(inn["user_id"], cur, amount, tag=f"{tid}:in")
+        await db.octo_movements.update_one({"id": inn["id"]}, {"$set": {"status": "applied", "applied_at": now_iso()}})
+    return {"ok": True}
+
+
+async def repair_transfers(older_than_s: int = 20) -> dict:
+    """Completa pares a medias (p. ej. caída entre débito y crédito). Si el débito nunca llegó a aplicarse y ya no hay saldo, el par se anula: nada se movió."""
+    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=older_than_s)).isoformat()
+    tids = await db.octo_movements.distinct("ref.transfer_id", {"status": "pending", "kind": {"$in": ["transfer_out", "transfer_in"]}, "created_at": {"$lte": cutoff}})
+    done, voided = 0, 0
+    for tid in tids:
+        try:
+            r = await _settle_transfer(tid)
+            done += 1 if r.get("ok") else 0
+        except InsufficientFunds:
+            await db.octo_movements.delete_many({"ref.transfer_id": tid, "status": "pending"})
+            voided += 1
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"octo repair_transfers {tid}: {e}")
+    return {"checked": len(tids), "completed": done, "voided": voided}
+
+
+async def transfer(sender: dict, to_username: str, currency: str, amount, note: str = "", idem: Optional[str] = None) -> dict:
     cfg = await get_config()
     if currency not in CURRENCIES:
         raise ValueError("Moneda no válida")
-    amount = int(amount)
+    try:
+        amount = int(amount)
+    except (TypeError, ValueError):
+        raise ValueError("La cantidad debe ser un número entero")
+    if amount <= 0:
+        raise ValueError("La cantidad debe ser mayor que cero")
     if amount < int(cfg["transfer"]["min"][currency]):
-        raise ValueError(f"El mínimo para transferir Octo {currency} es {cfg['transfer']['min'][currency]}")
-    handle = H.normalize_username(to_username or "")
-    if not handle:
+        raise ValueError(f"El mínimo para transferir {short(currency, cfg)} es {fmt(cfg['transfer']['min'][currency], currency, cfg)}")
+    if not (to_username or "").strip().lstrip("@"):
         raise ValueError("Indica el @usuario exacto del destinatario")
-    import re  # noqa: PLC0415
-    to = await db.users.find_one({"username": {"$regex": f"^{re.escape(handle)}$", "$options": "i"}}, {"_id": 0, "id": 1, "username": 1, "name": 1})
+    to = await resolve_user(to_username)
     if not to:
         raise ValueError("No existe ningún usuario con ese @")
     if to["id"] == sender["id"]:
@@ -252,17 +384,44 @@ async def transfer(sender: dict, to_username: str, currency: str, amount: int, n
     cap = int(cfg["transfer"]["daily_caps"][currency])
     used = await transferred_today(sender["id"], currency)
     if used + amount > cap:
-        raise ValueError(f"Superas el tope diario de transferencia de Octo {currency} ({cap - used} disponibles hoy)")
+        raise ValueError(f"Superas el tope diario de transferencia de {short(currency, cfg)} ({fmt(max(0, cap - used), currency, cfg)} disponibles hoy)")
+    bal = await balance_of(sender["id"], currency)
+    if bal < amount:
+        raise InsufficientFunds(currency, bal, amount)
     tid = idem or str(uuid.uuid4())
     ref = {"transfer_id": tid, "to_user_id": to["id"], "to_username": to["username"], "from_user_id": sender["id"], "from_username": sender.get("username")}
-    out = await spend(sender["id"], currency, amount, idem=f"transfer:{tid}:out", kind="transfer_out", ref=ref, note=f"Transferencia a @{to['username']}" + (f" · {note}" if note else ""))
-    if out.get("duplicate"):
-        return {"status": "duplicate", "transfer_id": tid}
-    await credit(to["id"], currency, amount, idem=f"transfer:{tid}:in", kind="transfer_in", ref=ref, note=f"Transferencia de @{sender.get('username') or sender.get('name')}" + (f" · {note}" if note else ""))
+    split = {}
+    if currency == "A":
+        purchased = int((await wallet_of(sender["id"])).get("balance_minor") or 0)
+        split = {"from_purchased": min(purchased, amount), "from_earned": max(0, amount - purchased)}
+    out_doc = _movement(idem=f"transfer:{tid}:out", user_id=sender["id"], currency=currency, amount=-amount, kind="transfer_out", ref={**ref, **split}, status="pending",
+                        note=f"Transferencia a @{to['username']}" + (f" · {note}" if note else ""))
+    in_doc = _movement(idem=f"transfer:{tid}:in", user_id=to["id"], currency=currency, amount=amount, kind="transfer_in", ref=ref, status="pending",
+                       note=f"Transferencia de @{sender.get('username') or sender.get('name')}" + (f" · {note}" if note else ""))
+    try:  # UN solo asiento con las dos partidas ligadas al mismo transfer_id (idempotente: el idem del par es único)
+        await db.octo_movements.insert_many([dict(out_doc), dict(in_doc)], ordered=True)
+    except (DuplicateKeyError, BulkWriteError):
+        try:
+            await _settle_transfer(tid)  # si el intento anterior quedó a medias, se completa; nunca se duplica
+        except InsufficientFunds:
+            pass
+        return {"status": "duplicate", "transfer_id": tid, "currency": currency, "amount": amount, "to": {"id": to["id"], "username": to["username"], "name": to.get("name")}}
+    try:
+        await _settle_transfer(tid)
+    except InsufficientFunds:
+        await db.octo_movements.delete_many({"ref.transfer_id": tid, "status": "pending"})  # nada se movió
+        raise
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"octo transfer {tid} settle error, retrying: {e}")
+        try:
+            await _settle_transfer(tid)
+        except Exception as e2:  # noqa: BLE001
+            logger.error(f"octo transfer {tid} left pending for repair: {e2}")
+            return {"status": "pending", "transfer_id": tid, "currency": currency, "amount": amount, "to": {"id": to["id"], "username": to["username"], "name": to.get("name")}}
     try:
         from utils.notification_realtime import emit_notification_ws  # noqa: PLC0415
-        doc = {"id": str(uuid.uuid4()), "user_id": to["id"], "actor_id": sender["id"], "type": "octo_transfer", "target_id": tid, "target_type": "octo", "url": "/wallet",
-               "message": f"@{sender.get('username') or sender.get('name')} te transfirió {amount if currency != 'A' else amount / 100:,} Octo {currency}" + (f": {note}" if note else ""), "is_read": False, "created_at": now_iso()}
+        doc = {"id": str(uuid.uuid4()), "user_id": to["id"], "actor_id": sender["id"], "type": "octo_transfer", "target_id": tid, "target_type": "octo", "url": "/octo",
+               "message": f"@{sender.get('username') or sender.get('name')} te transfirió {fmt(amount, currency, cfg)}" + (f": {note}" if note else ""), "is_read": False, "created_at": now_iso()}
         await db.notifications.insert_one(dict(doc))
         await emit_notification_ws(doc)
     except Exception as e:  # noqa: BLE001
@@ -271,14 +430,10 @@ async def transfer(sender: dict, to_username: str, currency: str, amount: int, n
 
 
 # ───────────────────────── historial único ─────────────────────────
-def _label_credit_movement(m: dict) -> str:
-    return {"purchase": "Compra de Octo A", "gift": "Regalo enviado"}.get(m.get("kind"), m.get("kind") or "Movimiento")
-
-
 async def history(user_id: str, limit: int = 60, currency: Optional[str] = None) -> list:
-    """Un solo historial: movimientos Octo (A/B/C) + compras de A (credit_movements) + ingresos del libro (A) + retiros (A)."""
+    """Un solo historial: movimientos Octo (Oro/Plata/Bronce) + compras de Oro (credit_movements) + ingresos del libro (Oro) + retiros (Oro)."""
     items = []
-    q = {"user_id": user_id}
+    q = {"user_id": user_id, "status": {"$ne": "pending"}}
     if currency:
         q["currency"] = currency
     for m in await db.octo_movements.find(q, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit):
@@ -286,7 +441,7 @@ async def history(user_id: str, limit: int = 60, currency: Optional[str] = None)
         items.append({"id": m["id"], "currency": m["currency"], "kind": m["kind"], "event": m.get("event"), "concept": concept, "amount": m["amount"], "created_at": m["created_at"], "ref": m.get("ref") or {}, "source": "octo"})
     if currency in (None, "A"):
         for m in await db.credit_movements.find({"user_id": user_id, "kind": "purchase"}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit):
-            items.append({"id": m["id"], "currency": "A", "kind": "purchase", "concept": m.get("note") or "Compra de Octo A", "amount": int(m["amount_minor"]), "created_at": m["created_at"], "ref": {"ledger_id": m.get("ledger_id")}, "source": "credit"})
+            items.append({"id": m["id"], "currency": "A", "kind": "purchase", "concept": m.get("note") or "Compra de Octo Oro", "amount": int(m["amount_minor"]), "created_at": m["created_at"], "ref": {"ledger_id": m.get("ledger_id")}, "source": "credit"})
         for m in await db.credit_movements.find({"user_id": user_id, "kind": "gift"}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit):
             items.append({"id": m["id"], "currency": "A", "kind": "gift_sent", "concept": m.get("note") or "Regalo enviado", "amount": int(m["amount_minor"]), "created_at": m["created_at"], "ref": {"live_id": m.get("live_id")}, "source": "credit"})
         for e in await db.ledger.find({"user_id": user_id, "source": {"$ne": "octo_spend"}, "meta.split_from_withdrawal": {"$exists": False}}, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit):
@@ -298,12 +453,43 @@ async def history(user_id: str, limit: int = 60, currency: Optional[str] = None)
     return items[:limit]
 
 
-# ───────────────────────── migración (coins → Octo A) ─────────────────────────
+# ───────────────────────── migración (saldo anterior → Octo Oro) ─────────────────────────
 async def migrate_coins() -> dict:
-    """Los saldos de monedas YA son Octo A (1:1, misma colección): la migración solo deja constancia en el historial una vez por usuario con saldo."""
+    """El saldo anterior YA es Octo Oro (1:1, misma colección): la migración solo deja constancia en el historial una vez por usuario con saldo."""
     done = 0
     async for w in db.credit_wallets.find({"balance_minor": {"$gt": 0}}, {"_id": 0, "user_id": 1, "balance_minor": 1}):
-        mv = await _record(idem=f"migration:coins:{w['user_id']}", user_id=w["user_id"], currency="A", amount=0, kind="migration", note=f"Tus {int(w['balance_minor'])} monedas ahora son {int(w['balance_minor'])} Octo A (1:1)")
+        n = int(w["balance_minor"])
+        mv = await _record(idem=f"migration:coins:{w['user_id']}", user_id=w["user_id"], currency="A", amount=0, kind="migration", note=f"Tu saldo anterior ({n}) ahora es {fmt(n, 'A')} · 1:1, sin cambios de valor")
         done += 1 if mv else 0
     await db.money_settings.update_one({"key": "octo_migration"}, {"$set": {"key": "octo_migration", "done_at": now_iso(), "wallets": done}}, upsert=True)
     return {"wallets_noted": done}
+
+
+_RENAMES = (("Octo A", "Octo Oro"), ("Octo B", "Octo Plata"), ("Octo C", "Octo Bronce"))
+
+
+async def migrate_names() -> dict:
+    """Nombres definitivos en todo lo ya guardado y visible (notas del historial, nombres del libro, notificaciones). Idempotente."""
+    changed = 0
+    async for m in db.octo_movements.find({"$or": [{"note": {"$regex": "Octo [ABC]\\b|monedas"}}]}, {"_id": 0, "id": 1, "note": 1, "kind": 1, "user_id": 1}):
+        note = m.get("note") or ""
+        if m.get("kind") == "migration":
+            n = re.search(r"(\d+)", note)
+            note = f"Tu saldo anterior ({n.group(1)}) ahora es {fmt(int(n.group(1)), 'A')} · 1:1, sin cambios de valor" if n else "Tu saldo anterior ahora es Octo Oro · 1:1"
+        for a, b in _RENAMES:
+            note = re.sub(rf"{a}\b", b, note)
+        await db.octo_movements.update_one({"id": m["id"]}, {"$set": {"note": note}})
+        changed += 1
+    async for e in db.ledger.find({"name": {"$regex": "Octo [ABC]\\b"}}, {"_id": 0, "id": 1, "name": 1}):
+        name = e["name"]
+        for a, b in _RENAMES:
+            name = re.sub(rf"{a}\b", b, name)
+        await db.ledger.update_one({"id": e["id"]}, {"$set": {"name": name}})
+        changed += 1
+    async for n in db.notifications.find({"type": "octo_transfer", "$or": [{"message": {"$regex": "Octo [ABC]\\b"}}, {"url": "/wallet"}]}, {"_id": 0, "id": 1, "message": 1}):
+        msg = n.get("message") or ""
+        for a, b in _RENAMES:
+            msg = re.sub(rf"{a}\b", b, msg)
+        await db.notifications.update_one({"id": n["id"]}, {"$set": {"message": msg, "url": "/octo"}})
+        changed += 1
+    return {"renamed": changed}

@@ -23,7 +23,7 @@ const PHRASES = [
 ];
 const SECTION_PHRASES = [
   [/^\/chat/, ["Afinando el oído para tus mensajes…", "Buscando a la manada en el chat…", "Ordenando las conversaciones con la pata…", "¡Guau! Alguien te escribió…"]],
-  [/^\/(marketplace|store|cart|premium|product)/, ["Olfateando las mejores ofertas…", "Sacando brillo a los PIUP…", "Revisando el escaparate…", "Contando monedas con las patas…"]],
+  [/^\/(marketplace|store|cart|premium|product)/, ["Olfateando las mejores ofertas…", "Sacando brillo a los PIUP…", "Revisando el escaparate…", "Contando Octo Oro con las patas…"]],
   [/^\/map/, ["Marcando territorio en el mapa…", "Siguiendo el rastro de tus contactos…", "Desplegando el mapa con el hocico…", "¿Quién anda cerca? Ya lo huelo…"]],
   [/^\/(reels|feed|lives|sound)/, ["Trayendo tus reels en la boca…", "Rebobinando con la cola…", "Buscando el video más guau…", "Encendiendo la cámara de las gafas…"]],
   [/^\/(my-profile|profile|dashboard|edit-profile)/, ["Peinando tu perfil…", "Sacando la mejor foto…", "Contando tus seguidores con las patas…", "Puliendo tu tarjeta de presentación…"]],

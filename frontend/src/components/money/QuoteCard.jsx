@@ -3,6 +3,7 @@ import { Loader2, ShieldCheck, Ticket, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fmtMoney } from "@/hooks/useBrunoCheckout";
+import { fmtOcto } from "@/components/octo/octoFormat";
 import { t as __t } from "@/contexts/LanguageContext";
 
 // Coupon box: only for creator/seller sales. The server validates the code and re-quotes.
@@ -41,13 +42,13 @@ const OctoBBox = ({ quote, busy, onApply }) => {
   const n = Math.max(0, Math.min(parseInt(val || "0", 10) || 0, ob.max_b));
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5 space-y-1.5" data-testid="quote-octo-b">
-      <div className="flex items-center justify-between text-xs"><span className="font-semibold text-amber-700 dark:text-amber-300">Pagar parte con Octo B</span><span className="text-muted-foreground">Tienes {ob.balance_b.toLocaleString("es")} B · máx. {ob.max_b.toLocaleString("es")} B ({ob.pct} %)</span></div>
+      <div className="flex items-center justify-between text-xs"><span className="font-semibold text-amber-700 dark:text-amber-300">Pagar parte con Octo Plata</span><span className="text-muted-foreground">Tienes {fmtOcto(ob.balance_b, "B")} · máx. {fmtOcto(ob.max_b, "B")} ({ob.pct} %)</span></div>
       <div className="flex gap-2">
         <Input type="number" min="0" max={ob.max_b} value={val} onChange={(e) => setVal(e.target.value)} className="h-8 text-xs" placeholder="0" data-testid="quote-octo-b-input" />
         <Button type="button" size="sm" variant="secondary" className="h-8 rounded-full" disabled={busy || n === (ob.applied_b || 0)} onClick={() => onApply(n)} data-testid="quote-octo-b-apply">Aplicar</Button>
         <Button type="button" size="sm" variant="ghost" className="h-8 rounded-full" disabled={busy || ob.max_b === (ob.applied_b || 0)} onClick={() => onApply(ob.max_b)} data-testid="quote-octo-b-max">Máx.</Button>
       </div>
-      {ob.applied_b > 0 && <p className="text-[11px] text-amber-700 dark:text-amber-300" data-testid="quote-octo-b-applied">Aplicados {ob.applied_b.toLocaleString("es")} B = −{fmtMoney(ob.applied, quote.currency)}. El vendedor cobra el valor completo; tu B se quema.</p>}
+      {ob.applied_b > 0 && <p className="text-[11px] text-amber-700 dark:text-amber-300" data-testid="quote-octo-b-applied">Aplicados {fmtOcto(ob.applied_b, "B")} = −{fmtMoney(ob.applied, quote.currency)}. El vendedor cobra el valor completo; tu Plata se quema.</p>}
     </div>
   );
 };
@@ -69,7 +70,7 @@ export const QuoteCard = ({ quote, busy, error, couponError, onApplyCoupon, onOc
       <div className="flex justify-between"><span className="text-muted-foreground">{__t("Importe")}</span><span>{fmtMoney(quote.subtotal, c)}</span></div>
       {quote.discount > 0 && <div className="flex justify-between text-emerald-600" data-testid="quote-discount"><span>Descuento ({quote.discount_code}) · lo financia el vendedor</span><span>−{fmtMoney(quote.discount, c)}</span></div>}
       {quote.shipping > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{__t("Envío")}</span><span>{fmtMoney(quote.shipping, c)}</span></div>}
-      {quote.octo_b?.applied_b > 0 && <div className="flex justify-between text-amber-700 dark:text-amber-300" data-testid="quote-octo-b-line"><span>Octo B aplicados ({quote.octo_b.applied_b.toLocaleString("es")} B)</span><span>−{fmtMoney(quote.octo_b.applied, c)}</span></div>}
+      {quote.octo_b?.applied_b > 0 && <div className="flex justify-between text-amber-700 dark:text-amber-300" data-testid="quote-octo-b-line"><span>Octo Plata aplicados ({fmtOcto(quote.octo_b.applied_b, "B")})</span><span>−{fmtMoney(quote.octo_b.applied, c)}</span></div>}
       <div className="flex justify-between font-bold text-base border-t pt-2"><span>{quote.octo_b?.applied_b > 0 ? "Total con tarjeta" : __t("Total")}</span><span data-testid="quote-total">{fmtMoney(quote.total, c)}</span></div>
       {quote.octo_b && onOctoB && <OctoBBox quote={quote} busy={busy} onApply={onOctoB} />}
       {quote.accepts_coupons && onApplyCoupon && <CouponBox quote={quote} busy={busy} couponError={couponError} onApply={onApplyCoupon} />}

@@ -246,7 +246,7 @@ const ProductDetailPage = () => {
     if (!token || product.is_owner) return;
     try {
       const r = await axios.post(`${API}/octo/share/product/${productId}`, {}, { headers: { Authorization: `Bearer ${token}` } });
-      if (r.data?.credited > 0) brunoToast.success(`+${r.data.credited} Octo B por compartir`);
+      if (r.data?.credited > 0) brunoToast.success(`+${r.data.credited} Octo Plata por compartir`);
     } catch { /* la recompensa es opcional */ }
   };
   const handleShare = async () => {

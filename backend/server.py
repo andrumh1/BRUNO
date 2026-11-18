@@ -2856,11 +2856,12 @@ async def auth_hardening_startup():
         logger.info(f"card examples: {await seed_examples()}")
     except Exception as e:
         logger.error(f"card examples seed failed: {e}")
-    try:  # OCTO: índices + migración coins→Octo A (idempotente, una constancia por billetera)
+    try:  # OCTO: índices + migración saldo→Octo Oro (idempotente) + nombres definitivos + pares de transferencia a medias
         from services import octo as _octo
         await _octo.ensure_indexes()
         if not await db.money_settings.find_one({"key": "octo_migration"}, {"_id": 0, "key": 1}):
             logger.info(f"octo migration: {await _octo.migrate_coins()}")
+        logger.info(f"octo names: {await _octo.migrate_names()} · transfers: {await _octo.repair_transfers()}")
     except Exception as e:
         logger.error(f"octo startup failed: {e}")
     try:

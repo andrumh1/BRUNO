@@ -235,7 +235,7 @@ class CheckoutBody(BaseModel):
 
 
 async def _octo_b_discount(body: CheckoutBody, buyer_id: str, base_minor: int, shipping_minor: int, cur: str) -> dict:
-    """Descuento parcial con Octo B en el marketplace: tope = % configurado del precio (tras cupón), saldo B del comprador y mínimo de cobro Stripe."""
+    """Descuento parcial con Octo Plata en el marketplace: tope = % configurado del precio (tras cupón), saldo B del comprador y mínimo de cobro Stripe."""
     from services import octo as O
     if body.kind != "marketplace" or (body.octo_b or 0) <= 0 or cur != "usd":
         cfg = await O.get_config()
@@ -515,9 +515,9 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
         # Reserva la B del comprador ahora (débito atómico, sin negativos); se quema al confirmarse el pago o se devuelve si la sesión expira/falla.
         from services import octo as O
         try:
-            await O.spend(current_user.id, "B", ob["b"], idem=f"mkt_b_hold:{entry_id}", kind="marketplace_discount_hold", ref={"ledger_id": entry_id, "product_id": body.ref_id, "minor": ob["minor"]}, note=f"Descuento Octo B · {item['name'][:60]}")
+            await O.spend(current_user.id, "B", ob["b"], idem=f"mkt_b_hold:{entry_id}", kind="marketplace_discount_hold", ref={"ledger_id": entry_id, "product_id": body.ref_id, "minor": ob["minor"]}, note=f"Descuento Octo Plata · {item['name'][:60]}")
         except O.InsufficientFunds as e:
-            raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": "Saldo de Octo B insuficiente", "currency": "B", "balance": e.balance, "needed": e.needed})
+            raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": "Saldo de Octo Plata insuficiente", "currency": "B", "balance": e.balance, "needed": e.needed})
         m = {**m, "octo_b": ob["b"], "octo_b_minor": ob["minor"]}
     unit = item["unit_minor"] if not (disc["minor"] or ob["minor"]) else max(1, int((base - ob["minor"]) / body.quantity))
     price_data = {"currency": cur, "unit_amount": unit, "product_data": {"name": item["name"]}}
@@ -546,7 +546,7 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
     except stripe.error.StripeError as e:
         if ob["b"] > 0:
             from services import octo as O
-            await O.credit(current_user.id, "B", ob["b"], idem=f"mkt_b_release:{entry_id}", kind="marketplace_discount_release", ref={"ledger_id": entry_id}, note="Descuento Octo B devuelto (pago no iniciado)")
+            await O.credit(current_user.id, "B", ob["b"], idem=f"mkt_b_release:{entry_id}", kind="marketplace_discount_release", ref={"ledger_id": entry_id}, note="Descuento Octo Plata devuelto (pago no iniciado)")
         raise _stripe_unavailable(e)
     entry = {"id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id"), "seller_account": seller_acct,
              "currency": cur, "subtotal_minor": subtotal, "discount_minor": disc["minor"], "discount_code": disc["code"], "shipping_minor": shipping, "total_minor": total, "value_total_minor": value_total, "octo_b": ob["b"], "octo_b_minor": ob["minor"],
@@ -621,7 +621,7 @@ async def _fulfil_marketplace_direct(entry: dict, m: dict, ts: str):
         await O.earn(entry["buyer_id"], "marketplace_purchase", idem=f"mkt_buy:{oid}", ref={"order_id": oid, "ledger_id": entry["id"]})
         await O.earn(entry["seller_id"], "marketplace_sale", idem=f"mkt_sell:{oid}", ref={"order_id": oid, "ledger_id": entry["id"]})
         if int(entry.get("octo_b") or 0) > 0:  # la B reservada queda QUEMADA (sale de circulación)
-            await db.octo_movements.update_one({"idem": f"mkt_b_hold:{entry['id']}"}, {"$set": {"kind": "marketplace_discount_burn", "note": f"Descuento Octo B quemado · pedido {oid[:8].upper()}", "ref.order_id": oid, "burned_at": ts}})
+            await db.octo_movements.update_one({"idem": f"mkt_b_hold:{entry['id']}"}, {"$set": {"kind": "marketplace_discount_burn", "note": f"Descuento Octo Plata quemado · pedido {oid[:8].upper()}", "ref.order_id": oid, "burned_at": ts}})
     except Exception as e:
         logger.warning(f"octo marketplace credit failed {oid}: {e}")
     if m.get("billing_reason") == "subscription_cycle":
@@ -714,7 +714,7 @@ async def _ledger_credit(entry: dict):
                                       currency=entry["currency"], name=entry.get("name") or k, ref=base_ref, stripe_fee_minor=stripe_fee_real)
             if int(entry.get("octo_b_minor") or 0) > 0:  # la parte pagada con B la cubre la plataforma: asiento negativo propio, ligado al pedido
                 await L.post_entry(idem_key=f"pi:{pi}:octo_subsidy", user_id=L.PLATFORM, source="octo_subsidy", gross_minor=0, stripe_fee_minor=0, bruno_fee_minor=0, net_minor=-int(entry["octo_b_minor"]), currency=entry["currency"],
-                                   ref={**base_ref, "payment_intent": pi, "octo_b": int(entry.get("octo_b") or 0)}, name=f"Descuento Octo B · {entry.get('name') or ''}", release_days=0)
+                                   ref={**base_ref, "payment_intent": pi, "octo_b": int(entry.get("octo_b") or 0)}, name=f"Descuento Octo Plata · {entry.get('name') or ''}", release_days=0)
             seller_entry = (out or {}).get("seller") or {}
             if k == "marketplace" and seller_entry.get("net_minor") is not None:
                 # El pedido muestra lo que realmente recibe el vendedor (bruto − comisión BRUNO − tarifa Stripe), igual que la cotización
@@ -871,7 +871,7 @@ async def handle_stripe_event(event: dict) -> dict:
         await db.ledger_entries.update_many({"session_id": obj["id"], "status": "initiated"}, {"$set": {"status": st, "updated_at": now_iso()}})
         if held:  # devolver la Octo B reservada
             from services import octo as O
-            await O.credit(held["buyer_id"], "B", int(held["octo_b"]), idem=f"mkt_b_release:{held['id']}", kind="marketplace_discount_release", ref={"ledger_id": held["id"]}, note="Descuento Octo B devuelto (pago no completado)")
+            await O.credit(held["buyer_id"], "B", int(held["octo_b"]), idem=f"mkt_b_release:{held['id']}", kind="marketplace_discount_release", ref={"ledger_id": held["id"]}, note="Descuento Octo Plata devuelto (pago no completado)")
         await db.marketplace_orders.update_many({"order_id": (obj.get("metadata") or {}).get("ledger_id"), "status": "pending_payment"}, {"$set": {"status": st, "updated_at": now_iso()}})
         await db.piup_orders.update_many({"stripe_session_id": obj["id"], "payment_status": "pending"}, {"$set": {"status": st, "payment_status": st, "updated_at": now_iso()}})
     elif t == "payment_intent.payment_failed":

@@ -7,8 +7,8 @@ from models.user import User
 
 DEFAULT_FEES = {"live_ticket_pct": 20.0, "gift_pct": 30.0, "marketplace_pct": 5.0}
 # Monedas: 1 moneda = 1 ¢ (100 monedas = 1 USD). Los packs se cobran a la plataforma (venta propia); las monedas no son retirables.
-CREDIT_PACKS = {"c100": {"usd": 100, "coins": 100, "name": "100 Octo A"}, "c500": {"usd": 500, "coins": 500, "name": "500 Octo A"}, "c1000": {"usd": 1000, "coins": 1000, "name": "1 000 Octo A"},
-                "c5000": {"usd": 5000, "coins": 5000, "name": "5 000 Octo A"}, "c10000": {"usd": 10000, "coins": 10000, "name": "10 000 Octo A"}}
+CREDIT_PACKS = {"c100": {"usd": 100, "coins": 100, "name": "100 Octo Oro"}, "c500": {"usd": 500, "coins": 500, "name": "500 Octo Oro"}, "c1000": {"usd": 1000, "coins": 1000, "name": "1 000 Octo Oro"},
+                "c5000": {"usd": 5000, "coins": 5000, "name": "5 000 Octo Oro"}, "c10000": {"usd": 10000, "coins": 10000, "name": "10 000 Octo Oro"}}
 # Parámetros de monetización (valores iniciales confirmados por el dueño; editables desde el panel admin, nunca fijos en código)
 MONETIZATION_DEFAULTS = {
     "stripe_fee_pct": 2.9, "stripe_fee_fixed_minor": 30, "stripe_fee_paid_by": "seller",  # seller | bruno

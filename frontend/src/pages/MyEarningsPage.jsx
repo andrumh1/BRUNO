@@ -205,11 +205,11 @@ export default function MyEarningsPage() {
         <section className="rounded-3xl border border-border/60 p-4" data-testid="earnings-fees">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">{__t("Cómo se reparte")}</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-            {[[__t("Marketplace"), `${100 - sum.fees.marketplace_pct} %`, sum.by_source.marketplace], [__t("Regalos"), `${100 - sum.fees.gift_pct} %`, sum.by_source.gift], [__t("Live privado"), `${100 - sum.fees.live_ticket_pct} %`, sum.by_source.live_ticket], [__t("Views"), "Octo C (+5 C por view válida)", sum.by_source.views]].map(([l, v, s]) => (
+            {[[__t("Marketplace"), `${100 - sum.fees.marketplace_pct} %`, sum.by_source.marketplace], [__t("Regalos"), `${100 - sum.fees.gift_pct} %`, sum.by_source.gift], [__t("Live privado"), `${100 - sum.fees.live_ticket_pct} %`, sum.by_source.live_ticket], [__t("Views"), "Octo Bronce por cada view válida", sum.by_source.views]].map(([l, v, s]) => (
               <div key={l}><p className="text-[11px] text-muted-foreground">{l} · {__t("recibes")} {v}</p><p className="tabular-nums font-semibold">{s ? fmtMoney(s.net, cur) : "—"}</p></div>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2">{sum.fees.stripe_fee_paid_by === "seller" ? __t("La tarifa de procesamiento de Stripe se descuenta de tu parte.") : __t("BRUNO absorbe la tarifa de procesamiento de Stripe.")} Lo ya ganado por views sigue aquí como Octo A; las views nuevas acreditan Octo C en tu <Link to="/octo" className="underline">Billetera Octo</Link>.</p>
+          <p className="text-[11px] text-muted-foreground mt-2">{sum.fees.stripe_fee_paid_by === "seller" ? __t("La tarifa de procesamiento de Stripe se descuenta de tu parte.") : __t("BRUNO absorbe la tarifa de procesamiento de Stripe.")} Lo ya ganado por views sigue aquí como Octo Oro; las views nuevas acreditan Octo Bronce en tu <Link to="/octo" className="underline">Billetera Octo</Link>.</p>
         </section>
 
         <section data-testid="earnings-rows">

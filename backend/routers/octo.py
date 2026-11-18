@@ -1,4 +1,4 @@
-"""Billetera Octo: saldos A/B/C, historial único, transferencias, referidos, compartir producto, plantillas premium con Octo y configuración (admin)."""
+"""Billetera Octo: saldos Oro/Plata/Bronce (claves internas A/B/C), historial único, transferencias, referidos, compartir producto, plantillas premium con Octo y configuración (admin)."""
 import logging
 import uuid
 from datetime import datetime, timezone
@@ -18,7 +18,8 @@ logger = logging.getLogger(__name__)
 
 
 def _public_config(cfg: dict) -> dict:
-    return {"names": cfg["names"], "rates": cfg["rates"], "earn": cfg["earn"], "transfer": cfg["transfer"], "marketplace_b_discount_pct": cfg["marketplace_b_discount_pct"], "referral_claim_days": cfg["referral_claim_days"]}
+    return {"names": cfg["names"], "short": cfg["short"], "unit": cfg["unit"], "rates": cfg["rates"], "earn": cfg["earn"], "transfer": cfg["transfer"], "marketplace_b_discount_pct": cfg["marketplace_b_discount_pct"],
+            "fee_rounding": cfg["fee_rounding"], "referral_claim_days": cfg["referral_claim_days"], "day_reset": cfg["day_reset"]}
 
 
 @router.get("/config")
@@ -31,7 +32,7 @@ async def wallet(limit: int = 40, current_user: User = Depends(get_current_user)
     cfg = await O.get_config()
     bal = await O.balances(current_user.id)
     hist = await O.history(current_user.id, limit=limit)
-    today = {ev: await O.credited_today(current_user.id, ev) for ev in cfg["earn"]}
+    today = {ev: await O.events_today(current_user.id, ev) for ev in cfg["earn"]}
     return {"balances": bal, "history": hist, "config": _public_config(cfg), "earned_today": today,
             "packs": [{"id": k, "usd": v["usd"], "octo_a": v["usd"], "name": v["name"]} for k, v in CREDIT_PACKS.items()],
             "transfer_used_today": {c: await O.transferred_today(current_user.id, c) for c in O.CURRENCIES}, "username": getattr(current_user, "username", None)}
@@ -47,19 +48,21 @@ async def history(currency: Optional[str] = None, limit: int = 100, current_user
 class TransferBody(BaseModel):
     to_username: str
     currency: str
-    amount: int = Field(..., ge=1)
+    amount: int  # se valida en el servicio (0, negativos y no enteros → 400 sin tocar el libro)
     note: Optional[str] = Field(None, max_length=140)
-    idem: Optional[str] = None  # clave del cliente para reintentos seguros
+    idem: Optional[str] = Field(None, max_length=80)  # clave del cliente: reintentos y doble pulsación ejecutan UNA sola transferencia
 
 
 @router.post("/transfer")
 async def transfer(body: TransferBody, current_user: User = Depends(get_current_user)):
     """Transferencia privada, sin corte, conserva la moneda. A en centavos (100 = 1 USD)."""
     sender = {"id": current_user.id, "username": getattr(current_user, "username", None), "name": current_user.name}
+    idem = f"{current_user.id}:{body.idem}" if body.idem else None  # la clave del cliente solo vale para su propia cuenta
     try:
-        out = await O.transfer(sender, body.to_username, body.currency.upper(), body.amount, body.note or "", idem=body.idem)
+        out = await O.transfer(sender, body.to_username, (body.currency or "").upper(), body.amount, body.note or "", idem=idem)
     except O.InsufficientFunds as e:
-        raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente en Octo {e.currency}", "currency": e.currency, "balance": e.balance, "needed": e.needed})
+        cfg = await O.get_config()
+        raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente en {O.short(e.currency, cfg)}: tienes {O.fmt(e.balance, e.currency, cfg)} y necesitas {O.fmt(e.needed, e.currency, cfg)}", "currency": e.currency, "balance": e.balance, "needed": e.needed})
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return {**out, "balances": {k: v["amount"] for k, v in (await O.balances(current_user.id)).items() if k in O.CURRENCIES}}
@@ -68,10 +71,7 @@ async def transfer(body: TransferBody, current_user: User = Depends(get_current_
 @router.get("/resolve/{username}")
 async def resolve_user(username: str, current_user: User = Depends(get_current_user)):
     """Confirma a quién se va a transferir (nombre y avatar) antes de enviar."""
-    from utils import handles as H
-    import re
-    h = H.normalize_username(username)
-    u = await db.users.find_one({"username": {"$regex": f"^{re.escape(h)}$", "$options": "i"}}, {"_id": 0, "id": 1, "username": 1, "name": 1}) if h else None
+    u = await O.resolve_user(username)
     if not u:
         raise HTTPException(status_code=404, detail="No existe ningún usuario con ese @")
     prof = await db.user_profiles.find_one({"user_id": u["id"]}, {"_id": 0, "avatar_url": 1, "display_name": 1})
@@ -97,9 +97,7 @@ class ReferralBody(BaseModel):
 
 @router.post("/referral/claim")
 async def claim_referral(body: ReferralBody, current_user: User = Depends(get_current_user)):
-    """Vincula al referidor (una sola vez, dentro de la ventana tras crear la cuenta). El +50 B se acredita cuando el referido completa su registro (correo verificado)."""
-    from utils import handles as H
-    import re
+    """Vincula al referidor (una sola vez, dentro de la ventana tras crear la cuenta). El +50 Plata se acredita cuando el referido completa su registro (correo verificado)."""
     cfg = await O.get_config()
     me = await db.users.find_one({"id": current_user.id}, {"_id": 0, "created_at": 1, "referred_by": 1, "email_verified": 1})
     if me.get("referred_by"):
@@ -112,8 +110,7 @@ async def claim_referral(body: ReferralBody, current_user: User = Depends(get_cu
         created = datetime.now(timezone.utc)
     if (datetime.now(timezone.utc) - created).days > int(cfg["referral_claim_days"]):
         raise HTTPException(status_code=400, detail="La ventana para vincular un referidor ya pasó")
-    h = H.normalize_username(body.ref)
-    ref_user = await db.users.find_one({"username": {"$regex": f"^{re.escape(h)}$", "$options": "i"}}, {"_id": 0, "id": 1, "username": 1}) if h else None
+    ref_user = await O.resolve_user(body.ref)
     if not ref_user:
         raise HTTPException(status_code=404, detail="Ese @ no existe")
     if ref_user["id"] == current_user.id:
@@ -124,7 +121,7 @@ async def claim_referral(body: ReferralBody, current_user: User = Depends(get_cu
 
 
 async def settle_referral(user_id: str) -> Optional[dict]:
-    """+50 B al referidor cuando el referido completó su registro (correo verificado). Idempotente por referido."""
+    """+50 Plata al referidor cuando el referido completó su registro (correo verificado). Idempotente por referido."""
     u = await db.users.find_one({"id": user_id}, {"_id": 0, "referred_by": 1, "email_verified": 1, "username": 1})
     if not u or not u.get("referred_by") or not u.get("email_verified"):
         return None
@@ -139,7 +136,7 @@ class TemplatePayBody(BaseModel):
 
 @router.post("/pay/event-template/{eid}")
 async def pay_event_template(eid: str, body: TemplatePayBody, current_user: User = Depends(get_current_user)):
-    """Plantilla premium de tarjeta de evento pagada con Octo A, B o C (precio USD de referencia × equivalencia)."""
+    """Plantilla premium de tarjeta de evento pagada con Octo Oro, Plata o Bronce (precio USD de referencia × equivalencia)."""
     from routers.smart_cards import _get_event, get_settings, _fulfill
     cur = body.currency.upper()
     if cur not in O.CURRENCIES:
@@ -161,7 +158,7 @@ async def pay_event_template(eid: str, body: TemplatePayBody, current_user: User
     try:
         await O.spend(current_user.id, cur, price, idem=f"template:{purchase_id}", kind="template", ref={"event_id": eid, "template_id": body.template_id, "purchase_id": purchase_id}, note=f"Plantilla premium «{tpl['name']}»")
     except O.InsufficientFunds as ex:
-        raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente en Octo {cur}", "currency": cur, "balance": ex.balance, "needed": ex.needed})
+        raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente en {O.short(cur, cfg)}: tienes {O.fmt(ex.balance, cur, cfg)} y necesitas {O.fmt(ex.needed, cur, cfg)}", "currency": cur, "balance": ex.balance, "needed": ex.needed})
     purchase = {"id": purchase_id, "event_id": eid, "user_id": current_user.id, "kind": "template", "pack_id": None, "template_id": body.template_id, "amount": usd, "currency": "USD", "provider": f"octo_{cur.lower()}",
                 "octo_currency": cur, "octo_amount": price, "status": "processing", "created_at": now_iso()}
     await db.event_purchases.insert_one(dict(purchase))
@@ -203,7 +200,7 @@ async def admin_update_config(changes: dict, current_user: User = Depends(get_cu
 async def admin_migrate(current_user: User = Depends(get_current_user)):
     if not is_admin(current_user):
         raise HTTPException(status_code=403, detail="Solo administración")
-    return await O.migrate_coins()
+    return {**(await O.migrate_coins()), **(await O.migrate_names()), "transfers": await O.repair_transfers()}
 
 
 @router.get("/admin/overview")

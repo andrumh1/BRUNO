@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X } from "lucide-react";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
 import { t as __t } from "@/contexts/LanguageContext";
-import { OCTO_SHORT, OCTO_HINT, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
+import { OCTO_SHORT, OCTO_UNIT, OCTO_HINT, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const EVENT_ICON = { video_upload: Video, like_received: Heart, comment_received: MessageCircle, save_received: Bookmark, marketplace_purchase: ShoppingBag, marketplace_sale: ShoppingBag, product_share: Share2, referral: UserPlus, view_received: Eye, view_watched: Eye };
@@ -34,6 +34,9 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
   const [note, setNote] = useState("");
   const [who, setWho] = useState(null);
   const [busy, setBusy] = useState(false);
+  const idemRef = useRef(null);      // misma clave mientras no cambie lo que se envía → doble pulsación = UNA transferencia
+  const sendingRef = useRef(false);  // guardia síncrona (el estado `busy` llega un tick tarde)
+  useEffect(() => { idemRef.current = null; }, [to, cur, amount, note, open]);
   useEffect(() => {
     if (!open) return;
     const h = to.replace(/^@/, "").trim();
@@ -48,20 +51,25 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
   const left = Math.max(0, cap - (usedToday?.[cur] || 0));
   const canSend = who && !who.missing && !who.is_self && units > 0 && units <= (balances?.[cur]?.amount || 0) && units <= left && !busy;
   const send = async () => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setBusy(true);
+    if (!idemRef.current) idemRef.current = crypto.randomUUID();
     try {
-      const r = await axios.post(`${API}/octo/transfer`, { to_username: who.username, currency: cur, amount: units, note: note || null, idem: crypto.randomUUID() }, { headers: { Authorization: `Bearer ${token}` } });
-      brunoToast.success(`Transferiste ${fmtOcto(units, cur)} a @${who.username}`);
+      const r = await axios.post(`${API}/octo/transfer`, { to_username: who.username, currency: cur, amount: units, note: note || null, idem: idemRef.current }, { headers: { Authorization: `Bearer ${token}` } });
+      if (r.data?.status === "pending") brunoToast.info("Transferencia en proceso", { description: "Se completará en unos segundos; revisa tu historial." });
+      else if (r.data?.status === "duplicate") brunoToast.info("Esa transferencia ya se había enviado", { description: "No se descontó dos veces." });
+      else brunoToast.success(`Transferiste ${fmtOcto(units, cur)} a @${who.username}`);
       onDone?.(r.data); onClose();
-    } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo transferir"); }
-    finally { setBusy(false); }
+    } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo transferir"); onDone?.(); }
+    finally { sendingRef.current = false; setBusy(false); }
   };
   return (
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center sm:justify-center" data-testid="octo-transfer-sheet" onClick={onClose}>
       <div className="absolute inset-0 bg-black/50" />
       <div className="relative w-full sm:max-w-md bg-background rounded-t-[28px] sm:rounded-3xl border p-5 space-y-4 max-h-[92vh] overflow-y-auto" style={{ paddingBottom: "calc(var(--content-bottom, 0px) + 24px)" }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between"><p className="font-bold">{__t("Transferir Octo")}</p><button onClick={onClose} className="w-8 h-8 rounded-full bg-muted grid place-items-center" data-testid="octo-transfer-close"><X className="w-4 h-4" /></button></div>
-        <p className="text-xs text-muted-foreground">Privada y sin corte: llega el mismo tipo de Octo que envías (B llega como B, C como C). No puedes transferirte a ti mismo.</p>
+        <p className="text-xs text-muted-foreground">Privada y sin corte: llega el mismo tipo de Octo que envías (Plata llega como Plata, Bronce como Bronce). No puedes transferirte a ti mismo.</p>
         <div className="grid grid-cols-3 gap-2">
           {["A", "B", "C"].map((c) => <button key={c} onClick={() => setCur(c)} className={`rounded-xl border p-2 text-left ${cur === c ? "border-primary bg-primary/5" : ""}`} data-testid={`octo-transfer-cur-${c}`}><span className="block text-[11px] font-semibold">{OCTO_SHORT[c]}</span><span className="block text-xs text-muted-foreground">{fmtOcto(balances?.[c]?.amount, c)}</span></button>)}
         </div>
@@ -72,7 +80,7 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
           {who?.missing && <p className="text-xs mt-1 text-destructive" data-testid="octo-transfer-missing">No existe ningún usuario con ese @</p>}
         </div>
         <div>
-          <label className="text-xs font-medium">Cantidad {cur === "A" ? "(en USD; 1 USD = 100 A)" : `(${OCTO_SHORT[cur]})`}</label>
+          <label className="text-xs font-medium">Cantidad {cur === "A" ? "(en USD; 1 USD = 100 Oro)" : `(${OCTO_SHORT[cur]})`}</label>
           <Input type="number" min="0" step={cur === "A" ? "0.01" : "1"} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={cur === "A" ? "5.00" : "100"} data-testid="octo-transfer-amount" />
           <p className="text-[11px] text-muted-foreground mt-1">Tope diario restante: {fmtOcto(left, cur)}{cur === "A" ? ` (${usdOfA(left)})` : ""}</p>
           {units > (balances?.[cur]?.amount || 0) && <p className="text-[11px] text-destructive" data-testid="octo-transfer-insufficient">Supera tu saldo de {OCTO_SHORT[cur]}</p>}
@@ -115,18 +123,18 @@ export default function OctoWalletPage() {
         </div>
 
         <div className="flex flex-wrap gap-2" data-testid="octo-actions">
-          <Button className="rounded-full" onClick={() => setBuy((b) => !b)} data-testid="octo-buy-btn"><Coins className="w-4 h-4 mr-2" /> {__t("Comprar Octo A")}</Button>
+          <Button className="rounded-full" onClick={() => setBuy((b) => !b)} data-testid="octo-buy-btn"><Coins className="w-4 h-4 mr-2" /> {__t("Comprar Octo Oro")}</Button>
           <Button variant="outline" className="rounded-full" onClick={() => setTransfer(true)} data-testid="octo-transfer-btn"><ArrowLeftRight className="w-4 h-4 mr-2" /> {__t("Transferir")}</Button>
-          <Button variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="octo-withdraw-btn"><ArrowDownToLine className="w-4 h-4 mr-2" /> {__t("Retirar")} <span className="ml-1 text-[10px] text-muted-foreground">(solo A)</span></Button>
+          <Button variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="octo-withdraw-btn"><ArrowDownToLine className="w-4 h-4 mr-2" /> {__t("Retirar")} <span className="ml-1 text-[10px] text-muted-foreground">(solo Oro)</span></Button>
           <Button variant="ghost" className="rounded-full ml-auto" onClick={() => navigate("/purchases")} data-testid="octo-purchases-link"><Receipt className="w-4 h-4 mr-2" /> {__t("Mis compras")}</Button>
         </div>
         {buy && (
           <div className="rounded-2xl border p-4" data-testid="octo-packs">
-            <p className="text-sm font-semibold mb-2">Comprar Octo A con tarjeta (Stripe)</p>
+            <p className="text-sm font-semibold mb-2">Comprar Octo Oro con tarjeta (Stripe)</p>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {packs.map((p) => <button key={p.id} onClick={() => checkout.pay({ kind: "credits", ref_id: "wallet", option: p.id })} disabled={checkout.busy} className="h-14 rounded-xl bg-muted hover:bg-muted/70 text-sm font-bold leading-tight" data-testid={`octo-pack-${p.id}`}>{fmtOcto(p.octo_a, "A")}<span className="block text-[11px] font-normal text-muted-foreground">{usdOfA(p.usd)}</span></button>)}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">100 Octo A = 1 USD. Lo que compras se gasta en regalos, plantillas y transferencias; lo que ganas vendiendo también se puede retirar a banco.</p>
+            <p className="text-[11px] text-muted-foreground mt-2">100 Octo Oro = 1 USD. Lo que compras se gasta en regalos, plantillas y transferencias; lo que ganas vendiendo también se puede retirar a banco.</p>
           </div>
         )}
 
@@ -137,25 +145,25 @@ export default function OctoWalletPage() {
               <li key={ev} className="flex items-center gap-2" data-testid={`octo-earn-${ev}`}>
                 <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span className="flex-1 min-w-0 truncate">{r.label}</span>
-                <span className={`text-xs font-semibold rounded-full border px-2 py-0.5 ${CUR_STYLE[r.currency]}`}>+{r.amount} {r.currency}</span>
-                {r.daily_cap != null && <span className="text-[10px] text-muted-foreground tabular-nums w-14 text-right" title="hoy / tope diario">{got}/{r.daily_cap}</span>}
+                <span className={`text-xs font-semibold rounded-full border px-2 py-0.5 ${CUR_STYLE[r.currency]}`}>+{fmtOcto(r.amount, r.currency)}</span>
+                {r.max_per_day != null && <span className="text-[10px] text-muted-foreground tabular-nums w-14 text-right" title="veces hoy / tope diario" data-testid={`octo-earn-today-${ev}`}>{got}/{r.max_per_day}</span>}
               </li>); })}
           </ul>
-          <p className="text-[11px] text-muted-foreground">Las views válidas son las de siempre: ≥50 % reproducido y una por persona cada 30 min. Octo B y C se usan dentro de BRUNO; solo Octo A es dinero.</p>
+          <p className="text-[11px] text-muted-foreground">Las views válidas son las de siempre: ≥50 % reproducido y una por persona cada 30 min. Los topes diarios se reinician a las {config.day_reset || "00:00 UTC"}. Octo Plata y Octo Bronce se usan dentro de BRUNO; solo Octo Oro es dinero.</p>
         </section>
 
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <p className="font-semibold text-sm">{__t("Movimientos")}</p>
             <div className="ml-auto flex gap-1" data-testid="octo-history-filter">
-              {["all", "A", "B", "C"].map((f) => <button key={f} onClick={() => setFilter(f)} className={`h-7 px-2.5 rounded-full text-xs font-semibold ${filter === f ? "bg-primary text-primary-foreground" : "bg-muted"}`} data-testid={`octo-filter-${f}`}>{f === "all" ? "Todos" : f}</button>)}
+              {["all", "A", "B", "C"].map((f) => <button key={f} onClick={() => setFilter(f)} className={`h-7 px-2.5 rounded-full text-xs font-semibold ${filter === f ? "bg-primary text-primary-foreground" : "bg-muted"}`} data-testid={`octo-filter-${f}`}>{f === "all" ? "Todos" : OCTO_UNIT[f]}</button>)}
             </div>
           </div>
           {items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="octo-history-empty">Aún no hay movimientos.</p> : (
             <ul className="divide-y rounded-2xl border" data-testid="octo-history">
               {items.map((h) => (
                 <li key={`${h.source}-${h.id}`} className="flex items-center gap-3 px-3 py-2.5 text-sm" data-testid={`octo-move-${h.id}`}>
-                  <span className={`w-9 h-9 rounded-full grid place-items-center text-[11px] font-black border ${CUR_STYLE[h.currency]}`}>{h.currency}</span>
+                  <span className={`w-12 h-9 shrink-0 rounded-full grid place-items-center text-[9px] font-black border ${CUR_STYLE[h.currency]}`} data-testid={`octo-move-cur-${h.id}`}>{OCTO_UNIT[h.currency] || h.currency}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{h.concept}</p>
                     <p className="text-[11px] text-muted-foreground">{new Date(h.created_at).toLocaleString("es")}{h.status && h.status !== "available" && h.status !== "paid" ? ` · ${h.status}` : ""}</p>
