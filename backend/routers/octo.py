@@ -208,11 +208,12 @@ async def admin_update_config(changes: dict, current_user: User = Depends(get_cu
     return after
 
 
-def _flatten(d: dict, prefix: str = "") -> dict:
+def _flatten(d, prefix: str = "") -> dict:
     out = {}
-    for k, v in (d or {}).items():
-        key = f"{prefix}.{k}" if prefix else k
-        if isinstance(v, dict):
+    items = d.items() if isinstance(d, dict) else enumerate(d or [])
+    for k, v in items:
+        key = f"{prefix}.{k}" if prefix else str(k)
+        if isinstance(v, (dict, list)):
             out.update(_flatten(v, key))
         else:
             out[key] = v

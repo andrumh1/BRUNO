@@ -93,8 +93,12 @@ export default function MyGiftsPage() {
     if (!window.confirm(`¿Borrar «${g.name}»?`)) return;
     try { await axios.delete(`${API}/creator-gifts/${g.id}`, { headers }); brunoToast.success("Regalo borrado"); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo borrar"); }
   };
+  const [featBusy, setFeatBusy] = useState(false);
   const toggleFeatured = async (g) => {
-    try { await axios.patch(`${API}/creator-gifts/${g.id}`, { featured: !g.featured }, { headers }); brunoToast.success(g.featured ? "Ya no está destacado" : `«${g.name}» aparecerá primero en tus lives`); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar"); }
+    if (featBusy) return;
+    setFeatBusy(true);
+    try { await axios.patch(`${API}/creator-gifts/${g.id}`, { featured: !g.featured }, { headers }); brunoToast.success(g.featured ? "Ya no está destacado" : `«${g.name}» aparecerá primero en tus lives`); await load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar"); }
+    finally { setFeatBusy(false); }
   };
   const toggleActive = async (g) => {
     try { await axios.patch(`${API}/creator-gifts/${g.id}`, { active: !g.active }, { headers }); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar"); }
@@ -116,7 +120,7 @@ export default function MyGiftsPage() {
         {editing && <GiftForm key={editing === "new" ? "new" : editing.id} initial={editing === "new" ? null : editing} limits={data.limits} token={token} onCancel={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />}
         {!editing && <Button className="rounded-full" onClick={() => setEditing("new")} disabled={data.items.length >= max} data-testid="my-gifts-new"><Plus className="w-4 h-4 mr-1" /> Nuevo regalo {data.items.length >= max ? `(máximo ${max})` : ""}</Button>}
         {data.items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="my-gifts-empty">Aún no tienes regalos propios.</p> : (
-          <ul className="grid sm:grid-cols-2 gap-3" data-testid="my-gifts-list">
+          <ul className="grid sm:grid-cols-2 gap-3 pt-2" data-testid="my-gifts-list">
             {data.items.map((g) => (
               <li key={g.id} className={`rounded-2xl border p-3 flex items-center gap-3 relative ${g.active ? "" : "opacity-60"} ${g.featured ? "border-amber-400 bg-amber-500/5" : ""}`} data-testid={`my-gift-${g.id}`}>
                 {g.featured && <span className="absolute -top-2 left-3 text-[10px] font-bold bg-amber-400 text-black rounded-full px-2 py-0.5 inline-flex items-center gap-1" data-testid={`my-gift-featured-${g.id}`}><Star className="w-3 h-3 fill-current" /> Destacado</span>}

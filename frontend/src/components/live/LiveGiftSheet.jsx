@@ -85,7 +85,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
           <div className="overflow-y-auto no-scrollbar space-y-2" data-testid="gift-catalog">
             {catalog.custom?.length > 0 && (
               <div data-testid="gift-custom-section">
-                <p className="text-[10px] font-semibold text-muted-foreground mb-1">Regalos de @{catalog.host?.username || "creador"}</p>
+                <p className="text-[10px] font-semibold text-foreground/80 mb-1">★ Regalos de @{catalog.host?.username || "creador"}</p>
                 <div className="grid grid-cols-4 gap-1.5">{catalog.custom.map((g) => <GiftTile key={g.id} g={g} />)}</div>
               </div>
             )}

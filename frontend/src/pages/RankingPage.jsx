@@ -44,9 +44,12 @@ export default function RankingPage() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     if (!token) return;
+    let alive = true;  // ignora respuestas tardías al cambiar de tabla/semana
     setLoading(true);
-    axios.get(`${API}/octo/ranking`, { params: { board, week }, headers: { Authorization: `Bearer ${token}` } }).then((r) => setData(r.data)).catch(() => brunoToast.error("No se pudo cargar el ranking")).finally(() => setLoading(false));
+    axios.get(`${API}/octo/ranking`, { params: { board, week }, headers: { Authorization: `Bearer ${token}` } }).then((r) => { if (alive) setData(r.data); }).catch(() => { if (alive) brunoToast.error("No se pudo cargar el ranking"); }).finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
   }, [token, board, week]);
+  const weekWord = week === "current" ? "esta semana" : "esa semana";
   const me = data?.me;
   const prizeUnit = data?.prize_currency || "B";
   return (
@@ -72,7 +75,7 @@ export default function RankingPage() {
             <Crown className="w-6 h-6 text-amber-500 shrink-0 mt-0.5" />
             <div className="text-xs">
               <p className="font-semibold text-sm">Premios al cerrar la semana (lunes 00:00 UTC)</p>
-              <p className="text-muted-foreground">{data.prizes.map((p, i) => `#${i + 1} +${fmtOcto(p, prizeUnit)}`).join(" · ")} — {data.prize_board === board ? "en esta tabla." : `se reparten en la tabla «${BOARDS.find((b) => b.id === data.prize_board)?.label}».`} {BOARDS.find((b) => b.id === board)?.hint}; Oro, Plata y Bronce suman 1:1.</p>
+              <p className="text-muted-foreground">{data.prizes.map((p, i) => `#${i + 1} +${fmtOcto(p, prizeUnit)}`).join(" · ")} — {data.prize_board === board ? "en esta tabla." : `se reparten en la tabla «${BOARDS.find((b) => b.id === data.prize_board)?.label}».`} Aquí cuenta: {BOARDS.find((b) => b.id === board)?.hint}. Oro, Plata y Bronce suman 1:1.</p>
             </div>
           </div>
         )}
@@ -82,12 +85,12 @@ export default function RankingPage() {
               <div className="rounded-2xl border p-3 flex items-center gap-3" data-testid="ranking-me">
                 <Avatar u={me} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">Tu posición: {me.rank ? `#${me.rank}` : "sin puntos esta semana"}</p>
-                  <p className="text-[11px] text-muted-foreground">{fmtScore(me.score)} Octo recibidos · {data.participants} {data.participants === 1 ? "creador" : "creadores"} en el ranking{me.in_test_account ? " · cuenta de prueba (no aparece en la tabla)" : ""}</p>
+                  <p className="text-sm font-semibold">{me.in_test_account ? "Fuera de la tabla (cuenta de prueba)" : `Tu posición: ${me.rank ? `#${me.rank}` : `sin puntos ${weekWord}`}`}</p>
+                  <p className="text-[11px] text-muted-foreground">{fmtScore(me.score)} Octo recibidos {weekWord} · {data.participants} {data.participants === 1 ? "creador" : "creadores"} en el ranking</p>
                 </div>
               </div>
             )}
-            {data.items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="ranking-empty">Aún nadie ha recibido Octo esta semana. ¡Sé el primero!</p> : (
+            {data.items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="ranking-empty">{week === "current" ? "Aún nadie ha recibido Octo esta semana. ¡Sé el primero!" : "Nadie recibió Octo esa semana."}</p> : (
               <ul className="space-y-1" data-testid="ranking-list">{data.items.map((it) => <Row key={it.id} it={it} isMe={it.id === user?.id} prizeUnit={prizeUnit} />)}</ul>
             )}
             {data.history?.length > 0 && (

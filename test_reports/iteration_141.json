@@ -1,0 +1,37 @@
+{
+  "summary": "Frontend-only Playwright tests (desktop 1920 and mobile 390) of the Ranking semanal, Recordatorio de racha, Regalo destacado (including the live gift sheet) and a regression check. Every requested flow works. I found only small copy issues and one difference from the spec in the admin log format. RANKING (testa.qa): the /octo octo-ranking-link opens /ranking. The tabs switch, with aria-pressed set correctly. Countdown shows 'Cierra en 4 d 19 h', which is correct for Wed 18 Nov 04:29 UTC, and 'Semana 2026-W46 · cerrada' for last week. Prizes read '#1 +300 Plata · #2 +150 Plata · #3 +75 Plata — en esta tabla.' on Todo, and on Solo regalos they read 'se reparten en la tabla «Todo lo recibido».'. ranking-me shows 'cuenta de prueba (no aparece en la tabla)'. The list is empty and ranking-history shows 'Semana 2026-W46 · 0 creadores'. The wallet and gifts links open /octo and /my-gifts. Mobile has no overflow (390/390). ADMIN (testc.admin): defaults are correct (enabled, all, 300/150/75, reminders enabled, 22/23). Changing prize-3 75→80 shows the 'Configuración guardada' toast and /ranking shows '#3 +80 Plata'. I restored it to 75 and /ranking (testa) shows +75 again. Setting hour-1 to 25 shows the toast 'recordatorios de racha: entre 1 y 4 horas UTC (0–23)', and after reload it is still 22. The two new sections fit on mobile (356px inside 390). The earn table saves 10→11 and I restored it to 10. NOTIFICATIONS (testa.qa): both octo_streak notifications are listed ('Tu racha de 4 días está en juego: quedan ~2 h…' and 'Última llamada: … ~1 h…'). Clicking one opens /octo. FEATURED (testb.qa): I created Alfa (🎁 1.00) and Beta (⭐ 2.00), both accepting A/B/C. Starring Beta shows the toast '«Beta» aparecerá primero en tus lives', gives Beta the 'Destacado' badge and amber border (rgb 251,191,36) and moves it to first place. Starring Alfa moves the badge to Alfa and Beta loses it. Starring Alfa again shows 'Ya no está destacado' and no badges remain. Mobile has no overflow. GIFT SHEET: I started a live via the API as testb.qa with Beta featured. As testa.qa, gift-custom-section shows Beta FIRST with gift-featured-<id> '★ Destacado' and an amber ring, then Alfa. I then ended the live and unfeatured Beta. Both gifts were deleted through the UI (back to 0/6). REGRESSION: /octo shows balances and the streak card; /marketplace loads.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Admin change log format", "issue": "Changing prize-3 75→80 logs 'weekly_ranking.prizes: 300,150,75 → 300,150,80' (diff of the whole list), not the spec'd 'weekly_ranking.prizes.2: 75 → 80'. It is readable, but it does not match the request. Restoring logs '300,150,80 → 300,150,75'. The backend diff treats lists as one value.", "affected_selectors": ["[data-testid='admin-octo-log']"]}
+    ],
+    "design_issues": [
+      {"screen": "/ranking", "issues": [
+        "ranking-me shows 'Tu posición: sin puntos esta semana' and '1.610 Octo recibidos' together for a test account, which contradicts itself. For excluded accounts it should say something like 'fuera de la tabla (cuenta de prueba)'.",
+        "On 'Semana pasada', the empty text still says 'Aún nadie ha recibido Octo esta semana' and the me-card still says 'sin puntos esta semana'. The wording should depend on the week.",
+        "The prize sentence joins two sentences badly: 'en esta tabla. regalos + likes…' starts with a lowercase letter after the full stop."
+      ]},
+      {"screen": "/my-gifts", "issues": ["On desktop the 'Destacado' badge (absolute -top-2) on the first card almost touches the 'Nuevo regalo' button above it. A little more top margin on the list would fix this."]},
+      {"screen": "/notifications", "issues": ["octo_streak notifications use the generic bell icon and the 'Sistema' label. A flame/Octo icon would make them easier to spot (optional)."]},
+      {"screen": "Live gift sheet (desktop)", "issues": ["'Regalos de @testb.qa' and the currency sub-labels (dinero/interacción/views) have low contrast against the translucent gray sheet."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: log list changes per index (weekly_ranking.prizes.2: 75 → 80) to match the spec, or accept the current whole-list diff.",
+    "Fix the ranking-me copy for excluded test accounts that have a score, and make the empty and me texts depend on the week (current or last).",
+    "Capitalize, or fix the punctuation of, the hint sentence after 'en esta tabla.'"
+  ],
+  "critical_code_review_comments": [
+    "RankingPage: the useEffect fetch has no cancellation guard, so switching board or week quickly can let an older response overwrite newer data. Use an AbortController or a request id.",
+    "AdminOctoPage: hours_utc[1] allows an empty value and is filtered out on save, which is fine. Only hours_utc[0] is required, and the 0–23 range is checked only by the backend (the error toast works).",
+    "MyGiftsPage toggleFeatured: there is no busy state, so double-clicking quickly sends two PATCH requests. This is harmless because the backend keeps only one featured gift."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "100% of requested flows (1 spec deviation in log format)"},
+  "seed_data_creation": "Created and then deleted the gifts Alfa (cg_7ad1d15bee39) and Beta (cg_5d2be33eaf4b) for testb.qa. Created a live 'TEST_featured live' (6d8e271c-f83c-4a5a-bc19-ae04df2352cd) as testb.qa and ended it. Admin changes made and reverted: prizes.2 75→80→75 and earn.video_upload.amount 10→11→10. The invalid reminder hour was rejected and not applied.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login uses a username at /login. You can test a live gift sheet without a camera: POST /api/auth/login {identifier,password} as testb.qa, then POST /api/lives {title,category} and /api/lives/{id}/start, open /lives/{id} as testa.qa, click live-gift-btn, and finally POST /end. The ranking list is empty because all accounts are test accounts. For the admin log and my-gifts list, query the 'li' elements with document.querySelector inside evaluate; the Playwright 'ul > li' locator timed out."
+}
