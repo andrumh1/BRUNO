@@ -94,7 +94,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
             <button onClick={send} disabled={busy || !enough} className="h-10 px-4 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50" data-testid="gift-send-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : enough ? "Confirmar y enviar" : `Sin ${OCTO_SHORT[cur]} suficiente`}</button>
           </div>
         )}
-        {catalog && <p className="text-[10px] text-muted-foreground">El creador recibe el {catalog.creator_pct ?? 100 - catalog.bruno_fee_pct} % en la misma moneda con la que pagas; BRUNO retiene el {catalog.bruno_fee_pct} %. Cada regalo guarda el precio y la comisión del momento.</p>}
+        {catalog && <p className="text-[10px] text-muted-foreground">El creador recibe el {catalog.creator_pct ?? 100 - catalog.bruno_fee_pct} % en el mismo Octo con el que pagas (A, B o C); BRUNO retiene el {catalog.bruno_fee_pct} %. Cada regalo guarda el precio y la comisión del momento.</p>}
       </div>
     </div>
   );

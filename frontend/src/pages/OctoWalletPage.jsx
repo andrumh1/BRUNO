@@ -38,8 +38,9 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
     if (!open) return;
     const h = to.replace(/^@/, "").trim();
     if (h.length < 3) { setWho(null); return; }
-    const id = setTimeout(() => axios.get(`${API}/octo/resolve/${encodeURIComponent(h)}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setWho(r.data)).catch(() => setWho({ missing: true })), 350);
-    return () => clearTimeout(id);
+    let alive = true;  // ignora respuestas tardías de un @ anterior
+    const id = setTimeout(() => axios.get(`${API}/octo/resolve/${encodeURIComponent(h)}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => { if (alive) setWho(r.data); }).catch(() => { if (alive) setWho({ missing: true }); }), 350);
+    return () => { alive = false; clearTimeout(id); };
   }, [to, open, token]);
   if (!open) return null;
   const units = cur === "A" ? Math.round(parseFloat(amount || "0") * 100) : parseInt(amount || "0", 10);
@@ -58,9 +59,9 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
   return (
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center sm:justify-center" data-testid="octo-transfer-sheet" onClick={onClose}>
       <div className="absolute inset-0 bg-black/50" />
-      <div className="relative w-full sm:max-w-md bg-background rounded-t-[28px] sm:rounded-3xl border p-5 space-y-4" style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }} onClick={(e) => e.stopPropagation()}>
+      <div className="relative w-full sm:max-w-md bg-background rounded-t-[28px] sm:rounded-3xl border p-5 space-y-4 max-h-[92vh] overflow-y-auto" style={{ paddingBottom: "calc(var(--content-bottom, 0px) + 24px)" }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between"><p className="font-bold">{__t("Transferir Octo")}</p><button onClick={onClose} className="w-8 h-8 rounded-full bg-muted grid place-items-center" data-testid="octo-transfer-close"><X className="w-4 h-4" /></button></div>
-        <p className="text-xs text-muted-foreground">Privada y sin corte: llega la misma moneda que envías. No puedes transferirte a ti mismo.</p>
+        <p className="text-xs text-muted-foreground">Privada y sin corte: llega el mismo tipo de Octo que envías (B llega como B, C como C). No puedes transferirte a ti mismo.</p>
         <div className="grid grid-cols-3 gap-2">
           {["A", "B", "C"].map((c) => <button key={c} onClick={() => setCur(c)} className={`rounded-xl border p-2 text-left ${cur === c ? "border-primary bg-primary/5" : ""}`} data-testid={`octo-transfer-cur-${c}`}><span className="block text-[11px] font-semibold">{OCTO_SHORT[c]}</span><span className="block text-xs text-muted-foreground">{fmtOcto(balances?.[c]?.amount, c)}</span></button>)}
         </div>

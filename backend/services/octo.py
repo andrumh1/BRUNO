@@ -32,8 +32,8 @@ OCTO_DEFAULTS = {
     "earn": {
         "video_upload": {"currency": "B", "amount": 10, "daily_cap": 30, "label": "Subir un video"},                 # 3 cobros al día
         "like_received": {"currency": "B", "amount": 1, "daily_cap": 50, "label": "Like en tu video"},
-        "comment_received": {"currency": "B", "amount": 2, "daily_cap": 30, "label": "Comentario en tu video"},
-        "save_received": {"currency": "B", "amount": 3, "daily_cap": 30, "label": "Guardaron tu video o tarjeta"},
+        "comment_received": {"currency": "B", "amount": 2, "daily_cap": 60, "label": "Comentario en tu video"},  # 30 comentarios al día
+        "save_received": {"currency": "B", "amount": 3, "daily_cap": 90, "label": "Guardaron tu video o tarjeta"},  # 30 guardados al día
         "marketplace_purchase": {"currency": "B", "amount": 20, "daily_cap": None, "label": "Compra completada en Marketplace"},
         "marketplace_sale": {"currency": "B", "amount": 30, "daily_cap": None, "label": "Venta completada en Marketplace"},
         "product_share": {"currency": "B", "amount": 1, "daily_cap": 10, "label": "Compartir un producto"},
