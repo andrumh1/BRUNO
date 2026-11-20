@@ -505,7 +505,7 @@ const SettingsPage = () => {
                     {staffAccess && <OptionRow icon={Package} label={__t("Pedidos · Creamos tu tarjeta")} onClick={() => navigate("/admin/pedidos")} />}
                     {advisorAccess && <OptionRow icon={Package} label={__t("Área de asesores · Perfil + 3 tarjetas")} onClick={() => navigate("/asesores")} />}
                     {commerceAdmin && <OptionRow icon={Store} label={__t("Comercio · Tarjetas inteligentes")} onClick={() => navigate("/admin/comercio")} />}
-                    {commerceAdmin && <OptionRow icon={Coins} label={__t("Octo Coins · Admin")} onClick={() => navigate("/admin/octo")} />}
+                    {commerceAdmin && <OptionRow icon={Coins} label={__t("Octo · Admin")} onClick={() => navigate("/admin/octo")} />}
                     {commerceAdmin && <OptionRow icon={Landmark} label={__t("Finanzas · Dinero y pagos")} onClick={() => navigate("/admin/money")} />}
                     {staffAccess && <SeedPlacesRow token={token} />}
                   </div>

@@ -10,7 +10,7 @@ from utils.notification_realtime import emit_notification_ws
 logger = logging.getLogger(__name__)
 
 WELCOME_TEXT = ("¡Hola{name}! Soy BRUNO, la cuenta oficial de la app. 🐙\n\n"
-                "Bienvenido/a: aquí puedes crear tu tarjeta digital, publicar, hacer lives y ganar Octo Coins interactuando "
+                "Bienvenido/a: aquí puedes crear tu tarjeta digital, publicar, hacer lives y ganar Octo interactuando "
                 "(Plata por interacción, Bronce por views y Oro con dinero real). Mantén tu racha diaria y sube en el ranking semanal.\n\n"
                 "Si necesitas ayuda, respóndeme por aquí.")
 

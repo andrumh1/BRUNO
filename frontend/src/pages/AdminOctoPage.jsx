@@ -22,7 +22,7 @@ const Field = ({ label, value, onChange, testId, step = 1, min = 0, suffix, allo
   </label>
 );
 
-// Admin: edita en vivo recompensas, topes, descuento, racha y regalos personalizados de Octo Coins; cada guardado deja constancia en el registro de cambios.
+// Admin: edita en vivo recompensas, topes, descuento, racha y regalos personalizados de Octo; cada guardado deja constancia en el registro de cambios.
 export default function AdminOctoPage() {
   const { token } = useAuth();
   const navigate = useNavigate();

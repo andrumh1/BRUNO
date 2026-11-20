@@ -31,7 +31,7 @@ DAY_RESET = "00:00 UTC"  # los topes diarios y de transferencia se reinician a m
 
 # ───────────────────────── configuración única (valores por defecto) ─────────────────────────
 OCTO_DEFAULTS = {
-    "brand": "Octo Coins",  # nombre del sistema (billetera, encabezados); las tres monedas son Octo Oro / Plata / Bronce
+    "brand": "Octo",  # nombre del sistema (billetera, encabezados); las tres monedas son Octo Oro / Plata / Bronce
     "names": {"A": "Octo Oro · Dinero real", "B": "Octo Plata · Interacción", "C": "Octo Bronce · Views"},
     "short": {"A": "Octo Oro", "B": "Octo Plata", "C": "Octo Bronce"},
     "unit": {"A": "Oro", "B": "Plata", "C": "Bronce"},

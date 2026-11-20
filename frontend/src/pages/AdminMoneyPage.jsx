@@ -95,7 +95,7 @@ export default function AdminMoneyPage() {
   return (
     <div className="min-h-screen bg-background" data-testid="admin-money-page">
       <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-xl border-b border-border/60" style={{ paddingTop: "var(--safe-top)" }}>
-        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Finanzas BRUNO")}</h1><Button variant="outline" size="sm" className="rounded-full h-7 text-xs" onClick={() => navigate("/admin/octo")} data-testid="admin-octo-link">Octo Coins</Button><span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 font-bold uppercase" data-testid="admin-mode-badge">{ov.mode === "test" ? __t("Modo prueba") : "LIVE"}</span></div>
+        <div className="h-14 px-3 flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-base font-bold">{__t("Finanzas BRUNO")}</h1><Button variant="outline" size="sm" className="rounded-full h-7 text-xs" onClick={() => navigate("/admin/octo")} data-testid="admin-octo-link">Octo</Button><span className="ml-auto text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 font-bold uppercase" data-testid="admin-mode-badge">{ov.mode === "test" ? __t("Modo prueba") : "LIVE"}</span></div>
       </header>
       <div className="max-w-4xl mx-auto px-4 pt-4 space-y-5">
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">

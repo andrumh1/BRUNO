@@ -2106,3 +2106,6 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Insignia «Oficial» (`components/OfficialBadge.jsx`, data-testid official-badge) en perfil público, Mi perfil, lista de chats, cabecera del chat, tarjetas de lives, LiveTopBar, sala de espera y próximos lives (`host_official` se guarda al crear el live).
 - `services/official_account.py`: al registrarse (correo o Google) @bruno sigue al nuevo usuario (notificación «BRUNO comenzó a seguirte») y le envía un mensaje de bienvenida en un chat directo. Idempotente y nunca rompe el registro.
 - Pendiente: nada de esto existe en producción (BD separada); habría que correr `scripts/create_official_bruno.py` allí o permitir el registro de @bruno solo a bruno@brunocard.com.
+
+## 2026-11-20 · Marca «Octo» (sin «Coins») — solo textos
+- brand por defecto en services/octo.py y OCTO_BRAND en octoFormat.js pasan de «Octo Coins» a «Octo»: Billetera Octo, Cómo ganar Octo, Ranking, Admin Octo. También «Octo · Admin» (Ajustes), botón «Octo» en /admin/money, títulos de notificaciones de racha («Tu racha Octo») y mensaje de bienvenida de @bruno. Barrido de la UI: cero «Coins» visibles. Sin cambios de lógica.

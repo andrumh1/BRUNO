@@ -130,7 +130,7 @@ async def _notify(user_id: str, ntype: str, message: str, url: str, data: Option
         logger.warning(f"octo notify (in-app) failed: {e}")
     try:
         from routers.notifications import notify_user  # noqa: PLC0415
-        await notify_user(user_id=user_id, notification_type=ntype, title=title or "Octo Coins", body=message, data=data or {}, url=url)
+        await notify_user(user_id=user_id, notification_type=ntype, title=title or "Octo", body=message, data=data or {}, url=url)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"octo notify (push) failed: {e}")
 
@@ -160,7 +160,7 @@ async def streak_reminders(hour: Optional[int] = None, force: bool = False) -> d
         last_call = h == max(int(x) for x in sr.get("hours_utc", [h]))
         msg = (f"Última llamada: tu racha de {days} {'día' if days == 1 else 'días'} se pierde en ~{hours_left} h. " if last_call else f"Tu racha de {days} {'día' if days == 1 else 'días'} está en juego: quedan ~{hours_left} h. ") + \
               (f"Interactúa hoy y mañana ganas +{nxt} {unit}." if nxt > 0 else "Interactúa hoy para mantenerla.")
-        await _notify(st["user_id"], "octo_streak", msg, "/octo", {"days": days, "hour": h}, title="Tu racha Octo Coins")
+        await _notify(st["user_id"], "octo_streak", msg, "/octo", {"days": days, "hour": h}, title="Tu racha Octo")
         sent += 1
     return {"hour": h, "sent": sent, "already": already}
 
