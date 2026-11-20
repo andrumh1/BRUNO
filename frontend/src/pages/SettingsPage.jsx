@@ -34,7 +34,7 @@ import {
   Check,
   Loader2,
   Smartphone,
-  Languages, Sun, Monitor, Sparkles, Upload, Fingerprint, Package, CalendarDays, Store, Users } from "lucide-react";
+  Languages, Sun, Monitor, Sparkles, Upload, Fingerprint, Package, CalendarDays, Store, Users, Coins, Landmark } from "lucide-react";
 import AccountSwitcherSheet from "@/components/auth/AccountSwitcherSheet";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isNative } from "@/native/capacitor";
@@ -505,6 +505,8 @@ const SettingsPage = () => {
                     {staffAccess && <OptionRow icon={Package} label={__t("Pedidos · Creamos tu tarjeta")} onClick={() => navigate("/admin/pedidos")} />}
                     {advisorAccess && <OptionRow icon={Package} label={__t("Área de asesores · Perfil + 3 tarjetas")} onClick={() => navigate("/asesores")} />}
                     {commerceAdmin && <OptionRow icon={Store} label={__t("Comercio · Tarjetas inteligentes")} onClick={() => navigate("/admin/comercio")} />}
+                    {commerceAdmin && <OptionRow icon={Coins} label={__t("Octo Coins · Admin")} onClick={() => navigate("/admin/octo")} />}
+                    {commerceAdmin && <OptionRow icon={Landmark} label={__t("Finanzas · Dinero y pagos")} onClick={() => navigate("/admin/money")} />}
                     {staffAccess && <SeedPlacesRow token={token} />}
                   </div>
                   {staffAccess && <div className="pt-3 mt-2 border-t"><SsoClientsAdmin token={token} /></div>}

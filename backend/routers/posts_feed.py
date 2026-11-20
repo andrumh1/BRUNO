@@ -1470,6 +1470,7 @@ async def get_user_profile(user_id: str, current_user: Optional[User] = Depends(
         **profile,
         "username": user.get("username") or profile.get("username"),
         "handle": user.get("username"),
+        "is_official": bool(user.get("is_official")),
     }
     
     # Check if current user follows this profile
@@ -1660,6 +1661,7 @@ async def get_user_public_profile(user_id: str, request: Request = None, current
         "location": profile.get("location") if profile else None,
         "website": profile.get("website") if profile else None,
         "is_verified": profile.get("is_verified", False) if profile else False,
+        "is_official": bool(user.get("is_official")),
         "created_at": user.get("created_at"),
         "followers_count": followers_count,
         "following_count": following_count,
@@ -2027,7 +2029,7 @@ async def get_chats(current_user: User = Depends(get_current_user)):
     
     # Batch-load every participant once
     all_ids = list({p for c in chats for p in c.get("participants", [])})
-    users_map = {u["id"]: u async for u in db.users.find({"id": {"$in": all_ids}}, {"_id": 0, "id": 1, "name": 1, "username": 1, "email": 1, "avatar_url": 1})}
+    users_map = {u["id"]: u async for u in db.users.find({"id": {"$in": all_ids}}, {"_id": 0, "id": 1, "name": 1, "username": 1, "email": 1, "avatar_url": 1, "is_official": 1})}
     profiles_map = {p["user_id"]: p async for p in db.user_profiles.find({"user_id": {"$in": all_ids}}, {"_id": 0, "user_id": 1, "display_name": 1, "avatar_url": 1})}
 
     def brief(uid):
@@ -2036,7 +2038,7 @@ async def get_chats(current_user: User = Depends(get_current_user)):
             return None
         profile = profiles_map.get(uid, {})
         username = user.get("name") or user.get("email", "Unknown").split("@")[0]
-        return {"id": uid, "username": username, "handle": user.get("username"), "avatar_url": profile.get("avatar_url") or user.get("avatar_url"), "display_name": profile.get("display_name") or username}
+        return {"id": uid, "username": username, "handle": user.get("username"), "avatar_url": profile.get("avatar_url") or user.get("avatar_url"), "display_name": profile.get("display_name") or username, "is_official": bool(user.get("is_official"))}
 
     from utils.chat_mute import active_mutes
     for chat in chats:
@@ -2148,7 +2150,8 @@ async def get_messages(
         msg["sender"] = {
             "id": msg["sender_id"],
             "username": username,
-            "avatar_url": profile.get("avatar_url") if profile else None
+            "avatar_url": profile.get("avatar_url") if profile else None,
+            "is_official": bool(user.get("is_official")) if user else False
         }
     
     return messages[::-1]  # Return in chronological order

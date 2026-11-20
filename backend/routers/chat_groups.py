@@ -37,14 +37,14 @@ async def _users_brief(ids: List[str]) -> dict:
     out = {}
     if not ids:
         return out
-    users = {u["id"]: u async for u in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "email": 1, "username": 1, "avatar_url": 1})}
+    users = {u["id"]: u async for u in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "email": 1, "username": 1, "avatar_url": 1, "is_official": 1})}
     profiles = {p["user_id"]: p async for p in db.user_profiles.find({"user_id": {"$in": ids}}, {"_id": 0, "user_id": 1, "display_name": 1, "avatar_url": 1})}
     for uid in ids:
         u, p = users.get(uid), profiles.get(uid, {})
         if not u:
             continue
         username = u.get("name") or (u.get("email") or "Usuario").split("@")[0]
-        out[uid] = {"id": uid, "username": username, "handle": u.get("username"), "display_name": p.get("display_name") or username, "avatar_url": p.get("avatar_url") or u.get("avatar_url")}
+        out[uid] = {"id": uid, "username": username, "handle": u.get("username"), "display_name": p.get("display_name") or username, "avatar_url": p.get("avatar_url") or u.get("avatar_url"), "is_official": bool(u.get("is_official"))}
     return out
 
 

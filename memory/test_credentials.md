@@ -5,7 +5,8 @@
 - Password: Test1234!
 
 ## Cuenta oficial del dueño (Preview, creada 2026-06 con `python3 scripts/create_official_bruno.py <email> <pass>`; handle reservado)
-- bruno@brunocard.com / Andru1101 → LOGIN con `@bruno` (id 4a377290-937b-4e43-8cca-10b4fa55bb09, email_verified=False hasta confirmar el correo)
+- bruno@brunocard.com / Andru1101 → LOGIN con `@bruno` (id 4a377290-937b-4e43-8cca-10b4fa55bb09, role=admin, is_official=True → insignia «Oficial»; email_verified=False hasta confirmar el correo)
+- Usuario nuevo de prueba del flujo de bienvenida: welcome3317 / Prueba1234! (recibió follow + mensaje de @bruno)
 
 ## Test Card ID
 - d16c2745-e082-4b22-84f8-749beb5e33fd

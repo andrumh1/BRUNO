@@ -1,4 +1,5 @@
 import { ServicePromoBubble } from "@/components/bruno/ServicePromoBubble";
+import { OfficialBadge } from "@/components/OfficialBadge";
 import MyServiceOrders from "@/components/bruno/MyServiceOrders";
 import { EmailVerifyBanner } from "@/components/bruno/EmailVerifyBanner";
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -565,7 +566,7 @@ const MyProfilePage = () => {
           </div>
         ) : (
           <div className="mt-4">
-            <h2 className="font-bold text-lg">{profile?.name || user.name}</h2>
+            <h2 className="font-bold text-lg flex items-center gap-2 flex-wrap" data-testid="my-profile-name">{profile?.name || user.name}<OfficialBadge show={profile?.is_official || user?.is_official} /></h2>
             {profile?.bio && <p className="text-sm text-muted-foreground mt-1">{profile.bio}</p>}
             
             <div className="flex flex-wrap gap-3 mt-3 text-sm text-muted-foreground">

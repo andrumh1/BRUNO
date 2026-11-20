@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { OfficialBadge } from "@/components/OfficialBadge";
 import axios from "axios";
 import { CalendarClock, Bell, BellRing } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -23,7 +24,7 @@ export default function UpcomingLives({ token }) {
       <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
         {items.map((l) => (
           <div key={l.id} className="shrink-0 w-64 rounded-2xl border border-border bg-card p-3" data-testid={`upcoming-live-${l.id}`}>
-            <div className="flex items-center gap-2 mb-2"><div className="w-8 h-8 rounded-full bg-muted overflow-hidden shrink-0">{l.host_avatar && <img src={l.host_avatar} alt="" className="w-full h-full object-cover" />}</div><div className="min-w-0 leading-tight"><p className="text-sm font-semibold truncate">{l.title}</p><p className="text-[11px] text-muted-foreground truncate">{l.host_name}</p></div></div>
+            <div className="flex items-center gap-2 mb-2"><div className="w-8 h-8 rounded-full bg-muted overflow-hidden shrink-0">{l.host_avatar && <img src={l.host_avatar} alt="" className="w-full h-full object-cover" />}</div><div className="min-w-0 leading-tight"><p className="text-sm font-semibold truncate">{l.title}</p><p className="text-[11px] text-muted-foreground truncate flex items-center gap-1">{l.host_name}<OfficialBadge show={l.host_official} compact className="w-3 h-3" /></p></div></div>
             <p className="text-xs text-muted-foreground">{new Date(l.scheduled_at).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
             <div className="flex items-center justify-between mt-2">
               <span className="text-[11px] text-muted-foreground">{l.reminder_count || 0} esperando</span>

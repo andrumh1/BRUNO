@@ -338,6 +338,7 @@ async def create_live(request: CreateLiveRequest, current_user: dict = Depends(g
         "host_id": current_user["id"],
         "host_name": current_user.get("name", "Usuario"),
         "host_avatar": current_user.get("avatar_url"),
+        "host_official": bool(current_user.get("is_official")),
         "host_tier": current_user.get("subscription_tier", "free"),
         "title": request.title,
         "description": request.description,
@@ -1126,7 +1127,7 @@ async def schedule_live(request: ScheduleLiveRequest, current_user: dict = Depen
     if when <= datetime.now(timezone.utc):
         raise HTTPException(status_code=422, detail="La fecha debe ser futura")
     live_id = str(uuid.uuid4())
-    doc = {"id": live_id, "host_id": current_user["id"], "host_name": current_user.get("name", "Usuario"), "host_avatar": current_user.get("avatar_url"),
+    doc = {"id": live_id, "host_id": current_user["id"], "host_name": current_user.get("name", "Usuario"), "host_avatar": current_user.get("avatar_url"), "host_official": bool(current_user.get("is_official")),
            "title": request.title[:120], "description": (request.description or "")[:500], "category": request.category or "general", "status": "scheduled",
            "scheduled_at": when.isoformat(), "is_private": request.is_private,
            "ticket_price_minor": (int(round(request.ticket_price * 100)) if (request.is_private and request.ticket_price and request.ticket_price > 0) else None), "ticket_currency": (request.ticket_currency or "usd").lower(),

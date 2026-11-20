@@ -2100,3 +2100,9 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 
 ## 2026-06 · Cuenta oficial @bruno (Preview)
 - Creada bruno@brunocard.com / @bruno con `backend/scripts/create_official_bruno.py` (el handle «bruno» está reservado y solo se asigna por script). Login verificado por API. Pendiente: no existe en producción (BD separada).
+
+## 2026-06 · @bruno: admin + insignia Oficial + bienvenida automática (Preview)
+- @bruno ahora role=admin (abre /admin/octo, /admin/money; enlaces en Ajustes → Equipo BRUNO) e is_official=True en users y user_profiles.
+- Insignia «Oficial» (`components/OfficialBadge.jsx`, data-testid official-badge) en perfil público, Mi perfil, lista de chats, cabecera del chat, tarjetas de lives, LiveTopBar, sala de espera y próximos lives (`host_official` se guarda al crear el live).
+- `services/official_account.py`: al registrarse (correo o Google) @bruno sigue al nuevo usuario (notificación «BRUNO comenzó a seguirte») y le envía un mensaje de bienvenida en un chat directo. Idempotente y nunca rompe el registro.
+- Pendiente: nada de esto existe en producción (BD separada); habría que correr `scripts/create_official_bruno.py` allí o permitir el registro de @bruno solo a bruno@brunocard.com.

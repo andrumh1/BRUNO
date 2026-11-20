@@ -101,6 +101,7 @@ class User(BaseModel):
     phone: Optional[str] = None
     phone_verified: Optional[bool] = None
     avatar_url: Optional[str] = None
+    is_official: Optional[bool] = None  # cuenta oficial @bruno (insignia «Oficial»)
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -760,6 +761,8 @@ async def register(user_input: UserCreate, request: Request, response: Response)
         err = await _handles.username_error("taken", user_input.name)
         raise HTTPException(status_code=err["status"], detail=err["detail"])
     await db.user_profiles.update_one({"user_id": user_doc["id"]}, {"$set": {"username": username}})
+    from services.official_account import welcome_new_user as _welcome  # noqa: PLC0415
+    await _welcome(user_doc["id"], user_doc.get("name") or "")
     
     sess = await _start_session(response, request, user_doc, user_input.platform)
     await _ev.send_verification(user_doc, client_ip(request))  # el registro no falla si el correo no sale: se puede reenviar
@@ -1073,6 +1076,8 @@ async def _google_exchange(session_id: str, platform: Optional[str], http_reques
                 "country": ""
             }
             await db.users.insert_one(new_user)
+            from services.official_account import welcome_new_user as _welcome  # noqa: PLC0415
+            await _welcome(user_id, name or "")
         
         # Get full user data (por id inmutable, nunca por correo)
         user_doc = await db.users.find_one({"id": user_id}, {"_id": 0})
@@ -2306,7 +2311,8 @@ async def websocket_chat(websocket: WebSocket, token: str):
                 sender_info = {
                     "id": user.id,
                     "username": user.name,
-                    "avatar_url": profile.get("avatar_url") if profile else None
+                    "avatar_url": profile.get("avatar_url") if profile else None,
+                    "is_official": bool(getattr(user, "is_official", False))
                 }
                 
                 # Prepare message for broadcast

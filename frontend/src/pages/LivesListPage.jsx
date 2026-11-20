@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { OfficialBadge } from "@/components/OfficialBadge";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -293,6 +294,7 @@ const LiveCard = ({ live, onClick }) => {
         <div className="absolute bottom-2 left-2 right-2">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-white text-xs font-semibold truncate">{live.host_name}</span>
+            <OfficialBadge show={live.host_official} compact />
             <InlineVerifiedBadge tier={live.host_tier} size="sm" />
           </div>
           <p className="text-white/80 text-[10px] line-clamp-2">{live.title}</p>

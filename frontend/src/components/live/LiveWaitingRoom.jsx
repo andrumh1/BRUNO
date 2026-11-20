@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { OfficialBadge } from "@/components/OfficialBadge";
 import { Radio, Eye, Lock, ShieldCheck } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
@@ -28,7 +29,7 @@ export default function LiveWaitingRoom({ live, viewerCount, hostOnline }) {
         </div>
         <p className="text-[11px] uppercase tracking-[0.25em] text-white/60 mb-1">{live?.is_private ? __t("Live privado") : __t("En vivo")}</p>
         <h2 className="text-lg font-bold leading-tight">{live?.title || "El live empieza pronto"}</h2>
-        <p className="text-sm text-white/70 mt-1">con @{live?.host_name || "anfitrión"}</p>
+        <p className="text-sm text-white/70 mt-1 flex items-center justify-center gap-1">con @{live?.host_name || "anfitrión"}<OfficialBadge show={live?.host_official} compact /></p>
         <p className="mt-5 text-sm text-white/85" data-testid="live-waiting-status">
           {count > 0 ? "Conectando con la transmisión…" : hostOnline ? __t("El anfitrión está preparando la cámara…") : __t("Esperando a que el anfitrión inicie…")}
         </p>

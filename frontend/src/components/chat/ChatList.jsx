@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { OfficialBadge } from "@/components/OfficialBadge";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -150,6 +151,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
                     <div className="flex justify-between items-center mb-0.5">
                       <span className="font-semibold text-sm truncate flex items-center gap-1.5">
                         {chatTitle(chat)}
+                        <OfficialBadge show={!chat.is_group && chat.other_participants?.[0]?.is_official} compact />
                         {chat.is_muted && <BellOff className="w-3 h-3 text-muted-foreground shrink-0" data-testid="chat-muted-icon" />}
                       </span>
                       <span className="text-[10px] text-muted-foreground ml-2 shrink-0">{formatTime(chat.last_message_at)}</span>

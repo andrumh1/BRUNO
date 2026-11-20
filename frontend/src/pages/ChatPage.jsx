@@ -1,5 +1,6 @@
 /* eslint-disable */
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { OfficialBadge } from "@/components/OfficialBadge";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import BrunoLogo from "@/components/bruno/BrunoLogo";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -665,7 +666,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           </button>
         ) : (
         <Link to={`/profile/${participant.id}`} className="flex-1 min-w-0">
-          <h3 className="font-semibold text-sm truncate hover:text-primary transition-colors" data-testid="chat-header-title">{participant.display_name || participant.username}</h3>
+          <h3 className="font-semibold text-sm truncate hover:text-primary transition-colors flex items-center gap-1.5" data-testid="chat-header-title">{participant.display_name || participant.username}<OfficialBadge show={!isGroup && participant.is_official} compact /></h3>
           <p className="text-[10px] text-muted-foreground">
             {isTyping ? (
               <TypingDots label="escribiendo" />
