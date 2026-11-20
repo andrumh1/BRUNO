@@ -2109,3 +2109,6 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 
 ## 2026-11-20 · Marca «Octo» (sin «Coins») — solo textos
 - brand por defecto en services/octo.py y OCTO_BRAND en octoFormat.js pasan de «Octo Coins» a «Octo»: Billetera Octo, Cómo ganar Octo, Ranking, Admin Octo. También «Octo · Admin» (Ajustes), botón «Octo» en /admin/money, títulos de notificaciones de racha («Tu racha Octo») y mensaje de bienvenida de @bruno. Barrido de la UI: cero «Coins» visibles. Sin cambios de lógica.
+
+## 2026-11-20 · Guía «¿Qué es Octo?» (Preview)
+- `components/octo/OctoGuideSheet.jsx`: hoja en /octo (icono ? en cabecera `octo-guide-btn` y botón `octo-guide-link`) con las tres monedas (qué es, cómo se gana, para qué sirve, ejemplo con números) + reglas rápidas. Los números salen de config (rates, earn, descuento, racha, premios) y del creator_pct de /credits/gifts; sin cambios de backend.

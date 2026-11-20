@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X, Flame, Gift, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X, Flame, Gift, Trophy, HelpCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
 import { t as __t } from "@/contexts/LanguageContext";
 import { OCTO_SHORT, OCTO_UNIT, OCTO_HINT, OCTO_BRAND, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
+import { OctoGuideSheet } from "@/components/octo/OctoGuideSheet";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const EVENT_ICON = { weekly_prize: Trophy, video_upload: Video, like_received: Heart, comment_received: MessageCircle, save_received: Bookmark, marketplace_purchase: ShoppingBag, marketplace_sale: ShoppingBag, product_share: Share2, referral: UserPlus, view_received: Eye, view_watched: Eye, streak: Flame };
@@ -118,6 +119,7 @@ export default function OctoWalletPage() {
   const [filter, setFilter] = useState("all");
   const [transfer, setTransfer] = useState(false);
   const [buy, setBuy] = useState(false);
+  const [guide, setGuide] = useState(false);
   const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
   const load = () => axios.get(`${API}/octo/wallet?limit=80`, { headers }).then((r) => setData(r.data)).catch(() => brunoToast.error("No se pudo cargar la billetera"));
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
@@ -132,7 +134,8 @@ export default function OctoWalletPage() {
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full hover:bg-muted grid place-items-center" aria-label="Volver" data-testid="octo-back"><ArrowLeft className="w-5 h-5" /></button>
           <h1 className="font-bold text-lg flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> {__t("Billetera")} {config.brand || OCTO_BRAND}</h1>
-          {data.username && <span className="ml-auto text-xs text-muted-foreground">@{data.username}</span>}
+          <button onClick={() => setGuide(true)} className="ml-auto w-9 h-9 rounded-full hover:bg-muted grid place-items-center text-primary" aria-label="¿Qué es Octo?" title="¿Qué es Octo?" data-testid="octo-guide-btn"><HelpCircle className="w-5 h-5" /></button>
+          {data.username && <span className="text-xs text-muted-foreground">@{data.username}</span>}
         </div>
       </div>
       <div className="max-w-3xl mx-auto px-4 py-5 space-y-6">
@@ -146,6 +149,7 @@ export default function OctoWalletPage() {
           <Button variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="octo-withdraw-btn"><ArrowDownToLine className="w-4 h-4 mr-2" /> {__t("Retirar")} <span className="ml-1 text-[10px] text-muted-foreground">(solo Oro)</span></Button>
           <Button variant="ghost" className="rounded-full" onClick={() => navigate("/my-gifts")} data-testid="octo-my-gifts-link"><Gift className="w-4 h-4 mr-2" /> {__t("Mis regalos")}</Button>
           <Button variant="ghost" className="rounded-full" onClick={() => navigate("/ranking")} data-testid="octo-ranking-link"><Trophy className="w-4 h-4 mr-2 text-amber-500" /> {__t("Ranking")}</Button>
+          <Button variant="ghost" className="rounded-full" onClick={() => setGuide(true)} data-testid="octo-guide-link"><HelpCircle className="w-4 h-4 mr-2 text-primary" /> {__t("¿Qué es Octo?")}</Button>
           <Button variant="ghost" className="rounded-full ml-auto" onClick={() => navigate("/purchases")} data-testid="octo-purchases-link"><Receipt className="w-4 h-4 mr-2" /> {__t("Mis compras")}</Button>
         </div>
         {streak && <StreakCard streak={streak} />}
@@ -197,6 +201,7 @@ export default function OctoWalletPage() {
         </section>
       </div>
       <TransferSheet open={transfer} onClose={() => setTransfer(false)} balances={balances} config={config} usedToday={used} onDone={load} />
+      <OctoGuideSheet open={guide} onClose={() => setGuide(false)} config={config} />
     </div>
   );
 }
