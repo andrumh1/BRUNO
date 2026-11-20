@@ -2097,3 +2097,6 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - API: `GET /api/octo/ranking?board&week=current|last|YYYY-Www` (+ history), `POST /api/octo/admin/weekly-close`, `POST /api/octo/admin/streak-reminders?hour=`; validación de config para ranking/recordatorios. Publicar cualquier post ahora cuenta para la racha.
 - Regalo destacado: `creator_gifts.featured` (único por creador; PATCH limpia los demás), orden featured→sort en /mine, /of y catálogo del live; UI ★ en /my-gifts y badge «★ Destacado» en LiveGiftSheet.
 - Frontend: `/ranking` RankingPage (tablas, semana actual/pasada, cuenta atrás, premios, mi posición, historial), botón Ranking en la billetera, secciones Ranking/Recordatorios en /admin/octo.
+
+## 2026-06 · Cuenta oficial @bruno (Preview)
+- Creada bruno@brunocard.com / @bruno con `backend/scripts/create_official_bruno.py` (el handle «bruno» está reservado y solo se asigna por script). Login verificado por API. Pendiente: no existe en producción (BD separada).
