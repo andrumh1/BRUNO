@@ -116,7 +116,7 @@ const RegisterPage = () => {
               </div>
             </div>
 
-            <UsernameField value={formData.username} onChange={(v) => { setFormData((f) => ({ ...f, username: v })); setError(""); setFieldError({}); }} name={formData.name} testid="register-username"
+            <UsernameField value={formData.username} onChange={(v) => { setFormData((f) => ({ ...f, username: v })); setError(""); setFieldError({}); }} name={formData.name} email={formData.email} testid="register-username"
                            serverError={fieldError.username || ""} serverSuggestions={fieldError.suggestions || []} />
 
             <div className="space-y-2">

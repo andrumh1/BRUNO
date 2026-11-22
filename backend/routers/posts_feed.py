@@ -21,6 +21,7 @@ from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
 from models.user import User
 from utils import search_sync
+from services.ranking_badge import _alive as _alive_badge
 
 logger = logging.getLogger(__name__)
 
@@ -1471,6 +1472,7 @@ async def get_user_profile(user_id: str, current_user: Optional[User] = Depends(
         "username": user.get("username") or profile.get("username"),
         "handle": user.get("username"),
         "is_official": bool(user.get("is_official")),
+        "ranking_badge": _alive_badge(profile.get("ranking_badge")),
     }
     
     # Check if current user follows this profile
@@ -1662,6 +1664,7 @@ async def get_user_public_profile(user_id: str, request: Request = None, current
         "website": profile.get("website") if profile else None,
         "is_verified": profile.get("is_verified", False) if profile else False,
         "is_official": bool(user.get("is_official")),
+        "ranking_badge": _alive_badge((profile or {}).get("ranking_badge")),
         "created_at": user.get("created_at"),
         "followers_count": followers_count,
         "following_count": following_count,

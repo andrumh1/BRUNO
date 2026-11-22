@@ -19,7 +19,7 @@ export function usernameReasonText(reason) {
 
 /** Campo @usuario. La comprobación en vivo es solo una AYUDA: quien decide es el backend al registrar/confirmar.
  *  onStatus(true|false|null): null = aún sin comprobar o no se pudo comprobar (nunca bloquea el envío). */
-export default function UsernameField({ value, onChange, name = "", onStatus, autoFocus = false, testid = "username", serverError = "", serverSuggestions = [] }) {
+export default function UsernameField({ value, onChange, name = "", email = "", onStatus, autoFocus = false, testid = "username", serverError = "", serverSuggestions = [] }) {
   const [state, setState] = useState({ checking: false, available: null, reason: "" });
   const [suggestions, setSuggestions] = useState([]);
   const timer = useRef(null);
@@ -39,13 +39,13 @@ export default function UsernameField({ value, onChange, name = "", onStatus, au
     setState((s) => ({ ...s, checking: true }));
     timer.current = setTimeout(async () => {
       try {
-        const r = await axios.get(`${API}/auth/username/check`, { params: { u: v } });
+        const r = await axios.get(`${API}/auth/username/check`, { params: { u: v, ...(email ? { email } : {}) } });
         setState({ checking: false, available: !!r.data.available, reason: r.data.available ? "" : usernameReasonText(r.data.reason) });
         onStatus?.(!!r.data.available);
       } catch { setState({ checking: false, available: null, reason: "" }); onStatus?.(null); }
     }, 350);
     return () => clearTimeout(timer.current);
-  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [value, email]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = serverSuggestions.length ? serverSuggestions : suggestions;
   const hasError = !!serverError || state.available === false;

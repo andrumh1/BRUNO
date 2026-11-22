@@ -51,9 +51,9 @@ async def _public_user(user_id: str) -> dict:
 
 # ---------------------------------------------------------------- @usuario
 @router.get("/username/check")
-async def username_check(request: Request, u: str):
+async def username_check(request: Request, u: str, email: Optional[str] = None):
     rate_limit(request, "username_check", 60)
-    return await handles.check_username(u)
+    return await handles.check_username(u, email=email)
 
 
 @router.get("/username/suggest")
@@ -75,6 +75,8 @@ async def username_claim(body: UsernameBody, request: Request, user: User = Depe
         err = await handles.username_error(res["error"], user.name or "")
         raise HTTPException(status_code=err["status"], detail=err["detail"])
     await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user.id, "action": "username_claimed", "username": res["username"], "ip": client_ip(request), "created_at": _iso()})
+    from services.official_account import ensure_official  # noqa: PLC0415
+    await ensure_official(user.id)
     return {"ok": True, "username": res["username"], "user": await _public_user(user.id)}
 
 

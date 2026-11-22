@@ -1,6 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useEffect, useRef, useState } from "react";
 import { OfficialBadge } from "@/components/OfficialBadge";
+import { RankingBadge } from "@/components/octo/RankingBadge";
 import axios from "axios";
 import { Heart, Send, Gift, Eye, X, Loader2 } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -109,7 +110,7 @@ export function LiveTopBar({ live, viewerCount, hostOnline, onClose, right }) {
       <div className="flex items-center gap-2 bruno-glass rounded-full border pl-1 pr-3 h-10 min-w-0">
         <div className="w-8 h-8 rounded-full overflow-hidden bg-foreground/10 shrink-0">{live?.host_avatar && <img src={live.host_avatar} alt="" className="w-full h-full object-cover" />}</div>
         <div className="min-w-0 leading-tight">
-          <p className="text-[12px] font-semibold truncate flex items-center gap-1">{live?.host_name || "Anfitrión"}<OfficialBadge show={live?.host_official} compact className="w-3.5 h-3.5" /></p>
+          <p className="text-[12px] font-semibold truncate flex items-center gap-1">{live?.host_name || "Anfitrión"}<OfficialBadge show={live?.host_official} compact className="w-3.5 h-3.5" /><RankingBadge badge={live?.host_badge} compact /></p>
           <p className="text-[10px] text-muted-foreground truncate">{live?.title}</p>
         </div>
       </div>

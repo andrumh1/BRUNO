@@ -10,18 +10,20 @@ USERNAME_RE = re.compile(r"^[a-z][a-z0-9_.]{2,19}$")
 USERNAME_RULE = "3-20 caracteres: empieza con letra; letras minúsculas, números, _ o .; sin puntos seguidos ni punto al final"
 RESERVED = frozenset({"bruno", "deal", "meow", "hive", "octopus", "ovc", "admin", "support", "soporte", "oficial", "official", "root", "system",
                       "seguridad", "security", "ayuda", "help", "team", "equipo"})
+OFFICIAL_HANDLE = "bruno"  # cuenta oficial: solo registrable con el correo oficial
+OFFICIAL_EMAIL = "bruno@brunocard.com"
 
 
 def normalize_username(value: str) -> str:
     return (value or "").strip().lstrip("@").lower()
 
 
-def validate_username(value: str) -> Optional[str]:
-    """None si es válido; si no, el motivo: invalid | reserved."""
+def validate_username(value: str, email: Optional[str] = None) -> Optional[str]:
+    """None si es válido; si no, el motivo: invalid | reserved. El @ oficial solo lo puede tomar el correo oficial."""
     h = normalize_username(value)
     if not USERNAME_RE.fullmatch(h) or ".." in h or h.endswith("."):
         return "invalid"
-    if h in RESERVED:
+    if h in RESERVED and not (h == OFFICIAL_HANDLE and (email or "").strip().lower() == OFFICIAL_EMAIL):
         return "reserved"
     return None
 
@@ -47,9 +49,9 @@ async def username_taken(h: str, exclude_user: Optional[str] = None) -> bool:
     return bool(await db.sso_handle_reservations.find_one(res, {"_id": 0, "id": 1}))
 
 
-async def check_username(value: str, exclude_user: Optional[str] = None) -> dict:
+async def check_username(value: str, exclude_user: Optional[str] = None, email: Optional[str] = None) -> dict:
     h = normalize_username(value)
-    reason = validate_username(h)
+    reason = validate_username(h, email)
     if reason:
         return {"username": h, "available": False, "reason": reason, "rule": USERNAME_RULE}
     taken = await username_taken(h, exclude_user)
@@ -113,10 +115,10 @@ async def username_error(reason: str, name: str = "") -> dict:
 async def claim_username(user_id: str, value: str) -> dict:
     """Fija el @ UNA sola vez; a partir de ahí el correo deja de servir para iniciar sesión en esa cuenta."""
     h = normalize_username(value)
-    reason = validate_username(h)
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "username": 1, "email": 1})
+    reason = validate_username(h, (u or {}).get("email"))
     if reason:
         return {"ok": False, "error": reason, "rule": USERNAME_RULE}
-    u = await db.users.find_one({"id": user_id}, {"_id": 0, "username": 1})
     if (u or {}).get("username"):
         return {"ok": False, "error": "already_set", "username": u["username"]}
     if await username_taken(h, exclude_user=user_id):

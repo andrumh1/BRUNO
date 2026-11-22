@@ -443,6 +443,10 @@ async def get_active_lives(category: Optional[str] = None, limit: int = 20, offs
     if category:
         query["category"] = category
     lives = await db.lives.find(query, {"_id": 0, "access_code": 0}).sort("viewer_count", -1).skip(offset).limit(limit).to_list(limit)
+    from services.ranking_badge import badges_for
+    badges = await badges_for([lv.get("host_id") for lv in lives])
+    for lv in lives:
+        lv["host_badge"] = badges.get(lv.get("host_id"))
     return lives
 
 
@@ -504,6 +508,8 @@ async def get_live_details(live_id: str, current_user: Optional[dict] = Depends(
     if not live:
         raise HTTPException(status_code=404, detail="Live not found")
     out = _public(live, current_user["id"] if current_user else None)
+    from services.ranking_badge import badge_for
+    out["host_badge"] = await badge_for(live["host_id"])
     not_host = (not current_user or current_user["id"] != live["host_id"])
     granted = bool(current_user) and not_host and live.get("is_private") and await _has_grant(live_id, current_user["id"])
     has_ticket = bool(current_user) and not_host and live.get("ticket_price_minor") and await db.live_tickets.find_one({"live_id": live_id, "user_id": current_user["id"]}, {"_id": 0, "id": 1}) is not None

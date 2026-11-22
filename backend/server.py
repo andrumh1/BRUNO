@@ -737,7 +737,7 @@ async def register(user_input: UserCreate, request: Request, response: Response)
     if not username:
         err = await _handles.username_error("required")
         raise HTTPException(status_code=err["status"], detail=err["detail"])
-    chk = await _handles.check_username(username)
+    chk = await _handles.check_username(username, email=email_norm)
     if not chk["available"]:
         err = await _handles.username_error(chk.get("reason") or "taken", user_input.name)
         raise HTTPException(status_code=err["status"], detail=err["detail"])

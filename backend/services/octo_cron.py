@@ -112,6 +112,11 @@ async def close_week(week: Optional[str] = None, force: bool = False) -> dict:
         await db.octo_weekly_results.insert_one(dict(doc))
     except DuplicateKeyError:
         return {"week": wk, "closed": True, "duplicate": True}
+    try:
+        from services import ranking_badge
+        await ranking_badge.award(wk, end, [w for w in winners if w.get("credited")])
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"ranking badge award failed {wk}: {e}")
     return {"week": wk, "closed": True, "winners": winners, "participants": board["participants"]}
 
 

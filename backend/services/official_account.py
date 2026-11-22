@@ -23,6 +23,22 @@ async def get_official_user() -> Optional[dict]:
     return await db.users.find_one({"is_official": True, "is_active": {"$ne": False}}, {"_id": 0, "id": 1, "name": 1, "avatar_url": 1, "username": 1})
 
 
+async def ensure_official(user_id: str) -> bool:
+    """La cuenta con el correo oficial y el @ oficial recibe insignia «Oficial» + rol admin, pero SOLO con el correo verificado."""
+    from utils.handles import OFFICIAL_EMAIL, OFFICIAL_HANDLE
+    u = await db.users.find_one({"id": user_id}, {"_id": 0, "email": 1, "username": 1, "email_verified": 1, "role": 1, "is_official": 1})
+    if not u or (u.get("email") or "").lower() != OFFICIAL_EMAIL or u.get("username") != OFFICIAL_HANDLE or not u.get("email_verified"):
+        return False
+    upd = {"is_official": True, "is_verified": True}
+    if u.get("role") not in ("admin", "superadmin", "super_admin"):
+        upd["role"] = "admin"
+    await db.users.update_one({"id": user_id}, {"$set": upd})
+    await db.user_profiles.update_one({"user_id": user_id}, {"$set": {"is_official": True, "is_verified": True}}, upsert=True)
+    if not u.get("is_official"):
+        logger.info(f"official account activated: {user_id}")
+    return True
+
+
 async def _follow(official: dict, user_id: str) -> bool:
     if await db.follows.find_one({"follower_id": official["id"], "following_id": user_id}, {"_id": 0, "id": 1}):
         return False

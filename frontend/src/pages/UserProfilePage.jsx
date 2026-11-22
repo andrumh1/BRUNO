@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { OfficialBadge } from "@/components/OfficialBadge";
+import { RankingBadge } from "@/components/octo/RankingBadge";
 import { useShareHit } from "@/lib/shareStats";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -362,7 +363,7 @@ const UserProfilePage = () => {
 
           {/* Name & Username */}
           <div className="mb-2">
-            <h2 className="text-lg font-bold flex items-center gap-2 flex-wrap" data-testid="profile-name">{profile.display_name || profile.name}<OfficialBadge show={profile.is_official} /></h2>
+            <h2 className="text-lg font-bold flex items-center gap-2 flex-wrap" data-testid="profile-name">{profile.display_name || profile.name}<OfficialBadge show={profile.is_official} /><RankingBadge badge={profile.ranking_badge} /></h2>
             <p className="text-sm text-muted-foreground" data-testid="profile-handle">@{profile.handle || profile.username || profile.email?.split("@")[0]}</p>
           </div>
 

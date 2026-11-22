@@ -44,6 +44,11 @@ async def _mark_verified(user_id: str, email: str):
         await settle_referral(user_id)
     except Exception as e:  # noqa: BLE001
         logger.warning(f"octo referral settle failed {user_id}: {e}")
+    try:  # cuenta oficial @bruno: insignia + admin solo tras verificar el correo oficial
+        from services.official_account import ensure_official  # noqa: PLC0415
+        await ensure_official(user_id)
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"ensure_official failed {user_id}: {e}")
 
 
 async def send_verification(user: dict, ip: str = "") -> bool:
@@ -172,3 +177,12 @@ async def _alert_new_login(user: dict, device: str, ip: str) -> None:
         await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user["id"], "action": "login_alert_sent", "device": device, "ip": ip, "created_at": _now().isoformat()})
     except Exception as e:
         logger.warning(f"login alert email failed for {user['email']}: {getattr(e, 'detail', e)}")
+    # SMS (solo cuentas con teléfono verificado): el usuario reacciona aunque no mire el correo.
+    try:
+        from utils.sms import send_sms, twilio_configured, mask_phone
+        u = await db.users.find_one({"id": user["id"]}, {"_id": 0, "phone": 1, "phone_verified": 1})
+        if u and u.get("phone") and u.get("phone_verified") and twilio_configured():
+            ok, detail = await send_sms(u["phone"], f"BRUNO: nuevo inicio de sesión en tu cuenta desde {device} el {when}. ¿No fuiste tú? Cambia tu contraseña ya en {_base_url()}/settings")
+            await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user["id"], "action": "login_alert_sms", "device": device, "sent": ok, "detail": None if ok else detail, "phone": mask_phone(u["phone"]), "created_at": _now().isoformat()})
+    except Exception as e:
+        logger.warning(f"login alert sms failed for {user['id']}: {e}")
