@@ -1,0 +1,43 @@
+{
+  "summary": "Frontend-only test of BRUNO MALL Phase 2 'Dinero', run in Playwright at 390x844 and 1920x1080 with testa.qa, testb.qa and testc.admin (login with @usuario + Enter works). All 9 requested flows work end to end. (1) Store profile: ABIERTO badge, rating badge 5.0 (1), tabs Inicio/Menú/Información/Ubicación. The Reseñas section shows the avg, distribution, rule text and the review by Prueba A marked 'compra verificada' with 'Respuesta de la tienda'. testa has no un-reviewed order, so no review form is shown, which is correct. (2) Información tab: store-hours-today, store-special-today ('Hoy horario especial … Horario extendido'), store-special-hours, store-pickup, Domicilio zones Norte/Sur, and the 'Pedir también en' Uber Eats outbound link. No cash/transfer anywhere. (3) dish-add on Menú → restaurant-cart-bar 'Ver pedido · 1 plato 7,00 US$' → /mall/cart shows one restaurant group with Domicilio / Recoger (pickup is the default) and subtotal/shipping/total 7/—/7. Pagar → https://checkout.stripe.com/g/pay/cs_test_… (not paid). Back returns to the cart. No cash / transfer / 'pago al recibir' text. (4) Seguir → follow-notify-prompt → Sí closes it, toast 'Te avisaremos…', reload still shows 'Siguiendo' with notifications on. The 'No' path and the bell toggle also work. (5) Owner sees store-owner-actions; the button is labelled 'Pedidos' for restaurants (store-sales-btn) and goes to /sales. Totals are 1 order, 30 US$, fee 2,16, net 26,67. Earnings and filters show. One delivered order (Domicilio · Norte) with its timeline has no action buttons, which is correct for delivered. The Cancelados filter shows store-sales-empty. No order is in paid/processing, so order-ready-pickup/on-the-way/delivered buttons could not be checked live. (6) Editor special-hours-editor: added 2026-12-25 Cerrado 'Navidad', saved (toast 'Tienda guardada'), reopened and it persisted. It appears in store-special-hours as 'Vie, 25 Dic cerrado · Navidad'. I then removed it again (cleanup). (7) /admin/mall admin-delivery-partners lists DiDi Food, Glovo, PedidosYa, Rappi, Uber Eats and iFood. Commissions are on /admin/money (linked from /admin/mall): all 5 store-type values are currently 5. I changed Servicios to 6.5, saved, reloaded and saw it persist, then set it back to 5 and checked. (8) /mall/card/store/<id> at 390px shows the rating badge '★ 5.0 (1)' plus ABIERTO. (9) /mall loads with no console errors besides known external ones. /marketplace → /mall and /marketplace/cart → /mall/cart. /purchases?tab=orders shows the restaurant order with 'Domicilio · Norte' and order-timeline. There is no paid pickup order for testa, so the 'Recoger en el local' label was not seen on that page. Issues found: header rating badge is unreadable (white text on a light header), leftover QA delivery partners in the admin list, a timezone issue in the special-dates list, and minor design points.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/mall/delivery-partners (admin data)", "issue": "Three leftover inactive partners from backend test runs ('Mensajeros QA 1795382995/1795383037/1795383327') are visible in the real admin list. Backend tests should delete the partners they create."},
+      {"endpoint": "/api/marketplace/checkout", "issue": "Each abandoned Stripe checkout leaves a 'Pendiente' MALL order in the buyer's /purchases 'Pagos' list (testa already has 3). Expected behaviour, but consider expiring them or hiding unpaid ones."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MallStorePage header RatingBadge", "issue": "<RatingBadge light> forces text-white (computed rgb(255,255,255)), but the store header background is light peach when there is no dark cover. The '5.0 (1)' text is almost invisible; only the star shows, on both desktop and 390px. Fix: inherit the header text colour (text-current or the same class as the handle/subtitle), or use light only when the header has a dark cover.", "selector": "[data-testid=store-rating-64185c9f-7fad-4e31-8550-a3bcbce0d901] inside store-page header", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Store Menú tab (390px)", "issues": ["The 'Agregar al pedido' buttons (dish-add-*) are not aligned between neighbouring cards when one dish title wraps to two lines. Pin the button to the bottom or give the title area a fixed height."]},
+      {"screen": "FollowNotifyPrompt", "issues": ["The card (bg-card/95 with backdrop) looks greyish and semi-transparent over the blurred page, and the body text contrast is low. Consider a solid bg-card."]},
+      {"screen": "Store profile reviews list (desktop)", "issues": ["A small floating pill indicator ('• —— •', looks like the bottom-nav handle) sits over the last review row near 'Retirar'."]},
+      {"screen": "Buyer order card (/purchases)", "issues": ["Restaurant orders show 'Restaurante: Prueba B · @testb.qa', the owner's personal name, instead of the store. The store name is already in the card title, so this is minor."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Fix header RatingBadge contrast in MallStorePage (do not force light/white text on a light header).",
+    "StoreInfo.jsx: todayIso = new Date().toISOString() is UTC, and todayKey uses the browser's local day. Use the store timezone (store.timezone) for both. Otherwise, in the evening in UTC-5, today's special date is dropped from the 'Fechas especiales' list, and the weekly highlight can show the wrong day for visitors in other timezones.",
+    "Clean up the leftover 'Mensajeros QA …' delivery partners and make the backend tests delete the partners they create.",
+    "Optional: align the dish-add buttons and make the FollowNotifyPrompt card background solid."
+  ],
+  "critical_code_review_comments": [
+    "StoreInfo.jsx line 20: the UTC date from toISOString() is compared with local special-hours dates (timezone bug); line 16: todayKey uses the browser timezone, not store.timezone.",
+    "MallStorePage.jsx line 77: RatingBadge light is always true, whatever the header preset or cover.",
+    "StoreSalesPage.jsx: any load error (including a network error) shows 'No puedes ver las ventas de esta tienda'. A 403 should be told apart from other errors, with a retry for the others.",
+    "FollowNotifyPrompt: onClose runs even when the PATCH fails, so the user gets no chance to retry from the prompt (the toggle in the header still works).",
+    "RestaurantCartBar refreshes only through onAdded from the Catálogo tab. Quick-adds from Inicio 'Destacados' MallCard do not refresh the bar until reload. Not verified live, because Destacados cards have no dish-add button."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend only)", "frontend": "~95% (all 9 flows pass; 1 medium contrast bug + minor issues)"},
+  "seed_data_creation": "No seed data created. Temporary changes, all reverted: special date 2026-12-25 'Navidad' added then removed (store back to only 2026-11-22). mall_services_pct changed to 6.5 then back to 5. One dish added to testa's cart then removed. testa now follows the store with notifications ON (it was not following before). One abandoned Stripe checkout session created a 7 US$ 'Pendiente' order for testa. No payment was completed.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login uses the @usuario in login-email-input + Enter. Restaurant store 64185c9f-7fad-4e31-8550-a3bcbce0d901 (owner testb) has one review (order 4EE4D09B, delivered, Domicilio Norte) with a reply. There is no paid/processing order, so the restaurant action buttons (order-processing/ready-pickup/on-the-way/delivered) were not exercised in the UI. Commission inputs are at /admin/money cfg-mall_*_pct (all 5 now). Delivery partners are at /admin/mall admin-delivery-partners. Owner sales button text is 'Pedidos' for restaurants. Purchases orders tab: /purchases?tab=orders.",
+  "test_credentials": "testa.qa / testb.qa / testc.admin with Prueba1234! (from /app/memory/test_credentials.md) all work."
+}

@@ -27,13 +27,13 @@ const ListingCell = ({ p, store, onChanged, H, onAdded }) => {
   const toggleDish = async () => { try { await axios.patch(`${API}/marketplace/products/${p.id}/availability`, null, { ...H, params: { available: soldOut } }); onChanged(); } catch { brunoToast.error(__t("No se pudo cambiar la disponibilidad")); } };
   const toggleFeatured = async () => { try { await axios.patch(`${API}/mall/stores/${store.id}/featured`, { listing_id: p.id, featured: !featured }, H); onChanged(); } catch { brunoToast.error(__t("No se pudo destacar")); } };
   return (
-    <div className="flex flex-col gap-1.5" data-testid={`store-listing-${p.id}`}>
-      <div className="relative">
+    <div className="flex flex-col gap-1.5 h-full" data-testid={`store-listing-${p.id}`}>
+      <div className="relative flex-1">
         <MallCard product={p} className={soldOut ? "opacity-70" : ""} />
         {soldOut && <span className="absolute top-12 left-1/2 -translate-x-1/2 rounded-full bg-black/80 text-white text-[11px] font-bold px-3 py-1 pointer-events-none" data-testid={`dish-soldout-${p.id}`}>{__t("Agotado hoy")}</span>}
       </div>
       {isRest && !store.is_owner && (
-        <button onClick={quickAdd} disabled={adding || soldOut || store.is_open === false} className="w-full rounded-full bg-primary text-white text-[11px] font-bold py-1.5 inline-flex items-center justify-center gap-1 disabled:opacity-50" data-testid={`dish-add-${p.id}`}>{adding ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}{store.is_open === false ? __t("Cerrado") : soldOut ? __t("Agotado hoy") : __t("Agregar al pedido")}</button>
+        <button onClick={quickAdd} disabled={adding || soldOut || store.is_open === false} className="w-full mt-auto rounded-full bg-primary text-white text-[11px] font-bold py-1.5 inline-flex items-center justify-center gap-1 disabled:opacity-50" data-testid={`dish-add-${p.id}`}>{adding ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}{store.is_open === false ? __t("Cerrado") : soldOut ? __t("Agotado hoy") : __t("Agregar al pedido")}</button>
       )}
       {store.is_owner && (
         <div className="flex gap-1.5">

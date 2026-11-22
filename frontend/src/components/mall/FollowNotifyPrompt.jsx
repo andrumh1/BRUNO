@@ -17,13 +17,12 @@ export const setFollowNotify = async (storeId, notify, token) => {
 export const FollowNotifyPrompt = ({ store, token, onClose, onChange }) => {
   if (!store) return null;
   const choose = async (notify) => {
-    try { await setFollowNotify(store.id, notify, token); onChange?.(notify); brunoToast.success(notify ? __t("Te avisaremos cuando publique algo nuevo") : __t("Sin avisos de esta tienda")); }
-    catch { brunoToast.error(__t("No se pudo guardar la preferencia")); }
-    onClose();
+    try { await setFollowNotify(store.id, notify, token); onChange?.(notify); brunoToast.success(notify ? __t("Te avisaremos cuando publique algo nuevo") : __t("Sin avisos de esta tienda")); onClose(); }
+    catch { brunoToast.error(__t("No se pudo guardar la preferencia. Inténtalo de nuevo")); }
   };
   return createPortal(
     <div className="fixed inset-0 z-[10002] bg-black/50 backdrop-blur-sm grid place-items-center p-4" onClick={onClose} data-testid="follow-notify-prompt">
-      <div className="w-full max-w-xs rounded-3xl bg-card/95 backdrop-blur-xl border border-white/20 shadow-2xl p-5 text-center" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-xs rounded-3xl bg-card border shadow-2xl p-5 text-center" onClick={(e) => e.stopPropagation()}>
         <div className="w-12 h-12 rounded-full bg-primary/10 text-primary grid place-items-center mx-auto mb-3"><Bell className="w-6 h-6" /></div>
         <p className="font-bold text-sm">{__t("Ahora sigues a")} {store.name}</p>
         <p className="text-xs text-muted-foreground mt-1">{__t("¿Quieres recibir una notificación cada vez que publique un producto, servicio o plato nuevo?")}</p>

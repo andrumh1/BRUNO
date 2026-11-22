@@ -127,7 +127,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold truncate">{isRest ? <span className="inline-flex items-center gap-1"><UtensilsCrossed className="w-3.5 h-3.5 text-primary" />{order.store_name || __t("Restaurante")}</span> : "Pedido"} {order.id.slice(0, 8).toUpperCase()}</p>
-          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Store className="w-3 h-3" /> {role === "buyer" ? (isRest ? __t("Restaurante") : __t("Vendedor")) : (isRest ? __t("Cliente") : "Comprador")}: {other?.name}{other?.username ? ` · @${other.username}` : ""}</p>
+          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Store className="w-3 h-3" /> {role === "buyer" ? (isRest ? __t("Restaurante") : __t("Vendedor")) : (isRest ? __t("Cliente") : "Comprador")}: {role === "buyer" && isRest && order.store_name ? order.store_name : other?.name}{role === "buyer" && isRest && order.store_name ? "" : other?.username ? ` · @${other.username}` : ""}</p>
         </div>
         <StatusChip status={order.status} label={order.status_label} />
       </div>

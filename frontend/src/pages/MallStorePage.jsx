@@ -74,7 +74,7 @@ export default function MallStorePage() {
             <h1 className="sr-only" data-testid="store-name">{store.name}</h1>
             <Button size="sm" className={`rounded-full h-9 px-4 ${store.is_following ? "bg-white/90 text-black hover:bg-white" : ""}`} variant={store.is_following ? "secondary" : "default"} onClick={follow} data-testid="store-follow-btn"><Heart className={`w-4 h-4 mr-1.5 ${store.is_following ? "fill-red-500 text-red-500" : ""}`} />{store.is_following ? __t("Siguiendo") : __t("Seguir")}{store.followers_count ? <span className="ml-1.5 opacity-70 text-xs">{store.followers_count}</span> : null}</Button>
             {store.is_following && <Button size="sm" variant="secondary" className="rounded-full h-9 px-3 bg-white/85 text-black hover:bg-white" onClick={toggleNotify} title={store.follow_notify ? __t("Avisos activados") : __t("Avisos desactivados")} data-testid="store-notify-toggle">{store.follow_notify ? <Bell className="w-4 h-4 text-primary" /> : <BellOff className="w-4 h-4" />}</Button>}
-            <RatingBadge store={store} light className="ml-1" />
+            <RatingBadge store={store} className="ml-1 rounded-full bg-white/85 text-black px-2.5 h-9" />
             <Button size="sm" variant="secondary" className="rounded-full h-9 px-4 bg-white/85 text-black hover:bg-white" onClick={() => navigate(storeCardPath(store))} data-testid="store-view-card-btn"><CreditCard className="w-4 h-4 mr-1.5" />{__t("Tarjeta")}</Button>
             <Button size="sm" variant="secondary" className="rounded-full h-9 px-3 bg-white/85 text-black hover:bg-white" onClick={share}><Share2 className="w-4 h-4" /></Button>
           </div>

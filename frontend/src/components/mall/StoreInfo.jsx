@@ -13,11 +13,12 @@ const Row = ({ icon: Icon, label, children, testid }) => (
 );
 
 export const StoreInfo = ({ store }) => {
-  const todayKey = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
+  const tzNow = (() => { try { return new Date(new Date().toLocaleString("en-US", { timeZone: store.timezone || undefined })); } catch { return new Date(); } })();
+  const todayKey = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][tzNow.getDay()];
   const c = store.contact || {};
   const isRest = store.kind === "restaurant";
   const wa = c.whatsapp ? `https://wa.me/${c.whatsapp.replace(/[^0-9]/g, "")}` : null;
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = `${tzNow.getFullYear()}-${String(tzNow.getMonth() + 1).padStart(2, "0")}-${String(tzNow.getDate()).padStart(2, "0")}`;
   const upcoming = (store.special_hours || []).filter((x) => x.date >= todayIso).slice(0, 6);
   const sp = store.special_today;
   const fmtDate = (d) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" }); };

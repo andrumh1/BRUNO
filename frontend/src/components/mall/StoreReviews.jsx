@@ -24,7 +24,7 @@ export const Stars = ({ value = 0, size = "w-3.5 h-3.5", onChange, testid }) => 
 /** Resumen compacto «4.8 ★ (12)» para encabezados, tarjetas y tiles. */
 export const RatingBadge = ({ store, className = "", light = false }) => {
   if (!store?.rating_count) return null;
-  return <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${light ? "text-white" : "text-foreground"} ${className}`} data-testid={`store-rating-${store.id}`}><Star className="w-3 h-3 fill-amber-400 text-amber-400" />{Number(store.rating_avg).toFixed(1)}<span className="opacity-70 font-normal">({store.rating_count})</span></span>;
+  return <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${light ? "text-white" : className.includes("text-") ? "" : "text-foreground"} ${className}`} data-testid={`store-rating-${store.id}`}><Star className="w-3 h-3 fill-amber-400 text-amber-400" />{Number(store.rating_avg).toFixed(1)}<span className="opacity-70 font-normal">({store.rating_count})</span></span>;
 };
 
 const ReviewForm = ({ storeId, pending, onDone, H }) => {

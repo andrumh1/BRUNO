@@ -213,6 +213,7 @@ async def main():
         r = await c.post(f"{API}/mall/admin/delivery-partners", json={**pq, "active": False}, headers=H(tC))
         check("9 desactivada → desaparece del catálogo público", r.status_code == 201 and not any(p["id"] == pq["id"] for p in (await c.get(f"{API}/mall/delivery-partners")).json()["partners"]))
         check("9 URL sin https → 400", (await c.post(f"{API}/mall/admin/delivery-partners", json={"name": "Mala", "type": "platform", "url_hint": "http://x.co"}, headers=H(tC))).status_code == 400)
+        mdb.mall_delivery_partners.delete_one({"id": pq["id"]})  # limpieza: la plataforma QA no debe quedar en el listado admin
 
         # ── 10. recogida en el local: checkout válido sin dirección ──
         await c.post(f"{API}/marketplace/cart/add", json={"product_id": d1["id"], "quantity": 1}, headers=H(tA))

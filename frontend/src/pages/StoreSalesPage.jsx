@@ -21,9 +21,10 @@ export default function StoreSalesPage() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(false);
   const [filter, setFilter] = useState("");
-  const load = useCallback(() => axios.get(`${API}/mall/stores/${storeId}/sales`, { ...H, params: filter ? { status: filter } : {} }).then((r) => setData(r.data)).catch(() => setErr(true)), [storeId, filter, token]); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = useCallback(() => axios.get(`${API}/mall/stores/${storeId}/sales`, { ...H, params: filter ? { status: filter } : {} }).then((r) => { setData(r.data); setErr(false); }).catch((e) => setErr(e?.response?.status === 403 || e?.response?.status === 404 ? "forbidden" : "network")), [storeId, filter, token]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
-  if (err) return <div className="min-h-screen grid place-items-center p-6 text-center"><div><p className="font-semibold">{__t("No puedes ver las ventas de esta tienda")}</p><Button variant="outline" className="mt-3 rounded-full" onClick={() => navigate("/mall/my-stores")}>{__t("Mis tiendas")}</Button></div></div>;
+  if (err === "forbidden") return <div className="min-h-screen grid place-items-center p-6 text-center"><div><p className="font-semibold">{__t("No puedes ver las ventas de esta tienda")}</p><Button variant="outline" className="mt-3 rounded-full" onClick={() => navigate("/mall/my-stores")}>{__t("Mis tiendas")}</Button></div></div>;
+  if (err) return <div className="min-h-screen grid place-items-center p-6 text-center" data-testid="store-sales-error"><div><p className="font-semibold">{__t("No se pudieron cargar las ventas")}</p><Button variant="outline" className="mt-3 rounded-full" onClick={load} data-testid="store-sales-retry">{__t("Reintentar")}</Button></div></div>;
   if (!data) return <BrunoLoader />;
   const isRest = data.store.kind === "restaurant";
   const t = data.totals;
