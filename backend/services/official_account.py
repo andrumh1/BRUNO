@@ -76,8 +76,11 @@ async def _welcome_message(official: dict, user_id: str, name: str) -> bool:
         return False
     first = (name or "").strip().split(" ")[0]
     now = _now()
+    media = oa.get("welcome_media") if isinstance(oa.get("welcome_media"), dict) and oa["welcome_media"].get("url") else None
+    attachments = [{"type": media["type"], "url": media["url"], "poster_url": media.get("poster_url"), "filename": media.get("filename"),
+                    "size": media.get("size"), "duration": media.get("duration")}] if media else []
     msg = {"id": str(uuid.uuid4()), "chat_id": chat["id"], "sender_id": official["id"], "content": template.replace("{name}", f" {first}" if first else ""),
-           "message_type": "text", "attachments": [], "mentions": [], "mentions_map": {}, "reply_to": None, "forwarded": False, "forwarded_from": None,
+           "message_type": media["type"] if media else "text", "attachments": attachments, "mentions": [], "mentions_map": {}, "reply_to": None, "forwarded": False, "forwarded_from": None,
            "is_read": False, "read_by": [official["id"]], "is_deleted": False, "welcome": True, "created_at": now}
     await db.messages.insert_one(msg)
     await db.chats.update_one({"id": chat["id"]}, {"$set": {"last_message_id": msg["id"], "last_message_at": now, "updated_at": now}})

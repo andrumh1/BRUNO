@@ -107,6 +107,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let inflight = null;
 
 /** Renueva access (+ rota refresh). Nunca lanza: { ok, token, user } | { ok:false, fatal } — fatal = la sesión ya no es válida. */
+/** Aviso «tu sesión fue cerrada desde otro dispositivo»: lo guarda el refresh fallido y lo muestra (una vez) la pantalla de login. */
+export const SESSION_CLOSED_KEY = "bruno_session_closed_remote";
+export function takeSessionClosedNotice() {
+  try {
+    const raw = localStorage.getItem(SESSION_CLOSED_KEY);
+    if (!raw) return null;
+    localStorage.removeItem(SESSION_CLOSED_KEY);
+    const n = JSON.parse(raw);
+    return Date.now() - (n.seen_at || 0) < 7 * 86400000 ? n : null;
+  } catch { return null; }
+}
+
 export function refreshSession({ attempts = 3 } = {}) {
   if (inflight) return inflight;
   inflight = withTabLock(async () => {
@@ -136,7 +148,11 @@ export function refreshSession({ attempts = 3 } = {}) {
         return { ok: true, token: r.data.access_token, user: r.data.user };
       } catch (e) {
         const st = e.response?.status;
-        if (st === 401 || st === 403) return { ok: false, fatal: true, code: e.response?.data?.detail?.code };
+        if (st === 401 || st === 403) {
+          const detail = e.response?.data?.detail;
+          if (detail?.code === "session_closed_remote") { try { localStorage.setItem(SESSION_CLOSED_KEY, JSON.stringify({ ...detail, seen_at: Date.now() })); } catch { /* ignore */ } }
+          return { ok: false, fatal: true, code: detail?.code };
+        }
         if (i < attempts - 1) await sleep(700 * 2 ** i);
       }
     }

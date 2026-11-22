@@ -1,6 +1,8 @@
 import { ServicePromoBubble } from "@/components/bruno/ServicePromoBubble";
 import { OfficialBadge } from "@/components/OfficialBadge";
 import { RankingBadge } from "@/components/octo/RankingBadge";
+import { RankingBadgeShare } from "@/components/octo/RankingBadgeShare";
+import { RankingHistoryStrip } from "@/components/octo/RankingHistoryStrip";
 import MyServiceOrders from "@/components/bruno/MyServiceOrders";
 import { EmailVerifyBanner } from "@/components/bruno/EmailVerifyBanner";
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -567,8 +569,9 @@ const MyProfilePage = () => {
           </div>
         ) : (
           <div className="mt-4">
-            <h2 className="font-bold text-lg flex items-center gap-2 flex-wrap" data-testid="my-profile-name">{profile?.name || user.name}<OfficialBadge show={profile?.is_official || user?.is_official} /><RankingBadge badge={profile?.ranking_badge} /></h2>
+            <h2 className="font-bold text-lg flex items-center gap-2 flex-wrap" data-testid="my-profile-name">{profile?.name || user.name}<OfficialBadge show={profile?.is_official || user?.is_official} /><RankingBadge badge={profile?.ranking_badge} /><RankingBadgeShare badge={profile?.ranking_badge} profile={profile} /></h2>
             {profile?.bio && <p className="text-sm text-muted-foreground mt-1">{profile.bio}</p>}
+            <RankingHistoryStrip userId={user?.id} />
             
             <div className="flex flex-wrap gap-3 mt-3 text-sm text-muted-foreground">
               {profile?.location && (

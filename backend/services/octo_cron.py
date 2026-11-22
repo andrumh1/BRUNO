@@ -25,6 +25,11 @@ CREATOR_EVENTS = ("like_received", "comment_received", "save_received", "view_re
 async def ensure_indexes():
     await db.octo_notified.create_index([("key", ASCENDING)], unique=True, name="octo_notified_key")
     await db.octo_weekly_results.create_index([("week", ASCENDING), ("board", ASCENDING)], unique=True, name="octo_week_board")
+    await db.octo_weekly_placements.create_index([("user_id", ASCENDING), ("week", ASCENDING)], unique=True, name="octo_place_user_week")
+    try:
+        await backfill_placements()
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"placements backfill: {e}")
 
 
 # ───────────────────────── semanas ─────────────────────────
@@ -50,7 +55,7 @@ async def _profiles(ids: list) -> dict:
     return {i: {"id": i, "username": (users.get(i) or {}).get("username"), "name": (profs.get(i) or {}).get("display_name") or (users.get(i) or {}).get("name"), "avatar_url": (profs.get(i) or {}).get("avatar_url")} for i in ids}
 
 
-async def leaderboard(board: str = "all", week: Optional[str] = None, limit: int = 10, viewer_id: Optional[str] = None) -> dict:
+async def leaderboard(board: str = "all", week: Optional[str] = None, limit: int = 10, viewer_id: Optional[str] = None, with_all: bool = False) -> dict:
     """Suma por creador del Octo recibido en la semana (1:1 entre Oro/Plata/Bronce). Excluye la plataforma y cuentas de prueba."""
     cfg = await O.get_config()
     wk = week or week_key()
@@ -81,7 +86,7 @@ async def leaderboard(board: str = "all", week: Optional[str] = None, limit: int
     now = datetime.now(timezone.utc)
     return {"week": wk, "board": board, "starts_at": s_iso, "ends_at": e_iso, "is_current": start <= now < end, "seconds_to_close": max(0, int((end - now).total_seconds())) if start <= now < end else 0,
             "items": items, "me": me, "participants": len(ranked), "prizes": prizes, "prize_board": cfg["weekly_ranking"].get("board", "all"), "prize_currency": cfg["weekly_ranking"].get("currency", "B"),
-            "enabled": bool(cfg["weekly_ranking"].get("enabled", True)), "unit": cfg["unit"], "short": cfg["short"]}
+            "enabled": bool(cfg["weekly_ranking"].get("enabled", True)), "unit": cfg["unit"], "short": cfg["short"], **({"all_ranked": ranked} if with_all else {})}
 
 
 async def close_week(week: Optional[str] = None, force: bool = False) -> dict:
@@ -95,7 +100,8 @@ async def close_week(week: Optional[str] = None, force: bool = False) -> dict:
     existing = await db.octo_weekly_results.find_one({"week": wk, "board": wr.get("board", "all")}, {"_id": 0})
     if existing:
         return {"week": wk, "closed": True, "duplicate": True, "result": existing}
-    board = await leaderboard(wr.get("board", "all"), wk, limit=10)
+    board = await leaderboard(wr.get("board", "all"), wk, limit=10, with_all=True)
+    all_ranked = board.pop("all_ranked", [])
     prizes, cur = list(wr.get("prizes") or []), wr.get("currency", "B")
     winners = []
     for it in board["items"][: len(prizes)]:
@@ -112,12 +118,42 @@ async def close_week(week: Optional[str] = None, force: bool = False) -> dict:
         await db.octo_weekly_results.insert_one(dict(doc))
     except DuplicateKeyError:
         return {"week": wk, "closed": True, "duplicate": True}
+    await _store_placements(wk, board["board"], all_ranked, prizes, winners)
     try:
         from services import ranking_badge
         await ranking_badge.award(wk, end, [w for w in winners if w.get("credited")])
     except Exception as e:  # noqa: BLE001
         logger.warning(f"ranking badge award failed {wk}: {e}")
     return {"week": wk, "closed": True, "winners": winners, "participants": board["participants"]}
+
+
+async def _store_placements(wk: str, board: str, ranked: list, prizes: list, winners: list) -> int:
+    """Puesto de CADA creador con Octo esa semana (no solo el top 10): alimenta el historial del perfil. Idempotente por semana."""
+    if await db.octo_weekly_placements.find_one({"week": wk}, {"_id": 0, "week": 1}):
+        return 0
+    credited = {w["id"] for w in winners if w.get("credited")}
+    docs = [{"week": wk, "board": board, "user_id": uid, "rank": i + 1, "score": int(sc), "participants": len(ranked),
+             "prize": int(prizes[i]) if i < len(prizes) and uid in credited else 0, "created_at": now_iso()} for i, (uid, sc) in enumerate(ranked)]
+    if docs:
+        await db.octo_weekly_placements.insert_many(docs)
+    return len(docs)
+
+
+async def backfill_placements() -> int:
+    """Semanas ya cerradas antes de existir el historial: recalcula sus puestos una sola vez (arranque del servidor)."""
+    n = 0
+    async for res in db.octo_weekly_results.find({}, {"_id": 0, "week": 1, "board": 1, "winners": 1}):
+        if await db.octo_weekly_placements.find_one({"week": res["week"]}, {"_id": 0, "week": 1}):
+            continue
+        cfg = await O.get_config()
+        board = await leaderboard(res.get("board", "all"), res["week"], limit=1, with_all=True)
+        n += await _store_placements(res["week"], res.get("board", "all"), board.get("all_ranked", []), list(cfg["weekly_ranking"].get("prizes") or []), res.get("winners") or [])
+    return n
+
+
+async def user_history(user_id: str, limit: int = 8) -> list:
+    cur = db.octo_weekly_placements.find({"user_id": user_id}, {"_id": 0, "week": 1, "rank": 1, "score": 1, "participants": 1, "prize": 1}).sort("week", -1).limit(limit)
+    return [i async for i in cur]
 
 
 async def results_history(limit: int = 8) -> list:

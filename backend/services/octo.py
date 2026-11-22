@@ -64,7 +64,8 @@ OCTO_DEFAULTS = {
                          "welcome_text": ("¡Hola{name}! Soy BRUNO, la cuenta oficial de la app. 🐙\n\n"
                                           "Bienvenido/a: aquí puedes crear tu tarjeta digital, publicar, hacer lives y ganar Octo interactuando "
                                           "(Plata por interacción, Bronce por views y Oro con dinero real). Mantén tu racha diaria y sube en el ranking semanal.\n\n"
-                                          "Si necesitas ayuda, respóndeme por aquí.")},
+                                          "Si necesitas ayuda, respóndeme por aquí."),
+                         "welcome_media": None},  # {type: image|video, url, poster_url, filename, size, duration} adjunto al mensaje
     "transfer": {"daily_caps": {"A": 50000, "B": 5000, "C": 5000}, "min": {"A": 100, "B": 1, "C": 1}},  # A en centavos (50000 = $500/día)
     "marketplace_b_discount_pct": 20,     # % máximo del precio pagable con Octo Plata
     "fee_rounding": "half_up",            # regla ÚNICA de redondeo del corte de plataforma (half_up | floor | ceil); siempre fee + neto = total

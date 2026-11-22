@@ -225,6 +225,9 @@ def _diff(before: dict, after: dict) -> list:
     return [{"path": k, "before": fb.get(k), "after": fa.get(k)} for k in sorted(set(fb) | set(fa)) if fb.get(k) != fa.get(k)]
 
 
+WELCOME_VIDEO_MAX_S = 30
+
+
 def _validate_config(c: dict) -> list:
     errs = []
     for ev, r in (c.get("earn") or {}).items():
@@ -264,6 +267,13 @@ def _validate_config(c: dict) -> list:
         errs.append("mensaje de bienvenida de @bruno: entre 10 y 1200 caracteres")
     elif "{" in wt.replace("{name}", "") or "}" in wt.replace("{name}", ""):
         errs.append("mensaje de bienvenida: el único marcador permitido es {name}")
+    wm = oa.get("welcome_media")
+    if wm is not None:
+        ok = isinstance(wm, dict) and wm.get("type") in ("image", "video") and isinstance(wm.get("url"), str) and wm["url"].startswith("https://")
+        if ok and wm["type"] == "video" and (wm.get("duration") is None or float(wm["duration"]) > WELCOME_VIDEO_MAX_S + 0.5):
+            errs.append(f"mensaje de bienvenida: el video debe durar máximo {WELCOME_VIDEO_MAX_S} s")
+        elif not ok:
+            errs.append("mensaje de bienvenida: adjunto no válido (imagen o video subido a BRUNO)")
     return errs
 
 
@@ -279,6 +289,13 @@ async def ranking(board: str = "all", week: str = "current", current_user: User 
     out = await C.leaderboard(board, wk, limit=10, viewer_id=current_user.id)
     out["history"] = await C.results_history(6)
     return out
+
+
+@router.get("/ranking/history/{user_id}")
+async def ranking_user_history(user_id: str, limit: int = 8, current_user: User = Depends(get_current_user)):
+    """Puestos semanales anteriores de un creador (público para quien visita el perfil): semana, puesto, Octo, participantes, premio."""
+    from services import octo_cron as C  # noqa: PLC0415
+    return {"items": await C.user_history(user_id, limit=max(1, min(limit, 26)))}
 
 
 @router.post("/admin/weekly-close")

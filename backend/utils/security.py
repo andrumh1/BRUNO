@@ -218,6 +218,9 @@ async def rotate_refresh_token(token: str, platform: str = "web", ip: str = "", 
     if not rec:
         raise HTTPException(status_code=401, detail={"code": "refresh_invalid", "message": "Sesión no válida"})
     if rec.get("revoked"):
+        if str(rec.get("revoke_reason") or "").startswith("revoked_by_user"):
+            raise HTTPException(status_code=401, detail={"code": "session_closed_remote", "message": "Tu sesión fue cerrada desde otro dispositivo",
+                                                         "by_device": rec.get("closed_from_device"), "at": rec.get("revoked_at")})
         raise HTTPException(status_code=401, detail={"code": "refresh_revoked", "message": "Sesión cerrada"})
     exp = _parse_dt(rec.get("expires_at"))
     if not exp or exp < now:

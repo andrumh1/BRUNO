@@ -252,6 +252,31 @@ class RevokeGroupBody(BaseModel):
     family_ids: List[str] = Field(default_factory=list, max_length=200)
 
 
+async def _after_remote_close(user: User, request: Request, fams: list) -> None:
+    """Marca desde qué dispositivo se cerraron esas familias (el equipo cerrado lo verá al abrir la app) y avisa por correo al dueño."""
+    if not fams:
+        return
+    from routers.email_verify import describe_device  # noqa: PLC0415
+    ua, ip = request.headers.get("user-agent", ""), client_ip(request)
+    by_device = describe_device(ua, "native" if (request.headers.get("x-bruno-platform") or "").lower() == "native" else "web")
+    await db.refresh_tokens.update_many({"family_id": {"$in": fams}}, {"$set": {"closed_from_device": by_device, "closed_from_ip": ip}})
+    closed = []
+    async for r in db.refresh_tokens.find({"family_id": {"$in": fams}}, {"_id": 0, "family_id": 1, "ua": 1, "platform": 1}):
+        d = describe_device(r.get("ua") or "", "native" if r.get("platform") == "native" else "web")
+        if d not in closed:
+            closed.append(d)
+    if not user.email:
+        return
+    try:
+        from utils.email import send_email, session_closed_html  # noqa: PLC0415
+        from routers.email_verify import _base_url  # noqa: PLC0415
+        when = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
+        await send_email(to=user.email, subject="Se cerró una sesión de tu cuenta BRUNO",
+                         html=session_closed_html(name=user.name or "", when=when, closed_device=", ".join(closed) or "Dispositivo", by_device=by_device, ip=ip or "desconocida", settings_url=f"{_base_url()}/settings/devices"))
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"session closed email failed for {user.email}: {getattr(e, 'detail', e)}")
+
+
 @router.post("/sessions/revoke-group")
 async def revoke_session_group(body: RevokeGroupBody, request: Request, user: User = Depends(get_current_user), credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
     """Cierra todas las sesiones de un dispositivo (varias familias de refresh) de una vez. Nunca cierra la sesión actual desde aquí."""
@@ -267,6 +292,7 @@ async def revoke_session_group(body: RevokeGroupBody, request: Request, user: Us
             logger.warning(f"sso end on session revoke: {e}")
     if owned:
         await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user.id, "action": "session_revoked", "family_ids": owned, "ip": client_ip(request), "created_at": _iso()})
+        await _after_remote_close(user, request, owned)
     return {"ok": True, "revoked": len(owned)}
 
 
@@ -282,6 +308,7 @@ async def revoke_session(family_id: str, request: Request, user: User = Depends(
     except Exception as e:
         logger.warning(f"sso end on session revoke: {e}")
     await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user.id, "action": "session_revoked", "family_id": family_id, "ip": client_ip(request), "created_at": _iso()})
+    await _after_remote_close(user, request, [family_id])
     return {"ok": True}
 
 
@@ -300,6 +327,7 @@ async def revoke_other_sessions(request: Request, user: User = Depends(get_curre
     except Exception as e:
         logger.warning(f"sso end on revoke-others: {e}")
     await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user.id, "action": "sessions_revoked_others", "count": len(fams), "ip": client_ip(request), "created_at": _iso()})
+    await _after_remote_close(user, request, fams)
     return {"ok": True, "revoked": len(fams)}
 
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { OfficialBadge } from "@/components/OfficialBadge";
 import { RankingBadge } from "@/components/octo/RankingBadge";
+import { RankingHistoryStrip } from "@/components/octo/RankingHistoryStrip";
 import { useShareHit } from "@/lib/shareStats";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -369,6 +370,7 @@ const UserProfilePage = () => {
 
           {/* Bio */}
           {profile.bio && <p className="text-sm mb-3">{profile.bio}</p>}
+          <RankingHistoryStrip userId={userId} className="mb-3 !mt-0" />
 
           {/* Meta Info */}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground mb-3">

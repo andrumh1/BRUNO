@@ -332,3 +332,18 @@ def new_login_html(*, name: str, when: str, device: str, ip: str, settings_url: 
         f'<p style="margin:0"><a href="{escape(settings_url)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">Revisar mi seguridad</a></p>'
     )
     return _shell("Nuevo inicio de sesión", inner)
+
+
+def session_closed_html(*, name: str, when: str, closed_device: str, by_device: str, ip: str, settings_url: str) -> str:
+    inner = (
+        f'<p style="margin:0 0 10px;font-size:15px">Hola {escape(name)}, se cerró una sesión de tu cuenta BRUNO desde otro dispositivo.</p>'
+        f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;font-size:14px;color:#1c1c1c">'
+        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Fecha</td><td style="padding:4px 0">{escape(when)}</td></tr>'
+        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Sesión cerrada</td><td style="padding:4px 0">{escape(closed_device)}</td></tr>'
+        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Cerrada desde</td><td style="padding:4px 0">{escape(by_device)}</td></tr>'
+        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Dirección IP</td><td style="padding:4px 0">{escape(ip)}</td></tr></table>'
+        '<p style="margin:0 0 10px;font-size:14px">Si fuiste tú, no tienes que hacer nada.</p>'
+        '<p style="margin:0 0 18px;font-size:14px">Si no reconoces esta acción, cambia tu contraseña y revisa tus dispositivos en Configuraciones.</p>'
+        f'<p style="margin:0"><a href="{escape(settings_url)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">Ver mis dispositivos</a></p>'
+    )
+    return _shell("Sesión cerrada desde otro dispositivo", inner)

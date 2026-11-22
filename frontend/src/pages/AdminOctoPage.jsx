@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
 import { OCTO_UNIT, OCTO_BRAND } from "@/components/octo/octoFormat";
+import { WelcomeMediaPicker } from "@/components/octo/WelcomeMediaPicker";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
@@ -164,6 +165,7 @@ export default function AdminOctoPage() {
             <span>Usa <code className="font-mono bg-muted px-1 rounded">{"{name}"}</code> donde quieras el primer nombre del usuario (se sustituye por « Ana» o se omite si no lo hay).</span>
             <span data-testid="admin-welcome-count">{(cfg.official_account?.welcome_text || "").length}/1200</span>
           </div>
+          <WelcomeMediaPicker media={cfg.official_account?.welcome_media || null} onChange={(m) => setPath("official_account.welcome_media", m)} token={token} />
           <div className="rounded-xl bg-muted/50 p-3 text-xs whitespace-pre-wrap" data-testid="admin-welcome-preview"><span className="font-semibold text-muted-foreground block mb-1">Vista previa (usuario «Ana»):</span>{(cfg.official_account?.welcome_text || "").replaceAll("{name}", " Ana")}</div>
         </section>
 

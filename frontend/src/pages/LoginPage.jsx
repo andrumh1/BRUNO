@@ -10,6 +10,7 @@ import AccountPicker from "@/components/auth/AccountPicker";
 import { listAccounts, forgetAccount, storedAccountToken, maskEmail, initials } from "@/lib/rememberedAccounts";
 import { authenticateBiometric, biometricInfo } from "@/native/biometric";
 import { isNative } from "@/native/capacitor";
+import { takeSessionClosedNotice } from "@/lib/session";
 import { startGoogleLogin } from "@/lib/googleLogin";
 import { describeAuthError } from "@/lib/authErrors";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
@@ -28,6 +29,7 @@ const LoginPage = () => {
   const [switching, setSwitching] = useState(new URLSearchParams(window.location.search).get("add") === "1"); // ?add=1: añadir otra cuenta sin cerrar la actual
   const [formData, setFormData] = useState({ identifier: new URLSearchParams(window.location.search).get("email") || new URLSearchParams(window.location.search).get("u") || "", password: "" });
   const [error, setError] = useState("");
+  const [closedNotice] = useState(() => takeSessionClosedNotice());
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -176,6 +178,12 @@ const LoginPage = () => {
             <Button type="button" variant="outline" className="w-full rounded-full mb-3" onClick={biometricLogin} disabled={loading} data-testid="biometric-login-btn">{__t("Entrar con Face ID / huella")}</Button>
           )}
           <form onSubmit={handleSubmit} className={`space-y-4 ${showPicker && !isAuthenticated ? "hidden" : ""}`}>
+            {closedNotice && !error && (
+              <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-sm" role="status" data-testid="session-closed-notice">
+                <p className="font-semibold text-amber-800 dark:text-amber-300">{__t("Tu sesión fue cerrada desde otro dispositivo")}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{closedNotice.by_device ? `${__t("Desde")} ${closedNotice.by_device}` : __t("Desde tus Dispositivos y sesiones")}{closedNotice.at ? ` · ${new Date(closedNotice.at).toLocaleString()}` : ""}. {__t("Si no fuiste tú, cambia tu contraseña al entrar.")}</p>
+              </div>
+            )}
             {error && (
               <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm" role="alert" data-testid="login-error">
                 <AlertCircle className="w-4 h-4" />
