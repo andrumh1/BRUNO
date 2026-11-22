@@ -8,23 +8,23 @@ import { isNative } from "@/native/capacitor";
 import { saveToDevice } from "@/native/files";
 
 const FORMATS = { story: { W: 1080, H: 1920, cy: 300, ch: 1180 }, square: { W: 1080, H: 1080, cy: 70, ch: 800 } };
-const ORANGE = "#ff6a00", CREAM = "#f9f1ea", GRAY = "#474747";
+export const ORANGE = "#ff6a00", CREAM = "#f9f1ea", GRAY = "#474747";
 
-const loadImg = (src) => new Promise((res) => {
+export const loadImg = (src) => new Promise((res) => {
   if (!src) return res(null);
   const im = new Image(); im.crossOrigin = "anonymous";
   im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
 });
-const lum = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return 0; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
-const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
-const wrap = (ctx, text, maxW, maxLines) => {
+export const lum = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return 0; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
+export const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+export const wrap = (ctx, text, maxW, maxLines) => {
   const words = String(text || "").split(/\s+/), lines = []; let cur = "";
   for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur);
   if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/\s?\S*$/, "…"); }
   return lines;
 };
-const cover = (ctx, im, x, y, w, h) => { const s = Math.max(w / im.width, h / im.height); const dw = im.width * s, dh = im.height * s; ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
+export const cover = (ctx, im, x, y, w, h) => { const s = Math.max(w / im.width, h / im.height); const dw = im.width * s, dh = im.height * s; ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
 
 export async function renderCardImage(card, { qr, url, dark = false, format = "story", bgColor, phrase, design } = {}) {
   // Diseño real de la tarjeta (ONE CARD ENGINE) + overrides de la plantilla de compartir.
@@ -91,14 +91,14 @@ export async function renderCardImage(card, { qr, url, dark = false, format = "s
 }
 
 /* Sello personalizado (Premium): logo del usuario en una pastilla blanca junto al sello BRUNO. */
-function drawSeal(ctx, seal, x, y, size, ringColor) {
+export function drawSeal(ctx, seal, x, y, size, ringColor) {
   if (!seal) return;
   ctx.save(); rr(ctx, x, y, size, size, size * 0.3); ctx.fillStyle = "#ffffff"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = `${ringColor}55`; ctx.stroke(); ctx.clip();
   const s = Math.min((size - 12) / seal.width, (size - 12) / seal.height); const w = seal.width * s, h = seal.height * s;
   ctx.drawImage(seal, x + (size - w) / 2, y + (size - h) / 2, w, h); ctx.restore();
 }
 
-function tint(img, color) {
+export function tint(img, color) {
   const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
   const x = c.getContext("2d"); x.drawImage(img, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
   return c;

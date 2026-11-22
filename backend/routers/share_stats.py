@@ -72,7 +72,7 @@ async def register_hit(data: HitIn, request: Request, background: BackgroundTask
 
 
 NETWORK_LABELS = {"instagram": "Instagram", "facebook": "Facebook", "whatsapp": "WhatsApp", "telegram": "Telegram", "x": "X", "linkedin": "LinkedIn", "tiktok": "TikTok", "snapchat": "Snapchat", "bruno": "BRUNO", "qr": "la cámara (QR)", "web": "la web"}
-KIND_LABELS = {"card": "tu tarjeta", "profile": "tu perfil", "reel": "tu reel"}
+KIND_LABELS = {"card": "tu tarjeta", "profile": "tu perfil", "reel": "tu reel", "ranking": "tu puesto en el ranking"}
 
 
 async def _notify_scan(ref: str, network: str):

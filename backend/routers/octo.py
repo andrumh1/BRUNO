@@ -256,6 +256,12 @@ def _validate_config(c: dict) -> list:
     sr = c.get("streak_reminders") or {}
     if not isinstance(sr.get("hours_utc"), list) or not 1 <= len(sr["hours_utc"]) <= 4 or any(not isinstance(h, int) or not 0 <= h <= 23 for h in sr["hours_utc"]):
         errs.append("recordatorios de racha: entre 1 y 4 horas UTC (0–23)")
+    oa = c.get("official_account") or {}
+    wt = oa.get("welcome_text")
+    if not isinstance(wt, str) or not 10 <= len(wt.strip()) <= 1200:
+        errs.append("mensaje de bienvenida de @bruno: entre 10 y 1200 caracteres")
+    elif "{" in wt.replace("{name}", "") or "}" in wt.replace("{name}", ""):
+        errs.append("mensaje de bienvenida: el único marcador permitido es {name}")
     return errs
 
 

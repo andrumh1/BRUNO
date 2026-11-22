@@ -46,7 +46,8 @@ export default function AdminOctoPage() {
     setBusy(true);
     try {
       const body = { earn: cfg.earn, transfer: cfg.transfer, marketplace_b_discount_pct: cfg.marketplace_b_discount_pct, fee_rounding: cfg.fee_rounding, streak: cfg.streak, custom_gifts: cfg.custom_gifts, referral_claim_days: cfg.referral_claim_days,
-        weekly_ranking: { ...cfg.weekly_ranking, prizes: (cfg.weekly_ranking.prizes || []).filter((p) => p !== null && p !== undefined) }, streak_reminders: { ...cfg.streak_reminders, hours_utc: (cfg.streak_reminders.hours_utc || []).filter((h) => h !== null && h !== undefined) } };
+        weekly_ranking: { ...cfg.weekly_ranking, prizes: (cfg.weekly_ranking.prizes || []).filter((p) => p !== null && p !== undefined) }, streak_reminders: { ...cfg.streak_reminders, hours_utc: (cfg.streak_reminders.hours_utc || []).filter((h) => h !== null && h !== undefined) },
+        official_account: cfg.official_account };
       await axios.put(`${API}/octo/admin/config`, body, { headers });
       brunoToast.success("Configuración guardada", { description: "Ya está en vigor para todos los usuarios." });
       await load();
@@ -62,7 +63,7 @@ export default function AdminOctoPage() {
   // campos obligatorios vacíos (null) → no se puede guardar
   const required = [cfg.marketplace_b_discount_pct, cfg.referral_claim_days, cfg.streak.start_day, cfg.streak.base, cfg.streak.step, cfg.streak.max, cfg.custom_gifts.max_per_creator, cfg.custom_gifts.min_price_minor, cfg.custom_gifts.max_price_minor, cfg.streak_reminders.hours_utc[0],
     ...Object.values(cfg.earn).map((r) => r.amount), ...["A", "B", "C"].flatMap((c) => [cfg.transfer.daily_caps[c], cfg.transfer.min[c]])];
-  const invalid = required.some((v) => v === null || v === undefined || Number.isNaN(v));
+  const invalid = required.some((v) => v === null || v === undefined || Number.isNaN(v)) || (cfg.official_account?.welcome_text || "").trim().length < 10;
 
   return (
     <div className="min-h-screen bg-background" style={{ paddingBottom: "calc(var(--content-bottom) + 1rem)" }} data-testid="admin-octo-page">
@@ -154,6 +155,17 @@ export default function AdminOctoPage() {
             <p className="text-[11px] text-muted-foreground">Solo a quien tiene racha activa y aún no interactuó ese día; un aviso por hora configurada. El día se reinicia a las 00:00 UTC (22 UTC = 5 pm Bogotá · 4 pm CDMX).</p>
           </section>
         </div>
+
+        <section className="rounded-2xl border p-4 space-y-2" data-testid="admin-octo-welcome">
+          <p className="font-semibold text-sm">Cuenta oficial @bruno · mensaje de bienvenida</p>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cfg.official_account?.welcome_enabled !== false} onChange={(e) => setPath("official_account.welcome_enabled", e.target.checked)} data-testid="admin-welcome-enabled" /> Enviar mensaje y seguir a cada usuario nuevo</label>
+          <textarea value={cfg.official_account?.welcome_text || ""} onChange={(e) => setPath("official_account.welcome_text", e.target.value.slice(0, 1200))} rows={6} className="w-full rounded-xl border bg-background text-sm p-3 outline-none focus:ring-2 focus:ring-primary/40" data-testid="admin-welcome-text" />
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <span>Usa <code className="font-mono bg-muted px-1 rounded">{"{name}"}</code> donde quieras el primer nombre del usuario (se sustituye por « Ana» o se omite si no lo hay).</span>
+            <span data-testid="admin-welcome-count">{(cfg.official_account?.welcome_text || "").length}/1200</span>
+          </div>
+          <div className="rounded-xl bg-muted/50 p-3 text-xs whitespace-pre-wrap" data-testid="admin-welcome-preview"><span className="font-semibold text-muted-foreground block mb-1">Vista previa (usuario «Ana»):</span>{(cfg.official_account?.welcome_text || "").replace("{name}", " Ana")}</div>
+        </section>
 
         <section className="rounded-2xl border p-4 space-y-2" data-testid="admin-octo-log">
           <div className="flex items-center gap-2"><History className="w-4 h-4 text-primary" /><p className="font-semibold text-sm">Registro de cambios</p><span className="text-[11px] text-muted-foreground ml-auto">{log.length} entradas</span></div>

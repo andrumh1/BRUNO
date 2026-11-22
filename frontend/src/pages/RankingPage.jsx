@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Crown, Gift, Loader2, Medal, Trophy, Clock } from "lucide-react";
+import { ArrowLeft, Crown, Gift, Loader2, Medal, Trophy, Clock, Share2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
+import ShareImageSheet from "@/components/bruno/ShareImageSheet";
+import { renderRankingCard } from "@/lib/rankingShareImage";
 import { OCTO_BRAND, OCTO_UNIT, fmtOcto } from "@/components/octo/octoFormat";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -52,6 +54,14 @@ export default function RankingPage() {
   const weekWord = week === "current" ? "esta semana" : "esa semana";
   const me = data?.me;
   const prizeUnit = data?.prize_currency || "B";
+  const [shareOpen, setShareOpen] = useState(false);
+  const myPrize = me?.rank && data?.prize_board === board && data?.prizes?.[me.rank - 1] ? fmtOcto(data.prizes[me.rank - 1], prizeUnit) : null;
+  const renderShare = async ({ format = "story", bgColor, phrase, withRef } = {}) => {
+    const link = withRef ? withRef(`${window.location.origin}/ranking`) : `${window.location.origin}/ranking`;
+    const blob = await renderRankingCard({ ...me, name: me.name || user?.name, username: me.username || user?.username, avatar_url: me.avatar_url }, { week: data.week, isCurrent: !!data.is_current, boardLabel: BOARDS.find((b) => b.id === board)?.label || "", participants: data.participants, prize: myPrize }, { format, bgColor, phrase, url: link });
+    const text = me.rank ? `Voy #${me.rank} en el ranking semanal Octo de BRUNO con ${fmtScore(me.score)} Octo 🏆` : `Estoy en el ranking semanal Octo de BRUNO`;
+    return { blob, name: `bruno-ranking-${data.week}-${format}.png`, text, link, label: "Ranking semanal", targetId: `ranking-${data.week}` };
+  };
   return (
     <div className="min-h-screen bg-background" style={{ paddingBottom: "calc(var(--content-bottom) + 1rem)" }} data-testid="ranking-page">
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur border-b">
@@ -88,8 +98,14 @@ export default function RankingPage() {
                   <p className="text-sm font-semibold">{me.in_test_account ? "Fuera de la tabla (cuenta de prueba)" : `Tu posición: ${me.rank ? `#${me.rank}` : `sin puntos ${weekWord}`}`}</p>
                   <p className="text-[11px] text-muted-foreground">{fmtScore(me.score)} Octo recibidos {weekWord} · {data.participants} {data.participants === 1 ? "creador" : "creadores"} en el ranking</p>
                 </div>
+                {!me.in_test_account && (
+                  <Button size="sm" variant="outline" className="rounded-full shrink-0" onClick={() => setShareOpen(true)} data-testid="ranking-share-btn" aria-label="Compartir mi puesto">
+                    <Share2 className="w-4 h-4 sm:mr-1.5" /><span className="hidden sm:inline">Compartir</span>
+                  </Button>
+                )}
               </div>
             )}
+            {me && <ShareImageSheet open={shareOpen} onClose={() => setShareOpen(false)} title="Mi puesto en el ranking" defaultColor="#FF6A00" defaultPhrase={me.rank && me.rank <= 3 ? "¡Gracias por cada Octo! 🐙" : "Sígueme y sube conmigo en el ranking 🐙"} render={renderShare} kind="ranking" />}
             {data.items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="ranking-empty">{week === "current" ? "Aún nadie ha recibido Octo esta semana. ¡Sé el primero!" : "Nadie recibió Octo esa semana."}</p> : (
               <ul className="space-y-1" data-testid="ranking-list">{data.items.map((it) => <Row key={it.id} it={it} isMe={it.id === user?.id} prizeUnit={prizeUnit} />)}</ul>
             )}

@@ -20,9 +20,13 @@ export default function SessionsPanel() {
     .then(([s, h]) => { setData(s.data.sessions || []); setHistory(h.data.items || []); }).catch(() => { setData([]); });
   useEffect(() => { if (token) load(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const revoke = async (fam) => {
-    setBusy(fam);
-    try { await axios.delete(`${API}/auth/sessions/${fam}`, H); brunoToast.success(__t("Sesión cerrada")); await load(); }
+  const revoke = async (s) => {
+    setBusy(s.key || s.family_id);
+    try {
+      if (s.family_ids && s.family_ids.length > 1) await axios.post(`${API}/auth/sessions/revoke-group`, { family_ids: s.family_ids }, H);
+      else await axios.delete(`${API}/auth/sessions/${s.family_id}`, H);
+      brunoToast.success(s.sessions > 1 ? `${__t("Sesiones cerradas en ese dispositivo")}: ${s.sessions}` : __t("Sesión cerrada")); await load();
+    }
     catch { brunoToast.error(__t("No se pudo cerrar la sesión")); }
     finally { setBusy(null); }
   };
@@ -52,16 +56,17 @@ export default function SessionsPanel() {
         {data.length === 0 && <p className="text-xs text-muted-foreground px-1">{__t("No hay sesiones persistentes (inicia sesión con «Mantener sesión» para verlas aquí).")}</p>}
         {data.map((s) => {
           const Icon = s.platform === "native" || s.platform === "mobile" ? Smartphone : Monitor;
+          const id = s.key || s.family_id;
           return (
-            <div key={s.family_id} className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card px-3 py-2.5" data-testid={`session-${s.family_id}`}>
+            <div key={id} className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card px-3 py-2.5" data-testid={`session-${s.family_id}`}>
               <div className="grid place-items-center h-9 w-9 rounded-full bg-muted"><Icon className="h-4 w-4 text-muted-foreground" /></div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold truncate">{s.device} {s.current && <span className="ml-1 text-[10px] font-bold uppercase text-orange-500 bg-orange-500/15 rounded-full px-1.5 py-0.5">{__t("Actual")}</span>}</p>
-                <p className="text-[11px] text-muted-foreground truncate">{s.ip || "—"} · {__t("último uso")} {ago(s.last_used_at)}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{s.ip || "—"} · {__t("último uso")} {ago(s.last_used_at)}{s.sessions > 1 && <span className="ml-1 font-semibold" data-testid={`session-count-${s.family_id}`}>· {s.sessions} {__t("sesiones")}</span>}</p>
               </div>
               {!s.current && (
-                <button onClick={() => revoke(s.family_id)} disabled={busy === s.family_id} className="inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-300" data-testid={`session-revoke-${s.family_id}`}>
-                  {busy === s.family_id ? <Loader2 className="h-3 w-3 animate-spin" /> : <LogOut className="h-3 w-3" />} {__t("Cerrar")}
+                <button onClick={() => revoke(s)} disabled={busy === id} className="inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-300" data-testid={`session-revoke-${s.family_id}`}>
+                  {busy === id ? <Loader2 className="h-3 w-3 animate-spin" /> : <LogOut className="h-3 w-3" />} {__t("Cerrar")}
                 </button>
               )}
             </div>

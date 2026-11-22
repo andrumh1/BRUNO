@@ -59,6 +59,12 @@ OCTO_DEFAULTS = {
     "weekly_ranking": {"enabled": True, "board": "all", "prizes": [300, 150, 75], "currency": "B"},
     # Recordatorio de racha (campana + push) a quien tiene racha activa y aún no interactuó hoy, a estas horas UTC (la última es «última llamada»)
     "streak_reminders": {"enabled": True, "hours_utc": [22, 23]},
+    # Cuenta oficial @bruno: sigue a cada usuario nuevo y le envía este mensaje ({name} = primer nombre). Editable desde /admin/octo sin redesplegar.
+    "official_account": {"welcome_enabled": True,
+                         "welcome_text": ("¡Hola{name}! Soy BRUNO, la cuenta oficial de la app. 🐙\n\n"
+                                          "Bienvenido/a: aquí puedes crear tu tarjeta digital, publicar, hacer lives y ganar Octo interactuando "
+                                          "(Plata por interacción, Bronce por views y Oro con dinero real). Mantén tu racha diaria y sube en el ranking semanal.\n\n"
+                                          "Si necesitas ayuda, respóndeme por aquí.")},
     "transfer": {"daily_caps": {"A": 50000, "B": 5000, "C": 5000}, "min": {"A": 100, "B": 1, "C": 1}},  # A en centavos (50000 = $500/día)
     "marketplace_b_discount_pct": 20,     # % máximo del precio pagable con Octo Plata
     "fee_rounding": "half_up",            # regla ÚNICA de redondeo del corte de plataforma (half_up | floor | ceil); siempre fee + neto = total

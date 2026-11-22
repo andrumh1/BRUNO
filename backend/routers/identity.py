@@ -225,15 +225,49 @@ async def recovery_verify_sms(body: RecoverySmsBody, request: Request):
 # ---------------------------------------------------------------- sesiones (dispositivos) y auditoría del usuario
 @router.get("/sessions")
 async def list_sessions(request: Request, user: User = Depends(get_current_user), credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
+    """Sesiones activas agrupadas por dispositivo (misma plataforma + mismo navegador/UA): cada inicio de sesión crea una familia de refresh,
+    así que un mismo teléfono con 5 logins se ve como UNA entrada con 5 sesiones; cerrarla revoca todas sus familias."""
     from routers.email_verify import describe_device  # noqa: PLC0415
     payload = _sec.decode_token(_sec.token_from_request(request, credentials) or "") or {}
-    fams = {}
+    groups = {}
     async for r in db.refresh_tokens.find({"user_id": user.id, "revoked": {"$ne": True}, "expires_dt": {"$gt": _now()}}, {"_id": 0}).sort("created_at", 1):
-        f = fams.setdefault(r["family_id"], {"family_id": r["family_id"], "platform": r.get("platform") or "web", "created_at": r["created_at"], "ip": r.get("ip"), "ua": r.get("ua")})
-        f.update({"last_used_at": r["created_at"], "ip": r.get("ip") or f["ip"], "ua": r.get("ua") or f["ua"]})
-    out = [{**f, "device": describe_device(f.get("ua") or "", "native" if f["platform"] == "native" else "web"), "current": f["family_id"] == payload.get("fam")} for f in fams.values()]
-    out.sort(key=lambda x: (not x["current"], x["last_used_at"]), reverse=False)
+        platform = r.get("platform") or "web"
+        key = hashlib.sha256(f"{platform}|{(r.get('ua') or '')[:200]}".encode()).hexdigest()[:16]
+        g = groups.setdefault(key, {"key": key, "platform": platform, "ua": r.get("ua"), "first_seen": r["created_at"], "families": [], "ips": []})
+        if r["family_id"] not in g["families"]:
+            g["families"].append(r["family_id"])
+        g.update({"last_used_at": r["created_at"], "ip": r.get("ip") or g.get("ip")})
+        if r.get("ip") and r["ip"] not in g["ips"]:
+            g["ips"].append(r["ip"])
+        if r["family_id"] == payload.get("fam"):
+            g["current"] = True
+    out = []
+    for g in groups.values():
+        out.append({"key": g["key"], "family_id": g["families"][-1], "family_ids": g["families"], "sessions": len(g["families"]), "platform": g["platform"], "ip": g.get("ip"), "ips": g["ips"][-3:],
+                    "device": describe_device(g.get("ua") or "", "native" if g["platform"] == "native" else "web"), "first_seen": g["first_seen"], "last_used_at": g["last_used_at"], "current": bool(g.get("current"))})
     return {"sessions": sorted(out, key=lambda x: (not x["current"], -(datetime.fromisoformat(x["last_used_at"]).timestamp())))}
+
+
+class RevokeGroupBody(BaseModel):
+    family_ids: list
+
+
+@router.post("/sessions/revoke-group")
+async def revoke_session_group(body: RevokeGroupBody, request: Request, user: User = Depends(get_current_user), credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
+    """Cierra todas las sesiones de un dispositivo (varias familias de refresh) de una vez. Nunca cierra la sesión actual desde aquí."""
+    payload = _sec.decode_token(_sec.token_from_request(request, credentials) or "") or {}
+    fams = [f for f in body.family_ids[:200] if isinstance(f, str) and f != payload.get("fam")]
+    owned = await db.refresh_tokens.distinct("family_id", {"user_id": user.id, "family_id": {"$in": fams}})
+    for fam in owned:
+        await _sec.revoke_refresh_family(fam, "revoked_by_user")
+        try:
+            from routers.sso import end_sso_sessions  # noqa: PLC0415
+            await end_sso_sessions(user.id, fam, "bruno_session_revoked")
+        except Exception as e:
+            logger.warning(f"sso end on session revoke: {e}")
+    if owned:
+        await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user.id, "action": "session_revoked", "family_ids": owned, "ip": client_ip(request), "created_at": _iso()})
+    return {"ok": True, "revoked": len(owned)}
 
 
 @router.delete("/sessions/{family_id}")

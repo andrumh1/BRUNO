@@ -66,12 +66,17 @@ async def _get_or_create_direct_chat(official_id: str, user_id: str) -> dict:
 
 
 async def _welcome_message(official: dict, user_id: str, name: str) -> bool:
+    from services import octo as O
+    oa = (await O.get_config()).get("official_account") or {}
+    if not oa.get("welcome_enabled", True):
+        return False
+    template = (oa.get("welcome_text") or WELCOME_TEXT).strip()
     chat = await _get_or_create_direct_chat(official["id"], user_id)
     if await db.messages.find_one({"chat_id": chat["id"], "sender_id": official["id"], "welcome": True}, {"_id": 0, "id": 1}):
         return False
     first = (name or "").strip().split(" ")[0]
     now = _now()
-    msg = {"id": str(uuid.uuid4()), "chat_id": chat["id"], "sender_id": official["id"], "content": WELCOME_TEXT.format(name=f" {first}" if first else ""),
+    msg = {"id": str(uuid.uuid4()), "chat_id": chat["id"], "sender_id": official["id"], "content": template.replace("{name}", f" {first}" if first else ""),
            "message_type": "text", "attachments": [], "mentions": [], "mentions_map": {}, "reply_to": None, "forwarded": False, "forwarded_from": None,
            "is_read": False, "read_by": [official["id"]], "is_deleted": False, "welcome": True, "created_at": now}
     await db.messages.insert_one(msg)
