@@ -1,4 +1,5 @@
-"""MALL · tiendas (vitrinas con colecciones), directorio, búsqueda transversal y administración."""
+"""MALL · tiendas (vitrinas con colecciones), perfil con plantilla, tienda confirmada, seguidores, directorio, búsqueda y administración."""
+import os
 import re
 import unicodedata
 import uuid
@@ -20,12 +21,13 @@ MAIN_TYPES = [
     {"id": "service", "name": "Servicios", "icon": "🧰", "fields": ["descripción", "precio o «desde»", "zona de cobertura", "tiempo estimado"]},
     {"id": "rental", "name": "Arriendos", "icon": "🔑", "fields": ["precio por día/mes", "ubicación", "depósito", "disponibilidad"]},
 ]
-STORE_KIND_LABELS = {"products": "Tienda de productos", "services": "Oficina de servicios", "rentals": "Arriendos y alquileres", "mixed": "Tienda mixta", "restaurant": "Restaurante"}
+STORE_KIND_LABELS = M.STORE_KIND_LABELS
 URL_RX = re.compile(r"^https://[^\s]{4,500}$")
 
 
 class StoreBody(BaseModel):
     name: str = Field(min_length=2, max_length=60)
+    handle: Optional[str] = Field(default=None, max_length=32)
     description: Optional[str] = Field(default=None, max_length=600)
     logo_url: Optional[str] = Field(default=None, max_length=500)
     banner_url: Optional[str] = Field(default=None, max_length=500)
@@ -36,10 +38,15 @@ class StoreBody(BaseModel):
     address: Optional[str] = Field(default=None, max_length=200)
     show_on_map: bool = False
     geo: Optional[dict] = None
+    coverage_radius_km: Optional[float] = Field(default=None, ge=0, le=300)  # oficinas de servicios: zona de cobertura en el mapa
+    # Información (pestaña del perfil)
+    hours: Optional[dict] = None  # {mon: [{open, close}], ...} — cualquier tipo de tienda; obligatorio en restaurantes
+    timezone: Optional[str] = Field(default=None, max_length=64)
+    contact: Optional[dict] = None  # {phone, whatsapp, email, website}
+    payment_methods: List[str] = Field(default_factory=list, max_length=10)
+    design: Optional[dict] = None  # {preset, accent}
     # Restaurante (zona de comidas)
     cuisine: Optional[str] = Field(default=None, max_length=40)
-    hours: Optional[dict] = None  # {mon: [{open, close}], ...}
-    timezone: Optional[str] = Field(default=None, max_length=64)
     delivery_enabled: bool = False
     delivery_coverage: Optional[str] = Field(default=None, max_length=200)
     delivery_zones: List[dict] = Field(default_factory=list, max_length=20)  # [{name, fee, min_order}]
@@ -50,6 +57,31 @@ class CollectionBody(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     description: Optional[str] = Field(default=None, max_length=240)
     subcategories: List[str] = Field(default_factory=list, max_length=20)
+
+
+class DesignBody(BaseModel):
+    preset: str = Field(max_length=20)
+    accent: str = Field(max_length=7)
+
+
+class ConfirmationBody(BaseModel):
+    legal_name: Optional[str] = Field(default=None, max_length=120)
+    responsible: Optional[str] = Field(default=None, max_length=120)
+    tax_id: Optional[str] = Field(default=None, max_length=40)
+    address: str = Field(min_length=5, max_length=200)
+    contact_phone: Optional[str] = Field(default=None, max_length=30)
+    contact_email: Optional[str] = Field(default=None, max_length=120)
+    notes: Optional[str] = Field(default=None, max_length=400)
+
+
+class ReviewBody(BaseModel):
+    action: str = Field(pattern="^(approve|reject)$")
+    note: Optional[str] = Field(default=None, max_length=400)
+
+
+class FeaturedBody(BaseModel):
+    listing_id: str
+    featured: bool = True
 
 
 def _slug(v: str) -> str:
@@ -68,21 +100,28 @@ def _https(url: Optional[str]) -> Optional[str]:
 def _geo(body: StoreBody) -> dict:
     g = body.geo
     ok = isinstance(g, dict) and isinstance(g.get("lat"), (int, float)) and isinstance(g.get("lng"), (int, float)) and -90 <= g["lat"] <= 90 and -180 <= g["lng"] <= 180
-    return {"geo": {"lat": float(g["lat"]), "lng": float(g["lng"])} if ok else None, "show_on_map": bool(body.show_on_map and ok)}
+    return {"geo": {"lat": float(g["lat"]), "lng": float(g["lng"])} if ok else None, "show_on_map": bool(body.show_on_map and ok),
+            "coverage_radius_km": float(body.coverage_radius_km) if body.kind == "services" and body.coverage_radius_km else None}
 
 
-def _restaurant_fields(body: StoreBody) -> dict:
-    """Campos propios del restaurante, validados; para otros tipos quedan vacíos."""
-    if body.kind != "restaurant":
-        return {"cuisine": None, "hours": None, "timezone": None, "delivery_enabled": False, "delivery_coverage": None, "delivery_zones": [], "external_links": _links(body.external_links), "address": (body.address or "").strip() or None}
-    if body.cuisine and body.cuisine.strip().lower() not in M.CUISINES:
-        raise HTTPException(status_code=400, detail="Tipo de cocina no válido")
+def _tz(body: StoreBody) -> str:
     tz = (body.timezone or "America/Bogota").strip()
     try:
         from zoneinfo import ZoneInfo
         ZoneInfo(tz)
     except Exception:  # noqa: BLE001
         raise HTTPException(status_code=400, detail="Zona horaria no válida")
+    return tz
+
+
+def _kind_fields(body: StoreBody) -> dict:
+    """Horario/contacto/pagos para cualquier tienda; campos de restaurante validados solo en ese tipo."""
+    base = {"hours": M.validate_hours(body.hours) if body.hours else None, "timezone": _tz(body), "contact": M.validate_contact(body.contact),
+            "payment_methods": M.validate_payment_methods(body.payment_methods), "external_links": _links(body.external_links), "address": (body.address or "").strip() or None}
+    if body.kind != "restaurant":
+        return {**base, "cuisine": None, "delivery_enabled": False, "delivery_coverage": None, "delivery_zones": []}
+    if body.cuisine and body.cuisine.strip().lower() not in M.CUISINES:
+        raise HTTPException(status_code=400, detail="Tipo de cocina no válido")
     zones = []
     for z in body.delivery_zones:
         name = str((z or {}).get("name") or "").strip()[:60]
@@ -95,9 +134,8 @@ def _restaurant_fields(body: StoreBody) -> dict:
         zones.append({"id": (z or {}).get("id") or uuid.uuid4().hex[:8], "name": name, "fee": fee, "min_order": mo})
     if body.delivery_enabled and not zones:
         raise HTTPException(status_code=400, detail="Define al menos una zona de domicilio con su costo")
-    return {"cuisine": body.cuisine.strip().lower() if body.cuisine else None, "hours": M.validate_hours(body.hours) if body.hours else None, "timezone": tz,
-            "delivery_enabled": bool(body.delivery_enabled), "delivery_coverage": (body.delivery_coverage or "").strip() or None, "delivery_zones": zones,
-            "external_links": _links(body.external_links), "address": (body.address or "").strip() or None}
+    return {**base, "cuisine": body.cuisine.strip().lower() if body.cuisine else None, "delivery_enabled": bool(body.delivery_enabled),
+            "delivery_coverage": (body.delivery_coverage or "").strip() or None, "delivery_zones": zones}
 
 
 def _links(links: List[dict]) -> List[dict]:
@@ -110,6 +148,15 @@ def _links(links: List[dict]) -> List[dict]:
     return out
 
 
+async def _unique_handle(handle: str, exclude_id: Optional[str] = None) -> str:
+    q = {"handle": handle, "status": {"$ne": "deleted"}}
+    if exclude_id:
+        q["id"] = {"$ne": exclude_id}
+    if await db.mall_stores.find_one(q, {"_id": 0, "id": 1}):
+        raise HTTPException(status_code=409, detail="Ese @ de tienda ya está en uso")
+    return handle
+
+
 async def _owned_store(store_id: str, user: User) -> dict:
     s = await db.mall_stores.find_one({"id": store_id, "status": {"$ne": "deleted"}}, {"_id": 0})
     if not s:
@@ -120,12 +167,23 @@ async def _owned_store(store_id: str, user: User) -> dict:
 
 
 def _store_out(s: dict, viewer: Optional[User] = None, counts: Optional[dict] = None) -> dict:
-    out = {k: v for k, v in s.items() if k not in ("owner_email",)}
+    owner = bool(viewer and (viewer.id == s["owner_id"] or is_admin(viewer)))
+    out = {k: v for k, v in s.items() if k not in ("owner_email", "confirmation")}
     out["kind_label"] = STORE_KIND_LABELS.get(s.get("kind"), "Tienda")
+    out["handle"] = s.get("handle") or s.get("slug")
+    out["design"] = s.get("design") or dict(M.DEFAULT_DESIGN)
+    out["contact"] = s.get("contact") or {}
+    out["payment_methods"] = s.get("payment_methods") or []
+    out["payment_labels"] = [M.PAYMENT_LABELS.get(m, m) for m in out["payment_methods"]]
+    out["is_confirmed"] = bool(s.get("is_confirmed"))
+    out["confirmation_status"] = (s.get("confirmation") or {}).get("status", "none")
+    if owner:
+        out["confirmation"] = s.get("confirmation") or {"status": "none"}
+    out["followers_count"] = int(s.get("followers_count") or 0)
     out["is_owner"] = bool(viewer and viewer.id == s["owner_id"])
     out["listings_count"] = (counts or {}).get(s["id"], s.get("listings_count", 0))
-    if s.get("kind") == "restaurant":
-        out["is_open"] = M.is_open_now(s)
+    out["is_open"] = M.is_open_now(s) if s.get("hours") else None
+    out["map_category"] = M.MAP_CATEGORY_BY_KIND.get(s.get("kind"), "commerce")
     return out
 
 
@@ -143,13 +201,22 @@ async def _counts(store_ids: list) -> dict:
     return {r["_id"]: r["n"] async for r in db.marketplace_products.aggregate(pipe)}
 
 
+async def _following(viewer: Optional[User], store_id: str) -> bool:
+    return bool(viewer and await db.mall_store_follows.find_one({"user_id": viewer.id, "store_id": store_id}, {"_id": 0, "store_id": 1}))
+
+
+def _frontend_url() -> str:
+    return (os.environ.get("PUBLIC_BASE_URL") or os.environ.get("FRONTEND_URL") or "").rstrip("/")
+
+
 # ───────────── catálogo ─────────────
 @router.get("/catalog")
 async def catalog():
     from routers.marketplace import CATEGORIES
     return {"types": MAIN_TYPES, "categories": CATEGORIES, "rental_periods": [{"id": "day", "name": "por día"}, {"id": "month", "name": "por mes"}],
             "conditions": [{"id": "new", "name": "Nuevo"}, {"id": "used", "name": "Usado"}, {"id": "refurbished", "name": "Reacondicionado"}],
-            "store_kinds": [{"id": k, "name": v} for k, v in STORE_KIND_LABELS.items()], "cuisines": M.CUISINES, "extra_store_usd": M.EXTRA_STORE_USD_MINOR / 100, "max_stores": M.MAX_STORES_PER_USER}
+            "store_kinds": [{"id": k, "name": v} for k, v in STORE_KIND_LABELS.items()], "cuisines": M.CUISINES, "extra_store_usd": M.EXTRA_STORE_USD_MINOR / 100, "max_stores": M.MAX_STORES_PER_USER,
+            "presets": list(M.PRESET_IDS), "payment_methods": [{"id": k, "name": v} for k, v in M.PAYMENT_LABELS.items()]}
 
 
 @router.get("/locations")
@@ -171,11 +238,11 @@ async def locations(q: str = Query("", max_length=60)):
 async def home(current_user: Optional[User] = Depends(get_current_user_optional)):
     stores = await db.mall_stores.find({"status": "active", "is_test": {"$ne": True}}, {"_id": 0}).sort("created_at", -1).limit(12).to_list(12)
     counts = await _counts([s["id"] for s in stores])
-    stores.sort(key=lambda s: -counts.get(s["id"], 0))
+    stores.sort(key=lambda s: (-int(bool(s.get("is_confirmed"))), -counts.get(s["id"], 0)))
     featured = await db.marketplace_products.find(M.public_filter(), {"_id": 0}).sort([("views", -1), ("created_at", -1)]).limit(8).to_list(8)
     smap = await M.stores_by_ids([p.get("store_id") for p in featured])
     for p in featured:
-        p["store"] = smap.get(p.get("store_id"))
+        M.attach_store(p, smap)
     by_type = {t["id"]: await db.marketplace_products.count_documents({**M.public_filter(), "listing_type": t["id"]}) for t in MAIN_TYPES if t["id"] != "product"}
     by_type["product"] = await db.marketplace_products.count_documents({**M.public_filter(), "$or": [{"listing_type": "product"}, {"listing_type": {"$exists": False}}]})
     return {"stores": [_store_out(s, current_user, counts) for s in stores], "stores_total": await db.mall_stores.count_documents({"status": "active", "is_test": {"$ne": True}}),
@@ -188,10 +255,10 @@ async def search(q: str = Query(..., min_length=1, max_length=80), limit: int = 
     rx = {"$regex": re.escape(q.strip()), "$options": "i"}
     listings = await db.marketplace_products.find({**M.public_filter(), "$or": [{"title": rx}, {"description": rx}, {"tags": {"$in": [q.strip().lower()]}}, {"subcategory": rx}]},
                                                   {"_id": 0}).sort("views", -1).limit(limit).to_list(limit)
-    stores = await db.mall_stores.find({"status": "active", "is_test": {"$ne": True}, "$or": [{"name": rx}, {"description": rx}, {"location": rx}]}, {"_id": 0}).limit(limit).to_list(limit)
+    stores = await db.mall_stores.find({"status": "active", "is_test": {"$ne": True}, "$or": [{"name": rx}, {"handle": rx}, {"description": rx}, {"location": rx}]}, {"_id": 0}).limit(limit).to_list(limit)
     smap = await M.stores_by_ids([p.get("store_id") for p in listings])
     for p in listings:
-        p["store"] = smap.get(p.get("store_id"))
+        M.attach_store(p, smap)
     counts = await _counts([s["id"] for s in stores])
     return {"listings": listings, "stores": [_store_out(s, None, counts) for s in stores]}
 
@@ -199,7 +266,7 @@ async def search(q: str = Query(..., min_length=1, max_length=80), limit: int = 
 # ───────────── tiendas ─────────────
 @router.get("/stores")
 async def list_stores(q: Optional[str] = Query(None, max_length=80), kind: Optional[str] = None, category: Optional[str] = None, location: Optional[str] = Query(None, max_length=80),
-                      cuisine: Optional[str] = Query(None, max_length=40), open_now: bool = False, delivery: bool = False,
+                      cuisine: Optional[str] = Query(None, max_length=40), open_now: bool = False, delivery: bool = False, confirmed: bool = False,
                       min_price: Optional[float] = Query(None, ge=0), max_price: Optional[float] = Query(None, ge=0),
                       skip: int = Query(0, ge=0), limit: int = Query(24, ge=1, le=60), current_user: Optional[User] = Depends(get_current_user_optional)):
     query: dict = {"status": "active", "is_test": {"$ne": True}}
@@ -211,13 +278,15 @@ async def list_stores(q: Optional[str] = Query(None, max_length=80), kind: Optio
         query["cuisine"] = cuisine.strip().lower()
     if delivery:
         query["delivery_enabled"] = True
+    if confirmed:
+        query["is_confirmed"] = True
     if location:
         lrx = {"$regex": re.escape(location), "$options": "i"}
         query["$and"] = [{"$or": [{"location": lrx}, {"address": lrx}, {"delivery_coverage": lrx}]}]
     if q:
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
-        query["$or"] = [{"name": rx}, {"description": rx}, {"cuisine": rx}]
-    rows = await db.mall_stores.find(query, {"_id": 0}).sort("created_at", -1).to_list(500)
+        query["$or"] = [{"name": rx}, {"handle": rx}, {"description": rx}, {"cuisine": rx}]
+    rows = await db.mall_stores.find(query, {"_id": 0}).sort([("is_confirmed", -1), ("created_at", -1)]).to_list(500)
     ranges = await _price_ranges([s["id"] for s in rows]) if (min_price is not None or max_price is not None or kind == "restaurant") else {}
     if open_now:
         rows = [s for s in rows if M.is_open_now(s)]
@@ -242,6 +311,14 @@ async def my_stores(current_user: User = Depends(get_current_user)):
             "extra_store_usd": M.EXTRA_STORE_USD_MINOR / 100, "max_stores": M.MAX_STORES_PER_USER}
 
 
+@router.get("/users/{user_id}/stores")
+async def stores_of_user(user_id: str):
+    """Público: tiendas activas de un usuario (enlace desde su tarjeta de negocio hacia el MALL)."""
+    rows = await db.mall_stores.find({"owner_id": user_id, "status": "active", "is_test": {"$ne": True}}, M.STORE_SUMMARY_PROJ).sort("created_at", 1).to_list(M.MAX_STORES_PER_USER)
+    counts = await _counts([s["id"] for s in rows])
+    return {"stores": [{**M.store_summary(s), "listings_count": counts.get(s["id"], 0)} for s in rows]}
+
+
 @router.post("/stores", status_code=201)
 async def create_store(body: StoreBody, current_user: User = Depends(get_current_user)):
     M.rate_limit(f"store_create:{current_user.id}", 5)
@@ -258,11 +335,13 @@ async def create_store(body: StoreBody, current_user: User = Depends(get_current
     slug = _slug(body.name)
     if await db.mall_stores.find_one({"slug": slug, "status": {"$ne": "deleted"}}, {"_id": 0, "id": 1}):
         slug = f"{slug}-{uuid.uuid4().hex[:4]}"
+    handle = await _unique_handle(M.validate_handle(body.handle, slug.replace("-", ".")))
     city, country = (body.location_city or "").strip() or None, (body.location_country or "").strip() or None
-    doc = {"id": str(uuid.uuid4()), "owner_id": current_user.id, "owner_name": current_user.name, "name": body.name.strip(), "slug": slug,
+    doc = {"id": str(uuid.uuid4()), "owner_id": current_user.id, "owner_name": current_user.name, "name": body.name.strip(), "slug": slug, "handle": handle,
            "description": (body.description or "").strip() or None, "logo_url": _https(body.logo_url), "banner_url": _https(body.banner_url),
            "kind": body.kind, "category": body.category, "location_city": city, "location_country": country,
-           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **_restaurant_fields(body), "collections": [],
+           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **_kind_fields(body), "design": M.validate_design(body.design), "collections": [], "featured_ids": [],
+           "is_confirmed": False, "confirmation": {"status": "none"}, "followers_count": 0,
            "status": "active" if first else "pending_payment", "free": first, "fee_paid": None if first else False, "fee_minor": 0 if first else M.EXTRA_STORE_USD_MINOR,
            "is_test": M.is_test_actor(udoc), "created_at": M.now_iso(), "updated_at": M.now_iso()}
     await db.mall_stores.insert_one(dict(doc))
@@ -273,32 +352,71 @@ async def create_store(body: StoreBody, current_user: User = Depends(get_current
 
 @router.get("/stores/{store_id}")
 async def get_store(store_id: str, current_user: Optional[User] = Depends(get_current_user_optional)):
-    s = await db.mall_stores.find_one({"$or": [{"id": store_id}, {"slug": store_id}], "status": {"$ne": "deleted"}}, {"_id": 0})
+    s = await db.mall_stores.find_one({"$or": [{"id": store_id}, {"slug": store_id}, {"handle": store_id.lstrip("@").lower()}], "status": {"$ne": "deleted"}}, {"_id": 0})
     if not s:
         raise HTTPException(status_code=404, detail="Tienda no encontrada")
     owner = bool(current_user and (current_user.id == s["owner_id"] or is_admin(current_user)))
     if (s.get("status") != "active" or s.get("is_test")) and not owner:
         raise HTTPException(status_code=404, detail="Tienda no disponible")
-    lq = {"store_id": s["id"], **({"status": {"$in": ["active", "paused", "sold"]}} if owner else M.public_filter())}
+    lq = {"store_id": s["id"], "seller_id": s["owner_id"], **({"status": {"$in": ["active", "paused", "sold"]}} if owner else M.public_filter())}
     listings = await db.marketplace_products.find(lq, {"_id": 0}).sort("created_at", -1).to_list(500)
     groups, loose = [], []
     by_col = {}
+    summary = M.store_summary(s)
     for p in listings:
-        p["store"] = M.store_summary(s)
+        p["store"] = summary
+        p.setdefault("listing_type", "product")
         (by_col.setdefault(p.get("collection_id"), []) if p.get("collection_id") else loose).append(p)
     for c in s.get("collections") or []:
         items = by_col.get(c["id"], [])
         subs = sorted({p.get("subcategory") for p in items if p.get("subcategory")})
         groups.append({**c, "items": items, "subcategories_used": subs})
     owner_doc = await db.users.find_one({"id": s["owner_id"]}, {"_id": 0, "id": 1, "name": 1, "username": 1, "avatar_url": 1})
-    out = _store_out(s, current_user, {s["id"]: len([p for p in listings if p.get("status") == "active"])})
-    out.update({"groups": groups, "ungrouped": loose, "owner": owner_doc, "subcategories": sorted({p.get("subcategory") for p in listings if p.get("subcategory")}),
-                "types": sorted({p.get("listing_type") or "product" for p in listings})})
+    active = [p for p in listings if p.get("status") == "active"]
+    fids = s.get("featured_ids") or []
+    featured = [p for p in active if p["id"] in fids] or sorted(active, key=lambda p: -(p.get("views") or 0))[:6]
+    out = _store_out(s, current_user, {s["id"]: len(active)})
+    out.update({"groups": groups, "ungrouped": loose, "owner": owner_doc, "featured": featured[:8], "featured_ids": fids,
+                "subcategories": sorted({p.get("subcategory") for p in listings if p.get("subcategory")}),
+                "types": sorted({p.get("listing_type") or "product" for p in listings}), "is_following": await _following(current_user, s["id"]),
+                "share_url": f"{_frontend_url()}/api/share/s/{s['id']}", "card_url": f"{_frontend_url()}/mall/card/store/{s['id']}"})
     if s.get("kind") == "restaurant":
-        prices = [p["price"] for p in listings if p.get("status") == "active" and p.get("price") is not None]
+        prices = [p["price"] for p in active if p.get("price") is not None]
         out["price_range"] = {"min": min(prices), "max": max(prices)} if prices else None
         out["accepting_orders"] = bool(out.get("is_open"))
     return out
+
+
+@router.get("/stores/{store_id}/card")
+async def get_store_card(store_id: str, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Tarjeta de tienda (ligera): identidad + diseño + datos de contacto públicos. Abre sin sesión."""
+    s = await db.mall_stores.find_one({"$or": [{"id": store_id}, {"slug": store_id}, {"handle": store_id.lstrip("@").lower()}], "status": "active", "is_test": {"$ne": True}}, {"_id": 0})
+    if not s:
+        raise HTTPException(status_code=404, detail="Tienda no disponible")
+    counts = await _counts([s["id"]])
+    out = _store_out(s, current_user, counts)
+    out["is_following"] = await _following(current_user, s["id"])
+    out["owner"] = await db.users.find_one({"id": s["owner_id"]}, {"_id": 0, "id": 1, "name": 1, "username": 1, "avatar_url": 1})
+    out["share_url"] = f"{_frontend_url()}/api/share/s/{s['id']}"
+    return out
+
+
+@router.get("/stores/{store_id}/qr")
+async def store_qr(store_id: str):
+    s = await db.mall_stores.find_one({"id": store_id, "status": "active", "is_test": {"$ne": True}}, {"_id": 0, "id": 1, "design": 1})
+    if not s:
+        raise HTTPException(status_code=404, detail="Tienda no disponible")
+    url = f"{_frontend_url()}/mall/card/store/{s['id']}"
+    return {"qr_code": M.qr_data_url(url, (s.get("design") or {}).get("accent") or "#FF6A00"), "url": url}
+
+
+@router.get("/listings/{listing_id}/qr")
+async def listing_qr(listing_id: str):
+    p = await db.marketplace_products.find_one({"id": listing_id, **M.public_filter()}, {"_id": 0, "id": 1})
+    if not p:
+        raise HTTPException(status_code=404, detail="Publicación no disponible")
+    url = f"{_frontend_url()}/mall/card/{p['id']}"
+    return {"qr_code": M.qr_data_url(url), "url": url}
 
 
 @router.put("/stores/{store_id}")
@@ -307,13 +425,37 @@ async def update_store(store_id: str, body: StoreBody, current_user: User = Depe
     if body.kind not in M.STORE_KINDS:
         raise HTTPException(status_code=400, detail="Tipo de tienda no válido")
     city, country = (body.location_city or "").strip() or None, (body.location_country or "").strip() or None
-    upd = {"name": body.name.strip(), "description": (body.description or "").strip() or None, "logo_url": _https(body.logo_url), "banner_url": _https(body.banner_url),
+    handle = await _unique_handle(M.validate_handle(body.handle, s.get("handle") or s.get("slug", "tienda").replace("-", ".")), exclude_id=s["id"])
+    upd = {"name": body.name.strip(), "handle": handle, "description": (body.description or "").strip() or None, "logo_url": _https(body.logo_url), "banner_url": _https(body.banner_url),
            "kind": body.kind, "category": body.category, "location_city": city, "location_country": country,
-           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **_restaurant_fields(body), "updated_at": M.now_iso()}
+           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **_kind_fields(body), "updated_at": M.now_iso()}
+    if body.design is not None:
+        upd["design"] = M.validate_design(body.design)
     if s.get("kind") == "restaurant" and body.kind != "restaurant" and await db.marketplace_products.count_documents({"store_id": s["id"], "listing_type": "dish"}):
         raise HTTPException(status_code=400, detail="Este restaurante tiene platos publicados: no puede cambiar de tipo")
     await db.mall_stores.update_one({"id": s["id"]}, {"$set": upd})
     return _store_out({**s, **upd}, current_user)
+
+
+@router.put("/stores/{store_id}/design")
+async def update_design(store_id: str, body: DesignBody, current_user: User = Depends(get_current_user)):
+    """Plantilla + acento: se aplica al instante al encabezado del perfil y a la tarjeta de tienda (no toca productos ni precios)."""
+    s = await _owned_store(store_id, current_user)
+    design = M.validate_design(body.model_dump())
+    await db.mall_stores.update_one({"id": s["id"]}, {"$set": {"design": design, "updated_at": M.now_iso()}})
+    return {"ok": True, "design": design}
+
+
+@router.patch("/stores/{store_id}/featured")
+async def toggle_featured(store_id: str, body: FeaturedBody, current_user: User = Depends(get_current_user)):
+    s = await _owned_store(store_id, current_user)
+    p = await db.marketplace_products.find_one({"id": body.listing_id, "store_id": s["id"], "seller_id": s["owner_id"]}, {"_id": 0, "id": 1})
+    if not p:
+        raise HTTPException(status_code=404, detail="Esa publicación no pertenece a esta tienda")
+    op = {"$addToSet": {"featured_ids": p["id"]}} if body.featured else {"$pull": {"featured_ids": p["id"]}}
+    await db.mall_stores.update_one({"id": s["id"]}, {**op, "$set": {"updated_at": M.now_iso()}})
+    fresh = await db.mall_stores.find_one({"id": s["id"]}, {"_id": 0, "featured_ids": 1})
+    return {"ok": True, "featured_ids": (fresh or {}).get("featured_ids") or []}
 
 
 @router.patch("/stores/{store_id}/status")
@@ -332,6 +474,117 @@ async def delete_store(store_id: str, current_user: User = Depends(get_current_u
     await db.mall_stores.update_one({"id": s["id"]}, {"$set": {"status": "deleted", "deleted_at": M.now_iso(), "updated_at": M.now_iso()}})
     await db.marketplace_products.update_many({"store_id": s["id"]}, {"$set": {"store_id": None, "collection_id": None, "updated_at": M.now_iso()}})
     return {"ok": True}
+
+
+# ───────────── seguir tienda ─────────────
+@router.post("/stores/{store_id}/follow")
+async def follow_store(store_id: str, current_user: User = Depends(get_current_user)):
+    s = await db.mall_stores.find_one({"id": store_id, "status": "active"}, {"_id": 0, "id": 1, "owner_id": 1, "name": 1})
+    if not s:
+        raise HTTPException(status_code=404, detail="Tienda no disponible")
+    M.rate_limit(f"store_follow:{current_user.id}", 120)
+    key = {"user_id": current_user.id, "store_id": s["id"]}
+    if await db.mall_store_follows.find_one(key, {"_id": 1}):
+        await db.mall_store_follows.delete_one(key)
+        await db.mall_stores.update_one({"id": s["id"], "followers_count": {"$gt": 0}}, {"$inc": {"followers_count": -1}})
+        following = False
+    else:
+        await db.mall_store_follows.insert_one({**key, "created_at": M.now_iso()})
+        await db.mall_stores.update_one({"id": s["id"]}, {"$inc": {"followers_count": 1}})
+        following = True
+    fresh = await db.mall_stores.find_one({"id": s["id"]}, {"_id": 0, "followers_count": 1})
+    return {"following": following, "followers_count": int((fresh or {}).get("followers_count") or 0)}
+
+
+@router.get("/following")
+async def following_stores(current_user: User = Depends(get_current_user)):
+    ids = [f["store_id"] async for f in db.mall_store_follows.find({"user_id": current_user.id}, {"_id": 0, "store_id": 1})]
+    rows = await db.mall_stores.find({"id": {"$in": ids}, "status": "active"}, {"_id": 0}).to_list(200) if ids else []
+    counts = await _counts([s["id"] for s in rows])
+    return {"stores": [_store_out(s, current_user, counts) for s in rows]}
+
+
+# ───────────── tienda confirmada ─────────────
+@router.post("/stores/{store_id}/confirmation")
+async def request_confirmation(store_id: str, body: ConfirmationBody, current_user: User = Depends(get_current_user)):
+    """El dueño solicita la insignia: datos del negocio completos + contacto verificado (correo o teléfono de la cuenta)."""
+    s = await _owned_store(store_id, current_user)
+    if s.get("status") != "active":
+        raise HTTPException(status_code=400, detail="Activa la tienda antes de solicitar la confirmación")
+    if (s.get("confirmation") or {}).get("status") == "pending":
+        raise HTTPException(status_code=409, detail="Ya hay una solicitud en revisión")
+    if s.get("is_confirmed"):
+        raise HTTPException(status_code=409, detail="Esta tienda ya está confirmada")
+    M.rate_limit(f"store_confirm:{current_user.id}", 6)
+    legal = (body.legal_name or "").strip()
+    resp = (body.responsible or "").strip()
+    if not legal and not resp:
+        raise HTTPException(status_code=400, detail="Indica el nombre legal del negocio o la persona responsable")
+    udoc = await db.users.find_one({"id": current_user.id}, {"_id": 0, "email": 1, "email_verified": 1, "phone": 1, "phone_verified": 1})
+    verified = bool(udoc and (udoc.get("email_verified") or udoc.get("phone_verified")))
+    if not verified:
+        raise HTTPException(status_code=400, detail={"code": "contact_unverified", "message": "Verifica tu correo o tu teléfono en Ajustes antes de solicitar la confirmación"})
+    contact = M.validate_contact({"phone": body.contact_phone, "email": body.contact_email})
+    conf = {"status": "pending", "legal_name": legal or None, "responsible": resp or None, "tax_id": (body.tax_id or "").strip() or None, "address": body.address.strip(),
+            "contact_phone": contact["phone"], "contact_email": contact["email"], "verified_contact": {"email": bool(udoc.get("email_verified")), "phone": bool(udoc.get("phone_verified"))},
+            "notes": (body.notes or "").strip() or None, "requested_at": M.now_iso(), "requested_by": current_user.id, "reviewed_at": None, "reviewed_by": None, "review_note": None}
+    await db.mall_stores.update_one({"id": s["id"]}, {"$set": {"confirmation": conf, "updated_at": M.now_iso()}})
+    return {"ok": True, "confirmation": conf}
+
+
+@router.get("/admin/confirmations")
+async def admin_confirmations(status: str = Query("pending", pattern="^(pending|approved|rejected|all)$"), current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    q = {"status": {"$ne": "deleted"}, "confirmation.status": {"$in": ["pending", "approved", "rejected"]} if status == "all" else status}
+    rows = await db.mall_stores.find(q, {"_id": 0}).sort("confirmation.requested_at", -1).limit(200).to_list(200)
+    owners = {u["id"]: u async for u in db.users.find({"id": {"$in": [r["owner_id"] for r in rows]}}, {"_id": 0, "id": 1, "name": 1, "username": 1, "email": 1, "email_verified": 1, "phone_verified": 1, "avatar_url": 1})}
+    out = []
+    for r in rows:
+        o = _store_out(r, current_user)
+        o["owner"] = owners.get(r["owner_id"])
+        out.append(o)
+    return {"stores": out, "pending_total": await db.mall_stores.count_documents({"status": {"$ne": "deleted"}, "confirmation.status": "pending"})}
+
+
+@router.post("/admin/confirmations/{store_id}")
+async def admin_review(store_id: str, body: ReviewBody, current_user: User = Depends(get_current_user)):
+    """Aprueba o rechaza. La insignia es informativa: no cambia comisiones ni el flujo de dinero."""
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    s = await db.mall_stores.find_one({"id": store_id, "status": {"$ne": "deleted"}}, {"_id": 0})
+    if not s:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    conf = s.get("confirmation") or {}
+    if conf.get("status") not in ("pending", "approved", "rejected"):
+        raise HTTPException(status_code=400, detail="Esta tienda no ha solicitado confirmación")
+    approved = body.action == "approve"
+    conf.update({"status": "approved" if approved else "rejected", "reviewed_at": M.now_iso(), "reviewed_by": current_user.id, "review_note": (body.note or "").strip() or None})
+    await db.mall_stores.update_one({"id": s["id"]}, {"$set": {"is_confirmed": approved, "confirmation": conf, "updated_at": M.now_iso()}})
+    msg = f"«{s['name']}» ya luce la insignia Tienda confirmada en el MALL." if approved else f"La solicitud de «{s['name']}» fue rechazada{(': ' + conf['review_note']) if conf.get('review_note') else ''}."
+    await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": s["owner_id"], "actor_id": current_user.id, "type": "mall_store_confirmation", "message": msg,
+                                       "target_id": s["id"], "target_type": "mall_store", "url": f"/mall/store/{s['id']}", "is_read": False, "created_at": M.now_iso()})
+    try:
+        from routers.notifications import notify_user
+        await notify_user(user_id=s["owner_id"], notification_type="mall_store_confirmation",
+                          title="Tienda confirmada" if approved else "Confirmación no aprobada",
+                          body=msg, data={"store_id": s["id"]}, url=f"/mall/store/{s['id']}")
+    except Exception:  # noqa: BLE001
+        pass
+    return {"ok": True, "is_confirmed": approved, "confirmation": conf}
+
+
+@router.get("/admin/integrity")
+async def admin_integrity(current_user: User = Depends(get_current_user)):
+    """Comprobación: ninguna publicación apunta a una tienda de otro dueño."""
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+    owners = {s["id"]: s["owner_id"] async for s in db.mall_stores.find({"status": {"$ne": "deleted"}}, {"_id": 0, "id": 1, "owner_id": 1})}
+    bad = []
+    async for p in db.marketplace_products.find({"store_id": {"$nin": [None, ""]}}, {"_id": 0, "id": 1, "store_id": 1, "seller_id": 1}):
+        if p["store_id"] in owners and owners[p["store_id"]] != p["seller_id"]:
+            bad.append({"listing_id": p["id"], "store_id": p["store_id"], "seller_id": p["seller_id"], "store_owner_id": owners[p["store_id"]]})
+    return {"ok": not bad, "mismatches": bad, "checked_stores": len(owners)}
 
 
 # ───────────── colecciones / grupos ─────────────

@@ -1,20 +1,25 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { Heart, Share2, RefreshCw, MapPin, Package, Store, MessageCircle, Truck, Clock, KeyRound, Wrench, ExternalLink } from "lucide-react";
+import { Heart, Share2, RefreshCw, MapPin, Package, Store, MessageCircle, Truck, Clock, KeyRound, Wrench, ExternalLink, QrCode } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
 import { TYPE_LABEL, PERIOD_LABEL, priceLine, listingPath, shareLink, CATEGORY_ICONS } from "./mallCatalog";
+import { ConfirmedBadge } from "./ConfirmedBadge";
+import { CardQrSheet } from "./CardQrSheet";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
-/** Tarjeta de producto estilo BRUNO: foto real, nombre, precio y tienda; se voltea, se guarda, se comparte con enlace propio y se envía al chat. */
-export const MallCard = ({ product, saved, onToggleSave, size = "grid", className = "" }) => {
+/** Tarjeta de producto / servicio / arriendo estilo BRUNO: foto real, nombre, precio y a quién pertenece (tienda o vendedor); se voltea, se guarda, se comparte con enlace propio + QR y se envía al chat. */
+export const MallCard = ({ product, saved: savedProp, onToggleSave, size = "grid", className = "" }) => {
   const navigate = useNavigate();
   const { token, user } = useAuth();
   const [flipped, setFlipped] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [qr, setQr] = useState(false);
+  const [saved, setSaved] = useState(savedProp ?? !!product.is_favorited);
+  useEffect(() => { setSaved(savedProp ?? !!product.is_favorited); }, [savedProp, product.is_favorited]);
   const img = product.images?.[0];
   const type = product.listing_type || "product";
   const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
@@ -31,7 +36,7 @@ export const MallCard = ({ product, saved, onToggleSave, size = "grid", classNam
     stop(e);
     if (!token) return navigate("/login");
     if (onToggleSave) return onToggleSave(product.id);
-    try { await axios.post(`${API}/marketplace/products/${product.id}/favorite`, {}, { headers: { Authorization: `Bearer ${token}` } }); brunoToast.success(saved ? __t("Quitado de guardados") : __t("Guardado")); }
+    try { await axios.post(`${API}/marketplace/products/${product.id}/favorite`, {}, { headers: { Authorization: `Bearer ${token}` } }); setSaved(!saved); brunoToast.success(saved ? __t("Quitado de guardados") : __t("Guardado")); }
     catch { brunoToast.error(__t("No se pudo guardar")); }
   };
   const chat = async (e) => {
@@ -94,9 +99,9 @@ export const MallCard = ({ product, saved, onToggleSave, size = "grid", classNam
             <div className="mt-auto flex items-center gap-1.5 text-[11px] text-muted-foreground min-w-0">
               {product.store ? (
                 <button onClick={(e) => { stop(e); navigate(`/mall/store/${product.store.id}`); }} className="inline-flex items-center gap-1 min-w-0 hover:text-foreground" data-testid={`mall-card-store-${product.id}`}>
-                  {product.store.logo_url ? <img src={product.store.logo_url} alt="" className="w-4 h-4 rounded-full object-cover" /> : <Store className="w-3 h-3" />}<span className="truncate">{product.store.name}</span>
+                  {product.store.logo_url ? <img src={product.store.logo_url} alt="" className="w-4 h-4 rounded-full object-cover" /> : <Store className="w-3 h-3" />}<span className="truncate">{product.store.name}</span><ConfirmedBadge store={product.store} size="icon" />
                 </button>
-              ) : <span className="inline-flex items-center gap-1 min-w-0"><Store className="w-3 h-3" /><span className="truncate">{product.seller?.name || product.seller_name || __t("Vendedor independiente")}</span></span>}
+              ) : <span className="inline-flex items-center gap-1 min-w-0" data-testid={`mall-card-seller-${product.id}`}><Store className="w-3 h-3" /><span className="truncate">{product.seller?.username ? `@${product.seller.username}` : product.seller?.name || product.seller_name || __t("Vendedor independiente")}</span></span>}
             </div>
           </div>
         </div>
@@ -106,17 +111,21 @@ export const MallCard = ({ product, saved, onToggleSave, size = "grid", classNam
             <h3 className="font-bold text-sm leading-snug line-clamp-2">{product.title}</h3>
             <button onClick={(e) => { stop(e); setFlipped(false); }} className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title={__t("Volver")} data-testid={`mall-card-unflip-${product.id}`}><RefreshCw className="w-3.5 h-3.5" /></button>
           </div>
+          <p className="text-[10px] opacity-75 truncate">{product.store ? `${__t("Tienda")}: ${product.store.name}${product.store.handle ? ` · @${product.store.handle}` : ""}` : `${__t("Vendedor")}: ${product.seller?.username ? `@${product.seller.username}` : product.seller?.name || "—"}`}</p>
           <p className="text-[11px] opacity-90 mt-1.5 line-clamp-3 leading-snug">{product.description}</p>
           <div className="mt-2"><Detail /></div>
           <p className="mt-auto text-xs font-bold">{priceLine(product)}</p>
-          <div className="grid grid-cols-3 gap-1.5 mt-2">
+          <div className="grid grid-cols-4 gap-1.5 mt-2">
             <button onClick={(e) => { stop(e); navigate(listingPath(product)); }} className="rounded-full bg-white text-black text-[11px] font-semibold py-1.5 inline-flex items-center justify-center gap-1" data-testid={`mall-card-open-${product.id}`}><ExternalLink className="w-3 h-3" />{__t("Ver")}</button>
             <button onClick={chat} disabled={busy} className="rounded-full bg-white/15 text-[11px] font-semibold py-1.5 inline-flex items-center justify-center gap-1 disabled:opacity-60" data-testid={`mall-card-chat-${product.id}`}><MessageCircle className="w-3 h-3" />{__t("Chat")}</button>
             <button onClick={share} className="rounded-full bg-white/15 text-[11px] font-semibold py-1.5 inline-flex items-center justify-center gap-1"><Share2 className="w-3 h-3" />{__t("Enviar")}</button>
+            <button onClick={(e) => { stop(e); setQr(true); }} className="rounded-full bg-white/15 text-[11px] font-semibold py-1.5 inline-flex items-center justify-center gap-1" data-testid={`mall-card-qr-${product.id}`}><QrCode className="w-3 h-3" />QR</button>
           </div>
-          <p className="text-[9px] opacity-60 mt-2 text-center tracking-widest">BRUNO · MALL</p>
+          {product.store && <button onClick={(e) => { stop(e); navigate(`/mall/store/${product.store.id}`); }} className="mt-1.5 text-[10px] underline opacity-80 text-left" data-testid={`mall-card-back-store-${product.id}`}>{__t("Ir a la tienda")} →</button>}
+          <p className="text-[9px] opacity-60 mt-1.5 text-center tracking-widest">BRUNO · MALL</p>
         </div>
       </div>
+      <CardQrSheet open={qr} onClose={() => setQr(false)} endpoint={`${API}/mall/listings/${product.id}/qr`} title={`QR · ${product.title}`} fileName={`bruno-mall-${product.id}.png`} />
     </div>
   );
 };

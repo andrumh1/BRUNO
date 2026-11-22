@@ -14,7 +14,7 @@ Endpoints:
 from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel, Field
 from datetime import datetime, timezone
-from typing import Optional, List
+from typing import Optional
 import uuid
 import logging
 
@@ -32,9 +32,10 @@ router = APIRouter(prefix="/map-pins", tags=["map-pins"])
 # ─── Models ──────────────────────────────────────────────────────────────────
 
 CATEGORY_PRESETS = {
-    "commerce":   {"label": "Comercio",          "icon": "🛍",  "color": "#FF5A00"},
-    "restaurant": {"label": "Restaurante",       "icon": "🍽",  "color": "#FF8C42"},
+    "commerce":   {"label": "Tiendas",           "icon": "🛍",  "color": "#FF5A00"},
+    "restaurant": {"label": "Restaurantes",      "icon": "🍽",  "color": "#FF8C42"},
     "service":    {"label": "Servicios",         "icon": "🔧",  "color": "#FFB54C"},
+    "rental":     {"label": "Arriendos",         "icon": "🔑",  "color": "#8B5CF6"},
     "health":     {"label": "Salud",             "icon": "🏥",  "color": "#26C281"},
     "education":  {"label": "Educacion",         "icon": "🎓",  "color": "#3B82F6"},
     "office":     {"label": "Oficinas",          "icon": "🏢",  "color": "#7C3AED"},

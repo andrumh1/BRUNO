@@ -94,24 +94,48 @@ async def _query_items(bbox: dict, q: Optional[str], category: Optional[str], li
     pins = await db.map_pins.find(pin_q, {"_id": 0}).limit(limit).to_list(limit)
     pin_items = [{**_public_view(p), "kind": "piup", "name": p.get("title")} for p in pins]
     seen = {p.get("card_id") for p in pin_items}
-    items = pin_items + [c for c in cards if c["id"] not in seen] + await _mall_items(bbox, q, limit)
+    items = pin_items + [c for c in cards if c["id"] not in seen] + await _mall_items(bbox, q, limit, category)
     return [i for i in items if isinstance(i.get("lat"), (int, float)) and isinstance(i.get("lng"), (int, float))]
 
 
-async def _mall_items(bbox: dict, q: Optional[str], limit: int) -> List[dict]:
-    """Tiendas y publicaciones del MALL que el vendedor decidió mostrar en el mapa (solo datos públicos)."""
+MALL_STORE_PROJ = {"_id": 0, "id": 1, "name": 1, "handle": 1, "slug": 1, "logo_url": 1, "banner_url": 1, "kind": 1, "location": 1, "address": 1, "geo": 1, "description": 1,
+                   "is_confirmed": 1, "design": 1, "cuisine": 1, "hours": 1, "timezone": 1, "coverage_radius_km": 1, "followers_count": 1, "delivery_enabled": 1}
+
+
+async def _mall_items(bbox: dict, q: Optional[str], limit: int, category: Optional[str] = None) -> List[dict]:
+    """Pines del MALL: TIENDAS (productos, restaurantes, oficinas de servicios, arriendos) con dirección y «mostrar en el mapa»,
+    más arriendos/servicios independientes (sin tienda). Los productos individuales no llevan pin: el pin es de la tienda.
+    Categorías = filtros del MALL: commerce (Tiendas) · restaurant · service · rental."""
+    from services import mall as M
+    if category and category not in ("commerce", "restaurant", "service", "rental"):
+        return []
     geo = {"show_on_map": True, "geo.lat": {"$gte": bbox["min_lat"], "$lte": bbox["max_lat"]}, "geo.lng": {"$gte": bbox["min_lng"], "$lte": bbox["max_lng"]}, "is_test": {"$ne": True}}
     rx = {"$regex": re.escape(q.strip()), "$options": "i"} if q else None
-    sq = {**geo, "status": "active", **({"$or": [{"name": rx}, {"description": rx}]} if rx else {})}
-    lq = {**geo, "status": "active", **({"$or": [{"title": rx}, {"description": rx}]} if rx else {})}
+    sq = {**geo, "status": "active", **({"$or": [{"name": rx}, {"handle": rx}, {"description": rx}]} if rx else {})}
+    if category:
+        sq["kind"] = {"$in": [k for k, c in M.MAP_CATEGORY_BY_KIND.items() if c == category]}
     out = []
-    async for s in db.mall_stores.find(sq, {"_id": 0, "id": 1, "name": 1, "logo_url": 1, "kind": 1, "location": 1, "geo": 1, "description": 1}).limit(limit):
-        out.append({"kind": "mall", "mall_kind": "store", "id": s["id"], "title": s["name"], "name": s["name"], "subtitle": (s.get("description") or "")[:120], "avatar_url": s.get("logo_url"),
-                    "address": s.get("location"), "lat": s["geo"]["lat"], "lng": s["geo"]["lng"], "url": f"/mall/store/{s['id']}", "category_label": "Tienda del MALL", "background_color": "#FF6A00"})
-    async for p in db.marketplace_products.find(lq, {"_id": 0, "id": 1, "title": 1, "images": 1, "price": 1, "currency": 1, "listing_type": 1, "location": 1, "geo": 1}).limit(limit):
-        lt = {"service": "Servicio", "rental": "Arriendo"}.get(p.get("listing_type"), "Producto")
-        out.append({"kind": "mall", "mall_kind": p.get("listing_type") or "product", "id": p["id"], "title": p["title"], "name": p["title"], "subtitle": f"${float(p.get('price') or 0):,.2f} {p.get('currency') or 'USD'}",
-                    "avatar_url": (p.get("images") or [None])[0], "address": p.get("location"), "lat": p["geo"]["lat"], "lng": p["geo"]["lng"], "url": f"/mall/p/{p['id']}", "category_label": f"{lt} · MALL", "background_color": "#FF6A00"})
+    async for s in db.mall_stores.find(sq, MALL_STORE_PROJ).limit(limit):
+        n_list = await db.marketplace_products.count_documents({"store_id": s["id"], "status": "active", "is_test": {"$ne": True}})
+        cat = M.MAP_CATEGORY_BY_KIND.get(s.get("kind"), "commerce")
+        preset = CATEGORY_PRESETS[cat]
+        out.append({"kind": "mall", "mall_kind": "store", "store_kind": s.get("kind"), "id": s["id"], "title": s["name"], "name": s["name"], "handle": s.get("handle") or s.get("slug"),
+                    "subtitle": (s.get("description") or "")[:120], "avatar_url": s.get("logo_url"), "banner_url": s.get("banner_url"), "logo_url": s.get("logo_url"),
+                    "address": s.get("address") or s.get("location"), "location": s.get("location"), "lat": s["geo"]["lat"], "lng": s["geo"]["lng"], "url": f"/mall/store/{s['id']}",
+                    "category": cat, "category_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "category_icon": preset["icon"], "category_color": preset["color"],
+                    "background_color": (s.get("design") or {}).get("accent") or "#FF6A00", "design": s.get("design") or dict(M.DEFAULT_DESIGN), "is_confirmed": bool(s.get("is_confirmed")),
+                    "cuisine": s.get("cuisine"), "is_open": M.is_open_now(s) if s.get("hours") else None, "followers_count": int(s.get("followers_count") or 0), "delivery_enabled": bool(s.get("delivery_enabled")), "listings_count": n_list, "kind_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"),
+                    "radius_m": int(float(s["coverage_radius_km"]) * 1000) if s.get("kind") == "services" and s.get("coverage_radius_km") else None})
+    types = {"rental": "rental", "service": "service"}
+    wanted = [t for t, c in types.items() if not category or c == category]
+    if wanted:
+        lq = {**geo, "status": "active", "listing_type": {"$in": wanted}, "$and": [{"$or": [{"store_id": None}, {"store_id": {"$exists": False}}, {"store_id": ""}]}], **({"$or": [{"title": rx}, {"description": rx}]} if rx else {})}
+        async for p in db.marketplace_products.find(lq, {"_id": 0, "id": 1, "title": 1, "images": 1, "price": 1, "currency": 1, "listing_type": 1, "location": 1, "geo": 1, "coverage_zone": 1}).limit(limit):
+            cat = types[p.get("listing_type")]
+            preset = CATEGORY_PRESETS[cat]
+            out.append({"kind": "mall", "mall_kind": p.get("listing_type"), "id": p["id"], "title": p["title"], "name": p["title"], "subtitle": f"${float(p.get('price') or 0):,.2f} {p.get('currency') or 'USD'}",
+                        "avatar_url": (p.get("images") or [None])[0], "address": p.get("location"), "lat": p["geo"]["lat"], "lng": p["geo"]["lng"], "url": f"/mall/p/{p['id']}",
+                        "category": cat, "category_label": f"{'Arriendo' if cat == 'rental' else 'Servicio'} · MALL", "category_icon": preset["icon"], "category_color": preset["color"], "background_color": preset["color"]})
     return out
 
 

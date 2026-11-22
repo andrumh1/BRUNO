@@ -2,7 +2,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Plus, Store, Pencil, ExternalLink, Loader2, UtensilsCrossed, Pause, Play } from "lucide-react";
+import { ArrowLeft, Plus, Store, Pencil, ExternalLink, Loader2, UtensilsCrossed, Pause, Play, Palette } from "lucide-react";
+import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout } from "@/hooks/useBrunoCheckout";
 import { Button } from "@/components/ui/button";
@@ -33,8 +34,8 @@ export default function MyStoresPage() {
           <div key={s.id} className="rounded-2xl border p-3 flex items-center gap-3" data-testid={`my-store-${s.id}`}>
             <div className="w-12 h-12 rounded-xl bg-muted overflow-hidden grid place-items-center shrink-0">{s.logo_url ? <img src={s.logo_url} alt="" className="w-full h-full object-cover" /> : s.kind === "restaurant" ? <UtensilsCrossed className="w-5 h-5 text-primary" /> : <Store className="w-5 h-5 text-primary" />}</div>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm truncate">{s.name}</p>
-              <p className="text-[11px] text-muted-foreground truncate">{s.kind_label} · {s.listings_count} {__t("publicaciones")}</p>
+              <p className="font-semibold text-sm truncate flex items-center gap-1">{s.name}<ConfirmedBadge store={s} size="icon" /></p>
+              <p className="text-[11px] text-muted-foreground truncate">@{s.handle} · {s.kind_label} · {s.listings_count} {__t("publicaciones")}</p>
               <span className={`inline-block mt-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS[s.status]?.[1] || ""}`} data-testid={`my-store-status-${s.id}`}>{__t(STATUS[s.status]?.[0] || s.status)}</span>
             </div>
             <div className="flex flex-col gap-1 shrink-0">
@@ -42,6 +43,7 @@ export default function MyStoresPage() {
                 : <Button size="sm" variant="outline" className="rounded-full h-8" onClick={() => navigate(`/mall/store/${s.id}`)}><ExternalLink className="w-3.5 h-3.5 mr-1" />{__t("Ver")}</Button>}
               <div className="flex gap-1">
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/mall/store/${s.id}/edit`)} data-testid={`my-store-edit-${s.id}`}><Pencil className="w-3.5 h-3.5" /></Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/mall/store/${s.id}/design`)} title={__t("Diseño")} data-testid={`my-store-design-${s.id}`}><Palette className="w-3.5 h-3.5" /></Button>
                 {s.status !== "pending_payment" && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toggle(s)} title={s.status === "paused" ? __t("Reactivar") : __t("Pausar")} data-testid={`my-store-toggle-${s.id}`}>{s.status === "paused" ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}</Button>}
               </div>
             </div>

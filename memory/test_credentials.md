@@ -119,3 +119,9 @@
 - Producto demo con variantes (dueño testb.qa): /marketplace/bbc71ebc-c4bc-4458-9b7c-00d541214ffa (Negro/Blanco × M/L, Negro/M stock 5, Blanco/L agotado, preparación 3 días)
 - Chat testa↔testb: a29112dd-966c-4dcd-b218-974b520a65c7
 - Regresión marketplace: `cd /app/backend && python3 tests/test_marketplace_buy_flow.py` (53 comprobaciones; login por @usuario testa.qa / testb.qa)
+
+## MALL · Fase 1C (perfil de tienda, Tienda confirmada, plantillas, mapa) — creado 2026-06
+- Dueño de tienda CONFIRMADA: login `vitrinac1795379595` / Prueba1234! (email_verified=True) → tienda "Vitrina Confirmable 1795379595" id dd5d19e8-c385-4ae9-b02c-43aa34a516ab, @vitrina.c1795379595, plantilla editorial, pin en Bogotá (4.67,-74.05). Producto 1c32153d-c770-481c-9403-5fe7ddd2cdfd.
+- Otro usuario (tienda de servicios SIN confirmar, cobertura 12 km, Medellín): login `otrac1795379595` / Prueba1234! → tienda id 9861cdc6-e80e-47bf-9bd3-d4db03b3a398
+- Admin que aprueba/rechaza confirmaciones: `testc.admin` / Prueba1234! → /admin/mall
+- Rutas: /mall/store/:id (perfil con pestañas) · /mall/store/@handle · /mall/card/store/:id (tarjeta pública) · /mall/store/:id/design (dueño) · /mall/store/:id/edit (dueño; incluye «Tienda confirmada» solicitud) · /admin/mall

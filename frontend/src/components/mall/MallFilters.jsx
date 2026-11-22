@@ -21,17 +21,17 @@ export const MallFilters = ({ isOpen, onClose, filters, setFilters, categories, 
   if (!isOpen) return null;
   const set = (k, v) => setFilters({ ...filters, [k]: filters[k] === v ? null : v });
   return (
-    <div className="fixed inset-0 z-50 bg-black/50" onClick={onClose} data-testid="mall-filters">
-      <div className="absolute right-0 top-0 bottom-0 w-[86vw] max-w-sm bg-card shadow-xl animate-in slide-in-from-right flex flex-col" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b flex items-center justify-between"><h2 className="font-bold">{__t("Filtros")}</h2><Button variant="ghost" size="icon" onClick={onClose}><X className="w-5 h-5" /></Button></div>
-        <div className="p-4 space-y-5 overflow-y-auto flex-1">
+    <div className="fixed inset-0 z-[10000] bg-black/50" onClick={onClose} data-testid="mall-filters">
+      <div className="absolute right-0 top-0 bottom-0 w-[86vw] max-w-sm bg-card/95 backdrop-blur-xl shadow-xl animate-in slide-in-from-right flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="p-4 border-b flex items-center justify-between" style={{ paddingTop: "calc(var(--safe-top, 0px) + 16px)" }}><h2 className="font-bold">{__t("Filtros")}</h2><Button variant="ghost" size="icon" onClick={onClose} data-testid="filters-close"><X className="w-5 h-5" /></Button></div>
+        <div className="p-4 space-y-6 overflow-y-auto flex-1">
           <div>
             <label className="text-sm font-medium mb-2 block">{__t("Tipo")}</label>
             <div className="flex flex-wrap gap-2">{MALL_TYPES.map((t) => <Chip key={t.id} on={filters.type === t.id} onClick={() => set("type", t.id)} testid={`filter-type-${t.id}`}>{t.icon} {__t(t.name)}</Chip>)}</div>
           </div>
           <div>
             <label className="text-sm font-medium mb-2 block">{__t("Categoría")}</label>
-            <div className="grid grid-cols-2 gap-2">{categories.map((c) => <button key={c.id} type="button" onClick={() => set("category", c.id)} className={`p-2 rounded-lg text-sm flex items-center gap-2 ${filters.category === c.id ? "bg-primary text-white" : "bg-muted hover:bg-muted/80"}`}><span>{c.icon}</span><span className="truncate">{c.name}</span></button>)}</div>
+            <div className="grid grid-cols-2 gap-2 pb-1">{categories.map((c) => <button key={c.id} type="button" onClick={() => set("category", c.id)} className={`p-2 rounded-lg text-sm flex items-center gap-2 ${filters.category === c.id ? "bg-primary text-white" : "bg-muted hover:bg-muted/80"}`}><span>{c.icon}</span><span className="truncate">{c.name}</span></button>)}</div>
           </div>
           {stores.length > 0 && (
             <div>
@@ -70,7 +70,7 @@ export const MallFilters = ({ isOpen, onClose, filters, setFilters, categories, 
             </select>
           </div>
         </div>
-        <div className="p-4 border-t bg-card flex gap-2"><Button variant="outline" className="flex-1" onClick={() => setFilters({ sort: "newest" })} data-testid="filters-clear">{__t("Limpiar")}</Button><Button className="flex-1" onClick={onClose} data-testid="filters-apply">{__t("Aplicar")}</Button></div>
+        <div className="p-4 border-t bg-card flex gap-2" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}><Button variant="outline" className="flex-1" onClick={() => setFilters({ sort: "newest" })} data-testid="filters-clear">{__t("Limpiar")}</Button><Button className="flex-1" onClick={onClose} data-testid="filters-apply">{__t("Aplicar")}</Button></div>
       </div>
     </div>
   );

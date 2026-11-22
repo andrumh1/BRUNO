@@ -64,6 +64,7 @@ const MallPage = () => {
       params.append("limit", "40");
       const r = await axios.get(`${API}/marketplace/products?${params}`, H);
       setProducts(r.data.products || []); setMatchedStores(r.data.stores || []); setPiupOfficial(r.data.piup_official || []);
+      setFavorites((prev) => { const n = new Set(prev); (r.data.products || []).forEach((p) => { if (p.is_favorited) n.add(p.id); else n.delete(p.id); }); return n; });
     } catch { /* sin resultados */ } finally { setLoading(false); }
   }, [searchQuery, filters, token]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { fetchProducts(); }, [fetchProducts]);
@@ -154,7 +155,7 @@ const MallPage = () => {
         {tab === "mall" && filtering && matchedStores.length > 0 && (
           <section data-testid="mall-matched-stores">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{__t("Tiendas")}</p>
-            <div className="flex gap-3 overflow-x-auto pb-2">{matchedStores.map((s) => <StoreTile key={s.id} store={{ ...s, kind_label: s.kind }} compact />)}</div>
+            <div className="flex gap-3 overflow-x-auto pb-2">{matchedStores.map((s) => <StoreTile key={s.id} store={s} compact />)}</div>
           </section>
         )}
         {tab === "mall" && searchQuery && piupOfficial.length > 0 && (

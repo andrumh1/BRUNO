@@ -36,6 +36,84 @@ LISTING_FIELDS = {
 }
 CUISINES = ["italiana", "mexicana", "colombiana", "peruana", "asiática", "japonesa", "china", "árabe", "mediterránea", "americana", "comida rápida", "saludable", "vegetariana", "vegana", "parrilla", "mariscos", "panadería y café", "postres", "otra"]
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+STORE_KIND_LABELS = {"products": "Tienda de productos", "services": "Oficina de servicios", "rentals": "Arriendos y alquileres", "mixed": "Tienda mixta", "restaurant": "Restaurante"}
+# Plantillas oficiales de tarjetas BRUNO (misma galería que /cards) + color de acento → perfil y tarjeta de tienda
+PRESET_IDS = ("custom", "classic", "minimal", "modern", "glass", "formal", "photo", "animated", "glamour", "noir", "editorial", "spotlight")
+DEFAULT_DESIGN = {"preset": "modern", "accent": "#FF6A00"}
+HEX_RX = re.compile(r"^#[0-9a-fA-F]{6}$")
+HANDLE_RX = re.compile(r"^[a-z0-9][a-z0-9._]{2,29}$")
+PAYMENT_METHODS = ("bruno", "cash", "transfer", "card_on_delivery", "nequi_daviplata", "paypal")
+PAYMENT_LABELS = {"bruno": "Pago seguro en BRUNO (Stripe)", "cash": "Efectivo", "transfer": "Transferencia bancaria", "card_on_delivery": "Datáfono / tarjeta al recibir", "nequi_daviplata": "Nequi / Daviplata", "paypal": "PayPal"}
+# Categoría del MAPA según tipo de tienda (mismos filtros del MALL)
+MAP_CATEGORY_BY_KIND = {"products": "commerce", "mixed": "commerce", "restaurant": "restaurant", "services": "service", "rentals": "rental"}
+CONFIRMATION_STATUSES = ("none", "pending", "approved", "rejected")
+
+
+def validate_design(d: Optional[dict]) -> dict:
+    """{preset, accent}: la plantilla debe existir en la galería y el acento ser un color hex."""
+    d = d if isinstance(d, dict) else {}
+    preset = str(d.get("preset") or DEFAULT_DESIGN["preset"]).lower()
+    accent = str(d.get("accent") or DEFAULT_DESIGN["accent"]).strip()
+    if preset not in PRESET_IDS:
+        raise HTTPException(status_code=400, detail="Plantilla no válida: elige una de la galería de tarjetas BRUNO")
+    if not HEX_RX.match(accent):
+        raise HTTPException(status_code=400, detail="Color de acento no válido (formato #RRGGBB)")
+    return {"preset": preset, "accent": accent.upper()}
+
+
+def validate_handle(h: Optional[str], fallback: str) -> str:
+    v = (h or "").strip().lstrip("@").lower() or fallback
+    if not HANDLE_RX.match(v):
+        raise HTTPException(status_code=400, detail="El @ de la tienda debe tener 3–30 caracteres: letras, números, punto o guion bajo")
+    return v
+
+
+def validate_contact(c: Optional[dict]) -> dict:
+    c = c if isinstance(c, dict) else {}
+    out = {k: _clean(c.get(k), 120) for k in ("phone", "whatsapp", "email", "website")}
+    if out["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", out["email"]):
+        raise HTTPException(status_code=400, detail="Correo de contacto no válido")
+    if out["website"] and not re.match(r"^https://", out["website"]):
+        raise HTTPException(status_code=400, detail="El sitio web debe empezar por https://")
+    for k in ("phone", "whatsapp"):
+        if out[k] and not re.fullmatch(r"\+?[0-9 ()\-]{6,20}", out[k]):
+            raise HTTPException(status_code=400, detail=f"Teléfono de {('WhatsApp' if k == 'whatsapp' else 'contacto')} no válido")
+    return out
+
+
+def validate_payment_methods(v) -> list:
+    v = v if isinstance(v, list) else []
+    bad = [x for x in v if x not in PAYMENT_METHODS]
+    if bad:
+        raise HTTPException(status_code=400, detail="Método de pago no válido")
+    return list(dict.fromkeys(v))
+
+
+def qr_data_url(url: str, color: str = "#FF6A00") -> str:
+    """QR con la marca BRUNO (mismo estilo que el QR de tarjetas) como data-URL PNG."""
+    import base64
+    import io
+    from pathlib import Path
+    import qrcode
+    from PIL import Image
+    qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=10, border=2)
+    qr.add_data(url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color=color if HEX_RX.match(color or "") else "#FF6A00", back_color="white").convert("RGB")
+    try:
+        logo_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "public" / "bruno-qr-logo.png"
+        if logo_path.exists():
+            logo = Image.open(logo_path).convert("RGBA")
+            w, h = img.size
+            logo.thumbnail((int(w * 0.30), int(h * 0.15)))
+            bg = Image.new("RGBA", (logo.size[0] + 16, logo.size[1] + 12), "white")
+            bg.paste(logo, (8, 6), logo)
+            img.paste(bg, ((w - bg.size[0]) // 2, (h - bg.size[1]) // 2))
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"QR logo skipped: {e}")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 def now_iso() -> str:
@@ -169,12 +247,26 @@ async def check_store_access(store_id: Optional[str], collection_id: Optional[st
 
 
 def store_summary(s: Optional[dict]) -> Optional[dict]:
+    """Resumen público de la tienda que viaja dentro de cada publicación: identidad, @, insignia y diseño (nunca datos privados)."""
     if not s:
         return None
-    out = {"id": s["id"], "name": s.get("name"), "slug": s.get("slug"), "logo_url": s.get("logo_url"), "kind": s.get("kind"), "category": s.get("category"), "location": s.get("location")}
+    out = {"id": s["id"], "owner_id": s.get("owner_id"), "name": s.get("name"), "slug": s.get("slug"), "handle": s.get("handle") or s.get("slug"), "logo_url": s.get("logo_url"), "banner_url": s.get("banner_url"),
+           "kind": s.get("kind"), "kind_label": STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "category": s.get("category"), "location": s.get("location"),
+           "is_confirmed": bool(s.get("is_confirmed")), "design": s.get("design") or dict(DEFAULT_DESIGN)}
+    if s.get("hours"):
+        out["is_open"] = is_open_now(s)
     if s.get("kind") == "restaurant":
-        out.update({"cuisine": s.get("cuisine"), "is_open": is_open_now(s)})
+        out["cuisine"] = s.get("cuisine")
     return out
+
+
+STORE_SUMMARY_PROJ = {"_id": 0, "id": 1, "owner_id": 1, "name": 1, "slug": 1, "handle": 1, "logo_url": 1, "banner_url": 1, "kind": 1, "category": 1, "location": 1, "is_confirmed": 1, "design": 1, "hours": 1, "timezone": 1, "cuisine": 1}
+
+
+def attach_store(p: dict, smap: dict) -> None:
+    """Una publicación solo muestra su tienda si la tienda es del MISMO vendedor (nunca se mezclan dueños)."""
+    st = smap.get(p.get("store_id")) if p.get("store_id") else None
+    p["store"] = st if st and st.get("owner_id") == p.get("seller_id") else None
 
 
 # ───────────── horario de atención (restaurantes) ─────────────
@@ -229,7 +321,13 @@ async def stores_by_ids(ids: list) -> dict:
     ids = [i for i in set(ids) if i]
     if not ids:
         return {}
-    return {s["id"]: store_summary(s) async for s in db.mall_stores.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "logo_url": 1, "kind": 1, "category": 1, "location": 1})}
+    return {s["id"]: store_summary(s) async for s in db.mall_stores.find({"id": {"$in": ids}, "status": "active"}, STORE_SUMMARY_PROJ)}
+
+
+async def ensure_mall_indexes_extra() -> None:
+    await db.mall_store_follows.create_index([("user_id", 1), ("store_id", 1)], unique=True)
+    await db.mall_stores.create_index("handle")
+    await db.mall_stores.create_index([("confirmation.status", 1)])
 
 
 # ───────────── límites de velocidad por usuario (acciones sensibles) ─────────────
@@ -287,6 +385,7 @@ async def ensure_indexes() -> None:
     await db.mall_stores.create_index("slug")
     await db.marketplace_products.create_index([("store_id", 1), ("status", 1)])
     await db.marketplace_products.create_index([("listing_type", 1), ("status", 1), ("is_test", 1)])
+    await ensure_mall_indexes_extra()
     try:
         n = await purge_known_test_products()
         f = await flag_test_listings()

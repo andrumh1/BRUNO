@@ -44,6 +44,7 @@ const CATEGORY_LABELS = { electronics: "Electrónica", clothing: "Ropa y Accesor
 import { t as __t } from "@/contexts/LanguageContext";
 import { Store, CreditCard, Clock3, KeyRound, Wrench, UtensilsCrossed } from "lucide-react";
 import { PERIOD_LABEL, shareLink } from "@/components/mall/mallCatalog";
+import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -399,7 +400,7 @@ const ProductDetailPage = () => {
           {product.store && (
             <button onClick={() => navigate(`/mall/store/${product.store.id}`)} className="w-full flex items-center gap-3 p-3 rounded-xl border hover:bg-muted/50 text-left" data-testid="product-store-link">
               <div className="w-10 h-10 rounded-full bg-muted overflow-hidden grid place-items-center shrink-0">{product.store.logo_url ? <img src={product.store.logo_url} alt="" className="w-full h-full object-cover" /> : product.store.kind === "restaurant" ? <UtensilsCrossed className="w-5 h-5 text-primary" /> : <Store className="w-5 h-5 text-primary" />}</div>
-              <div className="flex-1 min-w-0"><p className="font-semibold text-sm truncate">{product.store.name}</p><p className="text-xs text-muted-foreground">{product.store.kind === "restaurant" ? `${__t("Restaurante")}${product.store.cuisine ? ` · ${product.store.cuisine}` : ""}${product.store.is_open === true ? " · ABIERTO" : product.store.is_open === false ? " · CERRADO" : ""}` : __t("Tienda del MALL")}</p></div>
+              <div className="flex-1 min-w-0"><p className="font-semibold text-sm truncate flex items-center gap-1.5">{product.store.name}<ConfirmedBadge store={product.store} size="icon" /></p><p className="text-xs text-muted-foreground truncate">@{product.store.handle || product.store.slug} · {product.store.kind === "restaurant" ? `${__t("Restaurante")}${product.store.cuisine ? ` · ${product.store.cuisine}` : ""}${product.store.is_open === true ? " · ABIERTO" : product.store.is_open === false ? " · CERRADO" : ""}` : product.store.kind_label || __t("Tienda del MALL")}</p></div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>
           )}

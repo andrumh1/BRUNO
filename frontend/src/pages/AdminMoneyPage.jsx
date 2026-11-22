@@ -165,6 +165,7 @@ export default function AdminMoneyPage() {
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" className="rounded-full" onClick={() => navigate("/admin/reports")} data-testid="admin-reports-link">{__t("Reportes y moderación")}</Button>
           <Button variant="outline" className="rounded-full" onClick={() => navigate("/admin/piup")} data-testid="admin-piup-link">PIUP · OVC</Button>
+          <Button variant="outline" className="rounded-full" onClick={() => navigate("/admin/mall")} data-testid="admin-mall-link">{__t("MALL · Tiendas confirmadas")}</Button>
           <Button variant="outline" className="rounded-full" onClick={() => navigate("/admin/rendimiento")} data-testid="admin-perf-link">{__t("Rendimiento")}</Button>
         </div>
 

@@ -36,6 +36,7 @@ export const HoursEditor = ({ hours, onChange }) => {
 
 export const DeliveryZonesEditor = ({ zones, onChange }) => (
   <div className="space-y-2" data-testid="zones-editor">
+    {(zones || []).length > 0 && <div className="grid grid-cols-[1fr_80px_90px_32px] gap-1.5 text-[10px] uppercase tracking-wide text-muted-foreground px-1"><span>{__t("Zona")}</span><span>{__t("Envío $")}</span><span>{__t("Pedido mín. $")}</span><span /></div>}
     {(zones || []).map((z, i) => (
       <div key={z.id || i} className="grid grid-cols-[1fr_80px_90px_32px] gap-1.5 items-center">
         <Input placeholder={__t("Zona (ej. Chapinero)")} value={z.name} onChange={(e) => onChange(zones.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className="h-9 text-sm" data-testid={`zone-name-${i}`} />

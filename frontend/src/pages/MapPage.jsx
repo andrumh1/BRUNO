@@ -26,6 +26,8 @@ import OsmFallbackMap from "@/components/bruno/OsmFallbackMap";
 import NearbyPlacesPanel from "@/components/bruno/NearbyPlacesPanel";
 import { useMapExplore } from "@/hooks/useMapExplore";
 import MapExploreControls from "@/components/bruno/MapExploreControls";
+import { MapStoreSheet, CoverageCircles } from "@/components/mall/MapStoreSheet";
+import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { ArrowLeft, MapPin as MapPinIcon, Plus, Bookmark, Crosshair, ExternalLink, KeyRound, Search, User as UserIcon, Flame, ShoppingBag } from "lucide-react";
@@ -47,6 +49,8 @@ export default function MapPage() {
   const [initialCenter] = useState(BOGOTA);   // used only as the map's default center
   const [showClaim, setShowClaim] = useState(false);
   const [selectedPin, setSelectedPin] = useState(null);
+  const [mallItem, setMallItem] = useState(null); // pin del MALL tocado → tarjeta de tienda
+  const selectItem = (p) => { if (p?.kind === "mall") { setSelectedPin(null); setMallItem(p); } else setSelectedPin(p); };
   const mapRef = useRef(null);
   const pendingUserCenterRef = useRef(null);
   // Google failed (billing / key / network) → switch to free OSM layer automatically
@@ -153,7 +157,7 @@ export default function MapPage() {
 
         {useOsm ? (
           <OsmFallbackMap center={initialCenter} mapRef={mapRef} pendingRef={pendingUserCenterRef} showPins navigate={navigate} items={mapCards.items} clusters={explore.clusters} userPos={userPos}
-            markerSize={markerSize(zoom, explore.mode === "nearby")} onIdle={(z) => { setZoom(z); explore.onIdle(); }}
+            markerSize={markerSize(zoom, explore.mode === "nearby")} onIdle={(z) => { setZoom(z); explore.onIdle(); }} onSelect={selectItem}
             onCluster={(c) => zoomIntoCluster(mapRef.current, c, (m, b) => m.fitBounds(b))} />
         ) : (
         <Map
@@ -173,8 +177,9 @@ export default function MapPage() {
         >
           <MapInstanceCapture mapRef={mapRef} pendingUserCenterRef={pendingUserCenterRef} />
           {userPos && <AdvancedMarker position={userPos} zIndex={5}><div className="relative" data-testid="map-user-dot"><span className="absolute -inset-3 rounded-full bg-sky-400/25 animate-ping" /><span className="block w-4 h-4 rounded-full bg-sky-500 border-[3px] border-white shadow-lg" /></div></AdvancedMarker>}
-          <CardMarkersLayer items={explore.markers} clusters={explore.clusters} zoom={zoom} discreet={explore.mode === "nearby"} onSelect={(p) => setSelectedPin(p)}
+          <CardMarkersLayer items={explore.markers} clusters={explore.clusters} zoom={zoom} discreet={explore.mode === "nearby"} onSelect={selectItem}
             onCluster={(c) => zoomIntoCluster(mapRef.current, c, (m, b) => m.fitBounds(new window.google.maps.LatLngBounds({ lat: b.min_lat, lng: b.min_lng }, { lat: b.max_lat, lng: b.max_lng }), 60))} />
+          <CoverageCircles items={explore.markers} />
           <SharedLocationsLayer onSelect={(s) => mapRef.current?.panTo({ lat: s.last_lat, lng: s.last_lng })} />
 
           {selectedPin && (
@@ -220,7 +225,9 @@ export default function MapPage() {
           )}
         </div>
 
-        <MapProfilesBar cardItems={mapCards.items} emptyText={explore.mode === "saved" ? __t("Aún no has guardado tarjetas ni lugares.") : explore.mode === "search" ? __t("Sin resultados en esta zona: aleja el mapa o cambia la búsqueda.") : explore.mode === "nearby" ? __t("No hay tarjetas cerca de este punto todavía.") : __t("Busca, elige una categoría o activa tu ubicación.")} onSelect={(it) => { if (it?.lat != null && it?.lng != null) mapRef.current?.panTo({ lat: it.lat, lng: it.lng }); }} />
+        <MapStoreSheet item={mallItem} onClose={() => setMallItem(null)} />
+
+        <MapProfilesBar cardItems={mapCards.items} onSelectMall={(it) => { setSelectedPin(null); setMallItem(it); }} emptyText={explore.mode === "saved" ? __t("Aún no has guardado tarjetas ni lugares.") : explore.mode === "search" ? __t("Sin resultados en esta zona: aleja el mapa o cambia la búsqueda.") : explore.mode === "nearby" ? __t("No hay tarjetas cerca de este punto todavía.") : __t("Busca, elige una categoría o activa tu ubicación.")} onSelect={(it) => { if (it?.lat != null && it?.lng != null) mapRef.current?.panTo({ lat: it.lat, lng: it.lng }); }} />
 
         <AnimatePresence>
           {nearbyOpen && (
@@ -320,13 +327,16 @@ function CardBubble({ card, size = 44, discreet = false }) {
 }
 
 function MallBubble({ item, size = 44 }) {
+  const color = item.category_color || item.background_color || "#FF6A00";
+  const isStore = item.mall_kind === "store";
   return (
-    <div data-testid={`map-mall-marker-${item.id}`} className="relative flex flex-col items-center cursor-pointer group">
-      <div className="rounded-xl border-[3px] border-white shadow-xl overflow-hidden grid place-items-center group-hover:scale-110 transition-transform bg-[#FF6A00]" style={{ width: size, height: size }}>
-        {item.avatar_url ? <img src={item.avatar_url} alt="" className="w-full h-full object-cover" /> : <ShoppingBag className="w-5 h-5 text-white" />}
+    <div data-testid={`map-mall-marker-${item.id}`} className="relative flex flex-col items-center cursor-pointer group" title={item.category_label}>
+      <div className="rounded-xl border-[3px] border-white shadow-xl overflow-hidden grid place-items-center group-hover:scale-110 transition-transform" style={{ width: size, height: size, backgroundColor: color }}>
+        {item.avatar_url ? <img src={item.avatar_url} alt="" className="w-full h-full object-cover" /> : <span className="text-base leading-none">{item.category_icon || "🛍"}</span>}
       </div>
-      <span className="absolute -top-2 -right-2 rounded-full bg-black text-white text-[8px] font-bold px-1.5 py-0.5">MALL</span>
-      <div className="w-0 h-0 -mt-1" style={{ borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: "8px solid #FF6A00" }} />
+      {isStore && item.is_confirmed && <span className="absolute -top-1.5 -right-1.5 rounded-full bg-white p-px shadow" data-testid={`map-mall-confirmed-${item.id}`}><ConfirmedBadge store={item} size="icon" /></span>}
+      {!isStore && <span className="absolute -top-2 -right-2 rounded-full bg-black text-white text-[8px] font-bold px-1.5 py-0.5">MALL</span>}
+      <div className="w-0 h-0 -mt-1" style={{ borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: `8px solid ${color}` }} />
     </div>
   );
 }

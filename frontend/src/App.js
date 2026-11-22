@@ -106,6 +106,9 @@ const StoreEditorPage = lazyPage(() => import("@/pages/StoreEditorPage"));
 const MyStoresPage = lazyPage(() => import("@/pages/MyStoresPage"));
 const StoresDirectoryPage = lazyPage(() => import("@/pages/StoresDirectoryPage"));
 const MallCardPage = lazyPage(() => import("@/pages/MallCardPage"));
+const MallStoreCardPage = lazyPage(() => import("@/pages/MallStoreCardPage"));
+const StoreDesignPage = lazyPage(() => import("@/pages/StoreDesignPage"));
+const AdminMallPage = lazyPage(() => import("@/pages/AdminMallPage"));
 
 /** /marketplace/... sigue funcionando: redirige a la ruta equivalente del MALL conservando la query (p. ej. ?tab=piup). */
 const LegacyMarketplaceRedirect = () => {
@@ -274,9 +277,12 @@ function AppRouter() {
       <Route path="/mall/stores" element={<StoresDirectoryPage />} />
       <Route path="/mall/store/new" element={<ProtectedRoute><StoreEditorPage /></ProtectedRoute>} />
       <Route path="/mall/store/:storeId/edit" element={<ProtectedRoute><StoreEditorPage /></ProtectedRoute>} />
+      <Route path="/mall/store/:storeId/design" element={<ProtectedRoute><StoreDesignPage /></ProtectedRoute>} />
       <Route path="/mall/store/:storeId" element={<MallStorePage />} />
       <Route path="/mall/my-stores" element={<ProtectedRoute><MyStoresPage /></ProtectedRoute>} />
+      <Route path="/mall/card/store/:storeId" element={<MallStoreCardPage />} />
       <Route path="/mall/card/:productId" element={<MallCardPage />} />
+      <Route path="/admin/mall" element={<ProtectedRoute><AdminMallPage /></ProtectedRoute>} />
       <Route path="/mall/p/:productId" element={<ProductDetailPage />} />
       <Route path="/mall/p/:productId/edit" element={<ProtectedRoute><NewProductPage /></ProtectedRoute>} />
       {/* Rutas antiguas /marketplace/* → /mall/* (compatibilidad de enlaces compartidos) */}

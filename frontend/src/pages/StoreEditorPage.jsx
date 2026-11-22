@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Camera, Loader2, Plus, Trash2, MapPin, Store, Pencil, Check, X } from "lucide-react";
+import { ArrowLeft, Camera, Loader2, Plus, Trash2, MapPin, Store, Pencil, Check, X, Palette, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout } from "@/hooks/useBrunoCheckout";
 import { Button } from "@/components/ui/button";
@@ -82,8 +82,9 @@ export default function StoreEditorPage() {
   const [mine, setMine] = useState(null);
   const [saving, setSaving] = useState(false);
   const [geoBusy, setGeoBusy] = useState(false);
-  const [f, setF] = useState({ name: "", description: "", logo_url: "", banner_url: "", kind: "products", category: "", location_city: "", location_country: "", address: "", show_on_map: false, geo: null,
-    cuisine: "", hours: null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota", delivery_enabled: false, delivery_coverage: "", delivery_zones: [], external_links: [] });
+  const [f, setF] = useState({ name: "", handle: "", description: "", logo_url: "", banner_url: "", kind: "products", category: "", location_city: "", location_country: "", address: "", show_on_map: false, geo: null, coverage_radius_km: "",
+    cuisine: "", hours: null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota", delivery_enabled: false, delivery_coverage: "", delivery_zones: [], external_links: [],
+    contact: { phone: "", whatsapp: "", email: "", website: "" }, payment_methods: ["bruno"] });
   const H = { headers: { Authorization: `Bearer ${token}` } };
   const isRest = f.kind === "restaurant";
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
@@ -96,8 +97,9 @@ export default function StoreEditorPage() {
   const loadStore = () => axios.get(`${API}/mall/stores/${storeId}`, H).then((r) => {
     const s = r.data; if (!s.is_owner) return navigate(`/mall/store/${storeId}`);
     setStore(s);
-    setF({ name: s.name || "", description: s.description || "", logo_url: s.logo_url || "", banner_url: s.banner_url || "", kind: s.kind || "products", category: s.category || "", location_city: s.location_city || "", location_country: s.location_country || "", address: s.address || "", show_on_map: !!s.show_on_map, geo: s.geo || null,
-      cuisine: s.cuisine || "", hours: s.hours || null, timezone: s.timezone || "America/Bogota", delivery_enabled: !!s.delivery_enabled, delivery_coverage: s.delivery_coverage || "", delivery_zones: s.delivery_zones || [], external_links: s.external_links || [] });
+    setF({ name: s.name || "", handle: s.handle || "", description: s.description || "", logo_url: s.logo_url || "", banner_url: s.banner_url || "", kind: s.kind || "products", category: s.category || "", location_city: s.location_city || "", location_country: s.location_country || "", address: s.address || "", show_on_map: !!s.show_on_map, geo: s.geo || null, coverage_radius_km: s.coverage_radius_km || "",
+      cuisine: s.cuisine || "", hours: s.hours || null, timezone: s.timezone || "America/Bogota", delivery_enabled: !!s.delivery_enabled, delivery_coverage: s.delivery_coverage || "", delivery_zones: s.delivery_zones || [], external_links: s.external_links || [],
+      contact: { phone: "", whatsapp: "", email: "", website: "", ...(s.contact || {}) }, payment_methods: s.payment_methods || [] });
   }).catch(() => navigate("/mall/my-stores"));
   useEffect(() => { if (isEdit && token) loadStore(); }, [isEdit, storeId, token]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -112,8 +114,10 @@ export default function StoreEditorPage() {
     if (!f.name.trim() || !f.category) return brunoToast.error(__t("Nombre y categoría principal son obligatorios"));
     if (isRest && f.hours === null) return brunoToast.error(__t("Define el horario de atención"));
     setSaving(true);
-    const body = { ...f, logo_url: f.logo_url || null, banner_url: f.banner_url || null, description: f.description || null, cuisine: f.cuisine || null, delivery_coverage: f.delivery_coverage || null,
-      delivery_zones: f.delivery_zones.map((z) => ({ ...z, fee: Number(z.fee || 0), min_order: Number(z.min_order || 0) })), hours: isRest ? (f.hours || emptyHours()) : null };
+    const contact = Object.fromEntries(Object.entries(f.contact || {}).map(([k, v]) => [k, (v || "").trim() || null]));
+    const body = { ...f, handle: f.handle.trim() || null, logo_url: f.logo_url || null, banner_url: f.banner_url || null, description: f.description || null, cuisine: f.cuisine || null, delivery_coverage: f.delivery_coverage || null,
+      coverage_radius_km: f.kind === "services" && f.coverage_radius_km ? Number(f.coverage_radius_km) : null, contact,
+      delivery_zones: f.delivery_zones.map((z) => ({ ...z, fee: Number(z.fee || 0), min_order: Number(z.min_order || 0) })), hours: isRest ? (f.hours || emptyHours()) : f.hours };
     try {
       if (isEdit) { await axios.put(`${API}/mall/stores/${storeId}`, body, H); brunoToast.success(__t("Tienda guardada")); navigate(`/mall/store/${storeId}`); }
       else {
@@ -142,6 +146,7 @@ export default function StoreEditorPage() {
           <div className="flex-1"><ImagePick url={f.banner_url} onChange={(u) => set("banner_url", u)} token={token} label={isRest ? __t("Foto de portada") : __t("Portada (opcional)")} testid="store-banner-pick" /></div>
         </div>
         <div><label className="text-sm font-medium mb-1.5 block">{__t("Nombre")} *</label><Input value={f.name} onChange={(e) => set("name", e.target.value)} maxLength={60} data-testid="store-name-input" /></div>
+        <div><label className="text-sm font-medium mb-1.5 block">{__t("@ de la tienda")}</label><div className="relative"><span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">@</span><Input value={f.handle} onChange={(e) => set("handle", e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ""))} maxLength={30} placeholder={isEdit ? store.handle : __t("se genera del nombre si lo dejas vacío")} className="pl-7" data-testid="store-handle-input" /></div><p className="text-[11px] text-muted-foreground mt-1">{__t("Identifica tu tienda en su perfil y en su tarjeta (3–30 caracteres: letras, números, punto o guion bajo).")}</p></div>
         <div>
           <label className="text-sm font-medium mb-1.5 block">{__t("Tipo de tienda")}</label>
           <div className="grid grid-cols-2 gap-2">{[...STORE_KINDS, { id: "restaurant", name: "Restaurante" }].map((k) => <button type="button" key={k.id} onClick={() => { set("kind", k.id); if (k.id === "restaurant") { set("category", "food"); if (!f.hours) set("hours", emptyHours()); } }} className={`p-3 rounded-xl text-sm text-left font-medium ${f.kind === k.id ? "bg-primary text-white" : "bg-muted hover:bg-muted/80"}`} data-testid={`store-kind-${k.id}`}>{k.id === "restaurant" ? "🍽️ " : ""}{__t(k.name)}</button>)}</div>
@@ -160,13 +165,40 @@ export default function StoreEditorPage() {
           <label className="text-sm font-medium block">{__t("Ubicación")}</label>
           {isRest && <Input value={f.address} onChange={(e) => set("address", e.target.value)} placeholder={__t("Dirección del local")} data-testid="store-address-input" />}
           <div className="grid grid-cols-2 gap-2"><Input value={f.location_city} onChange={(e) => set("location_city", e.target.value)} placeholder={__t("Ciudad")} data-testid="store-city-input" /><Input value={f.location_country} onChange={(e) => set("location_country", e.target.value)} placeholder={__t("País")} data-testid="store-country-input" /></div>
+          {!isRest && <Input value={f.address} onChange={(e) => set("address", e.target.value)} placeholder={__t("Dirección (opcional, se muestra en Información y en el mapa)")} data-testid="store-address-input" />}
           <div className="flex items-center justify-between rounded-xl bg-muted/50 p-3">
-            <div className="text-xs"><p className="font-medium flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{__t("Mostrar en el mapa de BRUNO")}</p><p className="text-muted-foreground">{f.geo ? `${f.geo.lat.toFixed(4)}, ${f.geo.lng.toFixed(4)}` : __t("Opcional: ubica tu tienda para que aparezca en el mapa")}</p></div>
+            <div className="text-xs"><p className="font-medium flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{__t("Mostrar en el mapa de BRUNO")}</p><p className="text-muted-foreground">{f.geo ? `${f.geo.lat.toFixed(4)}, ${f.geo.lng.toFixed(4)}` : __t("Opcional: ubica tu tienda para que aparezca en el mapa con su pin")}</p></div>
             <div className="flex items-center gap-2">
               <Button type="button" size="sm" variant="outline" className="rounded-full h-8" onClick={geocode} disabled={geoBusy} data-testid="store-geocode-btn">{geoBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : __t("Ubicar")}</Button>
               <button type="button" onClick={() => set("show_on_map", !f.show_on_map)} disabled={!f.geo} className={`w-11 h-6 rounded-full transition-colors ${f.show_on_map && f.geo ? "bg-primary" : "bg-gray-300"} disabled:opacity-50`} data-testid="store-map-toggle"><span className={`block w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${f.show_on_map && f.geo ? "translate-x-5" : "translate-x-0.5"}`} /></button>
             </div>
           </div>
+        </div>
+        {f.kind === "services" && (
+          <div className="rounded-xl bg-muted/50 p-3 flex items-center justify-between gap-3" data-testid="store-coverage-radius-box">
+            <div className="text-xs"><p className="font-medium">{__t("Zona de cobertura (km)")}</p><p className="text-muted-foreground">{__t("En el mapa se mostrará tu zona en vez de un solo punto.")}</p></div>
+            <Input type="number" min="0" max="300" step="1" value={f.coverage_radius_km} onChange={(e) => set("coverage_radius_km", e.target.value)} placeholder="10" className="w-24 h-9 text-sm" data-testid="store-coverage-radius-input" />
+          </div>
+        )}
+        {!isRest && (
+          <div>
+            <div className="flex items-center justify-between mb-1.5"><label className="text-sm font-medium">{__t("Horario de atención (opcional)")}</label><button type="button" onClick={() => set("hours", f.hours ? null : emptyHours())} className={`w-11 h-6 rounded-full transition-colors ${f.hours ? "bg-primary" : "bg-gray-300"}`} data-testid="store-hours-toggle"><span className={`block w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${f.hours ? "translate-x-5" : "translate-x-0.5"}`} /></button></div>
+            {f.hours && <><HoursEditor hours={f.hours} onChange={(h) => set("hours", h)} /><p className="text-[11px] text-muted-foreground mt-1">{__t("Zona horaria")}: {f.timezone}</p></>}
+          </div>
+        )}
+        <div className="space-y-2" data-testid="store-contact-box">
+          <label className="text-sm font-medium block">{__t("Contacto (pestaña Información)")}</label>
+          <div className="grid grid-cols-2 gap-2">
+            <Input value={f.contact.phone} onChange={(e) => set("contact", { ...f.contact, phone: e.target.value })} placeholder={__t("Teléfono")} data-testid="store-contact-phone" />
+            <Input value={f.contact.whatsapp} onChange={(e) => set("contact", { ...f.contact, whatsapp: e.target.value })} placeholder="WhatsApp" data-testid="store-contact-whatsapp" />
+            <Input value={f.contact.email} onChange={(e) => set("contact", { ...f.contact, email: e.target.value })} placeholder={__t("Correo")} type="email" data-testid="store-contact-email" />
+            <Input value={f.contact.website} onChange={(e) => set("contact", { ...f.contact, website: e.target.value })} placeholder="https://…" data-testid="store-contact-website" />
+          </div>
+        </div>
+        <div data-testid="store-payments-box">
+          <label className="text-sm font-medium mb-1.5 block">{__t("Métodos de pago que aceptas")}</label>
+          <div className="flex flex-wrap gap-2">{(cat.payment_methods || []).map((m) => { const on = f.payment_methods.includes(m.id); return <button type="button" key={m.id} onClick={() => set("payment_methods", on ? f.payment_methods.filter((x) => x !== m.id) : [...f.payment_methods, m.id])} className={`px-3 py-1.5 rounded-full text-xs font-semibold ${on ? "bg-primary text-white" : "bg-muted hover:bg-muted/80"}`} data-testid={`store-pay-${m.id}`}>{__t(m.name)}</button>; })}</div>
+          <p className="text-[11px] text-muted-foreground mt-1">{__t("Informativo para tus clientes. Las compras dentro de BRUNO siguen pasando por el pago seguro.")}</p>
         </div>
         {isRest && (<>
           <div><label className="text-sm font-medium mb-1.5 block">{__t("Horario de atención")} *</label><HoursEditor hours={f.hours} onChange={(h) => set("hours", h)} /><p className="text-[11px] text-muted-foreground mt-1">{__t("Zona horaria")}: {f.timezone}</p></div>
@@ -178,7 +210,50 @@ export default function StoreEditorPage() {
         <div><label className="text-sm font-medium mb-1.5 block">{isRest ? __t("Pedir también en (enlaces externos)") : __t("Enlaces externos (opcional)")}</label><ExternalLinksEditor links={f.external_links} onChange={(l) => set("external_links", l)} /></div>
         <Button type="submit" className="w-full rounded-full" size="lg" disabled={saving} data-testid="store-submit-btn">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : isEdit ? __t("Guardar cambios") : extraFee ? `${__t("Crear tienda")} · $${cat.extra_store_usd}` : __t("Crear tienda gratis")}</Button>
       </form>
-      {isEdit && <div className="max-w-2xl mx-auto px-4 pb-10"><Collections storeId={storeId} collections={store.collections} onChanged={loadStore} token={token} isRest={isRest} /></div>}
+      {isEdit && <div className="max-w-2xl mx-auto px-4 pb-6"><Collections storeId={storeId} collections={store.collections} onChanged={loadStore} token={token} isRest={isRest} /></div>}
+      {isEdit && (
+        <div className="max-w-2xl mx-auto px-4 pb-10 space-y-6">
+          <div className="rounded-2xl border p-4 flex items-center justify-between gap-3" data-testid="store-design-box">
+            <div className="text-sm"><p className="font-semibold flex items-center gap-1.5"><Palette className="w-4 h-4 text-primary" />{__t("Diseño del perfil y la tarjeta")}</p><p className="text-xs text-muted-foreground">{__t("Plantilla")}: <b className="capitalize">{store.design?.preset || "modern"}</b> · {__t("acento")} <span className="inline-block w-3 h-3 rounded-full align-middle border" style={{ backgroundColor: store.design?.accent || "#FF6A00" }} /></p></div>
+            <Button type="button" variant="outline" className="rounded-full shrink-0" onClick={() => navigate(`/mall/store/${storeId}/design`)} data-testid="store-design-link">{__t("Cambiar")}</Button>
+          </div>
+          <ConfirmationBox store={store} token={token} onChanged={loadStore} />
+        </div>
+      )}
     </div>
   );
 }
+
+const ConfirmationBox = ({ store, token, onChanged }) => {
+  const c = store.confirmation || { status: "none" };
+  const [f, setF] = useState({ legal_name: c.legal_name || "", responsible: c.responsible || "", tax_id: c.tax_id || "", address: c.address || store.address || "", contact_phone: c.contact_phone || store.contact?.phone || "", contact_email: c.contact_email || store.contact?.email || "", notes: "" });
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    setBusy(true);
+    try { await axios.post(`${API}/mall/stores/${store.id}/confirmation`, { ...f, legal_name: f.legal_name || null, responsible: f.responsible || null, tax_id: f.tax_id || null, contact_phone: f.contact_phone || null, contact_email: f.contact_email || null, notes: f.notes || null }, { headers: { Authorization: `Bearer ${token}` } }); brunoToast.success(__t("Solicitud enviada: un admin de BRUNO la revisará")); onChanged(); }
+    catch (e) { brunoToast.error(detail(e) || __t("No se pudo enviar la solicitud")); } finally { setBusy(false); }
+  };
+  return (
+    <div className="rounded-2xl border p-4 space-y-3" id="confirmation" data-testid="store-confirmation-box">
+      <div className="flex items-center justify-between gap-2">
+        <div><p className="font-semibold text-sm flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-sky-500" />{__t("Tienda confirmada")}</p><p className="text-xs text-muted-foreground">{__t("Insignia informativa que verifica los datos de tu negocio. No cambia comisiones ni el flujo de dinero.")}</p></div>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${store.is_confirmed ? "bg-sky-500/15 text-sky-700" : c.status === "pending" ? "bg-amber-500/15 text-amber-700" : c.status === "rejected" ? "bg-red-500/15 text-red-700" : "bg-muted text-muted-foreground"}`} data-testid="store-confirmation-status">{store.is_confirmed ? __t("Confirmada") : c.status === "pending" ? __t("En revisión") : c.status === "rejected" ? __t("Rechazada") : __t("Sin solicitar")}</span>
+      </div>
+      {c.status === "rejected" && c.review_note && <p className="text-xs rounded-lg bg-red-500/5 border border-red-400/40 p-2">{__t("Motivo")}: {c.review_note}</p>}
+      {!store.is_confirmed && c.status !== "pending" && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Input value={f.legal_name} onChange={(e) => setF({ ...f, legal_name: e.target.value })} placeholder={__t("Nombre legal del negocio")} data-testid="confirm-legal-name" />
+            <Input value={f.responsible} onChange={(e) => setF({ ...f, responsible: e.target.value })} placeholder={__t("Persona responsable")} data-testid="confirm-responsible" />
+            <Input value={f.tax_id} onChange={(e) => setF({ ...f, tax_id: e.target.value })} placeholder={__t("NIT / ID fiscal (opcional)")} data-testid="confirm-tax-id" />
+            <Input value={f.contact_phone} onChange={(e) => setF({ ...f, contact_phone: e.target.value })} placeholder={__t("Teléfono de contacto")} data-testid="confirm-phone" />
+            <Input value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} placeholder={__t("Dirección completa")} className="col-span-2" data-testid="confirm-address" />
+            <Input value={f.contact_email} onChange={(e) => setF({ ...f, contact_email: e.target.value })} placeholder={__t("Correo de contacto")} className="col-span-2" data-testid="confirm-email" />
+          </div>
+          <p className="text-[11px] text-muted-foreground">{__t("Requisitos: nombre legal o responsable, dirección y un contacto verificado (correo o teléfono verificados en tu cuenta).")}</p>
+          <Button type="button" className="rounded-full" onClick={send} disabled={busy || store.status !== "active"} data-testid="confirm-submit">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Solicitar confirmación")}</Button>
+        </div>
+      )}
+    </div>
+  );
+};

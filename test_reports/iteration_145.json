@@ -1,0 +1,37 @@
+{
+  "summary": "MALL Phase 1 + Restaurant addendum. Backend regression test_mall_phase1.py passed 43/43 (it also covers the security checks: 403 when editing another user's product or collection, 401/403 when creating a store without a session, 400 for http:// images and non-https external links). Frontend tested end to end at 390x844 with two new real-like users (vitrina.1795377173@brunocard.com and cocina.ui.1795377173@brunocard.com, password Prueba1234!). What passed: legacy redirects (/marketplace, /marketplace/piup, ?tab=piup, /marketplace/<id> to /mall/p/<id>); the /mall home (title, directory with 6 tiles, food court, featured, plans-section, listings); creating a free store, then a collection with subcategories; 2 products with a Cloudinary upload, grouped in store-group and counted on the directory tile; a service (coverage validation, 'desde' price, condition/shipping/stock hidden) and a rental (city required, /mes); the type chips; the filters (rental + Cali + month shows the rental, Bogotá hides it); search by product name and by store name (mall-matched-stores); flip, unflip and share (navigator.share sends /api/share/m/<id>, which returns 200 with og:title and redirects to /mall/card/<id>); the public card page and the product detail without a session. Restaurant: cuisine, hours, delivery zone and the Rappi link (https, target=_blank) all saved; 2 sections and 3 dishes created; status ABIERTO when hours cover now, then CERRADO with store-closed-notice after all days were switched off; the dish toggle shows 'Agotado hoy', and the buy button is disabled with 'Agotado hoy' / 'Restaurante cerrado'; restaurant directory filters (cuisine, delivery, location, min/max, open-now; italiana and Cali hide it); kind chips; second store costs $20 (extra-store-notice, pending pay box, the pay button got a cs_test checkout URL; it was not paid); visitors get 'Tienda no disponible' for the pending store; my-stores status chips; my-products; store share; PIUP tab, grid and 'Ver sección' to /mall/piup. Found 1 high-priority UI bug and a few minor ones.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MallFilters drawer (mobile)", "issue": "On mobile the drawer's footer buttons 'Aplicar'/'Limpiar' (filters-apply, filters-clear) sit at y=788-828, which is behind MobileBottomNav (fixed, z-[9999], y=788-836). The drawer is z-50, so the nav catches the taps and Playwright's click timed out. Users can't tap Aplicar or Limpiar; changes only take effect live when the drawer is closed with X. Fix: raise the drawer above the nav (e.g. z-[10000]), or add bottom padding (var(--content-bottom) / safe-area) to the footer, or hide the nav while the drawer is open.", "selector": "[data-testid='filters-apply'], [data-testid='filters-clear']", "priority": "HIGH"},
+      {"component": "MallCard on MallStorePage", "issue": "The store page renders <MallCard product={p}/> without saved or onToggleSave. Tapping the heart calls the favorite toggle API, but the heart never fills, and the toast always says 'Guardado' even when the tap actually removed it. On /mall it works (the heart turns red and back).", "selector": "[data-testid^='mall-card-save-'] inside store-page", "priority": "MEDIUM"},
+      {"component": "MallPage matched stores", "issue": "In mall-matched-stores the StoreTile is passed kind_label: s.kind, so it shows the raw id 'products' instead of 'Tienda de productos' (MallPage.jsx line ~157).", "selector": "[data-testid='mall-matched-stores']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Restaurant store page (owner)", "issues": ["The 'Disponible'/'Activar' dish-toggle pill overlaps the heart and share icons at the top-right of the dish card."]},
+      {"screen": "Store header (MallStorePage)", "issues": ["The cover banner slightly clips the top of the store name and logo."]},
+      {"screen": "StoreEditorPage delivery zones", "issues": ["Once filled, the zone fee and min-order inputs have no visible labels, so it's unclear which number is the fee and which is the minimum order."]},
+      {"screen": "MallFilters drawer", "issues": ["The category chip grid sits tight against the 'Tienda' label (no spacing)."]},
+      {"screen": "/mall/piup (mobile 390)", "issues": ["The 2-column catalog grid overflows horizontally and prices are cut off at the right edge. It may be pre-existing in the PIUP page."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_mall_phase1.py", "/app/backend/tests/mall_ui_setup.py"],
+  "action_items": [
+    "HIGH: Make the MallFilters drawer footer (filters-apply/filters-clear) tappable on mobile. It is currently covered by MobileBottomNav (z-[9999]).",
+    "Pass saved and onToggleSave (or local saved state) to MallCard on MallStorePage so the heart reflects the saved state and the toast text is correct.",
+    "Show the translated store kind label in mall-matched-stores instead of the raw s.kind.",
+    "Minor design: dish toggle overlapping the card action icons, header clipping, zone input labels, PIUP grid overflow on mobile."
+  ],
+  "critical_code_review_comments": [
+    "NewProductPage.jsx is 704 lines; consider splitting it.",
+    "Console shows a React warning that a <span> can't be a child of <option>/<select> on /mall/new (store-select and collection-select options). Probably caused by a translation wrapper or instrumentation; worth checking.",
+    "The store share uses /mall/store/<slug> directly, with no OG endpoint like /api/share/m. Link previews for stores will be generic."
+  ],
+  "updated_files": ["/app/backend/tests/mall_ui_setup.py"],
+  "success_rate": {"backend": "100% (43/43)", "frontend": "~93% (1 high + 2 minor functional issues; all requested flows otherwise verified)"},
+  "seed_data_creation": "Users: vitrina.1795377173@brunocard.com (id 0fc8d7bf-8630-4501-b041-90b34cde2005) and cocina.ui.1795377173@brunocard.com (id fb6cd99a-...), password Prueba1234!. Store eb28bed3-1310-4fff-aa91-101b15d562d7 (Vitrina Andina UI, collection 6ae27a25-...) with products 89c9e8a2-b081-46e3-9833-56b2c227faf7 and daffab40-0230-4d2d-b6ae-bae9c64219e6. Service a688f589-3a6d-42d8-b318-3b01325df086 and rental 1c604910-1e51-4f54-aae5-07c2e8ca98e4. Pending store 817da813-5039-494b-9fc0-d089fc49b54e. Restaurant 9a37e99c-0e64-4bb7-8fe5-a4f217dc19e1 (all days now CLOSED; dish 1457e99d is still sold out) with dishes 1457e99d-6493-4c10-8455-0c5379511328, 8db28dcd-2ee4-4fd5-9250-99c1548b3bd2 and 3df42bbc-390f-42a6-ab05-4fbfb62e2a5f. The backend suite also created its own demo users. Left in place for the main agent to clean up, as requested.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login is by @username (login-email-input) and the password; skip the tour with localStorage bruno_tour_completed_<userId>=true. In a fresh context use wait_until='domcontentloaded' (the 'load' event can time out). The Playwright browser timezone is UTC. For filters-apply, use dispatch_event until the overlap bug is fixed. Test files: /tmp/mall_users.json, /tmp/mall_ids.json, /tmp/mall_rest.json (created by mall_ui_setup.py)."
+}

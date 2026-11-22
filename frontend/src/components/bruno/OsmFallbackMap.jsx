@@ -4,7 +4,7 @@
  * Mismos marcadores que la barra de tarjetas (pines PIUP + tarjetas con dirección), sin API keys.
  */
 import React, { useEffect, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import axios from "axios";
@@ -79,7 +79,19 @@ const cardIcon = (card, sz = 44) =>
     </div>`,
   });
 
-export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, navigate, items, clusters = [], userPos = null, onIdle, onCluster, markerSize = 44 }) {
+const mallIcon = (item, sz = 44) => {
+  const color = item.category_color || item.background_color || "#FF6A00";
+  return L.divIcon({
+    className: "bruno-osm-pin", iconSize: [sz, sz + 8], iconAnchor: [sz / 2, sz + 8],
+    html: `<div style="display:flex;flex-direction:column;align-items:center;position:relative">
+      <div data-testid="map-mall-marker-${item.id}" style="width:${sz}px;height:${sz}px;border-radius:14px;border:3px solid #fff;background:${color};overflow:hidden;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)">${item.avatar_url ? `<img src="${item.avatar_url}" style="width:100%;height:100%;object-fit:cover" alt="" />` : `<span style="font-size:18px">${item.category_icon || "🛍"}</span>`}</div>
+      ${item.is_confirmed ? `<span data-testid="map-mall-confirmed-${item.id}" style="position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:9999px;background:#0ea5e9;border:2px solid #fff;color:#fff;font-size:10px;display:grid;place-items:center">✓</span>` : ""}
+      <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${color};margin-top:-2px"></div>
+    </div>`,
+  });
+};
+
+export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, navigate, items, clusters = [], userPos = null, onIdle, onCluster, onSelect, markerSize = 44 }) {
   const [fetched, setFetched] = useState([]);
   const lastRef = useRef(0);
   const pins = items || fetched;
@@ -104,7 +116,13 @@ export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, n
         {clusters.map((c) => (
           <Marker key={c.id} position={[c.lat, c.lng]} icon={clusterIcon(c)} eventHandlers={{ click: () => onCluster?.(c) }} />
         ))}
-        {showPins && pins.map((p) => (
+        {showPins && pins.filter((p) => p.kind === "mall").map((p) => (
+          <React.Fragment key={`mall-${p.id}`}>
+            {p.radius_m > 0 && <Circle center={[p.lat, p.lng]} radius={p.radius_m} pathOptions={{ color: p.category_color || "#FF6A00", fillColor: p.category_color || "#FF6A00", fillOpacity: 0.12, weight: 2 }} />}
+            <Marker position={[p.lat, p.lng]} icon={mallIcon(p, markerSize)} eventHandlers={{ click: () => onSelect?.(p) }} />
+          </React.Fragment>
+        ))}
+        {showPins && pins.filter((p) => p.kind !== "mall").map((p) => (
           <Marker key={`${p.kind || "piup"}-${p.id}`} position={[p.lat, p.lng]} icon={p.kind === "card" ? cardIcon(p, markerSize) : pinIcon(p, markerSize)}>
             <Popup>
               <div className="w-[220px]" data-testid={p.kind === "card" ? `map-card-detail-${p.id}` : `map-piup-detail-${p.id}`}>

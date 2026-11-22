@@ -322,12 +322,14 @@ async def list_products(
     
     sellers = {u["id"]: u async for u in db.users.find({"id": {"$in": list({p["seller_id"] for p in products})}}, {"_id": 0, "id": 1, "name": 1, "avatar_url": 1, "username": 1})}
     smap = await M.stores_by_ids([p.get("store_id") for p in products])
+    favs = {f["product_id"] async for f in db.product_favorites.find({"user_id": current_user.id, "product_id": {"$in": [p["id"] for p in products]}}, {"_id": 0, "product_id": 1})} if current_user and products else set()
     for product in products:
         seller = sellers.get(product["seller_id"])
         if seller:
             product["seller"] = {"id": seller["id"], "name": seller.get("name", ""), "avatar_url": seller.get("avatar_url"), "username": seller.get("username")}
-        product["store"] = smap.get(product.get("store_id"))
+        M.attach_store(product, smap)
         product.setdefault("listing_type", "product")
+        product["is_favorited"] = product["id"] in favs
     
     total = await db.marketplace_products.count_documents(query)
     matched_stores = []
@@ -375,7 +377,7 @@ async def get_product(
     if product.get("is_test") and not owner_or_admin:
         raise HTTPException(status_code=404, detail="Product not found")
     product.setdefault("listing_type", "product")
-    product["store"] = M.store_summary(await db.mall_stores.find_one({"id": product["store_id"], "status": "active"}, {"_id": 0})) if product.get("store_id") else None
+    M.attach_store(product, await M.stores_by_ids([product.get("store_id")]))
     
     # Increment views
     await db.marketplace_products.update_one(

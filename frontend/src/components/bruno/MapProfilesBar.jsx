@@ -76,7 +76,10 @@ function ProfileBubble({ item, onClick, testId }) {
     ? "ring-2 ring-fuchsia-500 ring-offset-2 ring-offset-transparent"
     : item.kind === "piup"
       ? "ring-2 ring-orange-500/60"
-      : "ring-2 ring-zinc-200 dark:ring-zinc-700";
+      : item.kind === "mall"
+        ? "ring-2 ring-offset-1 ring-offset-transparent"
+        : "ring-2 ring-zinc-200 dark:ring-zinc-700";
+  const ringStyle = item.kind === "mall" ? { "--tw-ring-color": item.category_color || "#FF6A00" } : undefined;
 
   return (
     <motion.button
@@ -88,7 +91,7 @@ function ProfileBubble({ item, onClick, testId }) {
       className="shrink-0 flex flex-col items-center gap-1 group"
     >
       <div className="relative">
-        <div className={`w-14 h-14 rounded-full overflow-hidden ${ringClass} bg-zinc-100 dark:bg-zinc-800 grid place-items-center`}>
+        <div className={`w-14 h-14 rounded-full overflow-hidden ${ringClass} bg-zinc-100 dark:bg-zinc-800 grid place-items-center`} style={ringStyle}>
           {avatar ? (
             <img src={avatar} alt={name} className="w-full h-full object-cover" />
           ) : (
@@ -130,6 +133,7 @@ export default function MapProfilesBar({
   cardItems = null, // si el padre la provee, es la lista exacta de tarjetas del mapa (sin re-fetch)
   emptyText = null, // texto de vacío según el modo del mapa (lo pasa MapPage)
   onSelect,
+  onSelectMall = null, // tienda/servicio del MALL tocado en la barra (abre su tarjeta)
   currentUserId,
   testId = "map-profiles-bar",
 }) {
@@ -149,6 +153,7 @@ export default function MapProfilesBar({
   };
   const [piupPins, setPiupPins] = useState([]);
   const [locatedCards, setLocatedCards] = useState([]);
+  const [mallItems, setMallItems] = useState([]);
   const [locatedStories, setLocatedStories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openStory, setOpenStory] = useState(null);
@@ -182,6 +187,7 @@ export default function MapProfilesBar({
     if (!cardItems) return;
     setPiupPins(cardItems.filter((i) => i.kind === "piup"));
     setLocatedCards(cardItems.filter((i) => i.kind === "card"));
+    setMallItems(cardItems.filter((i) => i.kind === "mall"));
   }, [cardItems]);
 
   useEffect(() => {
@@ -230,18 +236,23 @@ export default function MapProfilesBar({
         piupCardIds.add(c.id);
       }
     }
+    // Tiendas / restaurantes / servicios del MALL con pin
+    for (const m of mallItems) {
+      if (!hasLocation(m)) continue;
+      list.push({ ...m, name: m.title });
+    }
     // Stories last (they have the most distinctive ring)
     for (const s of locatedStories) {
       if (!hasLocation(s)) continue;
       list.push(s);
     }
     return list;
-  }, [nearbyUsers, currentUserId, piupPins, locatedCards, locatedStories, cardsProp]);
+  }, [nearbyUsers, currentUserId, piupPins, locatedCards, locatedStories, cardsProp, mallItems]);
 
   const filtered = useMemo(() => {
     if (filter === "all") return items;
     if (filter === "piup")
-      return items.filter((i) => i.kind === "piup" || i.kind === "card");
+      return items.filter((i) => i.kind === "piup" || i.kind === "card" || i.kind === "mall");
     if (filter === "stories") return items.filter((i) => i.kind === "story");
     if (filter === "live") return items.filter((i) => i.kind === "user");
     if (filter === "near") {
@@ -253,7 +264,7 @@ export default function MapProfilesBar({
   }, [items, filter, me]);
 
   const counts = useMemo(() => ({
-    piup: piupPins.length + locatedCards.length,
+    piup: piupPins.length + locatedCards.length + mallItems.length,
     stories: locatedStories.length,
     live: items.filter((i) => i.kind === "user").length,
   }), [piupPins, locatedCards, locatedStories, items]);
@@ -281,6 +292,10 @@ export default function MapProfilesBar({
           stories: [item],
         });
       }
+      return;
+    }
+    if (item.kind === "mall") {
+      if (onSelectMall) onSelectMall(item); else if (item.url) navigate(item.url);
       return;
     }
     if (item.kind === "piup" || item.kind === "card") {
