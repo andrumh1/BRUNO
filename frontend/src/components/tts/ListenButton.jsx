@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Volume2, Loader2, Square } from "lucide-react";
 import useSpeaker from "@/components/tts/useSpeaker";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -9,8 +9,10 @@ import { t as __t } from "@/contexts/LanguageContext";
  * `text` → POST /ai/speak · `path` (+ `query`) → endpoint propio (p. ej. tarjeta pública).
  * variant: "inline" (texto pequeño, junto a Traducir) | "pill" | "icon".
  */
-export const ListenButton = ({ text, path, query, variant = "inline", tone = "muted", className = "", testId = "listen-btn", label }) => {
-  const { toggle, state } = useSpeaker();
+export const ListenButton = ({ text, path, query, variant = "inline", tone = "muted", className = "", testId = "listen-btn", label, onStateChange, active = true }) => {
+  const { toggle, stop, state } = useSpeaker();
+  useEffect(() => { onStateChange?.(state); }, [state]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!active) stop(); }, [active, stop]);
   if (!path && (!text || text.trim().length < 12)) return null;
   const onClick = async (e) => {
     e.stopPropagation(); e.preventDefault();

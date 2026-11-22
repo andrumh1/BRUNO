@@ -12,6 +12,7 @@ import ReelPlaybackControls from "@/components/reels/ReelPlaybackControls";
 import ReelScrubPreview from "@/components/reels/ReelScrubPreview";
 import ReelMinimizeMenu from "@/components/reels/ReelMinimizeMenu";
 import TranslateButton from "@/components/TranslateButton";
+import { ListenButton } from "@/components/tts/ListenButton";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const RATE_KEY = "bruno_reel_rate";
@@ -482,7 +483,13 @@ export default function ReelItem({
                 {renderCaption(caption)}{!expanded && caption.length > 90 && <span className="text-white/70 font-semibold"> … más</span>}
               </p>
             )}
-            {caption && reel.kind !== "text" && <TranslateButton text={caption} compact tone="own" className="pointer-events-auto" testId={`translate-reel-${reel.id}`} />}
+            {caption && reel.kind !== "text" && (
+              <div className="flex items-center gap-3 pointer-events-auto">
+                <TranslateButton text={caption} compact tone="own" testId={`translate-reel-${reel.id}`} />
+                <ListenButton text={caption} tone="own" active={isActive} testId={`listen-reel-${reel.id}`} label={__t("Escuchar texto")}
+                  onStateChange={(s) => { const v = videoRef.current; if (!v) return; if (s === "playing") { v.muted = true; } else if (s === "idle") { v.muted = globalMuted || soundBlockedRef.current; } }} />
+              </div>
+            )}
           </div>
 
         </>
