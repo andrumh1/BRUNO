@@ -94,8 +94,25 @@ async def _query_items(bbox: dict, q: Optional[str], category: Optional[str], li
     pins = await db.map_pins.find(pin_q, {"_id": 0}).limit(limit).to_list(limit)
     pin_items = [{**_public_view(p), "kind": "piup", "name": p.get("title")} for p in pins]
     seen = {p.get("card_id") for p in pin_items}
-    items = pin_items + [c for c in cards if c["id"] not in seen]
+    items = pin_items + [c for c in cards if c["id"] not in seen] + await _mall_items(bbox, q, limit)
     return [i for i in items if isinstance(i.get("lat"), (int, float)) and isinstance(i.get("lng"), (int, float))]
+
+
+async def _mall_items(bbox: dict, q: Optional[str], limit: int) -> List[dict]:
+    """Tiendas y publicaciones del MALL que el vendedor decidió mostrar en el mapa (solo datos públicos)."""
+    geo = {"show_on_map": True, "geo.lat": {"$gte": bbox["min_lat"], "$lte": bbox["max_lat"]}, "geo.lng": {"$gte": bbox["min_lng"], "$lte": bbox["max_lng"]}, "is_test": {"$ne": True}}
+    rx = {"$regex": re.escape(q.strip()), "$options": "i"} if q else None
+    sq = {**geo, "status": "active", **({"$or": [{"name": rx}, {"description": rx}]} if rx else {})}
+    lq = {**geo, "status": "active", **({"$or": [{"title": rx}, {"description": rx}]} if rx else {})}
+    out = []
+    async for s in db.mall_stores.find(sq, {"_id": 0, "id": 1, "name": 1, "logo_url": 1, "kind": 1, "location": 1, "geo": 1, "description": 1}).limit(limit):
+        out.append({"kind": "mall", "mall_kind": "store", "id": s["id"], "title": s["name"], "name": s["name"], "subtitle": (s.get("description") or "")[:120], "avatar_url": s.get("logo_url"),
+                    "address": s.get("location"), "lat": s["geo"]["lat"], "lng": s["geo"]["lng"], "url": f"/mall/store/{s['id']}", "category_label": "Tienda del MALL", "background_color": "#FF6A00"})
+    async for p in db.marketplace_products.find(lq, {"_id": 0, "id": 1, "title": 1, "images": 1, "price": 1, "currency": 1, "listing_type": 1, "location": 1, "geo": 1}).limit(limit):
+        lt = {"service": "Servicio", "rental": "Arriendo"}.get(p.get("listing_type"), "Producto")
+        out.append({"kind": "mall", "mall_kind": p.get("listing_type") or "product", "id": p["id"], "title": p["title"], "name": p["title"], "subtitle": f"${float(p.get('price') or 0):,.2f} {p.get('currency') or 'USD'}",
+                    "avatar_url": (p.get("images") or [None])[0], "address": p.get("location"), "lat": p["geo"]["lat"], "lng": p["geo"]["lng"], "url": f"/mall/p/{p['id']}", "category_label": f"{lt} · MALL", "background_color": "#FF6A00"})
+    return out
 
 
 @router.get("/explore")

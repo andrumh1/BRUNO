@@ -137,7 +137,7 @@ const MyProductsPage = () => {
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link to="/marketplace">
+            <Link to="/mall">
               <Button variant="ghost" size="icon" className="rounded-full">
                 <ArrowLeft className="w-5 h-5" />
               </Button>
@@ -145,7 +145,7 @@ const MyProductsPage = () => {
             <h1 className="text-xl font-bold">{__t("Mis Productos")}</h1>
           </div>
           
-          <Link to="/marketplace/new">
+          <Link to="/mall/new">
             <Button size="sm">
               <Plus className="w-4 h-4 mr-1" />
               {__t("Publicar")}
@@ -218,7 +218,7 @@ const MyProductsPage = () => {
             <p className="text-muted-foreground mb-6">
               {__t("Comienza a vender publicando tu primer producto")}
             </p>
-            <Link to="/marketplace/new">
+            <Link to="/mall/new">
               <Button>
                 <Plus className="w-4 h-4 mr-2" />
                 {__t("Publicar producto")}
@@ -234,7 +234,7 @@ const MyProductsPage = () => {
               >
                 {/* Image */}
                 <Link 
-                  to={`/marketplace/${product.id}`}
+                  to={`/mall/p/${product.id}`}
                   className="w-24 h-24 rounded-lg bg-muted overflow-hidden flex-shrink-0"
                 >
                   {product.images?.[0] ? (
@@ -254,7 +254,7 @@ const MyProductsPage = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <Link to={`/marketplace/${product.id}`}>
+                      <Link to={`/mall/p/${product.id}`}>
                         <h3 className="font-medium line-clamp-1 hover:text-primary">
                           {product.title}
                         </h3>
@@ -308,7 +308,7 @@ const MyProductsPage = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate(`/marketplace/${product.id}/edit`)}
+                      onClick={() => navigate(`/mall/p/${product.id}/edit`)}
                     >
                       <Edit2 className="w-3 h-3 mr-1" />
                       {__t("Editar")}

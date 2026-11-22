@@ -28,7 +28,7 @@ import { useMapExplore } from "@/hooks/useMapExplore";
 import MapExploreControls from "@/components/bruno/MapExploreControls";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { ArrowLeft, MapPin as MapPinIcon, Plus, Bookmark, Crosshair, ExternalLink, KeyRound, Search, User as UserIcon, Flame } from "lucide-react";
+import { ArrowLeft, MapPin as MapPinIcon, Plus, Bookmark, Crosshair, ExternalLink, KeyRound, Search, User as UserIcon, Flame, ShoppingBag } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -289,7 +289,7 @@ function CardMarkersLayer({ items, clusters = [], zoom = 14, discreet = false, o
       ))}
       {items.map((p) => (
         <AdvancedMarker key={`${p.kind}-${p.id}`} position={{ lat: p.lat, lng: p.lng }} onClick={() => onSelect(p)} title={p.title || p.name}>
-          {p.kind === "piup" ? <BrunoPin pin={p} size={size} /> : <CardBubble card={p} size={size} discreet={discreet} />}
+          {p.kind === "piup" ? <BrunoPin pin={p} size={size} /> : p.kind === "mall" ? <MallBubble item={p} size={size} /> : <CardBubble card={p} size={size} discreet={discreet} />}
         </AdvancedMarker>
       ))}
     </>
@@ -315,6 +315,18 @@ function CardBubble({ card, size = 44, discreet = false }) {
         {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : card.kind === "saved" ? <Bookmark className="w-4 h-4 text-white" /> : <UserIcon className={`w-5 h-5 ${light ? "text-[#474747]" : "text-white"}`} />}
       </div>
       <div className="w-0 h-0 -mt-1" style={{ borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: `8px solid ${card.background_color || "#FF5A00"}`, filter: "drop-shadow(0 1px 1px rgba(0,0,0,.25))" }} />
+    </div>
+  );
+}
+
+function MallBubble({ item, size = 44 }) {
+  return (
+    <div data-testid={`map-mall-marker-${item.id}`} className="relative flex flex-col items-center cursor-pointer group">
+      <div className="rounded-xl border-[3px] border-white shadow-xl overflow-hidden grid place-items-center group-hover:scale-110 transition-transform bg-[#FF6A00]" style={{ width: size, height: size }}>
+        {item.avatar_url ? <img src={item.avatar_url} alt="" className="w-full h-full object-cover" /> : <ShoppingBag className="w-5 h-5 text-white" />}
+      </div>
+      <span className="absolute -top-2 -right-2 rounded-full bg-black text-white text-[8px] font-bold px-1.5 py-0.5">MALL</span>
+      <div className="w-0 h-0 -mt-1" style={{ borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderTop: "8px solid #FF6A00" }} />
     </div>
   );
 }
@@ -383,7 +395,7 @@ function PinDetailCard({ pin, navigate, onClose }) {
           className="h-8 text-xs bg-primary"
           onClick={() => {
             onClose();
-            navigate(`/c/${pin.card_id || pin.id}`);
+            navigate(pin.kind === "mall" && pin.url ? pin.url : `/c/${pin.card_id || pin.id}`);
           }}
           data-testid={`map-piup-view-card-${pin.id}`}
         >

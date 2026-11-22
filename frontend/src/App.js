@@ -100,7 +100,24 @@ const UserProfilePage = lazyPage(() => import("@/pages/UserProfilePage"));
 const MyProfilePage = lazyPage(() => import("@/pages/MyProfilePage"));
 const PointsPage = lazyPage(() => import("@/pages/PointsPage"));
 const BrunoWebsite = lazyPage(() => import("@/pages/BrunoWebsite"));
-const MarketplacePage = lazyPage(() => import("@/pages/MarketplacePage"));
+const MallPage = lazyPage(() => import("@/pages/MallPage"));
+const MallStorePage = lazyPage(() => import("@/pages/MallStorePage"));
+const StoreEditorPage = lazyPage(() => import("@/pages/StoreEditorPage"));
+const MyStoresPage = lazyPage(() => import("@/pages/MyStoresPage"));
+const StoresDirectoryPage = lazyPage(() => import("@/pages/StoresDirectoryPage"));
+const MallCardPage = lazyPage(() => import("@/pages/MallCardPage"));
+
+/** /marketplace/... sigue funcionando: redirige a la ruta equivalente del MALL conservando la query (p. ej. ?tab=piup). */
+const LegacyMarketplaceRedirect = () => {
+  const loc = useLocation();
+  const rest = loc.pathname.replace(/^\/marketplace\/?/, "");
+  const fixed = ["", "piup", "new", "my-products", "cart"];
+  let to;
+  if (fixed.includes(rest)) to = `/mall${rest ? `/${rest}` : ""}`;
+  else if (/^[^/]+\/edit$/.test(rest)) to = `/mall/p/${rest}`;
+  else to = `/mall/p/${rest}`;
+  return <Navigate to={`${to}${loc.search}`} replace />;
+};
 const ProductDetailPage = lazyPage(() => import("@/pages/ProductDetailPage"));
 const CartPage = lazyPage(() => import("@/pages/CartPage"));
 const MyProductsPage = lazyPage(() => import("@/pages/MyProductsPage"));
@@ -252,12 +269,22 @@ function AppRouter() {
       <Route path="/wallet" element={<ProtectedRoute><ReceivedCardsPage /></ProtectedRoute>} />
       <Route path="/cards/:cardId/transfer" element={<ProtectedRoute><CardTransferPage /></ProtectedRoute>} />
       <Route path="/n/:nfcId" element={<NFCRedirectPage />} />
-      <Route path="/marketplace" element={<MarketplacePage />} />
-      <Route path="/marketplace/piup" element={<MarketplacePiupPage />} />
+      <Route path="/mall" element={<MallPage />} />
+      <Route path="/mall/piup" element={<MarketplacePiupPage />} />
+      <Route path="/mall/stores" element={<StoresDirectoryPage />} />
+      <Route path="/mall/store/new" element={<ProtectedRoute><StoreEditorPage /></ProtectedRoute>} />
+      <Route path="/mall/store/:storeId/edit" element={<ProtectedRoute><StoreEditorPage /></ProtectedRoute>} />
+      <Route path="/mall/store/:storeId" element={<MallStorePage />} />
+      <Route path="/mall/my-stores" element={<ProtectedRoute><MyStoresPage /></ProtectedRoute>} />
+      <Route path="/mall/card/:productId" element={<MallCardPage />} />
+      <Route path="/mall/p/:productId" element={<ProductDetailPage />} />
+      <Route path="/mall/p/:productId/edit" element={<ProtectedRoute><NewProductPage /></ProtectedRoute>} />
+      {/* Rutas antiguas /marketplace/* → /mall/* (compatibilidad de enlaces compartidos) */}
+      <Route path="/marketplace" element={<LegacyMarketplaceRedirect />} />
+      <Route path="/marketplace/*" element={<LegacyMarketplaceRedirect />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
-      <Route path="/marketplace/:productId" element={<ProductDetailPage />} />
       <Route path="/profile/:userId" element={<UserProfilePage />} />
       <Route path="/hashtag/:tag" element={<HashtagPage />} />
       <Route path="/u/:username" element={<UsernameRedirect />} />
@@ -282,10 +309,9 @@ function AppRouter() {
       <Route path="/analytics" element={<ProtectedRoute><CardAnalyticsPage /></ProtectedRoute>} />
       <Route path="/analytics/:cardId" element={<ProtectedRoute><CardAnalyticsPage /></ProtectedRoute>} />
       <Route path="/camera" element={<ProtectedRoute><BrunoCameraPage /></ProtectedRoute>} />
-      <Route path="/marketplace/new" element={<ProtectedRoute><NewProductPage /></ProtectedRoute>} />
-      <Route path="/marketplace/:productId/edit" element={<ProtectedRoute><NewProductPage /></ProtectedRoute>} />
-      <Route path="/marketplace/my-products" element={<ProtectedRoute><MyProductsPage /></ProtectedRoute>} />
-      <Route path="/marketplace/cart" element={<ProtectedRoute><CartPage /></ProtectedRoute>} />
+      <Route path="/mall/new" element={<ProtectedRoute><NewProductPage /></ProtectedRoute>} />
+      <Route path="/mall/my-products" element={<ProtectedRoute><MyProductsPage /></ProtectedRoute>} />
+      <Route path="/mall/cart" element={<ProtectedRoute><CartPage /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><Navigate to="/my-profile" replace /></ProtectedRoute>} />
       <Route path="/cards/examples" element={<CardExamplesPage />} />
       <Route path="/cards/examples/:type" element={<CardExampleViewerPage />} />

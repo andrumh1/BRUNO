@@ -611,7 +611,7 @@ const NFCManagerPage = () => {
                           size="sm"
                           variant="outline"
                           className="rounded-full text-xs"
-                          onClick={() => navigate("/marketplace")}
+                          onClick={() => navigate("/mall")}
                           data-testid={`nfc-buy-${product.id}`}
                         >
                           <ShoppingCart className="w-3 h-3 mr-1" />

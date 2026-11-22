@@ -13,13 +13,13 @@ const readLang = () => { try { const v = localStorage.getItem(LANG_KEY); if (v =
 
 const COPY = {
   es: {
-    nav: ["Tarjetas", "Marketplace", "Reels", "En vivo", "Mapa"], service: "Creamos tu tarjeta", login: "Entrar", signup: "Crear cuenta gratis", profile: "Ir a mi perfil", back: "Volver a la app",
+    nav: ["Tarjetas", "MALL", "Reels", "En vivo", "Mapa"], service: "Creamos tu tarjeta", login: "Entrar", signup: "Crear cuenta gratis", profile: "Ir a mi perfil", back: "Volver a la app",
     heroEyebrow: "Una nueva forma de conectar", heroTitle: "Tu mundo, en un solo enlace.", heroText: "BRUNO reúne tu tarjeta digital, lo que vendes, lo que creas y dónde estás. Base gratuita, con servicios opcionales si quieres que lo hagamos por ti.",
     heroCta: "Empezar gratis", heroAlt: "Ver ejemplos de tarjetas", free: "Experiencia base gratuita · Servicios opcionales de pago",
     focusTitle: "Cinco formas de presentarte", focusText: "Todo vive en la misma cuenta y se comparte con un enlace o un QR.",
     f: [
       { t: "Tarjetas digitales", d: "Presenta tu identidad, tu negocio y tus redes con un enlace y un QR. Compatible con NFC en productos compatibles.", cta: __t("Ver ejemplos"), bullets: ["Enlace y QR propios", "Personal, negocio, currículum, guardián o mascota", "NFC con productos compatibles"] },
-      { t: "Marketplace", d: "Muestra productos y servicios y conecta con compradores desde tu propio espacio en BRUNO.", cta: __t("Explorar Marketplace"), bullets: ["Publica productos y servicios", "Compradores te contactan en BRUNO", "Pedidos y compras en un solo lugar"] },
+      { t: "MALL", d: "Muestra productos y servicios y conecta con compradores desde tu propio espacio en BRUNO.", cta: __t("Explorar el MALL"), bullets: ["Publica productos y servicios", "Compradores te contactan en BRUNO", "Pedidos y compras en un solo lugar"] },
       { t: "Reels y comunidad", d: "Comparte videos, talento y proyectos. Organiza tus series propias o autorizadas y deja que la comunidad te siga.", cta: __t("Ver Reels"), bullets: ["Videos y publicaciones", "Series por capítulos", "Historias y comunidad"] },
       { t: "En vivos", d: "Conecta con tu audiencia en tiempo real desde la app y conserva el resumen de cada transmisión.", cta: __t("Ver en vivos"), bullets: ["Transmite desde tu celular", "Audiencia en tiempo real", "Resumen al terminar"] },
       { t: "Mapa y búsqueda", d: "Descubre personas, negocios y contenido según tus intereses y la ubicación que decidas compartir.", cta: __t("Abrir el mapa"), bullets: ["Ubicación solo si la autorizas", "Lugares populares y cercanos", "Búsqueda por intereses"] },
@@ -30,13 +30,13 @@ const COPY = {
     store: "Ver tienda", contactTitle: "¿Hablamos?", contactText: "Escríbenos para pedidos, alianzas o soporte.", legal: ["Términos", "Privacidad", "Cookies", "Centro legal", "Ayuda", "Contacto"], owner: "BRUNO pertenece a Octopus Vision Company.",
   },
   en: {
-    nav: ["Cards", "Marketplace", "Reels", "Live", "Map"], service: "We create your card", login: "Sign in", signup: "Create free account", profile: "Go to my profile", back: "Back to the app",
+    nav: ["Cards", "MALL", "Reels", "Live", "Map"], service: "We create your card", login: "Sign in", signup: "Create free account", profile: "Go to my profile", back: "Back to the app",
     heroEyebrow: "A new way to connect", heroTitle: "Your world, in a single link.", heroText: "BRUNO brings together your digital card, what you sell, what you create and where you are. Free at its core, with optional services if you want us to do it for you.",
     heroCta: "Start for free", heroAlt: "See card examples", free: "Free base experience · Optional paid services",
     focusTitle: "Five ways to present yourself", focusText: "Everything lives in the same account and is shared with a link or a QR.",
     f: [
       { t: "Digital cards", d: "Present your identity, business and social links with a link and a QR. NFC-ready with compatible products.", cta: __t("See examples"), bullets: ["Your own link and QR", "Personal, business, résumé, guardian or pet", "NFC with compatible products"] },
-      { t: "Marketplace", d: "Show products and services and connect with buyers from your own space in BRUNO.", cta: __t("Explore Marketplace"), bullets: ["Publish products and services", "Buyers reach you inside BRUNO", "Orders and purchases in one place"] },
+      { t: "MALL", d: "Show products and services and connect with buyers from your own space in BRUNO.", cta: __t("Explore the MALL"), bullets: ["Publish products and services", "Buyers reach you inside BRUNO", "Orders and purchases in one place"] },
       { t: "Reels & community", d: "Share videos, talent and projects. Organize your own or authorized series and let the community follow you.", cta: __t("Watch Reels"), bullets: ["Videos and posts", "Series by chapters", "Stories and community"] },
       { t: "Live", d: "Connect with your audience in real time from the app and keep a summary of every broadcast.", cta: __t("See live streams"), bullets: ["Stream from your phone", "Real-time audience", "Summary when you finish"] },
       { t: "Map & search", d: "Discover people, businesses and content by interests and the location you choose to share.", cta: __t("Open the map"), bullets: ["Location only if you authorize it", "Popular and nearby places", "Search by interests"] },
@@ -49,7 +49,7 @@ const COPY = {
 };
 const FOCUS = [
   { id: "tarjetas", icon: CreditCard, to: "/cards/examples", img: "/servicios/tarjeta-bruno/assets/personas.jpeg", extra: [QrCode, Nfc] },
-  { id: "marketplace", icon: ShoppingBag, to: "/marketplace", img: "/brand/mascot-laptop.webp" },
+  { id: "marketplace", icon: ShoppingBag, to: "/mall", img: "/brand/mascot-laptop.webp" },
   { id: "reels", icon: Video, to: "/reels", img: "/servicios/tarjeta-bruno/assets/curriculum.jpeg" },
   { id: "envivo", icon: Radio, to: "/lives", img: "/brand/mascot-wave.webp" },
   { id: "mapa", icon: Map, to: "/map", img: "/servicios/tarjeta-bruno/assets/guardian.jpeg", extra: [Search] },

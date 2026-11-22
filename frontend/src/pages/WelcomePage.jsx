@@ -47,7 +47,7 @@ const StepIntro = () => (
       {__t("Hola, soy Bruno")}
     </h2>
     <p className="mt-3 text-base text-zinc-600 dark:text-zinc-300 max-w-md mx-auto leading-relaxed">
-      {__t("Tu red social con tarjetas digitales, NFC, marketplace y comisiones DEAL — todo en una experiencia fluida y bonita.")}
+      {__t("Tu red social con tarjetas digitales, NFC, MALL y comisiones DEAL — todo en una experiencia fluida y bonita.")}
     </p>
     <motion.div
       initial={{ opacity: 0 }}
@@ -126,7 +126,7 @@ const StepFeatures = () => (
         summary={
           <div>
             <p className="font-semibold text-zinc-900 dark:text-zinc-50 text-sm">
-              {__t("DEAL · Marketplace + Comisiones")}
+              {__t("DEAL · MALL + Comisiones")}
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
               {__t("Vende productos y servicios con tu partner code")}

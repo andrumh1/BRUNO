@@ -45,7 +45,7 @@ export default function MarketplacePiupPage() {
   const items = useMemo(() => (catalog?.products || []).filter((p) => category === "all" || p.category === category), [catalog, category]);
 
   const open = (p) => {
-    if (!user) { navigate(`/login?next=/marketplace/piup?product=${p.id}`); return; }
+    if (!user) { navigate(`/login?next=/mall/piup?product=${p.id}`); return; }
     setOpenProduct(p);
     setParams({ ...(category !== "all" ? { cat: category } : {}), product: p.id });
   };
@@ -55,7 +55,7 @@ export default function MarketplacePiupPage() {
     <div className="min-h-screen bg-background" data-testid="marketplace-piup-page">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b" style={{ paddingTop: "var(--safe-top, 0px)" }}>
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link to="/marketplace"><Button variant="ghost" size="icon" className="rounded-full" data-testid="piup-back"><ArrowLeft className="w-5 h-5" /></Button></Link>
+          <Link to="/mall"><Button variant="ghost" size="icon" className="rounded-full" data-testid="piup-back"><ArrowLeft className="w-5 h-5" /></Button></Link>
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-bold flex items-center gap-2">{__t("PIUP")} <PiupOfficialBadge /></h1>
             <p className="text-[11px] text-muted-foreground flex items-center gap-1.5"><OvcMark size={14} /> {__t("Productos NFC fabricados y enviados por Octopus Vision Company")}</p>

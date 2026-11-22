@@ -42,6 +42,8 @@ import {
 const SUB_LABEL = { week: "semana", month: "mes", year: "año" };
 const CATEGORY_LABELS = { electronics: "Electrónica", clothing: "Ropa y Accesorios", home: "Hogar y Jardín", services: "Servicios", vehicles: "Vehículos", sports: "Deportes", beauty: "Belleza y Salud", food: "Alimentos", art: "Arte y Colecciones", other: "Otros" };
 import { t as __t } from "@/contexts/LanguageContext";
+import { Store, CreditCard, Clock3, KeyRound, Wrench, UtensilsCrossed } from "lucide-react";
+import { PERIOD_LABEL, shareLink } from "@/components/mall/mallCatalog";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -88,7 +90,7 @@ const ProductDetailPage = () => {
         setIsFavorited(response.data.is_favorited || false);
       } catch (error) {
         // error handled
-        navigate('/marketplace');
+        navigate('/mall');
       } finally {
         setLoading(false);
       }
@@ -129,7 +131,7 @@ const ProductDetailPage = () => {
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      brunoToast.success('Agregado al carrito', { action: { label: 'Ver carrito', onClick: () => navigate('/marketplace/cart') } });
+      brunoToast.success('Agregado al carrito', { action: { label: 'Ver carrito', onClick: () => navigate('/mall/cart') } });
     } catch (error) {
       brunoToast.error(detailMsg(error) || 'Error al agregar al carrito');
     } finally {
@@ -195,7 +197,7 @@ const ProductDetailPage = () => {
     if (!window.confirm('¿Eliminar esta publicación? Esta acción no se puede deshacer.')) return;
     ownerAction(async () => {
       await axios.delete(`${API}/marketplace/products/${productId}`, { headers: { Authorization: `Bearer ${token}` } });
-      navigate('/marketplace/my-products');
+      navigate('/mall/my-products');
     }, 'Publicación eliminada');
   };
 
@@ -255,12 +257,12 @@ const ProductDetailPage = () => {
       await navigator.share({
         title: product.title,
         text: product.description,
-        url: window.location.href
+        url: shareLink(product)
       });
       rewardShare();
     } catch (error) {
       // Fallback: copy to clipboard
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(shareLink(product));
       brunoToast.success('Enlace copiado al portapapeles');
       rewardShare();
     }
@@ -275,6 +277,7 @@ const ProductDetailPage = () => {
   if (!product) return null;
 
   const images = product.images?.length > 0 ? product.images : [null];
+  const dishBlocked = product.listing_type === "dish" && (product.available_today === false || product.store?.is_open === false);
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -390,6 +393,39 @@ const ProductDetailPage = () => {
             <span>{product.location}</span>
           </div>
         )}
+
+        {/* MALL · tienda, tipo y tarjeta */}
+        <div className="space-y-3" data-testid="mall-listing-info">
+          {product.store && (
+            <button onClick={() => navigate(`/mall/store/${product.store.id}`)} className="w-full flex items-center gap-3 p-3 rounded-xl border hover:bg-muted/50 text-left" data-testid="product-store-link">
+              <div className="w-10 h-10 rounded-full bg-muted overflow-hidden grid place-items-center shrink-0">{product.store.logo_url ? <img src={product.store.logo_url} alt="" className="w-full h-full object-cover" /> : product.store.kind === "restaurant" ? <UtensilsCrossed className="w-5 h-5 text-primary" /> : <Store className="w-5 h-5 text-primary" />}</div>
+              <div className="flex-1 min-w-0"><p className="font-semibold text-sm truncate">{product.store.name}</p><p className="text-xs text-muted-foreground">{product.store.kind === "restaurant" ? `${__t("Restaurante")}${product.store.cuisine ? ` · ${product.store.cuisine}` : ""}${product.store.is_open === true ? " · ABIERTO" : product.store.is_open === false ? " · CERRADO" : ""}` : __t("Tienda del MALL")}</p></div>
+              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+            </button>
+          )}
+          {product.listing_type === "service" && (
+            <div className="p-4 rounded-xl bg-muted/50 space-y-1.5 text-sm" data-testid="service-info">
+              <p className="font-semibold flex items-center gap-2"><Wrench className="w-4 h-4 text-primary" />{__t("Servicio")}{product.price_from ? ` · ${__t("precio desde")}` : ""}</p>
+              <p className="text-muted-foreground"><b className="text-foreground">{__t("Zona de cobertura")}:</b> {product.coverage_zone}</p>
+              <p className="text-muted-foreground"><b className="text-foreground">{__t("Tiempo estimado")}:</b> {product.eta}</p>
+            </div>
+          )}
+          {product.listing_type === "rental" && (
+            <div className="p-4 rounded-xl bg-muted/50 space-y-1.5 text-sm" data-testid="rental-info">
+              <p className="font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4 text-primary" />{__t("Arriendo")} · {__t("precio por")} {PERIOD_LABEL[product.rental_period] || "período"}</p>
+              {product.deposit != null && product.deposit > 0 && <p className="text-muted-foreground"><b className="text-foreground">{__t("Depósito")}:</b> ${Number(product.deposit).toLocaleString("en-US")} {product.currency}</p>}
+              <p className="text-muted-foreground"><b className="text-foreground">{__t("Disponibilidad")}:</b> {product.availability}</p>
+            </div>
+          )}
+          {product.listing_type === "dish" && (
+            <div className="p-4 rounded-xl bg-muted/50 space-y-1.5 text-sm" data-testid="dish-info">
+              <p className="font-semibold flex items-center gap-2"><UtensilsCrossed className="w-4 h-4 text-primary" />{__t("Plato del menú")} · <Clock3 className="w-3.5 h-3.5" /> {product.prep_minutes} min</p>
+              {product.ingredients && <p className="text-muted-foreground"><b className="text-foreground">{__t("Ingredientes")}:</b> {product.ingredients}</p>}
+              {product.available_today === false && <p className="text-destructive font-semibold" data-testid="dish-soldout-detail">{__t("Agotado hoy")}</p>}
+            </div>
+          )}
+          <Button variant="outline" className="w-full rounded-full" onClick={() => navigate(`/mall/card/${product.id}`)} data-testid="product-view-card-btn"><CreditCard className="w-4 h-4 mr-2" />{__t("Ver como tarjeta BRUNO")}</Button>
+        </div>
 
         {/* Seller Info */}
         {product.seller && (
@@ -581,11 +617,11 @@ const ProductDetailPage = () => {
             <div className="w-full space-y-2" data-testid="owner-controls">
               <p className="text-xs text-muted-foreground">Gestiona tu publicación. No puedes comprar tu propio producto.</p>
               <div className="flex gap-2">
-                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate(`/marketplace/${product.id}/edit`)} data-testid="owner-edit-btn"><Pencil className="w-4 h-4 mr-1.5" />Editar</Button>
+                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate(`/mall/p/${product.id}/edit`)} data-testid="owner-edit-btn"><Pencil className="w-4 h-4 mr-1.5" />Editar</Button>
                 <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={toggleStatus} disabled={ownerBusy || product.status === 'sold'} data-testid="owner-toggle-status-btn">
                   {product.status === 'paused' ? <><Play className="w-4 h-4 mr-1.5" />Reactivar</> : <><Pause className="w-4 h-4 mr-1.5" />Pausar</>}
                 </Button>
-                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate('/marketplace/my-products?tab=orders')} data-testid="owner-sales-btn"><Receipt className="w-4 h-4 mr-1.5" />Ventas</Button>
+                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate('/mall/my-products?tab=orders')} data-testid="owner-sales-btn"><Receipt className="w-4 h-4 mr-1.5" />Ventas</Button>
                 <Button variant="ghost" size="icon" className="shrink-0 text-destructive hover:text-destructive" onClick={deleteProduct} disabled={ownerBusy} title="Eliminar publicación" data-testid="owner-delete-btn"><Trash2 className="w-4 h-4" /></Button>
               </div>
             </div>
@@ -638,9 +674,9 @@ const ProductDetailPage = () => {
                     </Button>
                   )}
                   {Number(product.price) > 0 && (
-                    <Button className="flex-1 min-w-[10rem]" onClick={handleBuy} disabled={checkout.busy || product.status !== 'active' || (availableStock != null && availableStock <= 0)} data-testid="product-buy-btn">
+                    <Button className="flex-1 min-w-[10rem]" onClick={handleBuy} disabled={checkout.busy || product.status !== 'active' || (availableStock != null && availableStock <= 0) || dishBlocked} data-testid="product-buy-btn">
                       {checkout.busy ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : (isSubscription ? <Repeat className="w-4 h-4 mr-2" /> : <Shield className="w-4 h-4 mr-2" />)}
-                      {product.status !== 'active' ? 'No disponible' : (availableStock != null && availableStock <= 0) ? 'Agotado' : isSubscription ? 'Suscribirme' : __t("Comprar")}
+                      {product.status !== 'active' ? 'No disponible' : (availableStock != null && availableStock <= 0) ? 'Agotado' : product.listing_type === "dish" && product.available_today === false ? __t("Agotado hoy") : product.listing_type === "dish" && product.store?.is_open === false ? __t("Restaurante cerrado") : isSubscription ? 'Suscribirme' : product.listing_type === "dish" ? __t("Pedir") : __t("Comprar")}
                     </Button>
                   )}
                 </>

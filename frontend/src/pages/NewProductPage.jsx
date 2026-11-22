@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ProductOptionsEditor, buildVariants } from "@/components/marketplace/ProductOptionsEditor";
+import { ListingTypeSelector, ListingTypeFields, StorePicker, useMyStores } from "@/components/mall/ListingTypeFields";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -79,8 +80,37 @@ const NewProductPage = () => {
     delivery_mode: "immediate",
     preparation_days: "",
     sale_type: "one_time",
-    subscription_interval: "month"
+    subscription_interval: "month",
+    // MALL
+    listing_type: "product",
+    store_id: null,
+    collection_id: null,
+    subcategory: "",
+    price_from: false,
+    coverage_zone: "",
+    eta: "",
+    rental_period: "",
+    deposit: "",
+    availability: "",
+    location_city: "",
+    location_country: "",
+    ingredients: "",
+    prep_minutes: "",
+    available_today: true
   });
+  const [searchParams] = useSearchParams();
+  const myStores = useMyStores(token);
+  const currentStore = myStores.find((s) => s.id === formData.store_id);
+  const isRestaurant = currentStore?.kind === "restaurant";
+  const lt = formData.listing_type;
+  const isProduct = lt === "product";
+  useEffect(() => {
+    const pre = searchParams.get("store");
+    if (!isEdit && pre && myStores.length && !formData.store_id) {
+      const st = myStores.find((x) => x.id === pre);
+      if (st) setFormData((f) => ({ ...f, store_id: st.id, listing_type: st.kind === "restaurant" ? "dish" : f.listing_type, category: st.kind === "restaurant" ? "food" : f.category }));
+    }
+  }, [myStores, searchParams, isEdit]); // eslint-disable-line react-hooks/exhaustive-deps
   
   const [tagInput, setTagInput] = useState("");
   const [errors, setErrors] = useState({});
@@ -97,7 +127,7 @@ const NewProductPage = () => {
       try {
         const r = await axios.get(`${API}/marketplace/products/${productId}`, { headers: { Authorization: `Bearer ${token}` } });
         const p = r.data;
-        if (!p.is_owner) { navigate(`/marketplace/${productId}`); return; }
+        if (!p.is_owner) { navigate(`/mall/p/${productId}`); return; }
         const colors = p.colors || [], sizes = p.sizes || [];
         const prev = (p.variants || []).map(v => ({ ...v, stock: v.stock ?? "" }));
         setFormData(f => ({
@@ -108,9 +138,12 @@ const NewProductPage = () => {
           colors, sizes, variants: colors.length || sizes.length ? buildVariants(colors, sizes, prev) : prev,
           delivery_mode: p.delivery_mode || "immediate", preparation_days: p.preparation_days != null ? String(p.preparation_days) : "",
           sale_type: p.sale_type || "one_time", subscription_interval: p.subscription_interval || "month",
+          listing_type: p.listing_type || "product", store_id: p.store_id || null, collection_id: p.collection_id || null, subcategory: p.subcategory || "",
+          price_from: !!p.price_from, coverage_zone: p.coverage_zone || "", eta: p.eta || "", rental_period: p.rental_period || "", deposit: p.deposit != null ? String(p.deposit) : "", availability: p.availability || "",
+          location_city: p.location_city || "", location_country: p.location_country || "", ingredients: p.ingredients || "", prep_minutes: p.prep_minutes != null ? String(p.prep_minutes) : "", available_today: p.available_today !== false,
         }));
       } catch {
-        navigate('/marketplace/my-products');
+        navigate('/mall/my-products');
       } finally {
         setFetching(false);
       }
@@ -187,6 +220,10 @@ const NewProductPage = () => {
     if (!formData.category) newErrors.category = "Categoría requerida";
     if (formData.images.length === 0) newErrors.images = "Agrega al menos una imagen";
     if (formData.delivery_mode === "prepared" && !(parseInt(formData.preparation_days) >= 1)) newErrors.preparation_days = "Indica los días de preparación";
+    if (lt === "product" && formData.stock === "") newErrors.stock = "Indica el stock disponible";
+    if (lt === "service") { if (!formData.coverage_zone.trim()) newErrors.coverage_zone = "Indica la zona de cobertura"; if (!formData.eta.trim()) newErrors.eta = "Indica el tiempo estimado"; }
+    if (lt === "rental") { if (!formData.rental_period) newErrors.rental_period = "Elige día o mes"; if (!formData.availability.trim()) newErrors.availability = "Indica la disponibilidad"; if (!formData.location.trim() && !formData.location_city.trim()) newErrors.location = "La ubicación es obligatoria en arriendos"; }
+    if (lt === "dish") { if (!(parseInt(formData.prep_minutes) >= 1)) newErrors.prep_minutes = "Indica los minutos de preparación"; if (!formData.store_id) newErrors.store = "Un plato debe publicarse en tu restaurante"; }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -223,17 +260,33 @@ const NewProductPage = () => {
         delivery_mode: formData.delivery_mode,
         preparation_days: formData.delivery_mode === "prepared" ? parseInt(formData.preparation_days) : null,
         sale_type: formData.sale_type,
-        subscription_interval: formData.subscription_interval
+        subscription_interval: formData.subscription_interval,
+        listing_type: lt,
+        store_id: formData.store_id || null,
+        collection_id: formData.collection_id || null,
+        subcategory: formData.subcategory.trim() || null,
+        price_from: lt === "service" ? formData.price_from : false,
+        coverage_zone: lt === "service" ? formData.coverage_zone.trim() : null,
+        eta: lt === "service" ? formData.eta.trim() : null,
+        rental_period: lt === "rental" ? formData.rental_period : null,
+        deposit: lt === "rental" && formData.deposit !== "" ? parseFloat(formData.deposit) : null,
+        availability: lt === "rental" ? formData.availability.trim() : null,
+        location_city: formData.location_city.trim() || null,
+        location_country: formData.location_country.trim() || null,
+        ingredients: lt === "dish" ? formData.ingredients.trim() || null : null,
+        prep_minutes: lt === "dish" ? parseInt(formData.prep_minutes) : null,
+        available_today: lt === "dish" ? formData.available_today !== false : null,
       };
+      if (lt !== "product") { productData.stock = null; productData.shipping_available = false; productData.shipping_cost = null; }
       
       if (isEdit) {
         await axios.put(`${API}/marketplace/products/${productId}`, productData, { headers: { Authorization: `Bearer ${token}` } });
-        navigate(`/marketplace/${productId}`);
+        navigate(`/mall/p/${productId}`);
       } else {
         const r = await axios.post(`${API}/marketplace/products`, productData, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        navigate(r.data?.id ? `/marketplace/${r.data.id}` : '/marketplace/my-products');
+        navigate(r.data?.store_id ? `/mall/store/${r.data.store_id}` : r.data?.id ? `/mall/p/${r.data.id}` : '/mall/my-products');
       }
     } catch (error) {
       const d = error.response?.data?.detail;
@@ -254,12 +307,14 @@ const NewProductPage = () => {
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <h1 className="text-xl font-bold">{isEdit ? "Editar Producto" : __t("Nuevo Producto")}</h1>
+            <h1 className="text-xl font-bold">{isEdit ? __t("Editar publicación") : __t("Publicar en el MALL")}</h1>
           </div>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+        <StorePicker form={formData} setForm={setFormData} stores={myStores} errors={errors} />
+        <ListingTypeSelector form={formData} setForm={setFormData} isRestaurant={isRestaurant} />
         {/* Images */}
         <div>
           <label className="text-sm font-medium mb-2 block">
@@ -341,7 +396,7 @@ const NewProductPage = () => {
         </div>
 
         {/* Category */}
-        <div>
+        {lt !== "dish" && <div>
           <label className="text-sm font-medium mb-2 block">
             {__t("Categoría")} <span className="text-red-500">*</span>
           </label>
@@ -366,7 +421,7 @@ const NewProductPage = () => {
           {errors.category && (
             <p className="text-sm text-red-500 mt-1">{errors.category}</p>
           )}
-        </div>
+        </div>}
 
         {/* Price */}
         <div className="grid grid-cols-2 gap-4">
@@ -408,8 +463,10 @@ const NewProductPage = () => {
           </div>
         </div>
 
+        <ListingTypeFields form={formData} setForm={setFormData} errors={errors} />
+
         {/* Condition */}
-        <div>
+        {isProduct && <div>
           <label className="text-sm font-medium mb-2 block">{__t("Condición")}</label>
           <div className="flex gap-2">
             {CONDITIONS.map(cond => (
@@ -427,7 +484,7 @@ const NewProductPage = () => {
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         {/* Description */}
         <div>
@@ -453,20 +510,19 @@ const NewProductPage = () => {
 
         {/* Location */}
         <div>
-          <label className="text-sm font-medium mb-2 block">{__t("Ubicación")}</label>
-          <div className="relative">
-            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              value={formData.location}
-              onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-              placeholder={__t("Ciudad, País")}
-              className="pl-9"
-            />
+          <label className="text-sm font-medium mb-2 block">{__t("Ubicación")}{lt === "rental" && <span className="text-red-500"> *</span>}</label>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="relative">
+              <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input value={formData.location_city} onChange={(e) => setFormData({ ...formData, location_city: e.target.value, location: [e.target.value, formData.location_country].filter(Boolean).join(", ") })} placeholder={__t("Ciudad")} className="pl-9" data-testid="product-city-input" />
+            </div>
+            <Input value={formData.location_country} onChange={(e) => setFormData({ ...formData, location_country: e.target.value, location: [formData.location_city, e.target.value].filter(Boolean).join(", ") })} placeholder={__t("País")} data-testid="product-country-input" />
           </div>
+          {errors.location && <p className="text-sm text-red-500 mt-1">{errors.location}</p>}
         </div>
 
         {/* Shipping */}
-        <div className="p-4 bg-muted/50 rounded-xl space-y-4">
+        {isProduct && <div className="p-4 bg-muted/50 rounded-xl space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Truck className="w-5 h-5 text-muted-foreground" />
@@ -519,24 +575,26 @@ const NewProductPage = () => {
           </div>
           {!formData.shipping_available && !formData.chat_delivery && <p className="text-xs text-destructive">{__t("Activa al menos una forma de entrega.")}</p>}
           <p className="text-[11px] text-muted-foreground">{__t("Transportadoras integradas: próximamente (OVC está gestionando convenios).")}</p>
-        </div>
+        </div>}
 
         {/* Stock */}
-        <div>
+        {isProduct && <div>
           <label className="text-sm font-medium mb-2 block">
-            {__t("Stock disponible")} <span className="text-muted-foreground">(opcional)</span>
+            {__t("Stock disponible")} <span className="text-red-500">*</span>
           </label>
           <Input
             type="number"
             value={formData.stock}
             onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
-            placeholder={__t("Dejar vacío si es ilimitado")}
-            min="1"
+            placeholder={__t("Unidades disponibles")}
+            min="0"
+            data-testid="product-stock-input"
           />
-        </div>
+          {errors.stock && <p className="text-sm text-red-500 mt-1">{errors.stock}</p>}
+        </div>}
 
         {/* Options, fulfillment timing, sale type */}
-        <ProductOptionsEditor form={formData} setForm={setFormData} />
+        {isProduct && <ProductOptionsEditor form={formData} setForm={setFormData} />}
         {errors.preparation_days && <p className="text-xs text-destructive -mt-3">{errors.preparation_days}</p>}
 
         {/* Tags */}
@@ -580,7 +638,7 @@ const NewProductPage = () => {
         </div>
 
         {/* DEAL Integration */}
-        <div className="border border-emerald-200 bg-emerald-50/50 rounded-xl p-4 space-y-3" data-testid="deal-integration-section">
+        {isProduct && <div className="border border-emerald-200 bg-emerald-50/50 rounded-xl p-4 space-y-3" data-testid="deal-integration-section">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-emerald-600" />
@@ -627,7 +685,7 @@ const NewProductPage = () => {
               </div>
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Submit */}
         <Button type="submit" className="w-full" size="lg" disabled={loading} data-testid="product-submit-btn">
@@ -636,7 +694,7 @@ const NewProductPage = () => {
           ) : (
             <Package className="w-5 h-5 mr-2" />
           )}
-          {isEdit ? "Guardar cambios" : __t("Publicar Producto")}
+          {isEdit ? __t("Guardar cambios") : lt === "dish" ? __t("Agregar plato al menú") : lt === "service" ? __t("Publicar servicio") : lt === "rental" ? __t("Publicar arriendo") : __t("Publicar producto")}
         </Button>
       </form>
     </div>

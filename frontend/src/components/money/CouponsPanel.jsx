@@ -9,7 +9,7 @@ import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const SCOPE = { all: "Todo", live_ticket: "Entradas a lives", gift: "Regalos", marketplace: "Marketplace" };
+const SCOPE = { all: "Todo", live_ticket: "Entradas a lives", gift: "Regalos", marketplace: "MALL" };
 const EMPTY = { code: "", mode: "pct", pct: "10", amount: "", currency: "usd", applies_to: "all", max_uses: "", expires_at: "" };
 
 export const couponLink = (c) => `${window.location.origin}/cupon/${c.id}`;

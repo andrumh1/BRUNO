@@ -110,7 +110,7 @@ export default function AdminOctoPage() {
             <p className="text-[11px] text-muted-foreground">Cuenta cualquier acción del usuario o movimiento Octo del día. Un día sin actividad reinicia la racha.</p>
           </section>
           <section className="rounded-2xl border p-4 space-y-2" data-testid="admin-octo-market">
-            <p className="font-semibold text-sm">Marketplace y redondeo</p>
+            <p className="font-semibold text-sm">MALL y redondeo</p>
             <Field label="Descuento máximo con Plata (% del precio)" value={cfg.marketplace_b_discount_pct} onChange={(v) => setPath("marketplace_b_discount_pct", v)} testId="admin-market-pct" suffix="%" step={1} />
             <label className="block"><span className="text-[11px] text-muted-foreground">Redondeo del corte de plataforma (regalos)</span>
               <select value={cfg.fee_rounding} onChange={(e) => setPath("fee_rounding", e.target.value)} className="h-8 w-full rounded-md border bg-background text-sm px-2" data-testid="admin-fee-rounding"><option value="half_up">half_up (0,5 sube)</option><option value="floor">floor (a favor del creador)</option><option value="ceil">ceil (a favor de BRUNO)</option></select></label>

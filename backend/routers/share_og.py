@@ -214,3 +214,16 @@ async def share_post(post_id: str, request: Request):
         image_url=image_url,
         redirect_url=redirect_url,
     ))
+
+
+@router.get("/m/{listing_id}", response_class=HTMLResponse)
+async def share_mall_listing(listing_id: str, request: Request):
+    """Open Graph de una tarjeta de producto/servicio/arriendo del MALL (abre sin sesión en /mall/card/{id})."""
+    p = await db.marketplace_products.find_one({"id": listing_id, "is_test": {"$ne": True}}, {"_id": 0, "title": 1, "description": 1, "images": 1, "price": 1, "currency": 1, "status": 1})
+    origin = _frontend_origin(request)
+    if not p or p.get("status") not in (None, "active"):
+        return HTMLResponse(_build_html(title="Publicación no disponible", description="Esta publicación del MALL de BRUNO ya no está disponible.",
+                                        image_url=f"{origin}/bruno-mascot.png", redirect_url=f"{origin}/mall"), status_code=404)
+    price = f"${float(p.get('price') or 0):,.2f} {p.get('currency') or 'USD'}"
+    return HTMLResponse(_build_html(title=f"{p.get('title')} · {price}", description=(p.get("description") or "Míralo en el MALL de BRUNO")[:240],
+                                    image_url=(p.get("images") or [None])[0] or f"{origin}/bruno-mascot.png", redirect_url=f"{origin}/mall/card/{listing_id}"))

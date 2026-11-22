@@ -10,9 +10,9 @@ import { MarketplaceOrderCard, PiupOrderCard } from "@/components/marketplace/Or
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const KIND = { live_ticket: "Entrada a live", gift: "Regalo en vivo", marketplace: "Marketplace", marketplace_order: "Marketplace", piup: "PIUP · OVC", promotion: "Promoción", credits: "Octo Oro" };
+const KIND = { live_ticket: "Entrada a live", gift: "Regalo en vivo", marketplace: "MALL", marketplace_order: "MALL", piup: "PIUP · OVC", promotion: "Promoción", credits: "Octo Oro" };
 const STATUS = { paid: "Pagado", partially_refunded: "Reembolso parcial", refunded: "Reembolsado", initiated: "Pendiente", failed: "Fallido", expired: "Caducado" };
-const LINK = { live_ticket: (r) => `/lives/${r}`, gift: (r) => `/lives/${r}`, marketplace: (r) => `/marketplace/${r}`, marketplace_order: () => "/purchases?tab=orders", piup: () => "/purchases?tab=piup", promotion: () => "/monetization" };
+const LINK = { live_ticket: (r) => `/lives/${r}`, gift: (r) => `/lives/${r}`, marketplace: (r) => `/mall/p/${r}`, marketplace_order: () => "/purchases?tab=orders", piup: () => "/purchases?tab=piup", promotion: () => "/monetization" };
 const PIUP_STATUSES = { pending_payment: "Pendiente de pago", pending: "Solicitud manual", paid: "Pagado", processing: "En producción", encoding: "Grabando NFC", shipped: "Enviado", delivered: "Entregado", cancelled: "Cancelado", refunded: "Reembolsado", partially_refunded: "Reembolso parcial", failed: "Pago rechazado", expired: "Expirado" };
 
 const PurchaseRow = ({ p, onResend, busy }) => (
@@ -37,7 +37,7 @@ const PurchaseRow = ({ p, onResend, busy }) => (
   </div>
 );
 
-const TABS = [{ id: "all", label: __t("Pagos") }, { id: "orders", label: __t("Pedidos Marketplace") }, { id: "subscriptions", label: __t("Suscripciones") }, { id: "piup", label: __t("Pedidos PIUP") }];
+const TABS = [{ id: "all", label: __t("Pagos") }, { id: "orders", label: __t("Pedidos MALL") }, { id: "subscriptions", label: __t("Suscripciones") }, { id: "piup", label: __t("Pedidos PIUP") }];
 const SUB_LABEL = { week: "semana", month: "mes", year: "año" };
 const SUB_STATUS = { active: ["Activa", "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"], cancel_at_period_end: ["Cancelada · activa hasta fin de periodo", "bg-amber-500/10 text-amber-700 dark:text-amber-300"], canceled: ["Cancelada", "bg-zinc-500/10 text-zinc-600"] };
 
@@ -60,7 +60,7 @@ const SubscriptionRow = ({ s, onCancel, busy }) => {
       </div>
       <div className="flex gap-2">
         {s.product_available !== false
-          ? <a href={`/marketplace/${s.product_id}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-sm font-medium hover:bg-muted transition-colors" data-testid={`subscription-open-${s.subscription_id}`}><ExternalLink className="w-4 h-4" /> {__t("Ver producto")}</a>
+          ? <a href={`/mall/p/${s.product_id}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-sm font-medium hover:bg-muted transition-colors" data-testid={`subscription-open-${s.subscription_id}`}><ExternalLink className="w-4 h-4" /> {__t("Ver producto")}</a>
           : <span className="inline-flex items-center h-9 px-3 text-xs text-muted-foreground" data-testid={`subscription-unavailable-${s.subscription_id}`}>{__t("Producto ya no disponible")}</span>}
         {s.status === "active" && (
           <Button size="sm" variant="outline" className="rounded-full h-9 text-destructive hover:text-destructive" onClick={() => onCancel(s)} disabled={busy === s.subscription_id} data-testid={`subscription-cancel-${s.subscription_id}`}>
@@ -126,7 +126,7 @@ export default function MyPurchasesPage() {
           <p className="text-xs text-muted-foreground">{__t("Cada pago confirmado te llega también por correo. Si no lo encuentras, reenvíalo desde aquí.")}</p>
           {list === null ? Spinner : list.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="purchases-empty">{__t("Aún no has comprado nada en BRUNO.")}</p> : list.map((p) => <PurchaseRow key={p.id} p={p} onResend={resend} busy={busy} />)}
         </>)}
-        {tab === "orders" && (orders === null ? Spinner : orders.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="orders-empty">{__t("No tienes pedidos del Marketplace.")}</p>
+        {tab === "orders" && (orders === null ? Spinner : orders.orders.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="orders-empty">{__t("No tienes pedidos del MALL.")}</p>
           : orders.orders.map((o) => <MarketplaceOrderCard key={o.id} order={o} role="buyer" statuses={orders.statuses} headers={headers} onChange={(u) => setOrders((s) => ({ ...s, orders: s.orders.map((x) => (x.id === u.id ? u : x)) }))} />))}
         {tab === "subscriptions" && (subs === null ? Spinner : subs.length === 0 ? <p className="text-sm text-muted-foreground text-center py-16" data-testid="subscriptions-empty">{__t("No tienes suscripciones a productos.")}</p>
           : <>

@@ -8,10 +8,14 @@ import uuid
 import sys
 sys.path.insert(0, '/app/backend')
 
+import re
+
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
 from utils import search_sync
 from models.user import User
+from services import mall as M
+from services.financial import is_admin
 
 router = APIRouter(prefix="/marketplace", tags=["marketplace"])
 
@@ -33,15 +37,33 @@ SUB_INTERVALS = ("week", "month", "year")
 
 
 class ProductCreate(BaseModel):
-    title: str
-    description: str
-    price: float
+    title: str = Field(max_length=120)
+    description: str = Field(max_length=2000)
+    price: float = Field(ge=0, le=10_000_000)
     currency: str = "USD"
-    category: str
-    subcategory: Optional[str] = None
-    stock: Optional[int] = None
-    images: List[str] = []
-    location: Optional[str] = None
+    category: str = Field(max_length=40)
+    subcategory: Optional[str] = Field(None, max_length=60)
+    stock: Optional[int] = Field(None, ge=0, le=1_000_000)
+    images: List[str] = Field(default_factory=list, max_length=10)
+    location: Optional[str] = Field(None, max_length=120)
+    # MALL · tipo de publicación y campos propios (ver services/mall.validate_listing)
+    listing_type: str = "product"  # product | service | rental
+    store_id: Optional[str] = None
+    collection_id: Optional[str] = None
+    price_from: bool = False  # servicios: precio «desde»
+    coverage_zone: Optional[str] = Field(None, max_length=160)
+    eta: Optional[str] = Field(None, max_length=80)
+    rental_period: Optional[str] = None  # day | month
+    deposit: Optional[float] = Field(None, ge=0)
+    availability: Optional[str] = Field(None, max_length=160)
+    location_city: Optional[str] = Field(None, max_length=80)
+    location_country: Optional[str] = Field(None, max_length=80)
+    show_on_map: bool = False
+    geo: Optional[dict] = None
+    # platos de restaurante
+    ingredients: Optional[str] = Field(None, max_length=600)
+    prep_minutes: Optional[int] = Field(None, ge=1, le=600)
+    available_today: Optional[bool] = None
     shipping_available: bool = False
     shipping_cost: Optional[float] = None
     condition: str = "new"  # new, used, refurbished
@@ -61,14 +83,31 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    price: Optional[float] = None
+    title: Optional[str] = Field(None, max_length=120)
+    description: Optional[str] = Field(None, max_length=2000)
+    price: Optional[float] = Field(None, ge=0, le=10_000_000)
     currency: Optional[str] = None
-    category: Optional[str] = None
-    stock: Optional[int] = None
-    images: Optional[List[str]] = None
-    location: Optional[str] = None
+    category: Optional[str] = Field(None, max_length=40)
+    subcategory: Optional[str] = Field(None, max_length=60)
+    stock: Optional[int] = Field(None, ge=0, le=1_000_000)
+    images: Optional[List[str]] = Field(None, max_length=10)
+    location: Optional[str] = Field(None, max_length=120)
+    listing_type: Optional[str] = None
+    store_id: Optional[str] = None
+    collection_id: Optional[str] = None
+    price_from: Optional[bool] = None
+    coverage_zone: Optional[str] = Field(None, max_length=160)
+    eta: Optional[str] = Field(None, max_length=80)
+    rental_period: Optional[str] = None
+    deposit: Optional[float] = Field(None, ge=0)
+    availability: Optional[str] = Field(None, max_length=160)
+    location_city: Optional[str] = Field(None, max_length=80)
+    location_country: Optional[str] = Field(None, max_length=80)
+    show_on_map: Optional[bool] = None
+    geo: Optional[dict] = None
+    ingredients: Optional[str] = Field(None, max_length=600)
+    prep_minutes: Optional[int] = Field(None, ge=1, le=600)
+    available_today: Optional[bool] = None
     shipping_available: Optional[bool] = None
     shipping_cost: Optional[float] = None
     condition: Optional[str] = None
@@ -190,13 +229,21 @@ async def create_product(
     current_user: User = Depends(get_current_user)
 ):
     """Create a new product listing"""
+    M.rate_limit(f"listing_create:{current_user.id}", 40)
     data = product.model_dump()
     data.update(normalize_options(data))
+    data.update(M.validate_listing(data))
+    data.update(await M.check_store_access(data.get("store_id"), data.get("collection_id"), current_user.id, data["listing_type"]))
+    for u in data.get("images") or []:
+        if not str(u).startswith("https://"):
+            raise HTTPException(status_code=400, detail="Las fotos deben ser archivos subidos a BRUNO")
+    udoc = await db.users.find_one({"id": current_user.id}, {"_id": 0, "email": 1, "is_test_account": 1})
     product_doc = {
         "id": str(uuid.uuid4()),
         "seller_id": current_user.id,
         "seller_name": current_user.name,
         **data,
+        "is_test": M.is_test_listing(udoc, data),
         "status": "active",
         "views": 0,
         "favorites": 0,
@@ -205,10 +252,11 @@ async def create_product(
     }
     
     await db.marketplace_products.insert_one(product_doc)
-    try:
-        await search_sync.index_product(product_doc, "marketplace"); await search_sync.index_user(product_doc.get("seller_id"))
-    except Exception:
-        pass
+    if not product_doc["is_test"]:
+        try:
+            await search_sync.index_product(product_doc, "marketplace"); await search_sync.index_user(product_doc.get("seller_id"))
+        except Exception:
+            pass
     
     # Return without _id
     product_doc.pop("_id", None)
@@ -226,27 +274,38 @@ async def list_products(
     sort: str = "newest",  # newest, price_asc, price_desc, popular
     skip: int = 0,
     limit: int = 20,
+    listing_type: Optional[str] = None,  # product | service | rental
+    store_id: Optional[str] = None,
+    subcategory: Optional[str] = None,
+    period: Optional[str] = None,  # arriendos: day | month
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     """List marketplace products with filters"""
-    query = {"status": "active"}
+    limit = max(1, min(limit, 60))
+    query = M.public_filter()
+    if listing_type in M.LISTING_TYPES:
+        query["$or"] = [{"listing_type": listing_type}] + ([{"listing_type": {"$exists": False}}] if listing_type == "product" else [])
+    if store_id:
+        query["store_id"] = store_id
+    if subcategory:
+        query["subcategory"] = {"$regex": f"^{re.escape(subcategory)}$", "$options": "i"}
+    if period in M.RENTAL_PERIODS:
+        query["rental_period"] = period
     
     if category:
         query["category"] = category
     if condition:
         query["condition"] = condition
     if location:
-        query["location"] = {"$regex": location, "$options": "i"}
+        lrx = {"$regex": re.escape(location), "$options": "i"}
+        query["$and"] = query.get("$and", []) + [{"$or": [{"location": lrx}, {"location_city": lrx}, {"location_country": lrx}, {"coverage_zone": lrx}]}]
     if min_price is not None:
         query["price"] = {"$gte": min_price}
     if max_price is not None:
         query.setdefault("price", {})["$lte"] = max_price
     if search:
-        query["$or"] = [
-            {"title": {"$regex": search, "$options": "i"}},
-            {"description": {"$regex": search, "$options": "i"}},
-            {"tags": {"$in": [search.lower()]}}
-        ]
+        srx = {"$regex": re.escape(search), "$options": "i"}
+        query["$and"] = query.get("$and", []) + [{"$or": [{"title": srx}, {"description": srx}, {"tags": {"$in": [search.lower()]}}, {"subcategory": srx}]}]
     
     # Sort options
     sort_options = {
@@ -261,20 +320,20 @@ async def list_products(
         query, {"_id": 0}
     ).sort(sort_by).skip(skip).limit(limit).to_list(limit)
     
-    # Add seller info
+    sellers = {u["id"]: u async for u in db.users.find({"id": {"$in": list({p["seller_id"] for p in products})}}, {"_id": 0, "id": 1, "name": 1, "avatar_url": 1, "username": 1})}
+    smap = await M.stores_by_ids([p.get("store_id") for p in products])
     for product in products:
-        seller = await db.users.find_one(
-            {"id": product["seller_id"]}, 
-            {"_id": 0, "hashed_password": 0}
-        )
+        seller = sellers.get(product["seller_id"])
         if seller:
-            product["seller"] = {
-                "id": seller["id"],
-                "name": seller.get("name", ""),
-                "avatar_url": seller.get("avatar_url")
-            }
+            product["seller"] = {"id": seller["id"], "name": seller.get("name", ""), "avatar_url": seller.get("avatar_url"), "username": seller.get("username")}
+        product["store"] = smap.get(product.get("store_id"))
+        product.setdefault("listing_type", "product")
     
     total = await db.marketplace_products.count_documents(query)
+    matched_stores = []
+    if search and skip == 0:
+        srx = {"$regex": re.escape(search), "$options": "i"}
+        matched_stores = [M.store_summary(st) for st in await db.mall_stores.find({"status": "active", "is_test": {"$ne": True}, "$or": [{"name": srx}, {"description": srx}]}, {"_id": 0}).limit(6).to_list(6)]
 
     # Productos oficiales PIUP (OVC): se muestran marcados como oficiales y enlazan a su sección, nunca se mezclan como ítems de usuarios.
     piup_official = []
@@ -292,6 +351,7 @@ async def list_products(
 
     return {
         "products": products,
+        "stores": matched_stores,
         "piup_official": piup_official[:8],
         "total": total,
         "skip": skip,
@@ -311,6 +371,11 @@ async def get_product(
     
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
+    owner_or_admin = bool(current_user and (product["seller_id"] == current_user.id or is_admin(current_user)))
+    if product.get("is_test") and not owner_or_admin:
+        raise HTTPException(status_code=404, detail="Product not found")
+    product.setdefault("listing_type", "product")
+    product["store"] = M.store_summary(await db.mall_stores.find_one({"id": product["store_id"], "status": "active"}, {"_id": 0})) if product.get("store_id") else None
     
     # Increment views
     await db.marketplace_products.update_one(
@@ -359,10 +424,20 @@ async def update_product(
     if product["seller_id"] != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized")
     
-    update_data = {k: v for k, v in updates.model_dump().items() if v is not None}
+    raw = updates.model_dump(exclude_unset=True)
+    update_data = {k: v for k, v in raw.items() if v is not None or k in ("store_id", "collection_id", "geo", "subcategory")}
     if any(k in update_data for k in ("colors", "sizes", "variants", "delivery_mode", "preparation_days", "sale_type", "subscription_interval")):
         merged = {**product, **update_data}
         update_data.update(normalize_options(merged))
+    if any(k in update_data for k in M.LISTING_FIELDS["product"] + M.LISTING_FIELDS["service"] + M.LISTING_FIELDS["rental"] + M.LISTING_FIELDS["dish"] + ["listing_type", "price_from", "deposit", "location_city", "location_country", "show_on_map", "geo", "subcategory", "ingredients", "available_today"]):
+        merged = {**product, **update_data}
+        merged.setdefault("listing_type", "product")
+        update_data.update(M.validate_listing(merged))
+    if "store_id" in update_data or "collection_id" in update_data:
+        update_data.update(await M.check_store_access(update_data.get("store_id", product.get("store_id")), update_data.get("collection_id", product.get("collection_id")), current_user.id, update_data.get("listing_type") or product.get("listing_type") or "product"))
+    for u in update_data.get("images") or []:
+        if not str(u).startswith("https://"):
+            raise HTTPException(status_code=400, detail="Las fotos deben ser archivos subidos a BRUNO")
     if update_data.get("status") and update_data["status"] not in ("active", "paused", "sold"):
         raise HTTPException(status_code=400, detail="Estado no válido")
     update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
@@ -373,10 +448,11 @@ async def update_product(
     )
     
     updated = await db.marketplace_products.find_one({"id": product_id}, {"_id": 0})
-    try:
-        await search_sync.index_product(updated, "marketplace")
-    except Exception:
-        pass
+    if not updated.get("is_test"):
+        try:
+            await search_sync.index_product(updated, "marketplace")
+        except Exception:
+            pass
     return updated
 
 
@@ -433,6 +509,18 @@ async def toggle_favorite(
         return {"favorited": True}
 
 
+@router.patch("/products/{product_id}/availability")
+async def toggle_availability(product_id: str, available: bool = Query(...), current_user: User = Depends(get_current_user)):
+    """Plato disponible / agotado hoy: un toque del restaurante (solo el dueño)."""
+    product = await db.marketplace_products.find_one({"id": product_id}, {"_id": 0, "seller_id": 1, "listing_type": 1})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    if product["seller_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized")
+    await db.marketplace_products.update_one({"id": product_id}, {"$set": {"available_today": available, "updated_at": datetime.now(timezone.utc).isoformat()}})
+    return {"id": product_id, "available_today": available}
+
+
 @router.get("/my-products")
 async def get_my_products(
     status: Optional[str] = None,
@@ -446,7 +534,10 @@ async def get_my_products(
     products = await db.marketplace_products.find(
         query, {"_id": 0}
     ).sort("created_at", -1).to_list(100)
-    
+    smap = await M.stores_by_ids([p.get("store_id") for p in products])
+    for p in products:
+        p["store"] = smap.get(p.get("store_id"))
+        p.setdefault("listing_type", "product")
     return products
 
 
@@ -464,7 +555,7 @@ async def contact_seller(product_id: str, current_user: User = Depends(get_curre
     recent = await db.messages.find_one({"chat_id": chat["id"], "sender_id": current_user.id, "message_type": "product", "attachments.product_id": product_id}, {"_id": 0, "id": 1})
     if not recent:  # una sola tarjeta de contexto por producto y comprador
         att = {"type": "product", "product_id": product_id, "product_title": product.get("title"), "product_price": float(product.get("price") or 0),
-               "product_currency": product.get("currency") or "USD", "url": f"/marketplace/{product_id}", "card_title": product.get("title"), "card_image": (product.get("images") or [None])[0]}
+               "product_currency": product.get("currency") or "USD", "url": f"/mall/p/{product_id}", "card_title": product.get("title"), "card_image": (product.get("images") or [None])[0]}
         await send_message(chat["id"], MessageCreate(content=f"Hola, me interesa «{product.get('title')}»", message_type="product", attachments=[att]), current_user)
     return {"chat_id": chat["id"], "seller_id": seller_id}
 

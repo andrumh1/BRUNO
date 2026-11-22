@@ -72,7 +72,7 @@ const MobileBottomNav = () => {
   // Orden: Reels · Tienda · Mapa · Crear (+) · Buscar · Notificaciones · Perfil
   const navItems = [
     { id: 'reels', icon: Film, label: 'Reels', path: '/reels', matchPaths: ['/', '/feed', '/reels', '/lives', '/video'], hasIndicator: true },
-    { id: 'marketplace', icon: ShoppingBag, label: 'Tienda', path: '/marketplace', matchPaths: ['/marketplace', '/store'] },
+    { id: 'marketplace', icon: ShoppingBag, label: 'MALL', path: '/mall', matchPaths: ['/mall', '/marketplace', '/store'] },
     { id: 'map', icon: Map, label: 'Mapa', path: '/map', matchPaths: ['/map'] },
     { id: 'create', icon: Plus, label: '', path: '/camera', isCreate: true },
     { id: 'search', icon: Search, label: 'Buscar', path: '/search', matchPaths: ['/search', '/hashtag'] },

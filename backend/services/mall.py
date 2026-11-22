@@ -1,0 +1,296 @@
+"""MALL · reglas compartidas: tipos de publicación (producto / servicio / arriendo), tiendas, candado anti-prueba y limpieza."""
+import logging
+import re
+import time
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import HTTPException
+
+from utils.database import db
+
+logger = logging.getLogger(__name__)
+
+LISTING_TYPES = ("product", "service", "rental", "dish")  # dish = plato de restaurante (zona de comidas)
+RENTAL_PERIODS = ("day", "month")
+CONDITIONS = ("new", "used", "refurbished")
+STORE_KINDS = ("products", "services", "rentals", "mixed", "restaurant")
+STORE_STATUSES = ("active", "pending_payment", "paused", "deleted")
+EXTRA_STORE_USD_MINOR = 2000  # la primera tienda es gratis; cada tienda adicional cuesta $20 USD (se cobra en BRUNO vía Stripe)
+MAX_COLLECTIONS = 30
+MAX_STORES_PER_USER = 10
+
+TEST_TITLE_RX = re.compile(r"^\s*(test[_\-\s]|qa[_\-\s]|dummy[_\-\s]|prueba[_\-\s]auto)", re.I)
+TEST_EMAIL_RX = re.compile(r"(@example\.(com|org|net)$|@test\.|@qa\.|^qa[_\-\.]|^(new|auto|qa|e2e)?test\d*[@._\-]|brunoqa|@mailinator\.com$)", re.I)
+# Productos de prueba automática detectados en producción (se eliminan al arrancar, por id Y por nombre exacto)
+KNOWN_TEST_PRODUCTS = [
+    {"id": "a967301c-fae5-438a-ab40-ab6ed18b644c", "title": "TEST_Product_1772088708"},
+    {"id": "111f2fbd-59d0-4f96-9adf-0c3744987e70", "title": "TEST_Product_1772088648"},
+]
+
+LISTING_FIELDS = {
+    "product": ["title", "description", "price", "category", "condition", "shipping_available", "stock"],
+    "service": ["title", "description", "price", "category", "coverage_zone", "eta"],
+    "rental": ["title", "description", "price", "category", "rental_period", "location", "availability"],
+    "dish": ["title", "description", "price", "category", "prep_minutes"],
+}
+CUISINES = ["italiana", "mexicana", "colombiana", "peruana", "asiática", "japonesa", "china", "árabe", "mediterránea", "americana", "comida rápida", "saludable", "vegetariana", "vegana", "parrilla", "mariscos", "panadería y café", "postres", "otra"]
+DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def public_filter() -> dict:
+    """Solo publicaciones activas de cuentas reales: lo marcado como prueba nunca sale en listados públicos."""
+    return {"status": "active", "is_test": {"$ne": True}}
+
+
+def is_test_actor(user_doc: Optional[dict]) -> bool:
+    if not user_doc:
+        return False
+    if user_doc.get("is_test_account"):
+        return True
+    email = (user_doc.get("email") or "").strip()
+    return bool(email and TEST_EMAIL_RX.search(email))
+
+
+def is_test_listing(user_doc: Optional[dict], data: dict) -> bool:
+    return is_test_actor(user_doc) or bool(TEST_TITLE_RX.match(data.get("title") or ""))
+
+
+def _clean(v: Optional[str], limit: int) -> Optional[str]:
+    if v is None:
+        return None
+    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(v)).strip()
+    return s[:limit] or None
+
+
+def validate_listing(data: dict) -> dict:
+    """Campos obligatorios por tipo + saneo de textos. Devuelve los campos normalizados a guardar."""
+    lt = data.get("listing_type") or "product"
+    if lt not in LISTING_TYPES:
+        raise HTTPException(status_code=400, detail="Tipo de publicación no válido")
+    out = {"listing_type": lt}
+    missing = []
+    price = data.get("price")
+    if price is None or float(price) < 0 or float(price) > 10_000_000:
+        raise HTTPException(status_code=400, detail="Precio no válido")
+    if lt == "product":
+        if data.get("condition") not in CONDITIONS:
+            raise HTTPException(status_code=400, detail="Condición no válida (nuevo / usado / reacondicionado)")
+        if data.get("stock") is None:
+            missing.append("stock")
+        elif int(data["stock"]) < 0 or int(data["stock"]) > 1_000_000:
+            raise HTTPException(status_code=400, detail="Stock no válido")
+        if not isinstance(data.get("shipping_available"), bool):
+            missing.append("envío disponible")
+        if float(price) <= 0:
+            raise HTTPException(status_code=400, detail="El precio debe ser mayor que 0")
+        out.update({"price_from": False, "coverage_zone": None, "eta": None, "rental_period": None, "deposit": None, "availability": None})
+    elif lt == "service":
+        out["coverage_zone"] = _clean(data.get("coverage_zone"), 160)
+        out["eta"] = _clean(data.get("eta"), 80)
+        out["price_from"] = bool(data.get("price_from"))
+        if not out["coverage_zone"]:
+            missing.append("zona de cobertura")
+        if not out["eta"]:
+            missing.append("tiempo estimado")
+        out.update({"stock": None, "condition": "new", "shipping_available": False, "rental_period": None, "deposit": None, "availability": None})
+    elif lt == "dish":
+        pm = data.get("prep_minutes")
+        if pm is None or int(pm) < 1 or int(pm) > 600:
+            missing.append("tiempo estimado de preparación (minutos)")
+        else:
+            out["prep_minutes"] = int(pm)
+        out["ingredients"] = _clean(data.get("ingredients"), 600)
+        out["available_today"] = data.get("available_today") if isinstance(data.get("available_today"), bool) else True
+        if float(price) <= 0:
+            raise HTTPException(status_code=400, detail="El precio debe ser mayor que 0")
+        out.update({"price_from": False, "coverage_zone": None, "eta": None, "stock": None, "condition": "new", "shipping_available": False, "rental_period": None, "deposit": None, "availability": None})
+    else:  # rental
+        if data.get("rental_period") not in RENTAL_PERIODS:
+            raise HTTPException(status_code=400, detail="Indica el período del arriendo (día o mes)")
+        out["rental_period"] = data["rental_period"]
+        dep = data.get("deposit")
+        if dep is not None and (float(dep) < 0 or float(dep) > 10_000_000):
+            raise HTTPException(status_code=400, detail="Depósito no válido")
+        out["deposit"] = float(dep) if dep is not None else None
+        out["availability"] = _clean(data.get("availability"), 160)
+        if not out["availability"]:
+            missing.append("disponibilidad")
+        if not (_clean(data.get("location"), 120) or _clean(data.get("location_city"), 80)):
+            missing.append("ubicación")
+        if float(price) <= 0:
+            raise HTTPException(status_code=400, detail="El precio debe ser mayor que 0")
+        out.update({"price_from": False, "coverage_zone": None, "eta": None, "stock": None, "condition": "new", "shipping_available": False})
+    if not _clean(data.get("title"), 120):
+        missing.append("título")
+    if not _clean(data.get("description"), 2000):
+        missing.append("descripción")
+    if not data.get("category"):
+        missing.append("categoría")
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Faltan campos obligatorios: {', '.join(missing)}")
+    city, country = _clean(data.get("location_city"), 80), _clean(data.get("location_country"), 80)
+    loc = _clean(data.get("location"), 120)
+    if not loc and (city or country):
+        loc = ", ".join(x for x in (city, country) if x)
+    out.update({"title": _clean(data.get("title"), 120), "description": _clean(data.get("description"), 2000), "location": loc,
+                "location_city": city, "location_country": country, "subcategory": _clean(data.get("subcategory"), 60), "show_on_map": bool(data.get("show_on_map"))})
+    geo = data.get("geo")
+    if geo and isinstance(geo, dict) and isinstance(geo.get("lat"), (int, float)) and isinstance(geo.get("lng"), (int, float)) and -90 <= geo["lat"] <= 90 and -180 <= geo["lng"] <= 180:
+        out["geo"] = {"lat": float(geo["lat"]), "lng": float(geo["lng"])}
+    else:
+        out["geo"] = None
+        out["show_on_map"] = False
+    return out
+
+
+async def check_store_access(store_id: Optional[str], collection_id: Optional[str], user_id: str, listing_type: str = "product") -> dict:
+    """La publicación solo puede colgarse de una tienda propia (y de una colección existente en ella). Los platos solo viven en restaurantes."""
+    if not store_id:
+        if listing_type == "dish":
+            raise HTTPException(status_code=400, detail="Un plato debe pertenecer a un restaurante (crea tu tienda tipo Restaurante)")
+        return {"store_id": None, "collection_id": None}
+    store = await db.mall_stores.find_one({"id": store_id, "status": {"$ne": "deleted"}}, {"_id": 0, "owner_id": 1, "collections": 1, "status": 1, "kind": 1})
+    if not store or store["owner_id"] != user_id:
+        raise HTTPException(status_code=403, detail="Esa tienda no es tuya")
+    if listing_type == "dish" and store.get("kind") != "restaurant":
+        raise HTTPException(status_code=400, detail="Los platos solo se publican en tiendas tipo Restaurante")
+    if listing_type != "dish" and store.get("kind") == "restaurant":
+        raise HTTPException(status_code=400, detail="En un restaurante solo se publican platos del menú")
+    if store.get("status") == "pending_payment":
+        raise HTTPException(status_code=402, detail={"code": "store_unpaid", "message": "Activa la tienda (pago pendiente) antes de publicar en ella"})
+    if collection_id and not any(c["id"] == collection_id for c in store.get("collections") or []):
+        raise HTTPException(status_code=400, detail="Esa colección no existe en la tienda")
+    return {"store_id": store_id, "collection_id": collection_id}
+
+
+def store_summary(s: Optional[dict]) -> Optional[dict]:
+    if not s:
+        return None
+    out = {"id": s["id"], "name": s.get("name"), "slug": s.get("slug"), "logo_url": s.get("logo_url"), "kind": s.get("kind"), "category": s.get("category"), "location": s.get("location")}
+    if s.get("kind") == "restaurant":
+        out.update({"cuisine": s.get("cuisine"), "is_open": is_open_now(s)})
+    return out
+
+
+# ───────────── horario de atención (restaurantes) ─────────────
+def _hm(v: str) -> Optional[int]:
+    m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", (v or "").strip())
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+def validate_hours(hours: Optional[dict]) -> dict:
+    """{mon: [{open:'08:00', close:'22:00'}], ...}; lista vacía = cerrado ese día. close < open = cruza la medianoche."""
+    out = {}
+    for d in DAYS:
+        ranges = (hours or {}).get(d) or []
+        if not isinstance(ranges, list) or len(ranges) > 3:
+            raise HTTPException(status_code=400, detail=f"Horario de {d} no válido")
+        clean = []
+        for r in ranges:
+            o, c = _hm((r or {}).get("open")), _hm((r or {}).get("close"))
+            if o is None or c is None or o == c:
+                raise HTTPException(status_code=400, detail="Horas en formato HH:MM (ej. 08:00 – 22:00)")
+            clean.append({"open": r["open"].strip(), "close": r["close"].strip()})
+        out[d] = clean
+    return out
+
+
+def is_open_now(store: dict, now: Optional[datetime] = None) -> Optional[bool]:
+    """ABIERTO/CERRADO automático según horario y zona horaria del restaurante. None si no definió horario."""
+    hours = store.get("hours")
+    if not isinstance(hours, dict):
+        return None  # sin horario definido
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(store.get("timezone") or "America/Bogota")
+    except Exception:  # noqa: BLE001
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo("America/Bogota")
+    local = (now or datetime.now(timezone.utc)).astimezone(tz)
+    minutes = local.hour * 60 + local.minute
+    today, yday = DAYS[local.weekday()], DAYS[(local.weekday() - 1) % 7]
+    for r in hours.get(today) or []:
+        o, c = _hm(r["open"]), _hm(r["close"])
+        if (o <= minutes < c) if o < c else (minutes >= o or minutes < c):
+            return True
+    for r in hours.get(yday) or []:  # turno de ayer que cruza la medianoche
+        o, c = _hm(r["open"]), _hm(r["close"])
+        if c < o and minutes < c:
+            return True
+    return False
+
+
+async def stores_by_ids(ids: list) -> dict:
+    ids = [i for i in set(ids) if i]
+    if not ids:
+        return {}
+    return {s["id"]: store_summary(s) async for s in db.mall_stores.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "slug": 1, "logo_url": 1, "kind": 1, "category": 1, "location": 1})}
+
+
+# ───────────── límites de velocidad por usuario (acciones sensibles) ─────────────
+_hits: dict = {}
+
+
+def rate_limit(key: str, limit: int, window: int = 3600) -> None:
+    now = time.time()
+    hits = [t for t in _hits.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        raise HTTPException(status_code=429, detail="Demasiadas acciones seguidas. Inténtalo en un rato.")
+    hits.append(now)
+    _hits[key] = hits
+
+
+# ───────────── limpieza de productos de prueba ─────────────
+async def purge_known_test_products() -> int:
+    """Elimina por completo los dos productos de prueba detectados en producción (coincidencia por id O por nombre exacto). Idempotente."""
+    n = 0
+    for k in KNOWN_TEST_PRODUCTS:
+        q = {"$or": [{"id": k["id"]}, {"title": k["title"]}]}
+        ids = [p["id"] async for p in db.marketplace_products.find(q, {"_id": 0, "id": 1})]
+        if not ids:
+            continue
+        r = await db.marketplace_products.delete_many({"id": {"$in": ids}})
+        n += r.deleted_count
+        await db.product_favorites.delete_many({"product_id": {"$in": ids}})
+        await db.cart_items.delete_many({"product_id": {"$in": ids}})
+        try:
+            from utils import search_sync
+            for pid in ids:
+                await search_sync.remove_product(pid)
+        except Exception:  # noqa: BLE001
+            pass
+        logger.info(f"MALL cleanup: removed test product {k['title']} ({ids})")
+    return n
+
+
+async def flag_test_listings() -> int:
+    """Candado retroactivo: marca is_test en publicaciones de cuentas de prueba o con nombre de prueba automática."""
+    test_users = [u["id"] async for u in db.users.find({"$or": [{"is_test_account": True}, {"email": {"$regex": TEST_EMAIL_RX.pattern, "$options": "i"}}]}, {"_id": 0, "id": 1})]
+    q = {"is_test": {"$ne": True}, "$or": [{"title": {"$regex": TEST_TITLE_RX.pattern, "$options": "i"}}] + ([{"seller_id": {"$in": test_users}}] if test_users else [])}
+    r = await db.marketplace_products.update_many(q, {"$set": {"is_test": True, "updated_at": now_iso()}})
+    # Publicaciones huérfanas (vendedor inexistente, típico de pruebas automáticas): no se pueden comprar → fuera de los listados
+    sellers = await db.marketplace_products.distinct("seller_id", {"is_test": {"$ne": True}})
+    existing = {u["id"] async for u in db.users.find({"id": {"$in": sellers}}, {"_id": 0, "id": 1})}
+    orphan = [x for x in sellers if x not in existing]
+    r2 = await db.marketplace_products.update_many({"seller_id": {"$in": orphan}, "is_test": {"$ne": True}}, {"$set": {"is_test": True, "orphan": True, "updated_at": now_iso()}}) if orphan else None
+    return r.modified_count + (r2.modified_count if r2 else 0)
+
+
+async def ensure_indexes() -> None:
+    await db.mall_stores.create_index("id", unique=True)
+    await db.mall_stores.create_index([("owner_id", 1), ("status", 1)])
+    await db.mall_stores.create_index("slug")
+    await db.marketplace_products.create_index([("store_id", 1), ("status", 1)])
+    await db.marketplace_products.create_index([("listing_type", 1), ("status", 1), ("is_test", 1)])
+    try:
+        n = await purge_known_test_products()
+        f = await flag_test_listings()
+        if n or f:
+            logger.info(f"MALL startup: purged={n} flagged_test={f}")
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"MALL startup cleanup failed: {e}")

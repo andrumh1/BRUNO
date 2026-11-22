@@ -37,7 +37,7 @@ router = APIRouter(prefix="/api/money", tags=["money"])
 stripe.api_key = resolve_stripe_key()
 
 # Kinds whose revenue is BRUNO's own (no creator share, no commission split)
-PLATFORM_KINDS = {"piup", "promotion", "credits"}
+PLATFORM_KINDS = {"piup", "promotion", "credits", "mall_store"}
 CREATOR_KINDS = {"live_ticket": "live_ticket_pct", "gift": "gift_pct", "marketplace": "marketplace_pct"}
 
 # Stripe Connect Express payout eligibility (seller side). Accepting a buyer card from a country ≠ paying a seller there.
@@ -275,6 +275,15 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
             raise HTTPException(status_code=404, detail="Producto no disponible")
         if p.get("seller_id") == buyer.id or p.get("user_id") == buyer.id:
             raise HTTPException(status_code=400, detail={"code": "own_product", "message": "Es tu propio producto: no puedes comprarlo"})
+        if p.get("is_test"):
+            raise HTTPException(status_code=404, detail="Producto no disponible")
+        if p.get("listing_type") == "dish":
+            from services import mall as MALL
+            if p.get("available_today") is False:
+                raise HTTPException(status_code=400, detail={"code": "dish_soldout", "message": "Este plato está agotado hoy"})
+            st = await db.mall_stores.find_one({"id": p.get("store_id")}, {"_id": 0})
+            if not st or st.get("status") != "active" or MALL.is_open_now(st) is False:
+                raise HTTPException(status_code=400, detail={"code": "restaurant_closed", "message": "El restaurante está cerrado ahora: no acepta pedidos"})
         variant = resolve_variant(p, body.option)
         stock = available_stock(p, variant)
         if stock is not None and stock < body.quantity:
@@ -303,6 +312,14 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         if not pk:
             raise HTTPException(status_code=404, detail="Paquete de Octo Oro no válido")
         return {"name": pk["name"], "unit_minor": pk["usd"], "currency": "usd", "seller_id": None, "meta": {"pack": body.option, "credits_minor": pk["usd"], "return_live_id": body.ref_id if body.ref_id and body.ref_id != "none" else None}}
+    if k == "mall_store":
+        from services import mall as MALL
+        st = await db.mall_stores.find_one({"id": body.ref_id, "owner_id": buyer.id, "status": {"$ne": "deleted"}}, {"_id": 0, "id": 1, "name": 1, "status": 1})
+        if not st:
+            raise HTTPException(status_code=404, detail="Tienda no encontrada")
+        if st.get("status") != "pending_payment":
+            raise HTTPException(status_code=400, detail="Esta tienda ya está activa")
+        return {"name": f"Tienda adicional en el MALL · {st.get('name')}", "unit_minor": MALL.EXTRA_STORE_USD_MINOR, "currency": "usd", "seller_id": None, "meta": {"store_id": st["id"]}}
     if k == "promotion":
         pk = PROMO_PACKAGES.get(body.option or "")
         post = await db.posts.find_one({"id": body.ref_id, "user_id": buyer.id}, {"_id": 0, "id": 1})
@@ -585,6 +602,8 @@ async def _fulfil(entry: dict):
         await _fulfil_marketplace_order(entry)
     elif k == "credits":
         await credit_wallet(entry["buyer_id"], int(m.get("credits_minor") or entry["subtotal_minor"]) * int(entry.get("quantity") or 1), entry["id"], entry["name"])
+    elif k == "mall_store":
+        await db.mall_stores.update_one({"id": m["store_id"], "status": "pending_payment"}, {"$set": {"status": "active", "fee_paid": True, "paid_ledger_id": entry["id"], "paid_at": ts, "updated_at": ts}})
     elif k == "promotion":
         from datetime import timedelta
         ends = (datetime.now(timezone.utc) + timedelta(days=int(m.get("days") or 7))).isoformat()
@@ -697,7 +716,7 @@ async def _mark_paid(session: dict) -> Optional[dict]:
     return entry
 
 
-LEDGER_SOURCE = {"live_ticket": "live_ticket", "gift": "gift", "marketplace": "marketplace", "piup": "platform_sale", "promotion": "platform_sale", "credits": "coins_sale"}
+LEDGER_SOURCE = {"live_ticket": "live_ticket", "gift": "gift", "marketplace": "marketplace", "piup": "platform_sale", "promotion": "platform_sale", "mall_store": "platform_sale", "credits": "coins_sale"}
 
 
 async def _ledger_credit(entry: dict):
@@ -765,7 +784,7 @@ async def _notify_sale(entry: dict):
         logger.warning(f"sale email failed for {entry['id']}: {getattr(e, 'detail', e)}")
 
 
-KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro"}
+KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro", "mall_store": "Tienda adicional en el MALL"}
 
 
 async def _send_receipt(entry: dict, quiet: bool = False) -> Optional[str]:

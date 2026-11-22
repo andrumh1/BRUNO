@@ -100,7 +100,7 @@ const CartPage = () => {
     <div className="min-h-screen bg-background" data-testid="cart-page">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b" style={{ paddingTop: "var(--safe-top, 0px)" }}>
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link to="/marketplace"><Button variant="ghost" size="icon" className="rounded-full" data-testid="cart-back"><ArrowLeft className="w-5 h-5" /></Button></Link>
+          <Link to="/mall"><Button variant="ghost" size="icon" className="rounded-full" data-testid="cart-back"><ArrowLeft className="w-5 h-5" /></Button></Link>
           <h1 className="text-xl font-bold flex-1">{__t("Carrito")}</h1>
           <span className="text-xs text-muted-foreground">{summary.items_count || 0} {summary.items_count === 1 ? "producto" : "productos"}</span>
         </div>
@@ -112,7 +112,7 @@ const CartPage = () => {
             <ShoppingBag className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
             <h3 className="text-xl font-bold mb-2">{__t("Tu carrito está vacío")}</h3>
             <p className="text-muted-foreground mb-6">{__t("Explora el marketplace y encuentra productos de la comunidad.")}</p>
-            <Link to="/marketplace"><Button>{__t("Ir al Marketplace")}</Button></Link>
+            <Link to="/mall"><Button>{__t("Ir al MALL")}</Button></Link>
           </div>
         ) : (
           <>
@@ -130,7 +130,7 @@ const CartPage = () => {
                 </div>
                 {g.items.map((it) => (
                   <div key={`${it.product_id}:${it.variant_id || ""}`} className="flex items-center gap-3" data-testid={`cart-item-${it.product_id}`}>
-                    <Link to={`/marketplace/${it.product_id}`} className="shrink-0">{it.image ? <img src={it.image} alt="" className="w-14 h-14 rounded-xl object-cover" /> : <div className="w-14 h-14 rounded-xl bg-muted grid place-items-center"><Package className="w-5 h-5 text-muted-foreground" /></div>}</Link>
+                    <Link to={`/mall/p/${it.product_id}`} className="shrink-0">{it.image ? <img src={it.image} alt="" className="w-14 h-14 rounded-xl object-cover" /> : <div className="w-14 h-14 rounded-xl bg-muted grid place-items-center"><Package className="w-5 h-5 text-muted-foreground" /></div>}</Link>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{it.title}{it.variant_label && <span className="text-muted-foreground font-normal" data-testid={`cart-item-variant-${it.product_id}`}> · {it.variant_label}</span>}</p>
                       <p className="text-xs text-muted-foreground">{fmtMoney(it.price, g.currency)} c/u{it.stock != null && ` · ${it.stock} disp.`}{it.fulfillment?.mode === "prepared" && ` · se prepara en ${it.fulfillment.preparation_days} d.`}</p>

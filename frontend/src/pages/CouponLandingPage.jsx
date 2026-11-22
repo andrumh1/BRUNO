@@ -46,7 +46,7 @@ export default function CouponLandingPage() {
         <div className="grid grid-cols-1 gap-2 pt-1">
           <Button className="rounded-full" onClick={() => navigate(`/profile/${c.seller.id}`)} data-testid="coupon-landing-profile"><User className="w-4 h-4 mr-1.5" /> {__t("Ver perfil del creador")}</Button>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className="rounded-full" onClick={() => navigate("/marketplace")} data-testid="coupon-landing-market"><Store className="w-4 h-4 mr-1.5" /> {__t("Tienda")}</Button>
+            <Button variant="outline" className="rounded-full" onClick={() => navigate("/mall")} data-testid="coupon-landing-market"><Store className="w-4 h-4 mr-1.5" /> {__t("Tienda")}</Button>
             <Button variant="outline" className="rounded-full" onClick={() => navigate("/lives")} data-testid="coupon-landing-lives"><Radio className="w-4 h-4 mr-1.5" /> {__t("Lives")}</Button>
           </div>
         </div>

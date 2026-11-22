@@ -2628,6 +2628,8 @@ api_router.include_router(admin_maintenance_router)
 # Share / OG meta-cards
 from routers.share_og import router as share_og_router
 api_router.include_router(share_og_router)
+from routers.mall import router as mall_router  # noqa: E402
+api_router.include_router(mall_router)
 from routers.map_pins import router as map_pins_router
 api_router.include_router(map_pins_router)
 from routers.map_explore import router as map_explore_router, ensure_indexes as _map_explore_indexes
@@ -2886,6 +2888,8 @@ async def ovc_indexes_startup():
         await _ovc_indexes()
         await _identity_indexes()
         await _map_explore_indexes()
+        from services.mall import ensure_indexes as _mall_indexes  # noqa: PLC0415
+        await _mall_indexes()
     except Exception as e:
         logger.warning(f"ovc/identity indexes: {e}")
 

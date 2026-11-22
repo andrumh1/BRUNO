@@ -12,7 +12,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const COUNTRIES = [["US", "Estados Unidos"], ["CA", "Canadá"], ["GB", "Reino Unido"], ["ES", "España"], ["DE", "Alemania"], ["FR", "Francia"], ["IT", "Italia"], ["PT", "Portugal"], ["NL", "Países Bajos"], ["CH", "Suiza"], ["MX", "México"], ["CO", "Colombia"], ["BR", "Brasil"], ["AR", "Argentina"]];
-const SOURCES = [["all", "Todo"], ["marketplace", "Marketplace"], ["gift", "Regalos"], ["live_ticket", "Lives privados"], ["views", "Views"]];
+const SOURCES = [["all", "Todo"], ["marketplace", "MALL"], ["gift", "Regalos"], ["live_ticket", "Lives privados"], ["views", "Views"]];
 export const downloadReceiptPdf = async (receipt, headers) => {
   const r = await axios.get(`${API}/earnings/receipts/${receipt.id}/pdf`, { headers, responseType: "blob" });
   const url = URL.createObjectURL(new Blob([r.data], { type: "application/pdf" }));
@@ -60,7 +60,7 @@ const GoalRing = ({ goal, cur, onSave }) => {
   );
 };
 
-const SRC_LABEL = { marketplace: "Ventas Marketplace", gift: "Regalos en vivo", live_ticket: "Entradas a lives privados", views: "Views de video" };
+const SRC_LABEL = { marketplace: "Ventas MALL", gift: "Regalos en vivo", live_ticket: "Entradas a lives privados", views: "Views de video" };
 
 const StatementCard = ({ st, open, onToggle, onPdf, busy }) => (
   <div className="rounded-2xl border border-border/60 p-3 text-sm" data-testid={`statement-${st.id}`} data-period={st.period}>
@@ -205,7 +205,7 @@ export default function MyEarningsPage() {
         <section className="rounded-3xl border border-border/60 p-4" data-testid="earnings-fees">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">{__t("Cómo se reparte")}</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-            {[[__t("Marketplace"), `${100 - sum.fees.marketplace_pct} %`, sum.by_source.marketplace], [__t("Regalos"), `${100 - sum.fees.gift_pct} %`, sum.by_source.gift], [__t("Live privado"), `${100 - sum.fees.live_ticket_pct} %`, sum.by_source.live_ticket], [__t("Views"), "Octo Bronce por cada view válida", sum.by_source.views]].map(([l, v, s]) => (
+            {[[__t("MALL"), `${100 - sum.fees.marketplace_pct} %`, sum.by_source.marketplace], [__t("Regalos"), `${100 - sum.fees.gift_pct} %`, sum.by_source.gift], [__t("Live privado"), `${100 - sum.fees.live_ticket_pct} %`, sum.by_source.live_ticket], [__t("Views"), "Octo Bronce por cada view válida", sum.by_source.views]].map(([l, v, s]) => (
               <div key={l}><p className="text-[11px] text-muted-foreground">{l} · {__t("recibes")} {v}</p><p className="tabular-nums font-semibold">{s ? fmtMoney(s.net, cur) : "—"}</p></div>
             ))}
           </div>

@@ -7,8 +7,8 @@ import PremiumPage from "@/pages/PremiumPage";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const NEXT = { live_ticket: (ref) => `/lives/${ref}?paid=1`, gift: (ref) => `/lives/${ref}`, marketplace: (ref) => `/marketplace/${ref}`, marketplace_order: () => "/purchases?tab=orders", piup: () => "/piup?tab=my-tags", promotion: () => "/monetization" };
-const LABEL = { live_ticket: "Tu entrada está confirmada", gift: "Regalo enviado al creador", marketplace: "Pedido pagado", marketplace_order: "Pedido pagado · los vendedores ya fueron avisados", piup: "Pedido PIUP pagado · OVC lo prepara", promotion: "Promoción activada" };
+const NEXT = { live_ticket: (ref) => `/lives/${ref}?paid=1`, gift: (ref) => `/lives/${ref}`, marketplace: (ref) => `/mall/p/${ref}`, marketplace_order: () => "/purchases?tab=orders", piup: () => "/piup?tab=my-tags", promotion: () => "/monetization", mall_store: () => "/mall/my-stores" };
+const LABEL = { live_ticket: "Tu entrada está confirmada", gift: "Regalo enviado al creador", marketplace: "Pedido pagado", marketplace_order: "Pedido pagado · los vendedores ya fueron avisados", piup: "Pedido PIUP pagado · OVC lo prepara", promotion: "Promoción activada", mall_store: "Tienda adicional activada en el MALL" };
 
 // Success page never grants anything by itself: it polls the server, which only flips to "paid" via Stripe (webhook or verified session).
 export default function PaymentResultPage({ cancelled = false }) {
