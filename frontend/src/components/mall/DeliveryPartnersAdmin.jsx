@@ -18,7 +18,7 @@ export const DeliveryPartnersAdmin = ({ headers }) => {
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const save = async (body) => {
     setBusy(true);
-    try { await axios.post(`${API}/mall/admin/delivery-partners`, body, { headers }); setF(EMPTY); load(); brunoToast.success(__t("Plataforma guardada")); }
+    try { await axios.post(`${API}/mall/admin/delivery-partners`, body, { headers }); setF(EMPTY); load(); brunoToast.success(body.type === "courier" ? __t("Empresa de domicilios guardada") : __t("Plataforma guardada")); }
     catch (e) { const d = e?.response?.data?.detail; brunoToast.error((typeof d === "string" ? d : d?.message) || __t("No se pudo guardar")); }
     finally { setBusy(false); }
   };

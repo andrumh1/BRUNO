@@ -96,7 +96,7 @@ const ReviewItem = ({ r, isOwner, isAdmin, mine, H, onChanged, onOpenPhoto }) =>
   const [reply, setReply] = useState("");
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const hidePhotos = async () => { if (!window.confirm(__t("¿Ocultar las fotos de esta reseña? El texto y las estrellas se mantienen y el caso queda marcado para revisión."))) return; try { await axios.post(`${API}/mall/reviews/${r.id}/photos/hide`, {}, H); onChanged(); } catch (e) { brunoToast.error(detail(e) || __t("No se pudo ocultar")); } };
+  const hidePhotos = async () => { if (!window.confirm(__t("¿Ocultar las fotos de esta reseña? El texto y las estrellas se mantienen y el caso queda marcado para revisión."))) return; try { await axios.post(`${API}/mall/reviews/${r.id}/photos/hide`, {}, H); brunoToast.success(__t("Fotos ocultadas")); onChanged(); } catch (e) { brunoToast.error(detail(e) || __t("No se pudo ocultar")); } };
   const sendReply = async () => { setBusy(true); try { await axios.post(`${API}/mall/reviews/${r.id}/reply`, { text: reply }, H); setOpen(false); setReply(""); onChanged(); } catch (e) { brunoToast.error(detail(e) || __t("No se pudo responder")); } finally { setBusy(false); } };
   const remove = async () => { if (!window.confirm(__t("¿Retirar tu reseña?"))) return; try { await axios.delete(`${API}/mall/reviews/${r.id}`, H); onChanged(); } catch (e) { brunoToast.error(detail(e) || __t("No se pudo retirar")); } };
   return (

@@ -330,8 +330,9 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
                                                 "subtotal_minor": c["subtotal_minor"], "shipping_minor": c["shipping_minor"], "total_minor": c["total_minor"], "bruno_fee_minor": c["fee_minor"], "fee_pct": c["fee_pct"], "seller_net_minor": c["seller_net_minor"],
                                                 "delivery_mode": c["delivery_mode"], "address": body.address.model_dump() if (body.address and c["delivery_mode"] in ("ship", "delivery")) else None,
                                                 "order_type": c["order_type"], "store_id": c["store_id"], "store_ids": c["store_ids"], "store_name": c["store_name"], "fulfillment": c["fulfillment"],
-                                                "status": "pending_payment", "history": [{"status": "pending_payment", "at": ts, "by": current_user.id}], "carrier": None, "tracking_number": None, "courier": None,
-                                                "paid_in_bruno": True, "paid_via": base["paid_via"], "created_at": ts, "updated_at": ts})
+                                                "status": "pending_payment", "history": [] if octo_a else [{"status": "pending_payment", "at": ts, "by": current_user.id}], "carrier": None, "tracking_number": None, "courier": None,
+                                                "paid_in_bruno": True, "paid_via": base["paid_via"], "payment_octo_b": ob["b"], "payment_octo_b_minor": ob["minor"], "payment_charged_minor": charge, "payment_value_minor": total_minor, "payment_children": len(children),
+                                                "created_at": ts, "updated_at": ts})
     out = {"order_id": order_id, "total": money.fmt_minor(total_minor, cur), "charged": money.fmt_minor(charge, cur), "currency": cur, "sellers": len(children), "pay_with": body.pay_with,
            "octo_b": {"applied_b": ob["b"], "applied": money.fmt_minor(ob["minor"], cur), "max_b": ob["max_b"], "pct": ob["pct"]}}
     if octo_a:
@@ -476,7 +477,10 @@ async def update_status(order_id: str, body: StatusBody, current_user: User = De
         upd["tracking_number"] = body.tracking_number
     if body.carrier is not None:
         upd["carrier"] = body.carrier
-    await db.marketplace_orders.update_one({"id": order_id}, {"$set": upd, "$push": {"history": {"status": final_status, "at": now_iso(), "by": current_user.id, "note": body.note}}})
+    ops = {"$set": upd}
+    if final_status != "refunded":  # el reembolso con Octo ya dejó su propia línea en el historial
+        ops["$push"] = {"history": {"status": final_status, "at": now_iso(), "by": current_user.id, "note": body.note}}
+    await db.marketplace_orders.update_one({"id": order_id}, ops)
     try:
         target = o["buyer_id"] if is_seller else o["seller_id"]
         notif = {"id": str(uuid.uuid4()), "user_id": target, "actor_id": current_user.id, "type": "order_status", "message": f"Pedido {order_id[:8].upper()} · {labels.get(final_status, final_status)}",

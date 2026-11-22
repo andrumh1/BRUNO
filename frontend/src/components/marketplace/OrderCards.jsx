@@ -66,7 +66,7 @@ const CourierAssign = ({ order, headers, busy, setBusy, onChange }) => {
         <select value={pick} onChange={(e) => setPick(e.target.value)} className="w-full h-9 rounded-md border bg-background px-2 text-xs" data-testid={`order-courier-select-${order.id}`}>
           <option value="custom">{__t("Escribir mensajero…")}</option>
           {opts.store_couriers.length > 0 && <optgroup label={__t("Mis mensajeros")}>{opts.store_couriers.map((c) => <option key={c.id} value={`c:${c.id}`}>{c.name}{c.phone ? ` · ${c.phone}` : ""}</option>)}</optgroup>}
-          {opts.catalog.length > 0 && <optgroup label={__t("Empresas locales (catálogo BRUNO)")}>{opts.catalog.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name}{p.country ? ` · ${p.country}` : ""}</option>)}</optgroup>}
+          {opts.catalog.length > 0 && <optgroup label={__t("Empresas locales (catálogo BRUNO)")}>{opts.catalog.map((p) => <option key={p.id} value={`p:${p.id}`}>{p.name}{p.phone ? ` · ${p.phone}` : ""}{p.country ? ` · ${p.country}` : ""}</option>)}</optgroup>}
         </select>
       )}
       <div className="flex flex-wrap gap-2">
@@ -197,7 +197,13 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
       {order.ready_at && <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1" data-testid={`order-ready-at-${order.id}`}><CalendarCheck className="w-3 h-3" /> {role === "buyer" ? __t("El vendedor avisó: listo") : __t("Avisaste: listo")} {readyLabel(order)}</p>}
       {order.fulfillment?.mode === "prepared" && <p className="text-[11px] text-muted-foreground" data-testid={`order-fulfillment-${order.id}`}>Preparación: {order.fulfillment.preparation_days} día{order.fulfillment.preparation_days === 1 ? "" : "s"}{order.fulfillment.ready_by ? ` · listo aprox. ${new Date(order.fulfillment.ready_by).toLocaleDateString("es")}` : ""}</p>}
       {order.sale_type === "subscription" && <p className="text-[11px] text-primary font-medium" data-testid={`order-subscription-${order.id}`}>Suscripción{order.billing_reason === "subscription_cycle" ? " · renovación" : ""}{order.subscription_status === "canceled" ? " · cancelada" : ""}</p>}
-      {role === "seller" && <p className="text-[11px] text-muted-foreground">Comisión BRUNO {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}</p>}
+      {role === "seller" && <p className="text-[11px] text-muted-foreground">Comisión BRUNO {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}{order.paid_via === "octo_a" ? ` · ${__t("en Octo Oro, sin tarifa de tarjeta")}` : ""}</p>}
+      {role === "buyer" && (order.payment_octo_b_minor > 0 || order.paid_via === "octo_a") && (
+        <p className="text-[11px] text-emerald-700 dark:text-emerald-300" data-testid={`order-payment-note-${order.id}`}>
+          {order.payment_octo_b_minor > 0 ? `${__t("Descuento Octo Plata en este pago")}: −${fmtMoney(order.payment_octo_b_minor / 100, order.currency)} (${order.payment_octo_b} Plata) · ` : ""}
+          {order.paid_via === "octo_a" ? `${__t("Pagaste")} ${Number(order.payment_charged_minor || 0).toLocaleString("es")} Oro` : `${__t("Pagaste con tarjeta")} ${fmtMoney((order.payment_charged_minor || 0) / 100, order.currency)}`}{order.payment_children > 1 ? ` ${__t("por")} ${order.payment_children} ${__t("pedidos")}` : ""}
+        </p>
+      )}
       {["ship", "delivery"].includes(order.delivery_mode) && order.address && role === "seller" && (
         <p className="text-[11px] text-muted-foreground flex items-start gap-1" data-testid={`order-address-${order.id}`}><MapPin className="w-3 h-3 mt-0.5 shrink-0" />{order.address.name} · {order.address.line1}{order.address.line2 ? `, ${order.address.line2}` : ""}, {order.address.city}{order.address.state ? `, ${order.address.state}` : ""} {order.address.postal_code || ""} · {order.address.country}{order.address.phone ? ` · ${order.address.phone}` : ""}</p>
       )}

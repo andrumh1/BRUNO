@@ -223,7 +223,7 @@ const CartPage = () => {
             <Button className="w-full h-12 rounded-full text-base" disabled={blocked || processing} onClick={checkout} data-testid="cart-checkout-btn">
               {processing ? (payWith === "octo_a" ? __t("Pagando con Octo Oro…") : "Abriendo pago seguro…") : closedGroups.length > 0 ? <><Lock className="w-4 h-4 mr-2" /> {closedGroups[0].store.name} {__t("está cerrado")}</> : payWith === "octo_a" ? <><Coins className="w-4 h-4 mr-2" /> {oroEnough ? `${__t("Pagar")} ${oroNeeded.toLocaleString("es")} Oro` : __t("Saldo de Oro insuficiente")}</> : <><Lock className="w-4 h-4 mr-2" /> Pagar {fmtMoney(charge, summary.currency)}</>}
             </Button>
-            <div style={{ height: "var(--content-bottom, 80px)" }} />
+            <div style={{ height: "calc(var(--content-bottom, 80px) + 24px)" }} />
           </>
         )}
       </div>

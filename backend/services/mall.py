@@ -413,10 +413,12 @@ async def validate_couriers(items) -> list:
         it = it if isinstance(it, dict) else {}
         pid = (it.get("partner_id") or "").strip() or None
         partner = partners.get(pid) if pid else None
-        if pid and not partner:
-            raise HTTPException(status_code=400, detail="Empresa de domicilios no disponible en el catálogo")
         name = _clean(partner["name"] if partner else it.get("name"), 60)
         phone = _clean(it.get("phone") or (partner or {}).get("phone"), 30)
+        if pid and not partner:
+            if not name:
+                raise HTTPException(status_code=400, detail="Empresa de domicilios no disponible en el catálogo")
+            pid = None  # la empresa salió del catálogo: se conserva como mensajero propio (nombre + teléfono) y la tienda nunca queda bloqueada
         if not name or len(name) < 2:
             raise HTTPException(status_code=400, detail="Mensajero: indica el nombre (mínimo 2 letras)")
         if phone and not PHONE_RX.match(phone):

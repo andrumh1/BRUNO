@@ -33,7 +33,8 @@ export default function MallStorePage() {
   const [qr, setQr] = useState(false);
   const [askNotify, setAskNotify] = useState(false);
   const cartBar = React.useRef(null);
-  const tab = TABS.some(([id]) => id === sp.get("tab")) ? sp.get("tab") : "home";
+  const tabParam = sp.get("tab") === "menu" ? "catalog" : sp.get("tab");
+  const tab = TABS.some(([id]) => id === tabParam) ? tabParam : "home";
   const tabsRef = React.useRef(null);
   const setTab = (t) => { const n = new URLSearchParams(sp); if (t === "home") n.delete("tab"); else n.set("tab", t); setSp(n, { replace: true }); requestAnimationFrame(() => { const el = tabsRef.current; if (el && el.getBoundingClientRect().top > 24) el.scrollIntoView({ behavior: "smooth", block: "start" }); }); };
   const H = token ? { headers: { Authorization: `Bearer ${token}` } } : {};

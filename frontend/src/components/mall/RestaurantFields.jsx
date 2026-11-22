@@ -125,7 +125,7 @@ export const CouriersEditor = ({ items, onChange }) => {
       )}
       {list.map((c, i) => (
         <div key={c.id || i} className="grid grid-cols-[1fr_130px_32px] gap-1.5 items-center" data-testid={`courier-row-${i}`}>
-          {c.partner_id ? <span className="h-9 rounded-md border px-2 text-xs font-semibold inline-flex items-center gap-1 truncate" style={c.color ? { borderColor: c.color, color: c.color } : undefined} data-testid={`courier-partner-${i}`}><Bike className="w-3 h-3" />{c.name}</span>
+          {c.partner_id ? <span className="h-9 rounded-md border px-2 text-xs font-semibold inline-flex items-center gap-1 truncate" style={c.color ? { borderColor: c.color, color: c.color } : undefined} title={catalog.length && !catalog.some((p) => p.id === c.partner_id) ? __t("Ya no está en el catálogo: se guardará como mensajero propio") : undefined} data-testid={`courier-partner-${i}`}><Bike className="w-3 h-3" />{c.name}{catalog.length > 0 && !catalog.some((p) => p.id === c.partner_id) && <span className="ml-1 text-[10px] font-normal text-amber-700" data-testid={`courier-stale-${i}`}>· {__t("fuera del catálogo")}</span>}</span>
             : <Input placeholder={__t("Nombre del mensajero o empresa")} value={c.name || ""} onChange={(e) => upd(i, { name: e.target.value })} className="h-9 text-sm" data-testid={`courier-name-${i}`} />}
           <Input placeholder={__t("Teléfono")} value={c.phone || ""} onChange={(e) => upd(i, { phone: e.target.value })} className="h-9 text-sm" data-testid={`courier-phone-${i}`} />
           <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} className="text-destructive p-1" data-testid={`courier-remove-${i}`}><Trash2 className="w-4 h-4" /></button>
