@@ -29,7 +29,8 @@ export default function MallStorePage() {
   const [err, setErr] = useState(false);
   const [qr, setQr] = useState(false);
   const tab = TABS.some(([id]) => id === sp.get("tab")) ? sp.get("tab") : "home";
-  const setTab = (t) => { const n = new URLSearchParams(sp); if (t === "home") n.delete("tab"); else n.set("tab", t); setSp(n, { replace: true }); };
+  const tabsRef = React.useRef(null);
+  const setTab = (t) => { const n = new URLSearchParams(sp); if (t === "home") n.delete("tab"); else n.set("tab", t); setSp(n, { replace: true }); requestAnimationFrame(() => { const el = tabsRef.current; if (el && el.getBoundingClientRect().top > 24) el.scrollIntoView({ behavior: "smooth", block: "start" }); }); };
   const H = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
   const load = () => axios.get(`${API}/mall/stores/${storeId}`, H).then((r) => setStore(r.data)).catch(() => setErr(true));
   useEffect(() => { load(); }, [storeId, token]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -78,7 +79,7 @@ export default function MallStorePage() {
           </div>
         )}
 
-        <div className="mt-5 flex gap-1 p-1 rounded-full bg-card/70 backdrop-blur border w-full overflow-x-auto" data-testid="store-tabs">
+        <div ref={tabsRef} className="mt-5 flex gap-1 p-1 rounded-full bg-card/70 backdrop-blur border w-full overflow-x-auto scroll-mt-16" data-testid="store-tabs">
           {TABS.map(([id, label]) => <button key={id} onClick={() => setTab(id)} className={`flex-1 min-w-[80px] h-9 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${tab === id ? "bg-primary text-white shadow" : "text-muted-foreground hover:text-foreground"}`} data-testid={`store-tab-${id}`}>{id === "catalog" ? catalogLabel : __t(label)}</button>)}
         </div>
 

@@ -1,5 +1,6 @@
 /* Hoja de código QR reutilizable (tarjetas de tienda, producto y servicio): carga el QR del backend, permite descargar y copiar el enlace. */
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import axios from "axios";
 import { Download, Copy, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,9 +12,10 @@ export const CardQrSheet = ({ open, onClose, endpoint, title, fileName = "bruno-
   const [qr, setQr] = useState(null);
   const [err, setErr] = useState(false);
   useEffect(() => { if (!open) return; setQr(null); setErr(false); axios.get(endpoint).then((r) => setQr(r.data)).catch(() => setErr(true)); }, [open, endpoint]);
+  useEffect(() => { if (!open) return; const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open, onClose]);
   if (!open) return null;
-  const copy = async () => { try { await navigator.clipboard.writeText(qr.url); brunoToast.success(__t("Enlace copiado")); } catch { /* ignore */ } };
-  return (
+  const copy = async () => { try { await navigator.clipboard.writeText(qr.url); brunoToast.success(__t("Enlace copiado")); } catch { brunoToast.error(__t("No se pudo copiar el enlace")); } };
+  return createPortal(
     <div className="fixed inset-0 z-[10001] bg-black/55 backdrop-blur-sm grid place-items-center p-4" onClick={(e) => { e.stopPropagation(); onClose(); }} data-testid="qr-sheet">
       <div className="w-full max-w-xs rounded-3xl bg-card/90 backdrop-blur-xl border border-white/20 shadow-2xl p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3"><h3 className="font-bold text-sm truncate pr-2">{title || __t("Código QR")}</h3><button onClick={onClose} className="p-1 rounded-full hover:bg-muted" aria-label={__t("Cerrar")} data-testid="qr-close"><X className="w-4 h-4" /></button></div>
@@ -28,7 +30,8 @@ export const CardQrSheet = ({ open, onClose, endpoint, title, fileName = "bruno-
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

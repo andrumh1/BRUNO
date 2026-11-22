@@ -34,7 +34,7 @@ export default function MyStoresPage() {
           <div key={s.id} className="rounded-2xl border p-3 flex items-center gap-3" data-testid={`my-store-${s.id}`}>
             <div className="w-12 h-12 rounded-xl bg-muted overflow-hidden grid place-items-center shrink-0">{s.logo_url ? <img src={s.logo_url} alt="" className="w-full h-full object-cover" /> : s.kind === "restaurant" ? <UtensilsCrossed className="w-5 h-5 text-primary" /> : <Store className="w-5 h-5 text-primary" />}</div>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm truncate flex items-center gap-1">{s.name}<ConfirmedBadge store={s} size="icon" /></p>
+              <p className="font-semibold text-sm flex items-center gap-1 min-w-0"><span className="truncate min-w-0">{s.name}</span><ConfirmedBadge store={s} size="icon" /></p>
               <p className="text-[11px] text-muted-foreground truncate">@{s.handle} · {s.kind_label} · {s.listings_count} {__t("publicaciones")}</p>
               <span className={`inline-block mt-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${STATUS[s.status]?.[1] || ""}`} data-testid={`my-store-status-${s.id}`}>{__t(STATUS[s.status]?.[0] || s.status)}</span>
             </div>

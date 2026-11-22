@@ -26,9 +26,10 @@ const Row = ({ s, headers, onDone }) => {
       <div className="flex items-start gap-3">
         <div className="w-11 h-11 rounded-xl bg-muted overflow-hidden grid place-items-center shrink-0">{s.logo_url ? <img src={s.logo_url} alt="" className="w-full h-full object-cover" /> : <Store className="w-5 h-5 text-primary" />}</div>
         <div className="min-w-0 flex-1">
-          <p className="font-bold text-sm truncate flex items-center gap-1.5">{s.name} {s.is_confirmed && <BadgeCheck className="w-4 h-4 text-sky-500" />}</p>
+          <p className="font-bold text-sm flex items-center gap-1.5 min-w-0"><span className="truncate min-w-0">{s.name}</span>{s.is_confirmed && <BadgeCheck className="w-4 h-4 text-sky-500 shrink-0" />}</p>
           <p className="text-[11px] text-muted-foreground truncate">@{s.handle} · {s.kind_label} · {s.location || __t("sin ciudad")}</p>
-          <p className="text-[11px] text-muted-foreground truncate">{__t("Dueño")}: {s.owner?.name} {s.owner?.username ? `(@${s.owner.username})` : ""} · {s.owner?.email} · {s.owner?.email_verified ? "✓ correo" : "✗ correo"} · {s.owner?.phone_verified ? "✓ teléfono" : "✗ teléfono"}</p>
+          <p className="text-[11px] text-muted-foreground break-words">{__t("Dueño")}: {s.owner?.name} {s.owner?.username ? `(@${s.owner.username})` : ""} · {s.owner?.email}</p>
+          <p className="text-[11px] flex flex-wrap gap-x-2"><span className={s.owner?.email_verified ? "text-emerald-600" : "text-muted-foreground"}>{s.owner?.email_verified ? "✓" : "✗"} {__t("correo")}</span><span className={s.owner?.phone_verified ? "text-emerald-600" : "text-muted-foreground"}>{s.owner?.phone_verified ? "✓" : "✗"} {__t("teléfono")}</span></p>
         </div>
         <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${c.status === "pending" ? "bg-amber-500/15 text-amber-700" : c.status === "approved" ? "bg-emerald-500/15 text-emerald-700" : "bg-red-500/15 text-red-700"}`} data-testid={`confirmation-status-${s.id}`}>{c.status === "pending" ? __t("Pendiente") : c.status === "approved" ? __t("Aprobada") : __t("Rechazada")}</span>
       </div>

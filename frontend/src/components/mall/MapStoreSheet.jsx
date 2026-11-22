@@ -21,7 +21,7 @@ export const MapStoreSheet = ({ item, onClose }) => {
   return (
     <div className="fixed inset-0 z-[10000]" data-testid="map-store-sheet">
       <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <motion.div initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute inset-x-0 bottom-0 mx-auto max-w-md p-3" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
+      <motion.div initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="absolute inset-x-0 bottom-0 mx-auto max-w-md p-3 max-h-full overflow-y-auto" style={{ paddingBottom: "calc(var(--nav-reserve, 96px) + env(safe-area-inset-bottom, 0px) + 12px)" }}>
         <div className="rounded-3xl bg-background/85 backdrop-blur-2xl border border-white/30 shadow-2xl p-3 space-y-3">
           <div className="flex items-center justify-between px-1"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">{isStore ? __t("Tienda en el MALL") : item.category_label}</p><button onClick={onClose} className="p-1.5 rounded-full hover:bg-muted" aria-label={__t("Cerrar")} data-testid="map-store-sheet-close"><X className="w-4 h-4" /></button></div>
           {isStore ? <StoreCard store={itemToStore(item)} /> : (

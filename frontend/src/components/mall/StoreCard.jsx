@@ -25,7 +25,7 @@ export const StoreCard = ({ store, size = "grid", className = "", onFollowChange
   const design = storeDesign(store);
   const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
   const isRest = store.kind === "restaurant";
-  const share = async (e) => { stop(e); const url = storeShareLink(store); try { if (navigator.share) await navigator.share({ title: store.name, text: `${store.name} · MALL de BRUNO`, url }); else { await navigator.clipboard.writeText(url); brunoToast.success(__t("Enlace copiado")); } } catch { /* cancel */ } };
+  const share = async (e) => { stop(e); const url = storeShareLink(store); try { if (navigator.share) await navigator.share({ title: store.name, text: `${store.name} · MALL de BRUNO`, url }); else { await navigator.clipboard.writeText(url); brunoToast.success(__t("Enlace copiado")); } } catch (err) { if (err?.name !== "AbortError") brunoToast.error(__t("No se pudo compartir. Copia el enlace desde el QR.")); } };
   const follow = async (e) => {
     stop(e);
     if (!token) return navigate("/login");

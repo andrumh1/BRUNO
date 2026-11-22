@@ -1,0 +1,46 @@
+{
+  "summary": "Frontend-only test of BRUNO MALL Phase 1C, run in Playwright at 390x844 and 1920x800. I checked all 13 requested flows. They all work end to end: store profile tabs, @handle route, the public store card (flip, back side, QR, Ver perfil, page-open), the unconfirmed store showing no badge, the owner design flow (glass applied to both the profile header and the card front via data-preset, then reverted to editorial with accent #141414 and checked), the editor showing 'Confirmada', /mall/my-stores, the unconfirmed owner getting a 400 'Verifica tu correo o tu teléfono…' toast, the admin /admin/mall tabs and approved row, the /admin/money link, the non-admin seeing 'Solo administración', the map pin with its confirmed check and sheet (flip, close, Ver perfil), the profiles-bar bubble opening the sheet, the Restaurantes chip hiding the pin and Tiendas bringing it back, the Medellín service pin with its leaflet coverage circle, the business card linking to the store, the product page and product card linking to the store, the /mall directory and filters, and the legacy redirects. I found 3 real UI bugs: (a) QR sheet trapped inside the flipped card, (b) map store sheet buttons hidden under the bottom nav, (c) confirmed badge clipped on store tiles and card store links. Also found design issues on desktop.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "Google Maps JS", "issue": "Console shows 'BillingNotEnabledMapError'. The app falls back to OSM/leaflet correctly. The Google Cloud project behind the Maps key needs billing enabled before Google Maps can be used."}
+  ]},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CardQrSheet opened from StoreCard / MallCard (back side)", "issue": "The QR sheet uses `fixed inset-0`, but it is rendered inside the 3D-transformed flip container ([perspective]/rotateY). Because of that, 'fixed' is positioned relative to the card, not the screen. Measured rect: 358x480 at (16,89), not the full 390x844 viewport. The backdrop only covers the card, and the sheet looks dimmed/translucent. Clicking outside the card does not close it, and Escape does not close it either. The same happens on /mall/card/<productId>. Fix: render the sheet with createPortal(document.body).", "selector": "[data-testid=qr-sheet] inside [data-testid^=store-card-] and [data-testid^=mall-card-]", "priority": "HIGH"},
+      {"component": "MapStoreSheet (map, 390x844)", "issue": "The 'Ver perfil' (map-store-open-profile) and 'Cómo llegar' (map-store-directions) buttons sit at y=779, under the bottom nav. elementFromPoint returns nav-marketplace / nav-notifications, so a user cannot tap them. The floating bear assistant and the chat bubble also overlap the card in the sheet. You can still reach the profile through flip → store-card-open. Fix: add bottom padding (safe area plus nav height) to the sheet, or give it a z-index above the nav.", "selector": "[data-testid=map-store-open-profile], [data-testid=map-store-directions]", "priority": "HIGH"},
+      {"component": "StoreTile (/mall) and CardStoreLink (/c/<id>)", "issue": "The name is rendered as `<p class='truncate flex ...'>{name}<ConfirmedBadge size=icon/></p>`. With a long name the text overflows and pushes the badge out of the clipped box. On the tile the badge sits at x=257 while the tile ends at x=192, so the 'Tienda confirmada' check is invisible at 390px. Fix: wrap the name in `<span className='truncate min-w-0'>` and keep the badge as a shrink-0 sibling.", "selector": "[data-testid^=store-tile-] [data-testid^=confirmed-badge-], [data-testid^=card-store-link-]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Map chips for users without cards", "issue": "The '¿Creamos tu primera tarjeta?' reminder banner (card-reminder-dismiss) covers the map search bar and the category chips row at y≈56. A user cannot pick Tiendas/Restaurantes/Servicios until they dismiss it. Once dismissed, chip filtering works correctly.", "affected_selectors": ["[data-testid=map-chips]", "[data-testid=map-chip-restaurant]"]},
+      {"flow": "StoreCard share without navigator.share", "issue": "If the clipboard write fails, the catch block is silent, so the user gets no toast or feedback (seen in headless).", "affected_selectors": ["[data-testid^=store-card-share-]"]}
+    ],
+    "design_issues": [
+      {"screen": "Store profile, desktop 1920x800 (editorial preset)", "issues": ["The StoreHeader is 1498px tall: the square banner fills the 992px column. The store name, Follow button and tabs start at y≈1433–1510, so nothing but the photo is above the fold. Cap the banner height or aspect ratio on md+ screens."]},
+      {"screen": "Store profile header (editorial)", "issues": ["Shows a 'PORTFOLIO' label chip that comes from the card-builder preset. It does not fit a store.", "Clicking a tab does not scroll to its content on mobile; the panel is below the fold under the tall header."]},
+      {"screen": "Store card front (editorial)", "issues": ["About 60% of the front is empty and the banner image is not shown, while the profile header shows a large banner. The look is not quite 'the same' between profile and card for this preset (glass matches better)."]},
+      {"screen": "i18n (browser in English)", "issues": ["Mixed languages: the tab 'Catálogo' and the 'Today: …OPEN' row show untranslated or merged text; 'Rango de precios' / 'Ciudad o país' stay in Spanish in the filters; the store selector in filters is a native <select>."]},
+      {"screen": "Admin /admin/mall mobile", "issues": ["The owner line 'Dueño: … · correo · ✓ correo · ✗ teléfono' is truncated at 390px, so the verified-contact info (key for approving) is hidden."]},
+      {"screen": "Map summary row (no results)", "issues": ["The text 'Sin resultados aquí: aleja el mapa…' is cut off on the left inside the chips row."]},
+      {"screen": "Store editor confirmation form", "issues": ["The fields use placeholders only, so once filled there is no label showing what each field is (legal name, responsible person, NIT, etc.)."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Render CardQrSheet with a React portal (document.body) so it is not confined by the 3D flip transform in StoreCard/MallCard. Add Escape-to-close.",
+    "MapStoreSheet: lift the bottom action buttons above the bottom nav and the floating assistant/chat bubbles, using padding-bottom ≈ nav height plus safe area.",
+    "StoreTile and CardStoreLink (and any `truncate flex` name + badge pattern): put the name in a `truncate min-w-0` span so the ConfirmedBadge stays visible.",
+    "Limit the StoreHeader banner height on desktop, so the name, Follow and tabs are visible above the fold at 1920x800.",
+    "Optional: hide the 'PORTFOLIO' preset label in the store header; make the map card-reminder banner not cover the chips; translate the remaining strings; show feedback when sharing fails."
+  ],
+  "critical_code_review_comments": [
+    "StoreCard.jsx / MallCard.jsx: modal rendered inside a transformed ancestor breaks position:fixed. This is a systemic risk for any overlay placed inside a flip card.",
+    "StoreTile.jsx line 29 and CardStoreLink.jsx: 'truncate' on a flex container does not ellipsize the text node; the sibling badge overflows.",
+    "AdminMallPage: 'Rechazar' is offered on already-approved rows (revocation). This differs from the brief ('Aprobar/Rechazar sólo en pendientes'); confirm it is intended."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (frontend only)", "frontend": "~88%: all 13 flows work functionally; 3 UI bugs (QR overlay containment, map sheet buttons covered, badge clipped) plus design issues"},
+  "test_credentials": "Used from /app/memory/test_credentials.md: vitrinac1795379595, otrac1795379595, testc.admin / Prueba1234! (all work).",
+  "seed_data_creation": "Created a TEST_ business card (5205e37e-44ee-42a0-9e61-eb7064185569) for vitrinac to test card-store-link, then deleted it (204, then 404 on GET). The store design was changed to glass + #B8860B and then reverted to editorial + #141414 (checked: data-preset=editorial). Submitted the confirmation request for otrac's store; it was rejected with 400 as expected and no data changed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Testids: presets are preset-<id> (not design-preset-*); accents are accent-<HEX> plus accent-custom (input type=color); the QR sheet is data-testid=qr-sheet (not card-qr-sheet); confirm form fields are confirm-legal-name/responsible/tax-id/address/phone/email plus confirm-submit; the card store link is card-store-links / card-store-link-<id>. No vitrinac or other eligible store owner had a card, so you must create one to test card-store-link (POST /api/cards). Google Maps fails with BillingNotEnabled, so the map uses leaflet. On the map, dismiss card-reminder-dismiss first or the chips are covered. Legacy redirects: /marketplace→/mall, /marketplace/<id>→/mall/p/<id>, /marketplace/my-products and /marketplace/new→/login when logged out (protected /mall/my-products, /mall/new)."
+}

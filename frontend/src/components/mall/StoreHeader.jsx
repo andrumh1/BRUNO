@@ -12,6 +12,8 @@ import { storeDesign, storeToCardData } from "./storeDesign";
 
 export const StoreHeader = ({ store, compact = false, children, className = "", design: designProp, radius }) => {
   ensureCardFonts();
+  const [narrow, setNarrow] = React.useState(() => typeof window === "undefined" || window.innerWidth < 768);
+  React.useEffect(() => { const mq = window.matchMedia("(max-width: 767px)"); const fn = () => setNarrow(mq.matches); fn(); mq.addEventListener("change", fn); return () => mq.removeEventListener("change", fn); }, []);
   const design = React.useMemo(() => {
     const d = designProp || storeDesign(store);
     if (!compact) return d;
@@ -25,7 +27,7 @@ export const StoreHeader = ({ store, compact = false, children, className = "", 
     <div className={`relative overflow-hidden flex flex-col ${className}`} style={{ borderRadius: radius ?? design.layout.radius, color: t, fontFamily: bodyFont(design), boxShadow: compact ? "none" : depthShadow(design), border: `1px solid ${rgba(t, 0.08)}` }} data-testid="store-header" data-preset={design.preset}>
       <CardBackground design={design} data={data} />
       <div className="relative flex-1 flex flex-col">
-        <CardHeader data={data} design={design} pad={pad} narrow />
+        <CardHeader data={data} design={design} pad={pad} narrow={compact || narrow} />
         <div style={{ paddingLeft: pad, paddingRight: pad, paddingBottom: pad, paddingTop: pad * 0.6 }} className="flex flex-col gap-2 flex-1">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: rgba(t, 0.85) }}>
             <ConfirmedBadge store={store} size="xs" light />

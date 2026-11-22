@@ -83,7 +83,7 @@ export const EditorialHeader = ({ data, design, onChat, pad, narrow }) => {
     <div className={`relative grid items-end ${narrow ? "gap-5" : "grid-cols-[minmax(0,44%)_1fr] gap-7"}`} style={{ padding: pad, paddingBottom: 0 }} data-testid="card-editorial">
       <div className="relative w-full aspect-[3/4] overflow-hidden" style={{ borderRadius: Math.max(2, design.layout.radius - 4), boxShadow: "0 30px 60px -30px rgba(0,0,0,0.55)" }}>
         {img ? <img src={img} alt="" className="absolute inset-0 w-full h-full object-cover" style={coverFocus(design)} data-testid="card-cover-photo" /> : <FallbackCover design={design} />}
-        <span className="absolute left-3 top-3 text-[9px] font-bold uppercase tracking-[0.3em] px-2 py-1" style={{ backgroundColor: rgba(design.background.color, 0.85), color: t }}>{__t("Portfolio")}</span>
+        <span className="absolute left-3 top-3 text-[9px] font-bold uppercase tracking-[0.3em] px-2 py-1" style={{ backgroundColor: rgba(design.background.color, 0.85), color: t }}>{data.showcase?.coverLabel ?? __t("Portfolio")}</span>
       </div>
       <div className={`min-w-0 ${narrow ? "" : "pb-2"}`}>
         {specialty && <p className="text-[11px] uppercase tracking-[0.3em] opacity-70 mb-3" data-testid="card-specialty">{specialty}</p>}

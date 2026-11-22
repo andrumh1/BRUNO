@@ -21,5 +21,6 @@ export const storeToCardData = (store) => ({
   avatar_url: store?.logo_url || null,
   banner_url: store?.banner_url || null,
   card_type: STORE_KIND_LABELS[store?.kind] || "Tienda",
+  showcase: { coverLabel: STORE_KIND_LABELS[store?.kind] || "Tienda" },
   contact_info: { company: store?.kind === "restaurant" && store?.cuisine ? `cocina ${store.cuisine}` : undefined },
 });

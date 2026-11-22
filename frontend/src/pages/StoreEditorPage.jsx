@@ -243,12 +243,9 @@ const ConfirmationBox = ({ store, token, onChanged }) => {
       {!store.is_confirmed && c.status !== "pending" && (
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            <Input value={f.legal_name} onChange={(e) => setF({ ...f, legal_name: e.target.value })} placeholder={__t("Nombre legal del negocio")} data-testid="confirm-legal-name" />
-            <Input value={f.responsible} onChange={(e) => setF({ ...f, responsible: e.target.value })} placeholder={__t("Persona responsable")} data-testid="confirm-responsible" />
-            <Input value={f.tax_id} onChange={(e) => setF({ ...f, tax_id: e.target.value })} placeholder={__t("NIT / ID fiscal (opcional)")} data-testid="confirm-tax-id" />
-            <Input value={f.contact_phone} onChange={(e) => setF({ ...f, contact_phone: e.target.value })} placeholder={__t("Teléfono de contacto")} data-testid="confirm-phone" />
-            <Input value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} placeholder={__t("Dirección completa")} className="col-span-2" data-testid="confirm-address" />
-            <Input value={f.contact_email} onChange={(e) => setF({ ...f, contact_email: e.target.value })} placeholder={__t("Correo de contacto")} className="col-span-2" data-testid="confirm-email" />
+            {[["legal_name", "Nombre legal del negocio", "confirm-legal-name", ""], ["responsible", "Persona responsable", "confirm-responsible", ""], ["tax_id", "NIT / ID fiscal (opcional)", "confirm-tax-id", ""], ["contact_phone", "Teléfono de contacto", "confirm-phone", ""], ["address", "Dirección completa", "confirm-address", "col-span-2"], ["contact_email", "Correo de contacto", "confirm-email", "col-span-2"]].map(([k, label, tid, cls]) => (
+              <label key={k} className={`block ${cls}`}><span className="text-[11px] text-muted-foreground mb-1 block">{__t(label)}</span><Input value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} placeholder={__t(label)} data-testid={tid} /></label>
+            ))}
           </div>
           <p className="text-[11px] text-muted-foreground">{__t("Requisitos: nombre legal o responsable, dirección y un contacto verificado (correo o teléfono verificados en tu cuenta).")}</p>
           <Button type="button" className="rounded-full" onClick={send} disabled={busy || store.status !== "active"} data-testid="confirm-submit">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Solicitar confirmación")}</Button>
