@@ -5,6 +5,8 @@ Several sellers → charge on BRUNO + one stripe.Transfer per seller (source_tra
 Ledger: one parent entry (kind=marketplace_order, is_parent) + one child entry per seller (kind=marketplace) so earnings,
 refunds and reports stay per seller. PIUP (OVC) never goes through here: it is a platform sale (routers/piup.py).
 """
+import asyncio
+import time
 import uuid
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List
@@ -18,6 +20,7 @@ from utils.security import get_current_user
 from models.user import User
 from routers import money
 from services import mall as M
+from services import octo as O
 from services.financial import mall_fee_pct
 
 router = APIRouter(prefix="/marketplace", tags=["marketplace-orders"])
@@ -27,7 +30,8 @@ SELLER_TRANSITIONS = {"paid": ["processing", "shipped", "cancelled"], "processin
 # Pedidos de restaurante: Pagado → Preparando → Listo para recoger (recogida) | En camino (domicilio) → Entregado
 RESTAURANT_TRANSITIONS = {"paid": ["processing", "cancelled"], "processing": ["ready", "shipped", "cancelled"], "ready": ["delivered"], "shipped": ["delivered"]}
 STATUS_LABEL = {"pending_payment": "Pendiente de pago", "paid": "Pagado", "processing": "Preparando", "ready": "Listo para recoger", "shipped": "Enviado", "delivered": "Entregado", "cancelled": "Cancelado",
-                "refunded": "Reembolsado", "partially_refunded": "Reembolso parcial", "disputed": "En disputa", "failed": "Pago rechazado", "expired": "Expirado", "ready_notice": "Aviso de listo"}
+                "refunded": "Reembolsado", "partially_refunded": "Reembolso parcial", "disputed": "En disputa", "failed": "Pago rechazado", "expired": "Expirado", "ready_notice": "Aviso de listo", "courier_assigned": "Mensajero asignado"}
+CHECKOUT_TTL_SECONDS = 3600  # un pago no completado expira a la hora (Stripe cierra la sesión y el pedido pasa a «Expirado»)
 RESTAURANT_LABEL = {**STATUS_LABEL, "paid": "Recibido", "processing": "Preparando", "shipped": "En camino", "ready": "Listo para recoger"}
 CARRIERS: List[dict] = []  # Se llenará cuando OVC contrate transportadoras; la UI muestra el espacio reservado.
 RESTAURANT_STORE_PROJ = {"_id": 0, "id": 1, "owner_id": 1, "name": 1, "handle": 1, "slug": 1, "logo_url": 1, "kind": 1, "hours": 1, "special_hours": 1, "timezone": 1, "delivery_enabled": 1, "pickup_enabled": 1,
@@ -60,6 +64,17 @@ class CheckoutBody(BaseModel):
     delivery: dict = {}  # seller_id -> "ship" | "chat"
     address: Optional[Address] = None
     discount_code: Optional[str] = None
+    pay_with: str = Field("stripe", pattern="^(stripe|octo_a)$")  # tarjeta por Stripe u Octo Oro (saldo real, 100 Oro = 1 US$)
+    octo_b: int = Field(0, ge=0)  # Octo Plata como descuento parcial (hasta el % configurado del subtotal)
+
+
+class CourierBody(BaseModel):
+    courier_id: Optional[str] = None  # mensajero guardado en la tienda
+    partner_id: Optional[str] = None  # empresa del catálogo común (admin)
+    name: Optional[str] = Field(None, max_length=60)
+    phone: Optional[str] = Field(None, max_length=30)
+    note: Optional[str] = Field(None, max_length=200)
+    mark_on_the_way: bool = False
 
 
 class StatusBody(BaseModel):
@@ -158,12 +173,33 @@ async def _cart_groups(user_id: str):
     return list(groups.values()), problems, currency or "usd"
 
 
+async def _octo_cart(user_id: str, octo_b: int, base_minor: int, ship_minor: int, cur: str, pay_with: str) -> dict:
+    """Descuento con Octo Plata en el carrito: tope = % configurado del subtotal (sin envío) y saldo del comprador; con tarjeta el resto debe cumplir el mínimo de Stripe."""
+    cfg = await O.get_config()
+    pct = float(cfg["marketplace_b_discount_pct"])
+    bal = int(((await O._octo_wallet(user_id)).get("B")) or 0)
+    if cur != "usd" or octo_b <= 0:
+        return {"b": 0, "minor": 0, "max_b": 0, "pct": pct, "balance_b": bal}
+    max_minor = int(base_minor * pct / 100)
+    if pay_with == "stripe":
+        max_minor = min(max_minor, max(0, base_minor + ship_minor - money.MIN_CHARGE.get(cur, 50)))
+    max_b = min(O.prices_for_minor(max_minor, cfg)["B"], bal)
+    b = min(int(octo_b), max_b)
+    return {"b": b, "minor": O.b_to_minor(b, cfg) if b > 0 else 0, "max_b": max_b, "pct": pct, "balance_b": bal}
+
+
 @router.get("/cart/summary")
 async def cart_summary(current_user: User = Depends(get_current_user)):
     groups, problems, currency = await _cart_groups(current_user.id)
     fees = await money.get_fees()
+    subtotal = round(sum(g["subtotal"] for g in groups), 2)
+    cfg = await O.get_config()
+    bal = await O.balances(current_user.id)
+    base_minor = money.to_minor(subtotal, currency)
+    octo = {"a_balance": bal["A"]["amount"], "a_usd": bal["A"]["usd"], "b_balance": bal["B"]["amount"], "b_pct": float(cfg["marketplace_b_discount_pct"]), "rate_b_per_a": float(cfg["rates"].get("b_per_a") or 1),
+            "b_max": min(O.prices_for_minor(int(base_minor * float(cfg["marketplace_b_discount_pct"]) / 100), cfg)["B"], bal["B"]["amount"]) if currency == "usd" else 0, "a_enabled": currency == "usd"}
     return {"groups": groups, "problems": problems, "currency": currency, "carriers": CARRIERS, "bruno_fee_pct": fees["marketplace_pct"],
-            "subtotal": round(sum(g["subtotal"] for g in groups), 2), "items_count": sum(len(g["items"]) for g in groups)}
+            "subtotal": subtotal, "items_count": sum(len(g["items"]) for g in groups), "octo": octo, "checkout_ttl_minutes": CHECKOUT_TTL_SECONDS // 60}
 
 
 def _restaurant_mode(g: dict, mode: Optional[str], body: "CheckoutBody") -> tuple:
@@ -234,42 +270,77 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
                          "fulfillment": {"mode": mode, "zone": zone, "pickup_address": g["store"].get("address") if (g["type"] == "restaurant" and mode == "pickup") else None} if g["type"] == "restaurant" else None})
         total_minor += sub_minor + ship_minor
         fee_total += fee
-    if total_minor < money.MIN_CHARGE.get(cur, 50):
+    ship_total = sum(c["shipping_minor"] for c in children)
+    ob = await _octo_cart(current_user.id, body.octo_b, total_minor - ship_total, ship_total, cur, body.pay_with)
+    charge = total_minor - ob["minor"]  # lo que paga el comprador (tarjeta u Oro); cada vendedor cobra el valor COMPLETO de su parte
+    octo_a = body.pay_with == "octo_a"
+    if octo_a and cur != "usd":
+        raise HTTPException(status_code=400, detail="Octo Oro solo paga pedidos en USD")
+    if not octo_a and charge < money.MIN_CHARGE.get(cur, 50):
         raise HTTPException(status_code=400, detail="Importe inferior al mínimo permitido")
-    single = children[0] if len(children) == 1 else None
+    if ob["minor"] > 0:  # con descuento Plata el cobro va en una sola línea exacta
+        n_items = sum(len(c["items"]) for c in children)
+        line_items = [{"price_data": {"currency": cur, "unit_amount": charge, "product_data": {"name": f"Pedido MALL · {n_items} ítems · descuento Octo Plata aplicado"[:120]}}, "quantity": 1}]
     origin = body.origin_url.rstrip("/")
-    kwargs = dict(mode="payment", line_items=line_items, client_reference_id=order_id,
-                  success_url=f"{origin}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&kind=marketplace_order&ref={order_id}",
-                  cancel_url=f"{origin}/payment/cancel?kind=marketplace_order&ref={order_id}",
-                  metadata={"ledger_id": order_id, "kind": "marketplace_order", "buyer_id": current_user.id},
-                  payment_intent_data={"metadata": {"ledger_id": order_id, "kind": "marketplace_order"}, "transfer_group": order_id})
-    if single:
-        kwargs["payment_intent_data"].update({"application_fee_amount": single["fee_minor"], "transfer_data": {"destination": single["seller_account"]}})
-    try:
-        session = stripe.checkout.Session.create(**kwargs, idempotency_key=f"mkt-{order_id}")
-    except stripe.error.StripeError as e:
-        raise money._stripe_unavailable(e)
     ts = now_iso()
-    base = {"buyer_id": current_user.id, "currency": cur, "status": "initiated", "session_id": session.id, "payment_intent": None, "refunded_minor": 0, "disputed": False, "discount_minor": 0, "discount_code": None,
-            "quantity": 1, "fee_pct": fees["marketplace_pct"], "created_at": ts, "updated_at": ts, "fee_snapshot": fees, "origin_url": origin}
+    session = None
+    if octo_a:
+        if (await O.balance_of(current_user.id, "A")) < charge:
+            bal = await O.balance_of(current_user.id, "A")
+            raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "currency": "A", "balance": bal, "needed": charge, "message": f"Saldo de Octo Oro insuficiente: tienes {O.fmt(bal, 'A')} y necesitas {O.fmt(charge, 'A')}"})
+    else:
+        kwargs = dict(mode="payment", line_items=line_items, client_reference_id=order_id, expires_at=int(time.time()) + CHECKOUT_TTL_SECONDS,
+                      success_url=f"{origin}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&kind=marketplace_order&ref={order_id}",
+                      cancel_url=f"{origin}/payment/cancel?kind=marketplace_order&ref={order_id}",
+                      metadata={"ledger_id": order_id, "kind": "marketplace_order", "buyer_id": current_user.id},
+                      payment_intent_data={"metadata": {"ledger_id": order_id, "kind": "marketplace_order"}, "transfer_group": order_id})
+        # El cobro entra a BRUNO y cada vendedor recibe su neto en el libro (retirable): nunca cargo con destino directo, para no pagar dos veces.
+        try:
+            session = stripe.checkout.Session.create(**kwargs, idempotency_key=f"mkt-{order_id}")
+        except stripe.error.StripeError as e:
+            raise money._stripe_unavailable(e)
+    if ob["b"] > 0:  # Plata: con tarjeta se reserva (se quema al pagar o se devuelve si expira); con Oro se quema ya
+        try:
+            await O.spend(current_user.id, "B", ob["b"], idem=f"mkt_b_hold:{order_id}", kind="marketplace_discount_burn" if octo_a else "marketplace_discount_hold",
+                          ref={"ledger_id": order_id, "minor": ob["minor"]}, note=f"Descuento Octo Plata · pedido {order_id[:8].upper()}")
+        except O.InsufficientFunds as e:
+            raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": "Saldo de Octo Plata insuficiente", "currency": "B", "balance": e.balance, "needed": e.needed})
+    pi = f"octo:{order_id}" if octo_a else None
+    if octo_a:
+        try:
+            await O.spend(current_user.id, "A", charge, idem=f"mkt_order_a:{order_id}", kind="marketplace_pay", ref={"ledger_id": order_id, "order_id": order_id}, note=f"Compra en el MALL · pedido {order_id[:8].upper()}")
+        except O.InsufficientFunds as e:
+            if ob["b"] > 0:
+                await O.credit(current_user.id, "B", ob["b"], idem=f"mkt_b_release:{order_id}", kind="marketplace_discount_release", ref={"ledger_id": order_id}, note="Descuento Octo Plata devuelto (pago no completado)")
+            raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "currency": "A", "balance": e.balance, "needed": e.needed, "message": f"Saldo de Octo Oro insuficiente: tienes {O.fmt(e.balance, 'A')} y necesitas {O.fmt(e.needed, 'A')}"})
+    base = {"buyer_id": current_user.id, "currency": cur, "status": "initiated", "session_id": session.id if session else None, "payment_intent": None, "refunded_minor": 0, "disputed": False, "discount_minor": 0, "discount_code": None,
+            "quantity": 1, "fee_pct": fees["marketplace_pct"], "created_at": ts, "updated_at": ts, "fee_snapshot": fees, "origin_url": origin, "paid_via": "octo_a" if octo_a else "stripe", "octo_b": ob["b"], "octo_b_minor": ob["minor"]}
     n_rest = sum(1 for c in children if c["order_type"] == "restaurant")
-    parent = {**base, "id": order_id, "kind": "marketplace_order", "ref_id": order_id, "seller_id": None, "seller_account": None, "is_parent": True, "subtotal_minor": total_minor - sum(c["shipping_minor"] for c in children),
-              "shipping_minor": sum(c["shipping_minor"] for c in children), "total_minor": total_minor, "fee_minor": fee_total, "seller_net_minor": 0, "platform_revenue_minor": fee_total,
+    parent = {**base, "id": order_id, "kind": "marketplace_order", "ref_id": order_id, "seller_id": None, "seller_account": None, "is_parent": True, "subtotal_minor": total_minor - ship_total,
+              "shipping_minor": ship_total, "total_minor": charge, "value_total_minor": total_minor, "fee_minor": fee_total, "seller_net_minor": 0, "platform_revenue_minor": fee_total,
               "name": (f"Pedido MALL · {sum(len(c['items']) for c in children)} productos" if not n_rest else f"Pedido MALL · {sum(len(c['items']) for c in children)} ítems ({n_rest} restaurante{'s' if n_rest > 1 else ''})"),
-              "split_mode": "destination" if single else "transfers",
+              "split_mode": "ledger", "expires_at": (datetime.now(timezone.utc) + timedelta(seconds=CHECKOUT_TTL_SECONDS)).isoformat() if not octo_a else None,
               "meta": {"children": [c["id"] for c in children], "address": body.address.model_dump() if body.address else None, "store_ids": sorted({sid for c in children for sid in c["store_ids"]})}}
     await db.ledger_entries.insert_one(dict(parent))
     for c in children:
         await db.ledger_entries.insert_one({**base, **{k: c[k] for k in ("id", "seller_id", "seller_account", "subtotal_minor", "shipping_minor", "fee_minor", "fee_pct", "seller_net_minor", "total_minor", "name", "store_id", "store_ids")},
-                                            "kind": "marketplace", "ref_id": order_id, "parent_id": order_id, "platform_revenue_minor": c["fee_minor"],
-                                            "meta": {"order_id": order_id, "items": c["items"], "delivery_mode": c["delivery_mode"], "needs_transfer": not single, "order_type": c["order_type"], "store_id": c["store_id"]}})
+                                            "kind": "marketplace", "ref_id": order_id, "parent_id": order_id, "platform_revenue_minor": c["fee_minor"], "octo_b": 0, "octo_b_minor": 0,
+                                            "meta": {"order_id": order_id, "items": c["items"], "delivery_mode": c["delivery_mode"], "order_type": c["order_type"], "store_id": c["store_id"]}})
         await db.marketplace_orders.insert_one({"id": c["id"], "order_id": order_id, "ledger_id": c["id"], "buyer_id": current_user.id, "seller_id": c["seller_id"], "items": c["items"], "currency": cur,
                                                 "subtotal_minor": c["subtotal_minor"], "shipping_minor": c["shipping_minor"], "total_minor": c["total_minor"], "bruno_fee_minor": c["fee_minor"], "fee_pct": c["fee_pct"], "seller_net_minor": c["seller_net_minor"],
                                                 "delivery_mode": c["delivery_mode"], "address": body.address.model_dump() if (body.address and c["delivery_mode"] in ("ship", "delivery")) else None,
                                                 "order_type": c["order_type"], "store_id": c["store_id"], "store_ids": c["store_ids"], "store_name": c["store_name"], "fulfillment": c["fulfillment"],
-                                                "status": "pending_payment", "history": [{"status": "pending_payment", "at": ts, "by": current_user.id}], "carrier": None, "tracking_number": None,
-                                                "paid_in_bruno": True, "created_at": ts, "updated_at": ts})
-    return {"checkout_url": session.url, "session_id": session.id, "order_id": order_id, "total": money.fmt_minor(total_minor, cur), "currency": cur, "sellers": len(children)}
+                                                "status": "pending_payment", "history": [{"status": "pending_payment", "at": ts, "by": current_user.id}], "carrier": None, "tracking_number": None, "courier": None,
+                                                "paid_in_bruno": True, "paid_via": base["paid_via"], "created_at": ts, "updated_at": ts})
+    out = {"order_id": order_id, "total": money.fmt_minor(total_minor, cur), "charged": money.fmt_minor(charge, cur), "currency": cur, "sellers": len(children), "pay_with": body.pay_with,
+           "octo_b": {"applied_b": ob["b"], "applied": money.fmt_minor(ob["minor"], cur), "max_b": ob["max_b"], "pct": ob["pct"]}}
+    if octo_a:
+        entry = await db.ledger_entries.find_one_and_update({"id": order_id, "status": "initiated"}, {"$set": {"status": "paid", "paid_at": ts, "payment_intent": pi, "updated_at": ts}}, projection={"_id": 0}, return_document=True)
+        await money._fulfil_marketplace_order(entry)
+        asyncio.create_task(money._send_receipt(entry, quiet=True))
+        bal = await O.balances(current_user.id)
+        return {**out, "paid": True, "paid_via": "octo_a", "octo_a_spent": charge, "balances": {k: bal[k]["amount"] for k in ("A", "B", "C")}}
+    return {**out, "checkout_url": session.url, "session_id": session.id, "expires_in_minutes": CHECKOUT_TTL_SECONDS // 60}
 
 
 def _labels(o: dict) -> dict:
@@ -394,24 +465,93 @@ async def update_status(order_id: str, body: StatusBody, current_user: User = De
         raise HTTPException(status_code=403, detail="Sin permiso")
     if body.status not in allowed:
         raise HTTPException(status_code=400, detail=f"No puedes pasar de «{labels.get(o['status'])}» a «{labels.get(body.status, body.status)}»")
+    final_status = body.status
     if body.status == "cancelled" and o["status"] in ("paid", "processing"):
-        # El vendedor cancela → reembolso completo al comprador por la vía oficial (Stripe); el estado final lo fija el webhook.
-        await money.refund(money.RefundBody(ledger_id=o["ledger_id"], reason=body.note or "Cancelado por el vendedor"), current_user)
-    upd = {"status": body.status, "updated_at": now_iso()}
+        # El vendedor cancela → reembolso completo al comprador por la vía oficial: Stripe (el estado final lo fija el webhook) u Octo Oro (inmediato → Reembolsado).
+        res = await money.refund(money.RefundBody(ledger_id=o["ledger_id"], reason=body.note or "Cancelado por el vendedor"), current_user)
+        if (res or {}).get("via") == "octo_a":
+            final_status = "refunded"
+    upd = {"status": final_status, "updated_at": now_iso()}
     if body.tracking_number is not None:
         upd["tracking_number"] = body.tracking_number
     if body.carrier is not None:
         upd["carrier"] = body.carrier
-    await db.marketplace_orders.update_one({"id": order_id}, {"$set": upd, "$push": {"history": {"status": body.status, "at": now_iso(), "by": current_user.id, "note": body.note}}})
+    await db.marketplace_orders.update_one({"id": order_id}, {"$set": upd, "$push": {"history": {"status": final_status, "at": now_iso(), "by": current_user.id, "note": body.note}}})
     try:
         target = o["buyer_id"] if is_seller else o["seller_id"]
-        notif = {"id": str(uuid.uuid4()), "user_id": target, "actor_id": current_user.id, "type": "order_status", "message": f"Pedido {order_id[:8].upper()} · {labels.get(body.status, body.status)}",
+        notif = {"id": str(uuid.uuid4()), "user_id": target, "actor_id": current_user.id, "type": "order_status", "message": f"Pedido {order_id[:8].upper()} · {labels.get(final_status, final_status)}",
                  "from_user_id": current_user.id, "target_id": order_id, "target_type": "marketplace_order", "url": "/purchases" if is_seller else "/marketplace/my-products?tab=orders", "is_read": False, "created_at": now_iso()}
         await db.notifications.insert_one(dict(notif))
         from utils.notification_realtime import emit_notification_ws
         await emit_notification_ws(notif)
         from routers.push_notifications import send_push_notification, NotificationPayload
-        await send_push_notification(target, NotificationPayload(title="Pedido actualizado", body=notif["message"], url=notif["url"], tag=f"order_{order_id}_{body.status}", data={"category": "order_updates"}))
+        await send_push_notification(target, NotificationPayload(title="Pedido actualizado", body=notif["message"], url=notif["url"], tag=f"order_{order_id}_{final_status}", data={"category": "order_updates"}))
     except Exception:
         pass
+    return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+
+
+async def _notify_buyer(o: dict, message: str, by: str, url: str = "/purchases?tab=orders", tag: str = "courier"):
+    try:
+        notif = {"id": str(uuid.uuid4()), "user_id": o["buyer_id"], "actor_id": by, "type": "order_status", "message": message, "from_user_id": by, "target_id": o["id"], "target_type": "marketplace_order",
+                 "url": url, "is_read": False, "created_at": now_iso()}
+        await db.notifications.insert_one(dict(notif))
+        from utils.notification_realtime import emit_notification_ws
+        await emit_notification_ws(notif)
+        from routers.push_notifications import send_push_notification, NotificationPayload
+        await send_push_notification(o["buyer_id"], NotificationPayload(title="Tu pedido", body=message[:140], url=url, tag=f"order_{o['id']}_{tag}", data={"category": "order_updates"}))
+    except Exception:  # noqa: BLE001
+        pass
+
+
+@router.get("/couriers/mine")
+async def my_couriers(current_user: User = Depends(get_current_user)):
+    """Mensajeros disponibles para el vendedor: los guardados en sus tiendas + las empresas locales del catálogo común (admin)."""
+    stores = await db.mall_stores.find({"owner_id": current_user.id, "status": "active"}, {"_id": 0, "id": 1, "name": 1, "couriers": 1}).to_list(20)
+    own = [{**c, "store_id": s["id"], "store_name": s["name"]} for s in stores for c in (s.get("couriers") or [])]
+    catalog = await db.mall_delivery_partners.find({"active": True, "type": "courier"}, {"_id": 0}).sort("name", 1).to_list(100)
+    return {"store_couriers": own, "catalog": catalog}
+
+
+@router.patch("/orders/{order_id}/courier")
+async def assign_courier(order_id: str, body: CourierBody, current_user: User = Depends(get_current_user)):
+    """La tienda asigna quién lleva el pedido (mensajero propio o empresa del catálogo) y el cliente recibe el aviso con nombre y teléfono."""
+    o = await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})
+    if not o or o["seller_id"] != current_user.id:
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    if o.get("delivery_mode") not in ("delivery", "ship"):
+        raise HTTPException(status_code=400, detail="Este pedido no es a domicilio")
+    if o["status"] not in ("paid", "processing", "shipped"):
+        raise HTTPException(status_code=400, detail="Solo en pedidos pagados, en preparación o en camino")
+    courier = None
+    if body.courier_id:
+        st = await db.mall_stores.find_one({"owner_id": current_user.id, "couriers.id": body.courier_id}, {"_id": 0, "couriers": 1})
+        courier = next((c for c in (st or {}).get("couriers") or [] if c["id"] == body.courier_id), None)
+        if not courier:
+            raise HTTPException(status_code=404, detail="Mensajero no encontrado en tus tiendas")
+    elif body.partner_id:
+        p = await db.mall_delivery_partners.find_one({"id": body.partner_id, "active": True, "type": "courier"}, {"_id": 0})
+        if not p:
+            raise HTTPException(status_code=404, detail="Empresa de domicilios no disponible")
+        courier = {"id": None, "name": p["name"], "phone": (body.phone or p.get("phone") or "").strip() or None, "partner_id": p["id"], "color": p.get("color"), "logo_url": p.get("logo_url")}
+    else:
+        name = (body.name or "").strip()
+        if len(name) < 2:
+            raise HTTPException(status_code=400, detail="Indica el nombre del mensajero o empresa")
+        phone = (body.phone or "").strip()
+        if phone and not M.PHONE_RX.match(phone):
+            raise HTTPException(status_code=400, detail="Teléfono no válido")
+        courier = {"id": None, "name": name[:60], "phone": phone or None, "partner_id": None}
+    ts = now_iso()
+    courier = {**courier, "assigned_at": ts, "note": (body.note or "").strip() or None}
+    code = order_id[:8].upper()
+    upd = {"courier": courier, "carrier": courier["name"], "updated_at": ts}
+    hist = [{"status": "courier_assigned", "at": ts, "by": current_user.id, "note": f"{courier['name']}{' · ' + courier['phone'] if courier.get('phone') else ''}"}]
+    if body.mark_on_the_way and o["status"] in ("paid", "processing"):
+        upd["status"] = "shipped"
+        hist.append({"status": "shipped", "at": ts, "by": current_user.id})
+    await db.marketplace_orders.update_one({"id": order_id}, {"$set": upd, "$push": {"history": {"$each": hist}}})
+    labels = _labels(o)
+    msg = f"Pedido {code} · lo lleva {courier['name']}" + (f" · {courier['phone']}" if courier.get("phone") else "") + (f" · {labels['shipped']}" if upd.get("status") == "shipped" else "")
+    await _notify_buyer(o, msg, current_user.id)
     return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]

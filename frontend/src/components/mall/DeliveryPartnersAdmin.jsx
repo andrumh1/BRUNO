@@ -8,7 +8,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
-const EMPTY = { name: "", type: "platform", url_hint: "", color: "#FF6A00", country: "" };
+const EMPTY = { name: "", type: "platform", url_hint: "", color: "#FF6A00", country: "", phone: "" };
 
 export const DeliveryPartnersAdmin = ({ headers }) => {
   const [list, setList] = useState(null);
@@ -29,7 +29,7 @@ export const DeliveryPartnersAdmin = ({ headers }) => {
         <ul className="rounded-2xl border divide-y">{list.map((p) => (
           <li key={p.id} className="flex items-center gap-2 px-3 py-2 text-sm" data-testid={`partner-row-${p.id}`}>
             <span className="w-3 h-3 rounded-full shrink-0" style={{ background: p.color || "#999" }} />
-            <span className="flex-1 min-w-0 truncate"><b>{p.name}</b> <span className="text-xs text-muted-foreground">· {p.type === "courier" ? __t("domicilios locales") : __t("plataforma")}{p.country ? ` · ${p.country}` : ""}{!p.active ? ` · ${__t("inactiva")}` : ""}</span></span>
+            <span className="flex-1 min-w-0 truncate"><b>{p.name}</b> <span className="text-xs text-muted-foreground">· {p.type === "courier" ? __t("domicilios locales") : __t("plataforma")}{p.country ? ` · ${p.country}` : ""}{p.phone ? ` · ${p.phone}` : ""}{!p.active ? ` · ${__t("inactiva")}` : ""}</span></span>
             <Button size="sm" variant={p.active ? "outline" : "default"} className="rounded-full h-7 text-xs" disabled={busy} onClick={() => save({ ...p, active: !p.active })} data-testid={`partner-toggle-${p.id}`}><Power className="w-3 h-3 mr-1" />{p.active ? __t("Desactivar") : __t("Activar")}</Button>
           </li>
         ))}</ul>
@@ -41,9 +41,10 @@ export const DeliveryPartnersAdmin = ({ headers }) => {
           <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} className="h-10 rounded-md border bg-background px-2 text-sm" data-testid="partner-type"><option value="platform">{__t("Plataforma de pedidos")}</option><option value="courier">{__t("Empresa local de domicilios")}</option></select>
           <Input value={f.url_hint} onChange={(e) => setF({ ...f, url_hint: e.target.value })} placeholder="https://…" data-testid="partner-url" />
           <Input value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} placeholder={__t("País / ciudad (opcional)")} data-testid="partner-country" />
+          {f.type === "courier" && <Input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder={__t("Teléfono de la empresa (opcional)")} data-testid="partner-phone" />}
           <label className="flex items-center gap-2 text-xs"><span>{__t("Color")}</span><input type="color" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} className="h-8 w-12 rounded" data-testid="partner-color" /></label>
         </div>
-        <Button size="sm" className="rounded-full" disabled={busy || f.name.trim().length < 2} onClick={() => save({ ...f, url_hint: f.url_hint || null, country: f.country || null })} data-testid="partner-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1" />{__t("Agregar")}</>}</Button>
+        <Button size="sm" className="rounded-full" disabled={busy || f.name.trim().length < 2} onClick={() => save({ ...f, url_hint: f.url_hint || null, country: f.country || null, phone: f.phone || null })} data-testid="partner-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1" />{__t("Agregar")}</>}</Button>
       </div>
     </section>
   );

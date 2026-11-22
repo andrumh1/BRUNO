@@ -702,6 +702,8 @@ async def cron_publish_scheduled(request: Request, background: BackgroundTasks):
     if not secret or not token or not hmac.compare_digest(token, secret):
         raise HTTPException(status_code=401, detail="Unauthorized")
     background.add_task(_publish_due_scheduled_posts)
+    from routers import money as _money  # noqa: PLC0415
+    background.add_task(_money.expire_stale_checkouts)  # MALL: pagos iniciados hace >1 h sin completar → «Expirado» (devuelve la Octo Plata reservada)
     return {"accepted": True, "run_id": request.headers.get("x-webhook-id")}
 
 

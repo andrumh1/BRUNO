@@ -75,7 +75,7 @@ OCTO_DEFAULTS = {
 }
 KIND_LABEL = {"earn": "Ganancia", "gift_sent": "Regalo enviado", "gift_received": "Regalo recibido", "gift_fee": "Corte de plataforma (regalo)", "transfer_out": "Transferencia enviada", "transfer_in": "Transferencia recibida",
               "template": "Plantilla premium", "marketplace_discount_hold": "Descuento Marketplace (reservado)", "marketplace_discount_burn": "Descuento Marketplace (quemado)", "marketplace_discount_release": "Descuento Marketplace (devuelto)",
-              "purchase": "Compra de Octo Oro", "migration": "Migración a Octo Oro"}
+              "purchase": "Compra de Octo Oro", "migration": "Migración a Octo Oro", "marketplace_pay": "Compra en el MALL", "marketplace_refund": "Reembolso de compra en el MALL"}
 
 
 def _deep_merge(base: dict, over: dict) -> dict:

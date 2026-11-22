@@ -53,6 +53,7 @@ class StoreBody(BaseModel):
     delivery_zones: List[dict] = Field(default_factory=list, max_length=20)  # [{name, fee, min_order}]
     pickup_enabled: bool = True  # restaurante: recogida en el local
     external_links: List[dict] = Field(default_factory=list, max_length=8)  # [{name, url, partner_id}] «Pedir también en» (Uber Eats, Rappi… del catálogo admin)
+    couriers: List[dict] = Field(default_factory=list, max_length=20)  # mensajeros / empresas locales de domicilio: [{id, name, phone, partner_id}]
 
 
 class CollectionBody(BaseModel):
@@ -119,7 +120,8 @@ def _tz(body: StoreBody) -> str:
 async def _kind_fields(body: StoreBody) -> dict:
     """Horario/contacto/pagos para cualquier tienda; campos de restaurante validados solo en ese tipo."""
     base = {"hours": M.validate_hours(body.hours) if body.hours else None, "special_hours": M.validate_special_hours(body.special_hours), "timezone": _tz(body), "contact": M.validate_contact(body.contact),
-            "payment_methods": M.validate_payment_methods(body.payment_methods), "external_links": await _links(body.external_links), "address": (body.address or "").strip() or None}
+            "payment_methods": M.validate_payment_methods(body.payment_methods), "external_links": await _links(body.external_links), "address": (body.address or "").strip() or None,
+            "couriers": await M.validate_couriers(body.couriers)}
     if body.kind != "restaurant":
         return {**base, "cuisine": None, "delivery_enabled": False, "delivery_coverage": None, "delivery_zones": [], "pickup_enabled": True}
     if body.cuisine and body.cuisine.strip().lower() not in M.CUISINES:

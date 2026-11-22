@@ -127,11 +127,15 @@ async def credit_platform_sale(*, idem_key: str, source: str, gross_minor: int, 
                             ref={**ref, "payment_intent": payment_intent}, name=name, release_days=0)
 
 
-async def record_refund(*, idem_base: str, payment_intent: str, refund_minor: int, kind: str = "refund", ref: Optional[dict] = None) -> list:
+async def record_refund(*, idem_base: str, payment_intent: str, refund_minor: int, kind: str = "refund", ref: Optional[dict] = None, ledger_entry_id: Optional[str] = None) -> list:
     """Reembolso/contracargo: entradas NEGATIVAS ligadas a las originales del mismo pago, proporcionales al importe devuelto.
+    `ledger_entry_id` acota a un solo pedido hijo (carrito multi-vendedor: no toca a los demás vendedores).
     Si el neto del vendedor ya fue retirado, queda saldo negativo a compensar (o reversa de transferencia según configuración)."""
     cfg = await get_money_config()
-    originals = await db.ledger.find({"ref.payment_intent": payment_intent, "net_minor": {"$gt": 0}, "source": {"$nin": ["refund", "chargeback"]}, "meta.split_from_withdrawal": {"$exists": False}}, {"_id": 0}).to_list(50)
+    q = {"ref.payment_intent": payment_intent, "net_minor": {"$gt": 0}, "source": {"$nin": ["refund", "chargeback"]}, "meta.split_from_withdrawal": {"$exists": False}}
+    if ledger_entry_id:
+        q["ref.ledger_entry_id"] = ledger_entry_id
+    originals = await db.ledger.find(q, {"_id": 0}).to_list(50)
     created = []
     for o in originals:
         ratio = min(1.0, refund_minor / o["gross_minor"]) if o["gross_minor"] else 1.0

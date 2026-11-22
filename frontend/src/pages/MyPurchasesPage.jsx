@@ -21,7 +21,7 @@ const PurchaseRow = ({ p, onResend, busy }) => (
       <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary grid place-items-center shrink-0"><Receipt className="w-4 h-4" /></div>
       <div className="min-w-0 flex-1">
         <p className="font-medium truncate">{p.name}</p>
-        <p className="text-[11px] text-muted-foreground">{KIND[p.kind] || p.kind} · {new Date(p.date).toLocaleString("es")} · <span data-testid={`purchase-status-${p.id}`}>{STATUS[p.status] || p.status}</span></p>
+        <p className="text-[11px] text-muted-foreground">{KIND[p.kind] || p.kind} · {new Date(p.date).toLocaleString("es")} · <span data-testid={`purchase-status-${p.id}`}>{STATUS[p.status] || p.status}</span>{p.paid_via === "octo_a" ? <span className="ml-1 rounded-full bg-emerald-500/10 text-emerald-700 px-1.5 py-0.5 font-semibold" data-testid={`purchase-octo-${p.id}`}>Octo Oro</span> : null}{p.status === "initiated" && p.expires_at ? <span className="ml-1" data-testid={`purchase-expires-${p.id}`}>· {__t("expira")} {new Date(p.expires_at).toLocaleTimeString("es", { timeStyle: "short" })}</span> : null}</p>
         {p.receipt_sent_at && <p className="text-[11px] text-emerald-600 flex items-center gap-1" data-testid={`purchase-receipt-${p.id}`}><CheckCircle2 className="w-3 h-3" /> Recibo enviado a {p.receipt_to}</p>}
       </div>
       <p className="font-bold tabular-nums shrink-0">{fmtMoney(p.total, p.currency)}</p>

@@ -2,6 +2,7 @@
 import logging
 import re
 import time
+import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -400,6 +401,32 @@ DELIVERY_PARTNER_SEED = [
     {"id": "glovo", "name": "Glovo", "type": "platform", "url_hint": "https://glovoapp.com/", "color": "#FFC244"},
 ]
 PARTNER_TYPES = ("platform", "courier")  # plataforma de pedidos (enlace externo) · empresa local de mensajería/domicilios
+PHONE_RX = re.compile(r"^\+?[0-9 ()\-]{6,20}$")
+MAX_COURIERS = 20
+
+
+async def validate_couriers(items) -> list:
+    """Mensajeros de la tienda: [{id, name, phone, partner_id}] — propios (nombre + teléfono) o tomados del catálogo común de empresas locales (admin)."""
+    out, seen = [], set()
+    partners = {p["id"]: p async for p in db.mall_delivery_partners.find({"active": True, "type": "courier"}, {"_id": 0})}
+    for it in (items or [])[:MAX_COURIERS]:
+        it = it if isinstance(it, dict) else {}
+        pid = (it.get("partner_id") or "").strip() or None
+        partner = partners.get(pid) if pid else None
+        if pid and not partner:
+            raise HTTPException(status_code=400, detail="Empresa de domicilios no disponible en el catálogo")
+        name = _clean(partner["name"] if partner else it.get("name"), 60)
+        phone = _clean(it.get("phone") or (partner or {}).get("phone"), 30)
+        if not name or len(name) < 2:
+            raise HTTPException(status_code=400, detail="Mensajero: indica el nombre (mínimo 2 letras)")
+        if phone and not PHONE_RX.match(phone):
+            raise HTTPException(status_code=400, detail=f"Mensajero «{name}»: teléfono no válido")
+        key = (name.lower(), pid)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"id": _clean(it.get("id"), 40) or uuid.uuid4().hex[:8], "name": name, "phone": phone, "partner_id": pid, "color": (partner or {}).get("color"), "logo_url": (partner or {}).get("logo_url")})
+    return out
 
 
 async def notify_followers_new_listing(product: dict) -> int:

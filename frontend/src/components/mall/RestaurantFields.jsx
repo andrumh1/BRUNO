@@ -1,7 +1,7 @@
 /* Campos propios del tipo Restaurante: cocina, horario por día (ABIERTO/CERRADO automático), domicilios por zona y enlaces externos «Pedir también en». */
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { Plus, Trash2, Link2, CalendarX } from "lucide-react";
+import { Plus, Trash2, Link2, CalendarX, Bike } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -104,6 +104,35 @@ export const SpecialHoursEditor = ({ items, onChange }) => {
       ))}
       {list.length < 60 && <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => onChange([...list, { date: "", closed: true, ranges: [], note: "" }])} data-testid="special-add"><CalendarX className="w-3.5 h-3.5 mr-1" />{__t("Agregar fecha especial")}</Button>}
       <p className="text-[11px] text-muted-foreground">{__t("Ese día manda esta regla sobre el horario semanal: el ABIERTO/CERRADO automático y los pedidos la respetan.")}</p>
+    </div>
+  );
+};
+
+
+/** Mensajeros / empresas locales de domicilio de la tienda: propios (nombre + teléfono) o del catálogo común (admin). Se asignan a cada pedido y el cliente recibe quién lo lleva. */
+export const CouriersEditor = ({ items, onChange }) => {
+  const [catalog, setCatalog] = useState([]);
+  useEffect(() => { axios.get(`${API}/mall/delivery-partners`).then((r) => setCatalog((r.data.partners || []).filter((p) => p.type === "courier"))).catch(() => setCatalog([])); }, []);
+  const list = items || [];
+  const used = new Set(list.map((c) => c.partner_id).filter(Boolean));
+  const upd = (i, patch) => onChange(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="space-y-2" data-testid="couriers-editor">
+      {catalog.filter((p) => !used.has(p.id)).length > 0 && (
+        <div className="flex flex-wrap gap-1.5" data-testid="courier-catalog">
+          {catalog.filter((p) => !used.has(p.id)).map((p) => <button key={p.id} type="button" onClick={() => onChange([...list, { name: p.name, phone: p.phone || "", partner_id: p.id, color: p.color }])} className="rounded-full border px-2.5 py-1 text-[11px] font-semibold hover:bg-muted inline-flex items-center gap-1" style={p.color ? { borderColor: p.color, color: p.color } : undefined} data-testid={`courier-pick-${p.id}`}><Plus className="w-3 h-3" />{p.name}{p.country ? ` · ${p.country}` : ""}</button>)}
+        </div>
+      )}
+      {list.map((c, i) => (
+        <div key={c.id || i} className="grid grid-cols-[1fr_130px_32px] gap-1.5 items-center" data-testid={`courier-row-${i}`}>
+          {c.partner_id ? <span className="h-9 rounded-md border px-2 text-xs font-semibold inline-flex items-center gap-1 truncate" style={c.color ? { borderColor: c.color, color: c.color } : undefined} data-testid={`courier-partner-${i}`}><Bike className="w-3 h-3" />{c.name}</span>
+            : <Input placeholder={__t("Nombre del mensajero o empresa")} value={c.name || ""} onChange={(e) => upd(i, { name: e.target.value })} className="h-9 text-sm" data-testid={`courier-name-${i}`} />}
+          <Input placeholder={__t("Teléfono")} value={c.phone || ""} onChange={(e) => upd(i, { phone: e.target.value })} className="h-9 text-sm" data-testid={`courier-phone-${i}`} />
+          <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} className="text-destructive p-1" data-testid={`courier-remove-${i}`}><Trash2 className="w-4 h-4" /></button>
+        </div>
+      ))}
+      {list.length < 20 && <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => onChange([...list, { name: "", phone: "" }])} data-testid="courier-add"><Plus className="w-3.5 h-3.5 mr-1" />{__t("Agregar mensajero propio")}</Button>}
+      <p className="text-[11px] text-muted-foreground">{__t("Al marcar un pedido en camino podrás elegir quién lo lleva: el cliente recibe el nombre y el teléfono. El pago sigue pasando por BRUNO.")}</p>
     </div>
   );
 };

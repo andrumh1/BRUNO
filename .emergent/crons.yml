@@ -1,6 +1,6 @@
 crons:
   - name: publish-scheduled
-    description: "Publica las publicaciones programadas cuya fecha ya llegó (cada 15 min)"
+    description: "Cada 15 min: publica las publicaciones programadas y expira los pagos del MALL no completados en 1 h"
     cron: "*/15 * * * *"
     endpoint: "{{BASE_URL}}/api/cron/publish-scheduled"
     method: POST

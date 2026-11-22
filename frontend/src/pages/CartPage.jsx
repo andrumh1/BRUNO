@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Truck, MessageCircle, AlertTriangle, Lock, Package, Store, Bike, UtensilsCrossed, ExternalLink } from "lucide-react";
+import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Truck, MessageCircle, AlertTriangle, Lock, Package, Store, Bike, UtensilsCrossed, ExternalLink, Coins } from "lucide-react";
 import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { openCheckout } from "@/lib/openCheckout";
 import { t as __t } from "@/contexts/LanguageContext";
+import { OctoPayBox } from "@/components/mall/OctoPayBox";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const EMPTY_ADDR = { name: "", phone: "", line1: "", line2: "", city: "", state: "", postal_code: "", country: "CO", notes: "" };
@@ -95,6 +96,8 @@ const CartPage = () => {
   const [delivery, setDelivery] = useState({});
   const [address, setAddress] = useState(EMPTY_ADDR);
   const [processing, setProcessing] = useState(false);
+  const [payWith, setPayWith] = useState("stripe");
+  const [octoB, setOctoB] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -114,19 +117,28 @@ const CartPage = () => {
   const needsAddress = summary?.groups.some((g) => delivery[g.key] === "ship" || (g.type === "restaurant" && (delivery[g.key] || "").startsWith("delivery")));
   const shippingTotal = (summary?.groups || []).reduce((a, g) => a + (delivery[g.key] === "ship" ? g.shipping : (zoneOf(g) ? Number(zoneOf(g).fee || 0) : 0)), 0);
   const total = (summary?.subtotal || 0) + shippingTotal;
+  const octo = summary?.octo;
+  const bMax = octo ? Math.min(octo.b_max, payWith === "stripe" ? Math.max(0, Math.floor((Math.round(total * 100) - 50) * octo.rate_b_per_a)) : octo.b_max) : 0;
+  const bApplied = Math.min(octoB, bMax);
+  const bDiscount = octo && bApplied > 0 ? Math.round(bApplied / octo.rate_b_per_a) / 100 : 0;
+  const charge = Math.max(0, Math.round((total - bDiscount) * 100) / 100);
+  const oroNeeded = Math.round(charge * 100);
+  const oroEnough = octo ? octo.a_balance >= oroNeeded : false;
   const closedGroups = (summary?.groups || []).filter((g) => g.type === "restaurant" && g.store.is_open === false);
   const restInvalid = (summary?.groups || []).some((g) => g.type === "restaurant" && ((delivery[g.key] || "").startsWith("delivery") ? (!zoneOf(g) || Number(zoneOf(g).min_order || 0) > g.subtotal) : delivery[g.key] !== "pickup"));
   const hardProblems = (summary?.problems || []).filter((p) => !p.soft);
-  const blocked = !summary || summary.groups.length === 0 || hardProblems.length > 0 || closedGroups.length > 0 || restInvalid || summary.groups.some((g) => !g.seller_ready) || (needsAddress && (!address.name || !address.line1 || !address.city || !address.country));
+  const blocked = !summary || summary.groups.length === 0 || hardProblems.length > 0 || closedGroups.length > 0 || restInvalid || summary.groups.some((g) => !g.seller_ready) || (needsAddress && (!address.name || !address.line1 || !address.city || !address.country)) || (payWith === "octo_a" && !oroEnough);
 
   const checkout = async () => {
     setProcessing(true);
     try {
-      const r = await axios.post(`${API}/marketplace/checkout`, { origin_url: window.location.origin, delivery, address: needsAddress ? address : null }, { headers });
+      const r = await axios.post(`${API}/marketplace/checkout`, { origin_url: window.location.origin, delivery, address: needsAddress ? address : null, pay_with: payWith, octo_b: bApplied }, { headers });
+      if (r.data.paid) { brunoToast.success(__t("Pedido pagado con Octo Oro")); navigate(`/payment/success?kind=marketplace_order&ref=${r.data.order_id}&paid=octo`); return; }
       openCheckout(r.data.checkout_url);
     } catch (e) {
       const d = e?.response?.data?.detail;
       if (d?.code === "cart_problems") { brunoToast.error(d.problems.map((p) => p.message).join(" · ")); load(); }
+      else if (d?.code === "octo_insufficient") { brunoToast.error(d.message || __t("Saldo Octo insuficiente")); load(); }
       else if (d?.code === "store_closed" || d?.code === "min_order" || d?.code === "zone_required") { brunoToast.error(d.message); load(); }
       else brunoToast.error(detailMsg(e) || "No se pudo iniciar el pago");
       setProcessing(false);
@@ -197,16 +209,19 @@ const CartPage = () => {
               </section>
             )}
 
+            {octo && <OctoPayBox octo={octo} payWith={payWith} onPayWith={setPayWith} octoB={octoB} onOctoB={setOctoB} bMax={bMax} bApplied={bApplied} bDiscount={bDiscount} charge={charge} oroNeeded={oroNeeded} oroEnough={oroEnough} currency={summary.currency} />}
+
             <section className="rounded-2xl bg-muted/40 p-4 space-y-1.5 text-sm" data-testid="cart-summary">
               <div className="flex justify-between"><span>{__t("Subtotal")}</span><span className="tabular-nums" data-testid="cart-subtotal">{fmtMoney(summary.subtotal, summary.currency)}</span></div>
               <div className="flex justify-between"><span>{summary.groups.some((g) => g.type === "restaurant") ? __t("Envío / domicilio") : __t("Envío")}</span><span className="tabular-nums" data-testid="cart-shipping">{shippingTotal > 0 ? fmtMoney(shippingTotal, summary.currency) : "—"}</span></div>
+              {bApplied > 0 && <div className="flex justify-between text-amber-700 dark:text-amber-300"><span>{__t("Octo Plata aplicados")} ({bApplied.toLocaleString("es")})</span><span className="tabular-nums" data-testid="cart-octo-b-line">−{fmtMoney(bDiscount, summary.currency)}</span></div>}
               <div className="flex justify-between text-muted-foreground text-xs"><span>{__t("Impuestos")}</span><span>{__t("Incluidos en el precio del vendedor")}</span></div>
-              <div className="flex justify-between font-bold text-base pt-1.5 border-t"><span>{__t("Total a pagar")}</span><span className="tabular-nums" data-testid="cart-total">{fmtMoney(total, summary.currency)}</span></div>
-              <p className="text-[11px] text-muted-foreground pt-1">Un solo pago seguro con Stripe. BRUNO reparte a cada tienda o vendedor y retiene su comisión (no se suma a tu total). No guardamos datos de tu tarjeta.</p>
+              <div className="flex justify-between font-bold text-base pt-1.5 border-t"><span>{payWith === "octo_a" ? __t("Total en Octo Oro") : bApplied > 0 ? __t("Total con tarjeta") : __t("Total a pagar")}</span><span className="tabular-nums" data-testid="cart-total">{payWith === "octo_a" ? `${oroNeeded.toLocaleString("es")} Oro (${fmtMoney(charge, summary.currency)})` : fmtMoney(charge, summary.currency)}</span></div>
+              <p className="text-[11px] text-muted-foreground pt-1">{payWith === "octo_a" ? __t("Pagas con tu saldo de Octo Oro (100 Oro = 1 US$). BRUNO reparte a cada tienda o vendedor y retiene su comisión; no hay tarifa de tarjeta.") : __t("Un solo pago seguro con Stripe. BRUNO reparte a cada tienda o vendedor y retiene su comisión (no se suma a tu total). No guardamos datos de tu tarjeta.")}{payWith === "stripe" && summary.checkout_ttl_minutes ? ` ${__t("Si no completas el pago en")} ${summary.checkout_ttl_minutes} min, ${__t("el pedido expira solo")}.` : ""}</p>
             </section>
 
             <Button className="w-full h-12 rounded-full text-base" disabled={blocked || processing} onClick={checkout} data-testid="cart-checkout-btn">
-              {processing ? "Abriendo pago seguro…" : closedGroups.length > 0 ? <><Lock className="w-4 h-4 mr-2" /> {closedGroups[0].store.name} {__t("está cerrado")}</> : <><Lock className="w-4 h-4 mr-2" /> Pagar {fmtMoney(total, summary.currency)}</>}
+              {processing ? (payWith === "octo_a" ? __t("Pagando con Octo Oro…") : "Abriendo pago seguro…") : closedGroups.length > 0 ? <><Lock className="w-4 h-4 mr-2" /> {closedGroups[0].store.name} {__t("está cerrado")}</> : payWith === "octo_a" ? <><Coins className="w-4 h-4 mr-2" /> {oroEnough ? `${__t("Pagar")} ${oroNeeded.toLocaleString("es")} Oro` : __t("Saldo de Oro insuficiente")}</> : <><Lock className="w-4 h-4 mr-2" /> Pagar {fmtMoney(charge, summary.currency)}</>}
             </Button>
             <div style={{ height: "var(--content-bottom, 80px)" }} />
           </>

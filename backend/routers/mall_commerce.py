@@ -1,7 +1,7 @@
 """MALL · Fase 2: reseñas de tienda (solo compradores), plataformas de domicilio (catálogo admin) y ventas por tienda para el dueño."""
 import re
 import uuid
-from typing import Optional
+from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -23,6 +23,7 @@ class ReviewBody(BaseModel):
     order_id: str
     rating: int = Field(ge=1, le=5)
     comment: Optional[str] = Field(default=None, max_length=500)
+    photos: List[str] = Field(default_factory=list, max_length=3)  # hasta 3 fotos subidas a BRUNO (https)
 
 
 class ReplyBody(BaseModel):
@@ -37,6 +38,7 @@ class PartnerBody(BaseModel):
     logo_url: Optional[str] = Field(default=None, max_length=500)
     color: Optional[str] = Field(default=None, max_length=7)
     country: Optional[str] = Field(default=None, max_length=60)
+    phone: Optional[str] = Field(default=None, max_length=30)  # empresas locales de domicilio
     active: bool = True
 
 
@@ -44,7 +46,7 @@ def _review_out(r: dict, users: dict) -> dict:
     u = users.get(r["user_id"]) or {}
     return {"id": r["id"], "store_id": r["store_id"], "rating": r["rating"], "comment": r.get("comment"), "created_at": r["created_at"], "reply": r.get("reply"),
             "order_code": (r.get("order_id") or "")[:8].upper(), "user": {"id": r["user_id"], "name": u.get("name") or "Cliente", "username": u.get("username"), "avatar_url": u.get("avatar_url")},
-            "items": r.get("items") or []}
+            "items": r.get("items") or [], "photos": [] if r.get("photos_hidden") else (r.get("photos") or []), "photos_hidden": bool(r.get("photos_hidden")), "photos_count": len(r.get("photos") or [])}
 
 
 async def _users(ids) -> dict:
@@ -61,8 +63,11 @@ async def store_reviews(store_id: str, skip: int = 0, limit: int = Query(20, le=
     rows = await db.mall_store_reviews.find({"store_id": store_id, "status": "visible"}, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
     users = await _users([r["user_id"] for r in rows])
     mine = await db.mall_store_reviews.find({"store_id": store_id, "user_id": current_user.id, "status": "visible"}, {"_id": 0, "id": 1, "order_id": 1}).to_list(50) if current_user else []
+    photos = []
+    async for r in db.mall_store_reviews.find({"store_id": store_id, "status": "visible", "photos_hidden": {"$ne": True}, "photos.0": {"$exists": True}}, {"_id": 0, "id": 1, "photos": 1, "rating": 1}).sort("created_at", -1).limit(12):
+        photos.extend({"url": u, "review_id": r["id"], "rating": r["rating"]} for u in r["photos"][:3])
     return {"reviews": [_review_out(r, users) for r in rows], "summary": {"rating_avg": s.get("rating_avg"), "rating_count": int(s.get("rating_count") or 0), "rating_dist": s.get("rating_dist") or {}},
-            "is_owner": bool(current_user and current_user.id == s["owner_id"]), "my_review_ids": [m["id"] for m in mine]}
+            "is_owner": bool(current_user and current_user.id == s["owner_id"]), "is_admin": bool(current_user and is_admin(current_user)), "my_review_ids": [m["id"] for m in mine], "customer_photos": photos[:12]}
 
 
 @router.get("/stores/{store_id}/reviews/eligibility")
@@ -90,8 +95,15 @@ async def create_review(store_id: str, body: ReviewBody, current_user: User = De
         raise HTTPException(status_code=409, detail="Este pedido ya tiene una reseña")
     M.rate_limit(f"review:{current_user.id}", 20)
     comment = (body.comment or "").strip() or None
+    photos = []
+    for u in body.photos:
+        u = (u or "").strip()
+        if not u.startswith("https://") or len(u) > 500:
+            raise HTTPException(status_code=400, detail="Las fotos deben ser archivos subidos a BRUNO (https)")
+        if u not in photos:
+            photos.append(u)
     ts = M.now_iso()
-    doc = {"id": str(uuid.uuid4()), "store_id": store_id, "user_id": current_user.id, "order_id": body.order_id, "rating": int(body.rating), "comment": comment, "status": "visible",
+    doc = {"id": str(uuid.uuid4()), "store_id": store_id, "user_id": current_user.id, "order_id": body.order_id, "rating": int(body.rating), "comment": comment, "status": "visible", "photos": photos[:3], "photos_hidden": False,
            "items": [i.get("title") for i in (o.get("items") or []) if i.get("store_id") in (None, store_id)][:4], "reply": None, "created_at": ts, "updated_at": ts}
     await db.mall_store_reviews.insert_one(dict(doc))
     summary = await M.refresh_store_rating(store_id)
@@ -123,6 +135,21 @@ async def reply_review(review_id: str, body: ReplyBody, current_user: User = Dep
     except Exception:  # noqa: BLE001
         pass
     return {"ok": True, "reply": reply}
+
+
+@router.post("/reviews/{review_id}/photos/hide")
+async def hide_review_photos(review_id: str, current_user: User = Depends(get_current_user)):
+    """La tienda (o un admin) oculta las fotos de una reseña inapropiada; el texto y las estrellas se mantienen y el caso queda marcado para revisión."""
+    r = await db.mall_store_reviews.find_one({"id": review_id, "status": "visible"}, {"_id": 0})
+    if not r:
+        raise HTTPException(status_code=404, detail="Reseña no encontrada")
+    s = await db.mall_stores.find_one({"id": r["store_id"]}, {"_id": 0, "owner_id": 1})
+    if not s or (s["owner_id"] != current_user.id and not is_admin(current_user)):
+        raise HTTPException(status_code=403, detail="Solo la tienda o un administrador")
+    if not r.get("photos"):
+        raise HTTPException(status_code=400, detail="Esta reseña no tiene fotos")
+    await db.mall_store_reviews.update_one({"id": review_id}, {"$set": {"photos_hidden": True, "photos_hidden_by": current_user.id, "photos_hidden_at": M.now_iso(), "flagged": True, "updated_at": M.now_iso()}})
+    return {"ok": True}
 
 
 @router.delete("/reviews/{review_id}")
@@ -158,7 +185,10 @@ async def upsert_partner(body: PartnerBody, current_user: User = Depends(get_cur
     pid = re.sub(r"[^a-z0-9_]+", "_", ((body.id or "").strip() or body.name.strip()).lower()).strip("_")[:40]
     if not pid:
         raise HTTPException(status_code=400, detail="Identificador no válido")
-    doc = {"id": pid, "name": body.name.strip(), "type": body.type, "url_hint": body.url_hint, "logo_url": body.logo_url, "color": body.color, "country": (body.country or "").strip() or None, "active": bool(body.active), "updated_at": M.now_iso(), "updated_by": current_user.id}
+    phone = (body.phone or "").strip() or None
+    if phone and not M.PHONE_RX.match(phone):
+        raise HTTPException(status_code=400, detail="Teléfono no válido")
+    doc = {"id": pid, "name": body.name.strip(), "type": body.type, "url_hint": body.url_hint, "logo_url": body.logo_url, "color": body.color, "country": (body.country or "").strip() or None, "phone": phone, "active": bool(body.active), "updated_at": M.now_iso(), "updated_by": current_user.id}
     await db.mall_delivery_partners.update_one({"id": pid}, {"$set": doc, "$setOnInsert": {"created_at": M.now_iso()}}, upsert=True)
     return await db.mall_delivery_partners.find_one({"id": pid}, {"_id": 0})
 

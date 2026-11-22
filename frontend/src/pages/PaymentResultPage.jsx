@@ -15,10 +15,11 @@ export default function PaymentResultPage({ cancelled = false }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const kind = params.get("kind"); const ref = params.get("ref"); const sid = params.get("session_id");
-  const [status, setStatus] = useState(cancelled ? "cancelled" : "checking");
+  const paidOcto = params.get("paid") === "octo";
+  const [status, setStatus] = useState(cancelled ? "cancelled" : paidOcto ? "paid" : "checking");
 
   useEffect(() => {
-    if (!kind || !sid || cancelled) return undefined;
+    if (!kind || !sid || cancelled || paidOcto) return undefined;
     let tries = 0; let t;
     const poll = async () => {
       try { const r = await axios.get(`${API}/money/status/${sid}`); if (["paid", "failed", "expired"].includes(r.data.status)) { setStatus(r.data.status); return; } } catch { /* retry */ }
@@ -26,7 +27,7 @@ export default function PaymentResultPage({ cancelled = false }) {
     };
     poll();
     return () => clearTimeout(t);
-  }, [kind, sid, cancelled]);
+  }, [kind, sid, cancelled, paidOcto]);
 
   if (!kind) return <PremiumPage />;
   const next = NEXT[kind] ? NEXT[kind](ref) : "/";
@@ -34,7 +35,7 @@ export default function PaymentResultPage({ cancelled = false }) {
     <div className="min-h-screen grid place-items-center p-6 text-center" data-testid="payment-result" data-status={status}>
       <div className="max-w-sm space-y-4">
         {status === "checking" && <><Loader2 className="w-10 h-10 mx-auto animate-spin text-primary" /><p className="font-semibold">{__t("Confirmando el pago con Stripe…")}</p><p className="text-sm text-muted-foreground">{__t("No cierres esta pantalla. Solo activamos la compra cuando el pago queda confirmado.")}</p></>}
-        {status === "paid" && <><CheckCircle2 className="w-12 h-12 mx-auto text-emerald-500" /><p className="font-bold text-lg">{LABEL[kind] || "Pago confirmado"}</p><p className="text-sm text-muted-foreground" data-testid="payment-receipt-note">{__t("Te hemos enviado el recibo a tu correo.")}</p><Button className="rounded-full" onClick={() => navigate(next)} data-testid="payment-continue-btn">{__t("Continuar")}</Button></>}
+        {status === "paid" && <><CheckCircle2 className="w-12 h-12 mx-auto text-emerald-500" /><p className="font-bold text-lg">{LABEL[kind] || "Pago confirmado"}</p><p className="text-sm text-muted-foreground" data-testid="payment-receipt-note">{paidOcto ? __t("Pagado con Octo Oro: cada tienda ya recibió su parte. Te hemos enviado el recibo a tu correo.") : __t("Te hemos enviado el recibo a tu correo.")}</p><Button className="rounded-full" onClick={() => navigate(next)} data-testid="payment-continue-btn">{__t("Continuar")}</Button></>}
         {["failed", "expired", "cancelled", "timeout"].includes(status) && <><XCircle className="w-12 h-12 mx-auto text-destructive" /><p className="font-bold text-lg">{status === "cancelled" ? "Pago cancelado" : status === "timeout" ? __t("Aún sin confirmación") : __t("El pago no se completó")}</p><p className="text-sm text-muted-foreground">{status === "timeout" ? __t("Si Stripe lo confirma, aparecerá en tus compras automáticamente.") : __t("No se ha realizado ningún cargo. Puedes intentarlo de nuevo.")}</p><Button variant="outline" className="rounded-full" onClick={() => navigate(next)} data-testid="payment-back-btn">{__t("Volver")}</Button></>}
       </div>
     </div>

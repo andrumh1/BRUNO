@@ -7,7 +7,7 @@ import os
 import sys
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -63,6 +63,10 @@ async def main():
         check("1 helper: restaurante→8, tienda de productos→3, servicio sin tienda→mall_services, producto suelto→marketplace", mall_fee_pct(fees, "restaurant") == 8 and mall_fee_pct(fees, "products") == 3 and mall_fee_pct(fees, None, "service") == fees["mall_services_pct"] and mall_fee_pct(fees, None, "product") == fees["marketplace_pct"])
         check("1 no-admin no puede cambiar comisiones → 403", (await c.put(f"{API}/money/admin/fees", json={"mall_restaurant_pct": 1}, headers=H(tB))).status_code == 403)
 
+        # tiendas QA antiguas del vendedor → eliminadas (soft) para no chocar con el tope de 10 tiendas por usuario; se conservan las 2 más recientes
+        old = list(mdb.mall_stores.find({"owner_id": uB, "status": {"$ne": "deleted"}, "name": {"$regex": "Cocina QA "}}, {"_id": 0, "id": 1}).sort("created_at", -1).skip(2))
+        if old:
+            mdb.mall_stores.update_many({"id": {"$in": [o["id"] for o in old]}}, {"$set": {"status": "deleted", "deleted_at": datetime.now(timezone.utc).isoformat(), "deleted_reason": "qa_cleanup"}})
         # ── 2. restaurante de testb (vendedor con cobros activos) ──
         tz = ZoneInfo("America/Bogota")
         tomorrow = (datetime.now(tz) + timedelta(days=1)).date().isoformat()

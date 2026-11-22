@@ -166,7 +166,7 @@ async def main():
         check("9a reintento de la misma transferencia (idem) no descuenta dos veces", r1.json().get("status") == "ok" and r2.json().get("status") == "duplicate" and (await bal(tA))["B"] == a3["B"] - 3)
 
         # ── 7. marketplace con descuento B: vendedor cobra el valor completo en A, la B baja y queda quemada, totales cuadran ──
-        r = await c.post(f"{API}/marketplace/products", json={"title": "Producto QA Octo", "description": "Descuento con Octo B", "price": 20, "currency": "USD", "category": "other", "images": ["https://picsum.photos/seed/octo/400"], "chat_delivery": True}, headers=H(tB)); pid = r.json()["id"]
+        r = await c.post(f"{API}/marketplace/products", json={"title": "Producto QA Octo", "description": "Descuento con Octo B", "price": 20, "currency": "USD", "category": "other", "images": ["https://picsum.photos/seed/octo/400"], "chat_delivery": True, "stock": 50, "condition": "new", "shipping_available": False}, headers=H(tB)); pid = r.json()["id"]
         q = (await c.post(f"{API}/money/quote", json={"kind": "marketplace", "ref_id": pid, "quantity": 1, "origin_url": API, "octo_b": 100000}, headers=H(tA))).json()
         check("7 cotización: tope de B = 20 % del precio (400 B = 4,00 US$), total con tarjeta 16,00, valor 20,00", (q.get("octo_b") or {}).get("max_b") == 400 and q["octo_b"]["applied_b"] == 400 and q["total"] == 16.0 and q["value_total"] == 20.0 and q["bruno_fee"] == 1.0, str(q.get("octo_b")) + f" total={q.get('total')}")
         bA_before = (await bal(tA))["B"]

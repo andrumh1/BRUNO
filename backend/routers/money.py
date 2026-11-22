@@ -7,6 +7,7 @@ La transferencia real al vendedor ocurre cuando RETIRA su saldo disponible (rout
 Reembolsos/contracargos = entradas negativas ligadas a la original. Importes siempre en unidades menores.
 """
 import asyncio
+import time as _time
 import csv
 import io
 import logging
@@ -557,6 +558,7 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
         line_items.append({"price_data": ship_pd, "quantity": 1})
     meta = {"ledger_id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id") or ""}
     kwargs = dict(mode="subscription" if is_sub else "payment", line_items=line_items, client_reference_id=entry_id,
+                  **({"expires_at": int(_time.time()) + CHECKOUT_TTL_MINUTES * 60} if body.kind == "marketplace" and not is_sub else {}),
                   success_url=f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&kind={body.kind}&ref={body.ref_id}",
                   cancel_url=f"{body.origin_url}/payment/cancel?kind={body.kind}&ref={body.ref_id}", metadata=meta)
     if is_sub:
@@ -660,25 +662,33 @@ async def _fulfil_marketplace_direct(entry: dict, m: dict, ts: str):
 
 
 async def _fulfil_marketplace_order(entry: dict):
-    """Cart paid: children → paid, stock down, cart cleared, transfers to each seller (multi-seller), sellers notified."""
+    """Cart paid (tarjeta u Octo Oro): children → paid, stock down, cart cleared, cada vendedor cobra el valor COMPLETO de su parte en el libro (retirable), sellers notified."""
     ts = now_iso()
     pi = entry.get("payment_intent")
+    octo_a = entry.get("paid_via") == "octo_a"
+    by = "octo" if octo_a else "stripe"
     children = await db.ledger_entries.find({"parent_id": entry["id"]}, {"_id": 0}).to_list(50)
     cfg = await get_money_config()
-    total_fee = await L.stripe_fee_for_payment_intent(pi, entry["total_minor"], cfg)
+    value_total = sum(int(c["total_minor"]) for c in children) or int(entry.get("value_total_minor") or entry["total_minor"])
+    total_fee = 0 if octo_a else await L.stripe_fee_for_payment_intent(pi, entry["total_minor"], cfg)
+    if int(entry.get("octo_b_minor") or 0) > 0:  # la parte pagada con Plata la cubre la plataforma (asiento propio) y la Plata reservada se quema
+        await L.post_entry(idem_key=f"pi:{pi}:octo_subsidy", user_id=L.PLATFORM, source="octo_subsidy", gross_minor=0, stripe_fee_minor=0, bruno_fee_minor=0, net_minor=-int(entry["octo_b_minor"]), currency=entry["currency"],
+                           ref={"order_id": entry["id"], "payment_intent": pi, "octo_b": int(entry.get("octo_b") or 0), "buyer_id": entry["buyer_id"]}, name=f"Descuento Octo Plata · {entry.get('name') or ''}", release_days=0)
+        await db.octo_movements.update_one({"idem": f"mkt_b_hold:{entry['id']}"}, {"$set": {"kind": "marketplace_discount_burn", "note": f"Descuento Octo Plata quemado · pedido {entry['id'][:8].upper()}", "burned_at": ts}})
     for c in children:
-        await db.ledger_entries.update_one({"id": c["id"]}, {"$set": {"status": "paid", "paid_at": ts, "payment_intent": pi, "updated_at": ts}})
-        upd = {"status": "paid", "paid_at": ts, "payment_intent": pi, "updated_at": ts}
-        # tarifa Stripe prorrateada por vendedor según su parte del cobro
-        share_fee = int(round(total_fee * (c["total_minor"] / entry["total_minor"]))) if entry["total_minor"] else 0
-        out = await L.credit_sale(idem_base=f"pi:{pi}:child:{c['id']}", seller_id=c["seller_id"], source="marketplace", gross_minor=c["total_minor"], fee_pct=c["fee_pct"], payment_intent=pi, currency=c["currency"],
-                                  name=c.get("name") or "Pedido Marketplace", ref={"order_id": entry["id"], "ledger_entry_id": c["id"], "buyer_id": entry["buyer_id"], "store_id": c.get("store_id")}, stripe_fee_minor=share_fee,
-                                  bruno_fee_minor=c.get("fee_minor"))  # la comisión exacta de la cotización (por tipo de tienda, sin envío)
+        child_pi = f"{pi}:{c['id']}" if octo_a else pi  # con Oro cada hijo tiene su propia referencia de pago (reembolsos independientes)
+        await db.ledger_entries.update_one({"id": c["id"]}, {"$set": {"status": "paid", "paid_at": ts, "payment_intent": child_pi, "updated_at": ts}})
+        upd = {"status": "paid", "paid_at": ts, "payment_intent": child_pi, "updated_at": ts}
+        # tarifa Stripe prorrateada por vendedor según su parte del valor (0 con Octo Oro: la tarifa ya se absorbió al vender el Oro)
+        share_fee = int(round(total_fee * (c["total_minor"] / value_total))) if value_total else 0
+        out = await L.credit_sale(idem_base=f"pi:{pi}:child:{c['id']}", seller_id=c["seller_id"], source="marketplace", gross_minor=c["total_minor"], fee_pct=c["fee_pct"], payment_intent=child_pi, currency=c["currency"],
+                                  name=c.get("name") or "Pedido Marketplace", ref={"order_id": entry["id"], "ledger_entry_id": c["id"], "buyer_id": entry["buyer_id"], "store_id": c.get("store_id"), "paid_via": entry.get("paid_via") or "stripe"},
+                                  stripe_fee_minor=share_fee, bruno_fee_minor=c.get("fee_minor"))  # la comisión exacta de la cotización (por tipo de tienda, sin envío)
         se = (out or {}).get("seller") or {}
         if se.get("net_minor") is not None:  # el pedido refleja el neto real (tras comisión BRUNO y tarifa Stripe), como la cotización
             upd["seller_net_minor"], upd["stripe_fee_minor"] = int(se["net_minor"]), int(se.get("stripe_fee_minor") or 0)
             await db.ledger_entries.update_one({"id": c["id"]}, {"$set": {"seller_net_minor": int(se["net_minor"]), "stripe_fee_minor": int(se.get("stripe_fee_minor") or 0)}})
-        await db.marketplace_orders.update_one({"id": c["id"]}, {"$set": upd, "$push": {"history": {"status": "paid", "at": ts, "by": "stripe"}}})
+        await db.marketplace_orders.update_one({"id": c["id"]}, {"$set": upd, "$push": {"history": {"status": "paid", "at": ts, "by": by}}})
         try:  # OCTO B: compra/venta completadas por pedido
             from services import octo as O
             await O.earn(entry["buyer_id"], "marketplace_purchase", idem=f"mkt_buy:{c['id']}", ref={"order_id": c["id"], "ledger_id": entry["id"]})
@@ -884,6 +894,52 @@ async def _renew_marketplace_subscription(invoice: dict):
     await _notify_sale(entry)
 
 
+async def _close_unpaid_session(session_id: str, st: str, order_ledger_id: Optional[str] = None):
+    """Sesión de pago no completada (expirada/fallida): entradas y pedidos → estado final, y la Octo Plata reservada vuelve al comprador."""
+    held = await db.ledger_entries.find_one({"session_id": session_id, "status": "initiated", "octo_b": {"$gt": 0}}, {"_id": 0, "id": 1, "buyer_id": 1, "octo_b": 1})
+    await db.ledger_entries.update_many({"session_id": session_id, "status": "initiated"}, {"$set": {"status": st, "updated_at": now_iso()}})
+    if held:
+        from services import octo as O
+        await O.credit(held["buyer_id"], "B", int(held["octo_b"]), idem=f"mkt_b_release:{held['id']}", kind="marketplace_discount_release", ref={"ledger_id": held["id"]}, note="Descuento Octo Plata devuelto (pago no completado)")
+    if order_ledger_id:
+        await db.marketplace_orders.update_many({"order_id": order_ledger_id, "status": "pending_payment"}, {"$set": {"status": st, "updated_at": now_iso()}})
+    await db.piup_orders.update_many({"stripe_session_id": session_id, "payment_status": "pending"}, {"$set": {"status": st, "payment_status": st, "updated_at": now_iso()}})
+
+
+CHECKOUT_TTL_MINUTES = 60
+
+
+async def expire_stale_checkouts(max_age_minutes: int = CHECKOUT_TTL_MINUTES) -> dict:
+    """Barrido (cron cada 15 min): los pagos del MALL iniciados hace más de una hora y nunca completados pasan a «Expirado».
+    Primero se cierra la sesión en Stripe (si ya se pagó, Stripe lo rechaza y el webhook completa el pedido); idempotente."""
+    from datetime import timedelta
+    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=max_age_minutes)).isoformat()
+    rows = await db.ledger_entries.find({"status": "initiated", "kind": {"$in": ["marketplace_order", "marketplace"]}, "parent_id": {"$exists": False}, "created_at": {"$lt": cutoff}, "session_id": {"$ne": None}},
+                                        {"_id": 0, "id": 1, "session_id": 1, "kind": 1}).limit(200).to_list(200)
+    expired, skipped = 0, 0
+    for e in rows:
+        try:
+            sess = stripe.checkout.Session.retrieve(e["session_id"])
+            if sess.get("payment_status") == "paid" or sess.get("status") == "complete":
+                skipped += 1
+                await _mark_paid(dict(sess))
+                continue
+            if sess.get("status") == "open":
+                stripe.checkout.Session.expire(e["session_id"])
+        except stripe.error.StripeError as ex:
+            logger.warning(f"expire session {e['session_id']}: {ex}")
+        await _close_unpaid_session(e["session_id"], "expired", e["id"] if e["kind"] == "marketplace_order" else None)
+        expired += 1
+    return {"expired": expired, "skipped_paid": skipped, "checked": len(rows)}
+
+
+@router.post("/admin/expire-stale")
+async def admin_expire_stale(max_age_minutes: int = CHECKOUT_TTL_MINUTES, current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    return await expire_stale_checkouts(max(0, max_age_minutes))
+
+
 async def handle_stripe_event(event: dict) -> dict:
     """Idempotent on event id; tolerant to out-of-order delivery."""
     if await db.stripe_events.find_one({"id": event["id"]}, {"_id": 0, "id": 1}):
@@ -894,13 +950,7 @@ async def handle_stripe_event(event: dict) -> dict:
         await _mark_paid(obj)
     elif t in ("checkout.session.async_payment_failed", "checkout.session.expired"):
         st = "failed" if t.endswith("failed") else "expired"
-        held = await db.ledger_entries.find_one({"session_id": obj["id"], "status": "initiated", "octo_b": {"$gt": 0}}, {"_id": 0, "id": 1, "buyer_id": 1, "octo_b": 1})
-        await db.ledger_entries.update_many({"session_id": obj["id"], "status": "initiated"}, {"$set": {"status": st, "updated_at": now_iso()}})
-        if held:  # devolver la Octo B reservada
-            from services import octo as O
-            await O.credit(held["buyer_id"], "B", int(held["octo_b"]), idem=f"mkt_b_release:{held['id']}", kind="marketplace_discount_release", ref={"ledger_id": held["id"]}, note="Descuento Octo Plata devuelto (pago no completado)")
-        await db.marketplace_orders.update_many({"order_id": (obj.get("metadata") or {}).get("ledger_id"), "status": "pending_payment"}, {"$set": {"status": st, "updated_at": now_iso()}})
-        await db.piup_orders.update_many({"stripe_session_id": obj["id"], "payment_status": "pending"}, {"$set": {"status": st, "payment_status": st, "updated_at": now_iso()}})
+        await _close_unpaid_session(obj["id"], st, (obj.get("metadata") or {}).get("ledger_id"))
     elif t == "payment_intent.payment_failed":
         await db.ledger_entries.update_many({"payment_intent": obj.get("id"), "status": "initiated"}, {"$set": {"status": "failed", "last_payment_error": ((obj.get("last_payment_error") or {}).get("message") or "")[:200], "updated_at": now_iso()}})
     elif t == "charge.refunded":
@@ -1137,6 +1187,25 @@ class RefundBody(BaseModel):
     reason: Optional[str] = None
 
 
+async def _refund_octo(entry: dict, amount: int, remaining: int, by: User, reason: Optional[str]) -> dict:
+    """Pedido pagado con Octo Oro: el Oro vuelve al comprador y se anulan (negativos) el neto del vendedor y la comisión, en proporción."""
+    from services import octo as O
+    n = int(entry.get("refunded_minor") or 0)
+    rid = f"octo_refund:{entry['id']}:{n}"
+    await O.credit(entry["buyer_id"], "A", amount, idem=rid, kind="marketplace_refund", ref={"ledger_id": entry["id"], "by": by.id}, note=f"Reembolso · {(entry.get('name') or 'pedido')[:60]}")
+    try:
+        await L.record_refund(idem_base=rid, payment_intent=entry["payment_intent"], refund_minor=amount, kind="refund", ref={"refund_id": rid, "by": by.id, "reason": reason or ""})
+    except Exception as e:
+        logger.error(f"octo ledger refund failed for {entry['id']}: {e}")
+    full = amount >= remaining
+    st = "refunded" if full else "partially_refunded"
+    ratio = (n + amount) / entry["total_minor"] if entry["total_minor"] else 1
+    ts = now_iso()
+    await db.ledger_entries.update_one({"id": entry["id"]}, {"$set": {"status": st, "refund_id": rid, "refunded_at": ts, "updated_at": ts, "refunded_minor_manual": True, "fee_refunded_minor": int(round(entry["fee_minor"] * ratio))}, "$inc": {"refunded_minor": amount}})
+    await db.marketplace_orders.update_one({"ledger_id": entry["id"]}, {"$set": {"status": st, "updated_at": ts}, "$inc": {"refunded_minor": amount}, "$push": {"history": {"status": st, "at": ts, "by": by.id, "note": reason}}})
+    return {"refund_id": rid, "status": "succeeded", "amount": fmt_minor(amount, entry["currency"]), "via": "octo_a"}
+
+
 @router.post("/refund")
 async def refund(body: RefundBody, current_user: User = Depends(get_current_user)):
     entry = await db.ledger_entries.find_one({"id": body.ledger_id}, {"_id": 0})
@@ -1150,13 +1219,16 @@ async def refund(body: RefundBody, current_user: User = Depends(get_current_user
     amount = to_minor(body.amount, entry["currency"]) if body.amount else remaining
     if amount <= 0 or amount > remaining:
         raise HTTPException(status_code=400, detail="Importe de reembolso no válido")
+    if entry.get("paid_via") == "octo_a" or str(entry["payment_intent"]).startswith("octo:"):
+        return await _refund_octo(entry, amount, remaining, current_user, body.reason)
     kwargs = {"payment_intent": entry["payment_intent"], "amount": amount, "metadata": {"ledger_id": entry["id"], "by": current_user.id, "reason": body.reason or ""}}
     try:
         r = stripe.Refund.create(**kwargs, idempotency_key=f"refund-{entry['id']}-{amount}-{int(entry.get('refunded_minor') or 0)}")
     except stripe.error.StripeError as e:
         raise _stripe_unavailable(e)
     try:  # asiento negativo ligado al original (mismo idem que el webhook charge.refunded → no se duplica)
-        await L.record_refund(idem_base=f"refund:{r.id}", payment_intent=entry["payment_intent"], refund_minor=int(r.amount), kind="refund", ref={"refund_id": r.id, "by": current_user.id, "reason": body.reason or ""})
+        await L.record_refund(idem_base=f"refund:{r.id}", payment_intent=entry["payment_intent"], refund_minor=int(r.amount), kind="refund", ref={"refund_id": r.id, "by": current_user.id, "reason": body.reason or ""},
+                              ledger_entry_id=entry["id"] if entry.get("parent_id") else None)
     except Exception as e:
         logger.error(f"ledger refund failed for {entry['id']}: {e}")
     full = r.amount >= remaining
@@ -1263,8 +1335,9 @@ async def cancel_subscription(sub_id: str, current_user: User = Depends(get_curr
 
 @router.get("/purchases")
 async def my_purchases(current_user: User = Depends(get_current_user)):
-    entries = await db.ledger_entries.find({"buyer_id": current_user.id, "parent_id": {"$exists": False}}, {"_id": 0}).sort("created_at", -1).to_list(200)
-    return [{"id": e["id"], "date": e.get("paid_at") or e["created_at"], "kind": e["kind"], "name": e["name"], "currency": e["currency"], "total": fmt_minor(e["total_minor"], e["currency"]), "status": e["status"], "refunded": fmt_minor(int(e.get("refunded_minor") or 0), e["currency"]), "ref_id": e["ref_id"], "receipt_sent_at": e.get("receipt_sent_at"), "receipt_to": e.get("receipt_to")} for e in entries]
+    entries = await db.ledger_entries.find({"buyer_id": current_user.id, "parent_id": {"$exists": False}, "status": {"$ne": "expired"}}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    return [{"id": e["id"], "date": e.get("paid_at") or e["created_at"], "kind": e["kind"], "name": e["name"], "currency": e["currency"], "total": fmt_minor(e["total_minor"], e["currency"]), "status": e["status"], "refunded": fmt_minor(int(e.get("refunded_minor") or 0), e["currency"]), "ref_id": e["ref_id"], "receipt_sent_at": e.get("receipt_sent_at"), "receipt_to": e.get("receipt_to"),
+             "paid_via": e.get("paid_via") or "stripe", "expires_at": e.get("expires_at"), "octo_b": int(e.get("octo_b") or 0)} for e in entries]
 
 
 @router.get("/lives/{live_id}/ticket")
