@@ -71,9 +71,9 @@ async def stripe_fee_for_payment_intent(payment_intent: Optional[str], gross_min
     return estimate_stripe_fee(gross_minor, cfg)
 
 
-def split(gross_minor: int, pct: float, stripe_fee_minor: int, cfg: dict) -> dict:
-    """Bruto → fee BRUNO (pct) → tarifa Stripe (la absorbe el vendedor por defecto) → neto del vendedor."""
-    bruno_fee = int(round(gross_minor * float(pct) / 100))
+def split(gross_minor: int, pct: float, stripe_fee_minor: int, cfg: dict, bruno_fee_minor: Optional[int] = None) -> dict:
+    """Bruto → fee BRUNO (pct, o importe exacto ya calculado en la cotización) → tarifa Stripe (la absorbe el vendedor por defecto) → neto del vendedor."""
+    bruno_fee = int(bruno_fee_minor) if bruno_fee_minor is not None else int(round(gross_minor * float(pct) / 100))
     seller_pays_stripe = cfg.get("stripe_fee_paid_by", "seller") == "seller"
     seller_stripe = stripe_fee_minor if seller_pays_stripe else 0
     platform_stripe = 0 if seller_pays_stripe else stripe_fee_minor
@@ -100,11 +100,12 @@ async def post_entry(*, idem_key: str, user_id: str, source: str, gross_minor: i
         return await db.ledger.find_one({"idem_key": idem_key}, {"_id": 0}), False
 
 
-async def credit_sale(*, idem_base: str, seller_id: Optional[str], source: str, gross_minor: int, fee_pct: float, payment_intent: Optional[str], currency: str, name: str, ref: dict, stripe_fee_minor: Optional[int] = None) -> dict:
+async def credit_sale(*, idem_base: str, seller_id: Optional[str], source: str, gross_minor: int, fee_pct: float, payment_intent: Optional[str], currency: str, name: str, ref: dict, stripe_fee_minor: Optional[int] = None,
+                      bruno_fee_minor: Optional[int] = None) -> dict:
     """Venta con reparto: entrada del vendedor + entrada de la plataforma (fee). Idempotente por `idem_base`."""
     cfg = await get_money_config()
     fee = stripe_fee_minor if stripe_fee_minor is not None else await stripe_fee_for_payment_intent(payment_intent, gross_minor, cfg)
-    s = split(gross_minor, fee_pct, fee, cfg)
+    s = split(gross_minor, fee_pct, fee, cfg, bruno_fee_minor=bruno_fee_minor)
     out = {"split": s}
     if seller_id:
         out["seller"], out["seller_created"] = await post_entry(idem_key=f"{idem_base}:seller", user_id=seller_id, source=source, gross_minor=gross_minor, stripe_fee_minor=s["seller_stripe_fee_minor"],

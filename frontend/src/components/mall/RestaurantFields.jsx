@@ -1,6 +1,7 @@
 /* Campos propios del tipo Restaurante: cocina, horario por día (ABIERTO/CERRADO automático), domicilios por zona y enlaces externos «Pedir también en». */
-import React from "react";
-import { Plus, Trash2, Link2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import { Plus, Trash2, Link2, CalendarX } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -49,16 +50,60 @@ export const DeliveryZonesEditor = ({ zones, onChange }) => (
   </div>
 );
 
-export const ExternalLinksEditor = ({ links, onChange }) => (
-  <div className="space-y-2" data-testid="links-editor">
-    {(links || []).map((l, i) => (
-      <div key={i} className="grid grid-cols-[110px_1fr_32px] gap-1.5 items-center">
-        <Input placeholder={__t("Nombre (Rappi…)")} value={l.name} onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className="h-9 text-sm" data-testid={`link-name-${i}`} />
-        <Input placeholder="https://…" value={l.url} onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} className="h-9 text-sm" data-testid={`link-url-${i}`} />
-        <button type="button" onClick={() => onChange(links.filter((_, j) => j !== i))} className="text-destructive p-1"><Trash2 className="w-4 h-4" /></button>
-      </div>
-    ))}
-    {(links || []).length < 8 && <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => onChange([...(links || []), { name: "", url: "" }])} data-testid="link-add"><Link2 className="w-3.5 h-3.5 mr-1" />{__t("Agregar enlace")}</Button>}
-    <p className="text-[11px] text-muted-foreground">{__t("Son enlaces salientes (Uber Eats, DoorDash, Rappi, WhatsApp, tu web): al tocarlos se abre la app o web externa.")}</p>
-  </div>
-);
+const API = process.env.REACT_APP_BACKEND_URL + "/api";
+
+/* «Pedir también en»: plataformas del catálogo BRUNO (Uber Eats, Rappi, DiDi Food…; las empresas locales las agrega el admin) o un enlace propio. */
+export const ExternalLinksEditor = ({ links, onChange }) => {
+  const [partners, setPartners] = useState([]);
+  useEffect(() => { axios.get(`${API}/mall/delivery-partners`).then((r) => setPartners(r.data.partners || [])).catch(() => setPartners([])); }, []);
+  const used = new Set((links || []).map((l) => l.partner_id).filter(Boolean));
+  const pick = (p) => onChange([...(links || []), { name: p.name, url: p.url_hint || "https://", partner_id: p.id, color: p.color }]);
+  return (
+    <div className="space-y-2" data-testid="links-editor">
+      {partners.length > 0 && (
+        <div className="flex flex-wrap gap-1.5" data-testid="partner-picker">
+          {partners.filter((p) => !used.has(p.id)).map((p) => <button key={p.id} type="button" onClick={() => pick(p)} className="rounded-full border px-2.5 py-1 text-[11px] font-semibold hover:bg-muted inline-flex items-center gap-1" style={p.color ? { borderColor: p.color, color: p.color } : undefined} data-testid={`partner-pick-${p.id}`}><Plus className="w-3 h-3" />{p.name}{p.type === "courier" ? ` · ${__t("domicilios")}` : ""}</button>)}
+        </div>
+      )}
+      {(links || []).map((l, i) => (
+        <div key={i} className="grid grid-cols-[110px_1fr_32px] gap-1.5 items-center">
+          {l.partner_id ? <span className="h-9 rounded-md border px-2 text-xs font-semibold inline-flex items-center truncate" style={l.color ? { borderColor: l.color, color: l.color } : undefined} data-testid={`link-partner-${i}`}>{l.name}</span>
+            : <Input placeholder={__t("Nombre (mi web…)")} value={l.name} onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className="h-9 text-sm" data-testid={`link-name-${i}`} />}
+          <Input placeholder={l.partner_id ? __t("Enlace de tu restaurante en esa plataforma (https://…)") : "https://…"} value={l.url} onChange={(e) => onChange(links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} className="h-9 text-sm" data-testid={`link-url-${i}`} />
+          <button type="button" onClick={() => onChange(links.filter((_, j) => j !== i))} className="text-destructive p-1" data-testid={`link-remove-${i}`}><Trash2 className="w-4 h-4" /></button>
+        </div>
+      ))}
+      {(links || []).length < 8 && <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => onChange([...(links || []), { name: "", url: "" }])} data-testid="link-add"><Link2 className="w-3.5 h-3.5 mr-1" />{__t("Agregar enlace propio")}</Button>}
+      <p className="text-[11px] text-muted-foreground">{__t("Son enlaces salientes: al tocarlos se abre la app o web externa. Los pedidos por esas plataformas no pasan por BRUNO.")}</p>
+    </div>
+  );
+};
+
+/* Fechas especiales: festivos, cierres puntuales u horario distinto un día concreto. Mandan sobre el horario semanal. */
+export const SpecialHoursEditor = ({ items, onChange }) => {
+  const list = items || [];
+  const today = new Date().toISOString().slice(0, 10);
+  const set = (i, patch) => onChange(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="space-y-2" data-testid="special-hours-editor">
+      {list.map((x, i) => (
+        <div key={i} className="rounded-xl border p-2 space-y-1.5" data-testid={`special-${i}`}>
+          <div className="flex items-center gap-2">
+            <Input type="date" value={x.date || ""} min={today} onChange={(e) => set(i, { date: e.target.value })} className="h-9 w-40 text-sm" data-testid={`special-date-${i}`} />
+            <label className="flex items-center gap-1.5 text-xs"><Toggle on={!!x.closed} onClick={() => set(i, { closed: !x.closed, ranges: x.closed ? [{ open: "10:00", close: "16:00" }] : [] })} testid={`special-closed-${i}`} />{x.closed ? __t("Cerrado todo el día") : __t("Horario especial")}</label>
+            <button type="button" onClick={() => onChange(list.filter((_, j) => j !== i))} className="ml-auto text-destructive p-1" data-testid={`special-remove-${i}`}><Trash2 className="w-4 h-4" /></button>
+          </div>
+          {!x.closed && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {(x.ranges || []).map((r, k) => <span key={k} className="inline-flex items-center gap-1"><Input type="time" value={r.open} onChange={(e) => set(i, { ranges: x.ranges.map((y, m) => (m === k ? { ...y, open: e.target.value } : y)) })} className="h-8 w-[6.5rem] text-xs" data-testid={`special-open-${i}-${k}`} />–<Input type="time" value={r.close} onChange={(e) => set(i, { ranges: x.ranges.map((y, m) => (m === k ? { ...y, close: e.target.value } : y)) })} className="h-8 w-[6.5rem] text-xs" data-testid={`special-close-${i}-${k}`} />{x.ranges.length > 1 && <button type="button" onClick={() => set(i, { ranges: x.ranges.filter((_, m) => m !== k) })} className="text-destructive"><Trash2 className="w-3 h-3" /></button>}</span>)}
+              {(x.ranges || []).length < 3 && <button type="button" onClick={() => set(i, { ranges: [...(x.ranges || []), { open: "18:00", close: "22:00" }] })} className="text-primary text-[11px] font-semibold inline-flex items-center gap-0.5"><Plus className="w-3 h-3" />{__t("turno")}</button>}
+            </div>
+          )}
+          <Input value={x.note || ""} onChange={(e) => set(i, { note: e.target.value })} maxLength={80} placeholder={__t("Motivo (opcional): festivo, inventario, vacaciones…")} className="h-8 text-xs" data-testid={`special-note-${i}`} />
+        </div>
+      ))}
+      {list.length < 60 && <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => onChange([...list, { date: "", closed: true, ranges: [], note: "" }])} data-testid="special-add"><CalendarX className="w-3.5 h-3.5 mr-1" />{__t("Agregar fecha especial")}</Button>}
+      <p className="text-[11px] text-muted-foreground">{__t("Ese día manda esta regla sobre el horario semanal: el ABIERTO/CERRADO automático y los pedidos la respetan.")}</p>
+    </div>
+  );
+};

@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Plus, Store, Pencil, ExternalLink, Loader2, UtensilsCrossed, Pause, Play, Palette } from "lucide-react";
+import { ArrowLeft, Plus, Store, Pencil, ExternalLink, Loader2, UtensilsCrossed, Pause, Play, Palette, Receipt } from "lucide-react";
 import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout } from "@/hooks/useBrunoCheckout";
@@ -44,6 +44,7 @@ export default function MyStoresPage() {
               <div className="flex gap-1">
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/mall/store/${s.id}/edit`)} data-testid={`my-store-edit-${s.id}`}><Pencil className="w-3.5 h-3.5" /></Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/mall/store/${s.id}/design`)} title={__t("Diseño")} data-testid={`my-store-design-${s.id}`}><Palette className="w-3.5 h-3.5" /></Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/mall/store/${s.id}/sales`)} title={__t("Ventas y pedidos")} data-testid={`my-store-sales-${s.id}`}><Receipt className="w-3.5 h-3.5" /></Button>
                 {s.status !== "pending_payment" && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toggle(s)} title={s.status === "paused" ? __t("Reactivar") : __t("Pausar")} data-testid={`my-store-toggle-${s.id}`}>{s.status === "paused" ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}</Button>}
               </div>
             </div>

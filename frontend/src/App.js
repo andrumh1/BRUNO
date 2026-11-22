@@ -109,6 +109,7 @@ const MallCardPage = lazyPage(() => import("@/pages/MallCardPage"));
 const MallStoreCardPage = lazyPage(() => import("@/pages/MallStoreCardPage"));
 const StoreDesignPage = lazyPage(() => import("@/pages/StoreDesignPage"));
 const AdminMallPage = lazyPage(() => import("@/pages/AdminMallPage"));
+const StoreSalesPage = lazyPage(() => import("@/pages/StoreSalesPage"));
 
 /** /marketplace/... sigue funcionando: redirige a la ruta equivalente del MALL conservando la query (p. ej. ?tab=piup). */
 const LegacyMarketplaceRedirect = () => {
@@ -278,6 +279,7 @@ function AppRouter() {
       <Route path="/mall/store/new" element={<ProtectedRoute><StoreEditorPage /></ProtectedRoute>} />
       <Route path="/mall/store/:storeId/edit" element={<ProtectedRoute><StoreEditorPage /></ProtectedRoute>} />
       <Route path="/mall/store/:storeId/design" element={<ProtectedRoute><StoreDesignPage /></ProtectedRoute>} />
+      <Route path="/mall/store/:storeId/sales" element={<ProtectedRoute><StoreSalesPage /></ProtectedRoute>} />
       <Route path="/mall/store/:storeId" element={<MallStorePage />} />
       <Route path="/mall/my-stores" element={<ProtectedRoute><MyStoresPage /></ProtectedRoute>} />
       <Route path="/mall/card/store/:storeId" element={<MallStoreCardPage />} />

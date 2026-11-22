@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 /** Convierte un ítem del explorador de mapa en la tienda que entiende StoreCard. */
 const itemToStore = (it) => ({ id: it.id, name: it.name || it.title, handle: it.handle, slug: it.handle, logo_url: it.logo_url || it.avatar_url, banner_url: it.banner_url, kind: it.store_kind, kind_label: it.category_label,
   description: it.subtitle, location: it.location, address: it.address, geo: { lat: it.lat, lng: it.lng }, design: it.design, is_confirmed: it.is_confirmed, cuisine: it.cuisine, is_open: it.is_open,
-  followers_count: it.followers_count, delivery_enabled: it.delivery_enabled, coverage_radius_km: it.radius_m ? it.radius_m / 1000 : null, hours: null, contact: null, listings_count: it.listings_count });
+  followers_count: it.followers_count, delivery_enabled: it.delivery_enabled, coverage_radius_km: it.radius_m ? it.radius_m / 1000 : null, hours: null, contact: null, listings_count: it.listings_count, rating_avg: it.rating_avg, rating_count: it.rating_count });
 
 export const MapStoreSheet = ({ item, onClose }) => {
   const navigate = useNavigate();

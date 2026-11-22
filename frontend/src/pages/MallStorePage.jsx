@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Share2, Pencil, Plus, Store, Layers, Heart, Palette, CreditCard, QrCode, ChevronRight, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Share2, Pencil, Plus, Store, Layers, Heart, Palette, CreditCard, QrCode, ChevronRight, ShieldCheck, Bell, BellOff, Receipt } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
@@ -15,6 +15,9 @@ import { StoreInfo } from "@/components/mall/StoreInfo";
 import { StoreCatalog } from "@/components/mall/StoreCatalog";
 import { StoreMiniMap } from "@/components/mall/StoreMiniMap";
 import { CardQrSheet } from "@/components/mall/CardQrSheet";
+import { StoreReviews, RatingBadge } from "@/components/mall/StoreReviews";
+import { FollowNotifyPrompt, setFollowNotify } from "@/components/mall/FollowNotifyPrompt";
+import { RestaurantCartBar } from "@/components/mall/RestaurantCartBar";
 import { storeCardPath, storeShareLink } from "@/components/mall/mallCatalog";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -28,6 +31,8 @@ export default function MallStorePage() {
   const [store, setStore] = useState(null);
   const [err, setErr] = useState(false);
   const [qr, setQr] = useState(false);
+  const [askNotify, setAskNotify] = useState(false);
+  const cartBar = React.useRef(null);
   const tab = TABS.some(([id]) => id === sp.get("tab")) ? sp.get("tab") : "home";
   const tabsRef = React.useRef(null);
   const setTab = (t) => { const n = new URLSearchParams(sp); if (t === "home") n.delete("tab"); else n.set("tab", t); setSp(n, { replace: true }); requestAnimationFrame(() => { const el = tabsRef.current; if (el && el.getBoundingClientRect().top > 24) el.scrollIntoView({ behavior: "smooth", block: "start" }); }); };
@@ -41,8 +46,12 @@ export default function MallStorePage() {
   const share = async () => { const url = storeShareLink(store); try { if (navigator.share) await navigator.share({ title: store.name, text: `${store.name} · MALL de BRUNO`, url }); else { await navigator.clipboard.writeText(url); brunoToast.success(__t("Enlace copiado")); } } catch { /* cancel */ } };
   const follow = async () => {
     if (!token) return navigate("/login");
-    try { const r = await axios.post(`${API}/mall/stores/${store.id}/follow`, {}, H); setStore((s) => ({ ...s, is_following: r.data.following, followers_count: r.data.followers_count })); }
+    try { const r = await axios.post(`${API}/mall/stores/${store.id}/follow`, {}, H); setStore((s) => ({ ...s, is_following: r.data.following, follow_notify: r.data.notify, followers_count: r.data.followers_count })); if (r.data.following) setAskNotify(true); }
     catch { brunoToast.error(__t("No se pudo seguir la tienda")); }
+  };
+  const toggleNotify = async () => {
+    try { const r = await setFollowNotify(store.id, !store.follow_notify, token); setStore((s) => ({ ...s, follow_notify: r.notify })); brunoToast.success(r.notify ? __t("Te avisaremos cuando publique algo nuevo") : __t("Sin avisos de esta tienda")); }
+    catch { brunoToast.error(__t("No se pudo guardar la preferencia")); }
   };
   const catalogLabel = isRest ? __t("Menú") : store.kind === "services" ? __t("Servicios") : __t("Catálogo");
 
@@ -64,6 +73,8 @@ export default function MallStorePage() {
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <h1 className="sr-only" data-testid="store-name">{store.name}</h1>
             <Button size="sm" className={`rounded-full h-9 px-4 ${store.is_following ? "bg-white/90 text-black hover:bg-white" : ""}`} variant={store.is_following ? "secondary" : "default"} onClick={follow} data-testid="store-follow-btn"><Heart className={`w-4 h-4 mr-1.5 ${store.is_following ? "fill-red-500 text-red-500" : ""}`} />{store.is_following ? __t("Siguiendo") : __t("Seguir")}{store.followers_count ? <span className="ml-1.5 opacity-70 text-xs">{store.followers_count}</span> : null}</Button>
+            {store.is_following && <Button size="sm" variant="secondary" className="rounded-full h-9 px-3 bg-white/85 text-black hover:bg-white" onClick={toggleNotify} title={store.follow_notify ? __t("Avisos activados") : __t("Avisos desactivados")} data-testid="store-notify-toggle">{store.follow_notify ? <Bell className="w-4 h-4 text-primary" /> : <BellOff className="w-4 h-4" />}</Button>}
+            <RatingBadge store={store} light className="ml-1" />
             <Button size="sm" variant="secondary" className="rounded-full h-9 px-4 bg-white/85 text-black hover:bg-white" onClick={() => navigate(storeCardPath(store))} data-testid="store-view-card-btn"><CreditCard className="w-4 h-4 mr-1.5" />{__t("Tarjeta")}</Button>
             <Button size="sm" variant="secondary" className="rounded-full h-9 px-3 bg-white/85 text-black hover:bg-white" onClick={share}><Share2 className="w-4 h-4" /></Button>
           </div>
@@ -74,6 +85,7 @@ export default function MallStorePage() {
             <Button size="sm" className="rounded-full" onClick={() => navigate(`/mall/new?store=${store.id}`)} data-testid="store-add-listing-btn"><Plus className="w-4 h-4 mr-1" />{isRest ? __t("Agregar plato") : __t("Publicar en esta tienda")}</Button>
             <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/edit#collections`)} data-testid="store-manage-collections-btn"><Layers className="w-4 h-4 mr-1" />{isRest ? __t("Secciones del menú") : __t("Colecciones")}</Button>
             <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/design`)} data-testid="store-design-btn"><Palette className="w-4 h-4 mr-1" />{__t("Diseño")}</Button>
+            <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/sales`)} data-testid="store-sales-btn"><Receipt className="w-4 h-4 mr-1" />{isRest ? __t("Pedidos") : __t("Ventas")}</Button>
             {!store.is_confirmed && <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/edit#confirmation`)} data-testid="store-confirm-cta"><ShieldCheck className="w-4 h-4 mr-1" />{store.confirmation_status === "pending" ? __t("Confirmación en revisión") : __t("Solicitar confirmación")}</Button>}
             {store.status === "pending_payment" && <span className="text-xs text-amber-600 self-center">{__t("Pago pendiente: solo tú la ves")}</span>}
           </div>
@@ -100,14 +112,17 @@ export default function MallStorePage() {
                   <div className="flex gap-2 overflow-x-auto pb-1">{store.groups.map((g) => <button key={g.id} onClick={() => setTab("catalog")} className="shrink-0 rounded-2xl border bg-card/70 backdrop-blur px-4 py-3 text-left hover:shadow" data-testid={`store-group-chip-${g.id}`}><p className="font-semibold text-sm">{g.name}</p><p className="text-[11px] text-muted-foreground">{g.items.length} {isRest ? __t("platos") : __t("publicaciones")}</p></button>)}</div>
                 </section>
               )}
+              <StoreReviews store={store} onSummary={(sm) => setStore((s) => (s && (s.rating_avg !== sm.rating_avg || s.rating_count !== sm.rating_count) ? { ...s, rating_avg: sm.rating_avg, rating_count: sm.rating_count } : s))} />
             </div>
           )}
-          {tab === "catalog" && <StoreCatalog store={store} onChanged={load} />}
+          {tab === "catalog" && <StoreCatalog store={store} onChanged={load} onAdded={() => cartBar.current?.refresh()} />}
           {tab === "info" && <StoreInfo store={store} />}
           {tab === "location" && <StoreMiniMap store={store} />}
         </div>
       </div>
       <CardQrSheet open={qr} onClose={() => setQr(false)} endpoint={`${API}/mall/stores/${store.id}/qr`} title={`QR · ${store.name}`} fileName={`bruno-tienda-${store.handle || store.id}.png`} />
+      {askNotify && <FollowNotifyPrompt store={store} token={token} onClose={() => setAskNotify(false)} onChange={(n) => setStore((s) => ({ ...s, follow_notify: n }))} />}
+      {isRest && <RestaurantCartBar ref={cartBar} store={store} />}
     </div>
   );
 }

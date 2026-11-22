@@ -228,6 +228,10 @@ def _admin(u: User):
 
 class ConfigUpdate(BaseModel):
     marketplace_pct: Optional[float] = Field(None, ge=0, le=50)
+    mall_products_pct: Optional[float] = Field(None, ge=0, le=50)
+    mall_services_pct: Optional[float] = Field(None, ge=0, le=50)
+    mall_rentals_pct: Optional[float] = Field(None, ge=0, le=50)
+    mall_restaurant_pct: Optional[float] = Field(None, ge=0, le=50)
     gift_pct: Optional[float] = Field(None, ge=0, le=60)
     live_ticket_pct: Optional[float] = Field(None, ge=0, le=50)
     stripe_fee_pct: Optional[float] = Field(None, ge=0, le=10)

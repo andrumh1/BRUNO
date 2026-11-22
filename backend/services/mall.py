@@ -252,7 +252,8 @@ def store_summary(s: Optional[dict]) -> Optional[dict]:
         return None
     out = {"id": s["id"], "owner_id": s.get("owner_id"), "name": s.get("name"), "slug": s.get("slug"), "handle": s.get("handle") or s.get("slug"), "logo_url": s.get("logo_url"), "banner_url": s.get("banner_url"),
            "kind": s.get("kind"), "kind_label": STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "category": s.get("category"), "location": s.get("location"),
-           "is_confirmed": bool(s.get("is_confirmed")), "design": s.get("design") or dict(DEFAULT_DESIGN)}
+           "is_confirmed": bool(s.get("is_confirmed")), "design": s.get("design") or dict(DEFAULT_DESIGN),
+           "rating_avg": s.get("rating_avg"), "rating_count": int(s.get("rating_count") or 0)}
     if s.get("hours"):
         out["is_open"] = is_open_now(s)
     if s.get("kind") == "restaurant":
@@ -260,7 +261,8 @@ def store_summary(s: Optional[dict]) -> Optional[dict]:
     return out
 
 
-STORE_SUMMARY_PROJ = {"_id": 0, "id": 1, "owner_id": 1, "name": 1, "slug": 1, "handle": 1, "logo_url": 1, "banner_url": 1, "kind": 1, "category": 1, "location": 1, "is_confirmed": 1, "design": 1, "hours": 1, "timezone": 1, "cuisine": 1}
+STORE_SUMMARY_PROJ = {"_id": 0, "id": 1, "owner_id": 1, "name": 1, "slug": 1, "handle": 1, "logo_url": 1, "banner_url": 1, "kind": 1, "category": 1, "location": 1, "is_confirmed": 1, "design": 1, "hours": 1, "timezone": 1, "cuisine": 1,
+                      "special_hours": 1, "rating_avg": 1, "rating_count": 1}
 
 
 def attach_store(p: dict, smap: dict) -> None:
@@ -292,9 +294,61 @@ def validate_hours(hours: Optional[dict]) -> dict:
     return out
 
 
+DATE_RX = re.compile(r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
+MAX_SPECIAL_HOURS = 60
+
+
+def validate_special_hours(items) -> list:
+    """Fechas especiales: [{date:'YYYY-MM-DD', closed: bool, ranges:[{open, close}], note}] — festivos, cierres puntuales u horario distinto ese día."""
+    out, seen = [], set()
+    for it in items or []:
+        d = str((it or {}).get("date") or "").strip()
+        if not DATE_RX.match(d) or d in seen:
+            raise HTTPException(status_code=400, detail=f"Fecha especial no válida o repetida: {d or '(vacía)'}")
+        seen.add(d)
+        closed = bool((it or {}).get("closed"))
+        ranges = [] if closed else ((it or {}).get("ranges") or [])
+        if not isinstance(ranges, list) or len(ranges) > 3:
+            raise HTTPException(status_code=400, detail=f"Horario especial de {d} no válido")
+        clean = []
+        for r in ranges:
+            o, c = _hm((r or {}).get("open")), _hm((r or {}).get("close"))
+            if o is None or c is None or o == c:
+                raise HTTPException(status_code=400, detail="Horas en formato HH:MM (ej. 10:00 – 16:00)")
+            clean.append({"open": r["open"].strip(), "close": r["close"].strip()})
+        if not closed and not clean:
+            closed = True  # sin rangos = cerrado ese día
+        out.append({"date": d, "closed": closed, "ranges": clean, "note": _clean((it or {}).get("note"), 80)})
+    if len(out) > MAX_SPECIAL_HOURS:
+        raise HTTPException(status_code=400, detail=f"Máximo {MAX_SPECIAL_HOURS} fechas especiales")
+    return sorted(out, key=lambda x: x["date"])
+
+
+def _store_tz(store: dict):
+    from zoneinfo import ZoneInfo
+    try:
+        return ZoneInfo(store.get("timezone") or "America/Bogota")
+    except Exception:  # noqa: BLE001
+        return ZoneInfo("America/Bogota")
+
+
+def special_today(store: dict, now: Optional[datetime] = None) -> Optional[dict]:
+    """La fecha especial que aplica HOY (hora local de la tienda), si existe."""
+    local = (now or datetime.now(timezone.utc)).astimezone(_store_tz(store))
+    today = local.date().isoformat()
+    return next((x for x in (store.get("special_hours") or []) if x.get("date") == today), None)
+
+
 def is_open_now(store: dict, now: Optional[datetime] = None) -> Optional[bool]:
-    """ABIERTO/CERRADO automático según horario y zona horaria del restaurante. None si no definió horario."""
+    """ABIERTO/CERRADO automático según horario (y fechas especiales) en la zona horaria de la tienda. None si no definió horario."""
     hours = store.get("hours")
+    sp = special_today(store, now)
+    if sp is not None:
+        if sp.get("closed"):
+            return False
+        local = (now or datetime.now(timezone.utc)).astimezone(_store_tz(store))
+        minutes = local.hour * 60 + local.minute
+        return any(((o <= minutes < c) if o < c else (minutes >= o or minutes < c)) for o, c in ((_hm(r["open"]), _hm(r["close"])) for r in sp.get("ranges") or []))
     if not isinstance(hours, dict):
         return None  # sin horario definido
     try:
@@ -328,6 +382,72 @@ async def ensure_mall_indexes_extra() -> None:
     await db.mall_store_follows.create_index([("user_id", 1), ("store_id", 1)], unique=True)
     await db.mall_stores.create_index("handle")
     await db.mall_stores.create_index([("confirmation.status", 1)])
+    await db.mall_store_reviews.create_index([("store_id", 1), ("status", 1), ("created_at", -1)])
+    await db.mall_store_reviews.create_index([("order_id", 1)], unique=True)
+    await db.mall_delivery_partners.create_index("id", unique=True)
+    await db.marketplace_orders.create_index([("store_id", 1), ("status", 1)])
+    for p in DELIVERY_PARTNER_SEED:
+        await db.mall_delivery_partners.update_one({"id": p["id"]}, {"$setOnInsert": {**p, "active": True, "created_at": now_iso()}}, upsert=True)
+
+
+# ───────────── plataformas de domicilio (catálogo que administra BRUNO; las locales se agregan desde el panel) ─────────────
+DELIVERY_PARTNER_SEED = [
+    {"id": "uber_eats", "name": "Uber Eats", "type": "platform", "url_hint": "https://www.ubereats.com/", "color": "#06C167"},
+    {"id": "rappi", "name": "Rappi", "type": "platform", "url_hint": "https://www.rappi.com/", "color": "#FF441F"},
+    {"id": "didi_food", "name": "DiDi Food", "type": "platform", "url_hint": "https://www.didi-food.com/", "color": "#FF7A1A"},
+    {"id": "pedidosya", "name": "PedidosYa", "type": "platform", "url_hint": "https://www.pedidosya.com/", "color": "#FA0050"},
+    {"id": "ifood", "name": "iFood", "type": "platform", "url_hint": "https://www.ifood.com.br/", "color": "#EA1D2C"},
+    {"id": "glovo", "name": "Glovo", "type": "platform", "url_hint": "https://glovoapp.com/", "color": "#FFC244"},
+]
+PARTNER_TYPES = ("platform", "courier")  # plataforma de pedidos (enlace externo) · empresa local de mensajería/domicilios
+
+
+async def notify_followers_new_listing(product: dict) -> int:
+    """Campana + push a los seguidores de la tienda que quieran avisos, cuando la tienda publica algo nuevo (producto, servicio, arriendo o plato)."""
+    if not product.get("store_id") or product.get("is_test") or product.get("status") != "active":
+        return 0
+    store = await db.mall_stores.find_one({"id": product["store_id"], "status": "active"}, {"_id": 0, "id": 1, "name": 1, "owner_id": 1, "kind": 1})
+    if not store or store.get("owner_id") != product.get("seller_id"):
+        return 0
+    what = {"dish": "nuevo plato", "service": "nuevo servicio", "rental": "nuevo arriendo"}.get(product.get("listing_type") or "product", "nuevo producto")
+    msg = f"{store['name']} publicó un {what}: {product.get('title', '')}"[:160]
+    url = f"/mall/p/{product['id']}"
+    ts = now_iso()
+    n = 0
+    try:
+        from utils.notification_realtime import emit_notification_ws
+        from routers.push_notifications import send_push_notification, NotificationPayload
+    except Exception:  # noqa: BLE001
+        emit_notification_ws = send_push_notification = NotificationPayload = None
+    async for f in db.mall_store_follows.find({"store_id": store["id"], "notify": {"$ne": False}}, {"_id": 0, "user_id": 1}):
+        if f["user_id"] == product.get("seller_id"):
+            continue
+        import uuid as _uuid
+        notif = {"id": str(_uuid.uuid4()), "user_id": f["user_id"], "actor_id": store["owner_id"], "type": "mall_store_new_listing", "message": msg, "target_id": product["id"],
+                 "target_type": "mall_listing", "url": url, "store_id": store["id"], "is_read": False, "created_at": ts}
+        await db.notifications.insert_one(dict(notif))
+        n += 1
+        try:
+            if emit_notification_ws:
+                await emit_notification_ws(notif)
+            if send_push_notification:
+                await send_push_notification(f["user_id"], NotificationPayload(title=store["name"], body=msg, url=url, tag=f"mall_new_{product['id']}", data={"category": "mall_updates", "store_id": store["id"]}))
+        except Exception:  # noqa: BLE001
+            pass
+    return n
+
+
+async def refresh_store_rating(store_id: str) -> dict:
+    """Recalcula promedio y cantidad de reseñas visibles de la tienda (denormalizado en la tienda para tarjetas y listados)."""
+    pipe = [{"$match": {"store_id": store_id, "status": "visible"}}, {"$group": {"_id": None, "avg": {"$avg": "$rating"}, "n": {"$sum": 1}, "dist": {"$push": "$rating"}}}]
+    rows = [r async for r in db.mall_store_reviews.aggregate(pipe)]
+    avg = round(float(rows[0]["avg"]), 2) if rows else None
+    n = int(rows[0]["n"]) if rows else 0
+    dist = {str(k): 0 for k in range(1, 6)}
+    for r in (rows[0]["dist"] if rows else []):
+        dist[str(int(r))] = dist.get(str(int(r)), 0) + 1
+    await db.mall_stores.update_one({"id": store_id}, {"$set": {"rating_avg": avg, "rating_count": n, "rating_dist": dist, "updated_at": now_iso()}})
+    return {"rating_avg": avg, "rating_count": n, "rating_dist": dist}
 
 
 # ───────────── límites de velocidad por usuario (acciones sensibles) ─────────────

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Store, MapPin, UtensilsCrossed, Wrench, KeyRound, Bike } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 import { ConfirmedBadge } from "./ConfirmedBadge";
+import { RatingBadge } from "./StoreReviews";
 import { STORE_KIND_LABELS } from "./mallCatalog";
 
 const KIND_ICON = { restaurant: UtensilsCrossed, services: Wrench, rentals: KeyRound };
@@ -26,7 +27,7 @@ export const StoreTile = ({ store, compact = false }) => {
         )}
       </div>
       <div className="pt-6 px-3 pb-3">
-        <p className="font-bold text-sm flex items-center gap-1 min-w-0"><span className="truncate min-w-0">{store.name}</span><ConfirmedBadge store={store} size="icon" /></p>
+        <p className="font-bold text-sm flex items-center gap-1 min-w-0"><span className="truncate min-w-0">{store.name}</span><ConfirmedBadge store={store} size="icon" /><RatingBadge store={store} /></p>
         <p className="text-[11px] text-muted-foreground truncate">@{store.handle || store.slug}{isRest && store.cuisine ? ` · ${store.cuisine}` : ` · ${kindLabel}`}</p>
         <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground min-w-0">
           {store.listings_count ? <span className="shrink-0">{store.listings_count} {isRest ? __t("platos") : __t("publicaciones")}</span> : null}

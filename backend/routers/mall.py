@@ -41,6 +41,7 @@ class StoreBody(BaseModel):
     coverage_radius_km: Optional[float] = Field(default=None, ge=0, le=300)  # oficinas de servicios: zona de cobertura en el mapa
     # Información (pestaña del perfil)
     hours: Optional[dict] = None  # {mon: [{open, close}], ...} — cualquier tipo de tienda; obligatorio en restaurantes
+    special_hours: List[dict] = Field(default_factory=list, max_length=60)  # festivos y cierres puntuales: [{date, closed, ranges, note}]
     timezone: Optional[str] = Field(default=None, max_length=64)
     contact: Optional[dict] = None  # {phone, whatsapp, email, website}
     payment_methods: List[str] = Field(default_factory=list, max_length=10)
@@ -50,7 +51,8 @@ class StoreBody(BaseModel):
     delivery_enabled: bool = False
     delivery_coverage: Optional[str] = Field(default=None, max_length=200)
     delivery_zones: List[dict] = Field(default_factory=list, max_length=20)  # [{name, fee, min_order}]
-    external_links: List[dict] = Field(default_factory=list, max_length=8)  # [{name, url}] «Pedir también en»
+    pickup_enabled: bool = True  # restaurante: recogida en el local
+    external_links: List[dict] = Field(default_factory=list, max_length=8)  # [{name, url, partner_id}] «Pedir también en» (Uber Eats, Rappi… del catálogo admin)
 
 
 class CollectionBody(BaseModel):
@@ -114,12 +116,12 @@ def _tz(body: StoreBody) -> str:
     return tz
 
 
-def _kind_fields(body: StoreBody) -> dict:
+async def _kind_fields(body: StoreBody) -> dict:
     """Horario/contacto/pagos para cualquier tienda; campos de restaurante validados solo en ese tipo."""
-    base = {"hours": M.validate_hours(body.hours) if body.hours else None, "timezone": _tz(body), "contact": M.validate_contact(body.contact),
-            "payment_methods": M.validate_payment_methods(body.payment_methods), "external_links": _links(body.external_links), "address": (body.address or "").strip() or None}
+    base = {"hours": M.validate_hours(body.hours) if body.hours else None, "special_hours": M.validate_special_hours(body.special_hours), "timezone": _tz(body), "contact": M.validate_contact(body.contact),
+            "payment_methods": M.validate_payment_methods(body.payment_methods), "external_links": await _links(body.external_links), "address": (body.address or "").strip() or None}
     if body.kind != "restaurant":
-        return {**base, "cuisine": None, "delivery_enabled": False, "delivery_coverage": None, "delivery_zones": []}
+        return {**base, "cuisine": None, "delivery_enabled": False, "delivery_coverage": None, "delivery_zones": [], "pickup_enabled": True}
     if body.cuisine and body.cuisine.strip().lower() not in M.CUISINES:
         raise HTTPException(status_code=400, detail="Tipo de cocina no válido")
     zones = []
@@ -134,17 +136,24 @@ def _kind_fields(body: StoreBody) -> dict:
         zones.append({"id": (z or {}).get("id") or uuid.uuid4().hex[:8], "name": name, "fee": fee, "min_order": mo})
     if body.delivery_enabled and not zones:
         raise HTTPException(status_code=400, detail="Define al menos una zona de domicilio con su costo")
-    return {**base, "cuisine": body.cuisine.strip().lower() if body.cuisine else None, "delivery_enabled": bool(body.delivery_enabled),
+    if not body.delivery_enabled and not body.pickup_enabled:
+        raise HTTPException(status_code=400, detail="El restaurante debe ofrecer domicilio, recogida en el local o ambos")
+    return {**base, "cuisine": body.cuisine.strip().lower() if body.cuisine else None, "delivery_enabled": bool(body.delivery_enabled), "pickup_enabled": bool(body.pickup_enabled),
             "delivery_coverage": (body.delivery_coverage or "").strip() or None, "delivery_zones": zones}
 
 
-def _links(links: List[dict]) -> List[dict]:
+async def _links(links: List[dict]) -> List[dict]:
     out = []
+    partners = {p["id"]: p async for p in db.mall_delivery_partners.find({"active": True}, {"_id": 0})}
     for l in links or []:
-        name, url = str((l or {}).get("name") or "").strip()[:40], str((l or {}).get("url") or "").strip()
+        pid = (l or {}).get("partner_id")
+        partner = partners.get(pid) if pid else None
+        if pid and not partner:
+            raise HTTPException(status_code=400, detail="Plataforma de domicilio no disponible")
+        name, url = (partner["name"] if partner else str((l or {}).get("name") or "").strip()[:40]), str((l or {}).get("url") or "").strip()
         if not name or not URL_RX.match(url):
             raise HTTPException(status_code=400, detail=f"Enlace externo no válido: «{name or url}» (nombre + URL https)")
-        out.append({"name": name, "url": url})
+        out.append({"name": name, "url": url, "partner_id": pid or None, "logo_url": (partner or {}).get("logo_url"), "color": (partner or {}).get("color")})
     return out
 
 
@@ -182,7 +191,11 @@ def _store_out(s: dict, viewer: Optional[User] = None, counts: Optional[dict] = 
     out["followers_count"] = int(s.get("followers_count") or 0)
     out["is_owner"] = bool(viewer and viewer.id == s["owner_id"])
     out["listings_count"] = (counts or {}).get(s["id"], s.get("listings_count", 0))
-    out["is_open"] = M.is_open_now(s) if s.get("hours") else None
+    out["is_open"] = M.is_open_now(s) if (s.get("hours") or s.get("special_hours")) else None
+    out["special_today"] = M.special_today(s)
+    out["special_hours"] = s.get("special_hours") or []
+    out["rating_avg"], out["rating_count"] = s.get("rating_avg"), int(s.get("rating_count") or 0)
+    out["pickup_enabled"] = bool(s.get("pickup_enabled", True))
     out["map_category"] = M.MAP_CATEGORY_BY_KIND.get(s.get("kind"), "commerce")
     return out
 
@@ -203,6 +216,11 @@ async def _counts(store_ids: list) -> dict:
 
 async def _following(viewer: Optional[User], store_id: str) -> bool:
     return bool(viewer and await db.mall_store_follows.find_one({"user_id": viewer.id, "store_id": store_id}, {"_id": 0, "store_id": 1}))
+
+
+async def _follow_notify(viewer: Optional[User], store_id: str) -> Optional[bool]:
+    f = viewer and await db.mall_store_follows.find_one({"user_id": viewer.id, "store_id": store_id}, {"_id": 0, "notify": 1})
+    return None if not f else f.get("notify", True) is not False
 
 
 def _frontend_url() -> str:
@@ -340,7 +358,7 @@ async def create_store(body: StoreBody, current_user: User = Depends(get_current
     doc = {"id": str(uuid.uuid4()), "owner_id": current_user.id, "owner_name": current_user.name, "name": body.name.strip(), "slug": slug, "handle": handle,
            "description": (body.description or "").strip() or None, "logo_url": _https(body.logo_url), "banner_url": _https(body.banner_url),
            "kind": body.kind, "category": body.category, "location_city": city, "location_country": country,
-           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **_kind_fields(body), "design": M.validate_design(body.design), "collections": [], "featured_ids": [],
+           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **(await _kind_fields(body)), "design": M.validate_design(body.design), "collections": [], "featured_ids": [],
            "is_confirmed": False, "confirmation": {"status": "none"}, "followers_count": 0,
            "status": "active" if first else "pending_payment", "free": first, "fee_paid": None if first else False, "fee_minor": 0 if first else M.EXTRA_STORE_USD_MINOR,
            "is_test": M.is_test_actor(udoc), "created_at": M.now_iso(), "updated_at": M.now_iso()}
@@ -350,15 +368,21 @@ async def create_store(body: StoreBody, current_user: User = Depends(get_current
     return out
 
 
+async def _is_qa(user: User) -> bool:
+    """Las cuentas QA ven tiendas/publicaciones marcadas como prueba; los usuarios reales nunca."""
+    return M.is_test_actor(await db.users.find_one({"id": user.id}, {"_id": 0, "email": 1, "is_test_account": 1}))
+
+
 @router.get("/stores/{store_id}")
 async def get_store(store_id: str, current_user: Optional[User] = Depends(get_current_user_optional)):
     s = await db.mall_stores.find_one({"$or": [{"id": store_id}, {"slug": store_id}, {"handle": store_id.lstrip("@").lower()}], "status": {"$ne": "deleted"}}, {"_id": 0})
     if not s:
         raise HTTPException(status_code=404, detail="Tienda no encontrada")
     owner = bool(current_user and (current_user.id == s["owner_id"] or is_admin(current_user)))
-    if (s.get("status") != "active" or s.get("is_test")) and not owner:
+    qa_viewer = bool(s.get("is_test") and not owner and current_user and await _is_qa(current_user))
+    if (s.get("status") != "active" and not owner) or (s.get("is_test") and not owner and not qa_viewer):
         raise HTTPException(status_code=404, detail="Tienda no disponible")
-    lq = {"store_id": s["id"], "seller_id": s["owner_id"], **({"status": {"$in": ["active", "paused", "sold"]}} if owner else M.public_filter())}
+    lq = {"store_id": s["id"], "seller_id": s["owner_id"], **({"status": {"$in": ["active", "paused", "sold"]}} if owner else ({"status": "active"} if qa_viewer else M.public_filter()))}
     listings = await db.marketplace_products.find(lq, {"_id": 0}).sort("created_at", -1).to_list(500)
     groups, loose = [], []
     by_col = {}
@@ -378,7 +402,7 @@ async def get_store(store_id: str, current_user: Optional[User] = Depends(get_cu
     out = _store_out(s, current_user, {s["id"]: len(active)})
     out.update({"groups": groups, "ungrouped": loose, "owner": owner_doc, "featured": featured[:8], "featured_ids": fids,
                 "subcategories": sorted({p.get("subcategory") for p in listings if p.get("subcategory")}),
-                "types": sorted({p.get("listing_type") or "product" for p in listings}), "is_following": await _following(current_user, s["id"]),
+                "types": sorted({p.get("listing_type") or "product" for p in listings}), "is_following": await _following(current_user, s["id"]), "follow_notify": await _follow_notify(current_user, s["id"]),
                 "share_url": f"{_frontend_url()}/api/share/s/{s['id']}", "card_url": f"{_frontend_url()}/mall/card/store/{s['id']}"})
     if s.get("kind") == "restaurant":
         prices = [p["price"] for p in active if p.get("price") is not None]
@@ -390,8 +414,9 @@ async def get_store(store_id: str, current_user: Optional[User] = Depends(get_cu
 @router.get("/stores/{store_id}/card")
 async def get_store_card(store_id: str, current_user: Optional[User] = Depends(get_current_user_optional)):
     """Tarjeta de tienda (ligera): identidad + diseño + datos de contacto públicos. Abre sin sesión."""
-    s = await db.mall_stores.find_one({"$or": [{"id": store_id}, {"slug": store_id}, {"handle": store_id.lstrip("@").lower()}], "status": "active", "is_test": {"$ne": True}}, {"_id": 0})
-    if not s:
+    s = await db.mall_stores.find_one({"$or": [{"id": store_id}, {"slug": store_id}, {"handle": store_id.lstrip("@").lower()}], "status": {"$ne": "deleted"}}, {"_id": 0})
+    owner = bool(s and current_user and (current_user.id == s["owner_id"] or is_admin(current_user)))
+    if not s or (s.get("status") != "active" and not owner) or (s.get("is_test") and not owner and not (current_user and await _is_qa(current_user))):
         raise HTTPException(status_code=404, detail="Tienda no disponible")
     counts = await _counts([s["id"]])
     out = _store_out(s, current_user, counts)
@@ -428,7 +453,7 @@ async def update_store(store_id: str, body: StoreBody, current_user: User = Depe
     handle = await _unique_handle(M.validate_handle(body.handle, s.get("handle") or s.get("slug", "tienda").replace("-", ".")), exclude_id=s["id"])
     upd = {"name": body.name.strip(), "handle": handle, "description": (body.description or "").strip() or None, "logo_url": _https(body.logo_url), "banner_url": _https(body.banner_url),
            "kind": body.kind, "category": body.category, "location_city": city, "location_country": country,
-           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **_kind_fields(body), "updated_at": M.now_iso()}
+           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **(await _kind_fields(body)), "updated_at": M.now_iso()}
     if body.design is not None:
         upd["design"] = M.validate_design(body.design)
     if s.get("kind") == "restaurant" and body.kind != "restaurant" and await db.marketplace_products.count_documents({"store_id": s["id"], "listing_type": "dish"}):
@@ -489,11 +514,24 @@ async def follow_store(store_id: str, current_user: User = Depends(get_current_u
         await db.mall_stores.update_one({"id": s["id"], "followers_count": {"$gt": 0}}, {"$inc": {"followers_count": -1}})
         following = False
     else:
-        await db.mall_store_follows.insert_one({**key, "created_at": M.now_iso()})
+        await db.mall_store_follows.insert_one({**key, "notify": True, "created_at": M.now_iso()})
         await db.mall_stores.update_one({"id": s["id"]}, {"$inc": {"followers_count": 1}})
         following = True
     fresh = await db.mall_stores.find_one({"id": s["id"]}, {"_id": 0, "followers_count": 1})
-    return {"following": following, "followers_count": int((fresh or {}).get("followers_count") or 0)}
+    return {"following": following, "notify": following, "followers_count": int((fresh or {}).get("followers_count") or 0)}
+
+
+class NotifyBody(BaseModel):
+    notify: bool
+
+
+@router.patch("/stores/{store_id}/follow/notify")
+async def follow_notify(store_id: str, body: NotifyBody, current_user: User = Depends(get_current_user)):
+    """El seguidor elige si quiere avisos (campana + push) cuando esta tienda publique algo nuevo."""
+    r = await db.mall_store_follows.update_one({"user_id": current_user.id, "store_id": store_id}, {"$set": {"notify": bool(body.notify), "updated_at": M.now_iso()}})
+    if not r.matched_count:
+        raise HTTPException(status_code=404, detail="No sigues esta tienda")
+    return {"following": True, "notify": bool(body.notify)}
 
 
 @router.get("/following")

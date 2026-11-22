@@ -257,6 +257,9 @@ async def create_product(
             await search_sync.index_product(product_doc, "marketplace"); await search_sync.index_user(product_doc.get("seller_id"))
         except Exception:
             pass
+        if product_doc.get("store_id"):  # avisa a los seguidores de la tienda (campana + push), en segundo plano
+            import asyncio as _asyncio
+            _asyncio.create_task(M.notify_followers_new_listing({k: v for k, v in product_doc.items() if k != "_id"}))
     
     # Return without _id
     product_doc.pop("_id", None)
@@ -283,6 +286,8 @@ async def list_products(
     """List marketplace products with filters"""
     limit = max(1, min(limit, 60))
     query = M.public_filter()
+    if current_user and M.is_test_actor(await db.users.find_one({"id": current_user.id}, {"_id": 0, "email": 1, "is_test_account": 1})):
+        query.pop("is_test", None)  # las cuentas QA sí ven lo marcado como prueba
     if listing_type in M.LISTING_TYPES:
         query["$or"] = [{"listing_type": listing_type}] + ([{"listing_type": {"$exists": False}}] if listing_type == "product" else [])
     if store_id:
@@ -375,7 +380,9 @@ async def get_product(
         raise HTTPException(status_code=404, detail="Product not found")
     owner_or_admin = bool(current_user and (product["seller_id"] == current_user.id or is_admin(current_user)))
     if product.get("is_test") and not owner_or_admin:
-        raise HTTPException(status_code=404, detail="Product not found")
+        vdoc = await db.users.find_one({"id": current_user.id}, {"_id": 0, "email": 1, "is_test_account": 1}) if current_user else None
+        if not M.is_test_actor(vdoc):
+            raise HTTPException(status_code=404, detail="Product not found")
     product.setdefault("listing_type", "product")
     M.attach_store(product, await M.stores_by_ids([product.get("store_id")]))
     
@@ -618,6 +625,12 @@ async def add_to_cart(
     if product["seller_id"] == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot buy your own product")
     
+    if (product.get("listing_type") == "dish") and product.get("store_id"):
+        if product.get("available_today") is False:
+            raise HTTPException(status_code=400, detail={"code": "sold_out", "message": "Este plato está agotado hoy"})
+        st = await db.mall_stores.find_one({"id": product["store_id"], "status": "active"}, {"_id": 0, "hours": 1, "special_hours": 1, "timezone": 1, "name": 1})
+        if st and M.is_open_now(st) is False:
+            raise HTTPException(status_code=400, detail={"code": "store_closed", "message": f"{st['name']} está cerrado ahora: no acepta pedidos hasta su próximo horario"})
     variant = resolve_variant(product, item.variant_id)
     stock = available_stock(product, variant)
     if stock is not None and stock < item.quantity:

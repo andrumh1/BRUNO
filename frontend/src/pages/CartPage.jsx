@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Truck, MessageCircle, AlertTriangle, Lock, Package, Store } from "lucide-react";
+import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Truck, MessageCircle, AlertTriangle, Lock, Package, Store, Bike, UtensilsCrossed, ExternalLink } from "lucide-react";
+import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,39 @@ const DeliveryPicker = ({ group, value, onChange }) => (
   </div>
 );
 
+/* Restaurante: domicilio (zona con costo y pedido mínimo) o recogida en el local; cerrado = no acepta pedidos. */
+const RestaurantPicker = ({ group, value, onChange }) => {
+  const st = group.store;
+  const zoneId = value?.startsWith("delivery:") ? value.split(":")[1] : "";
+  const zone = st.delivery_zones.find((z) => z.id === zoneId);
+  const belowMin = zone && Number(zone.min_order || 0) > group.subtotal;
+  return (
+    <div className="space-y-2" data-testid={`rest-delivery-${st.id}`}>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" disabled={!st.delivery_enabled} onClick={() => onChange(`delivery:${zoneId || st.delivery_zones[0]?.id || ""}`)} className={`rounded-xl border p-2.5 text-left text-xs transition-colors disabled:opacity-40 ${value?.startsWith("delivery") ? "border-primary bg-primary/5" : "border-border"}`} data-testid={`rest-delivery-mode-${st.id}`}>
+          <span className="flex items-center gap-1.5 font-semibold"><Bike className="w-3.5 h-3.5" /> {__t("Domicilio")}</span>
+          <span className="text-muted-foreground">{st.delivery_enabled ? __t("Elige tu zona") : __t("No disponible")}</span>
+        </button>
+        <button type="button" disabled={!st.pickup_enabled} onClick={() => onChange("pickup")} className={`rounded-xl border p-2.5 text-left text-xs transition-colors disabled:opacity-40 ${value === "pickup" ? "border-primary bg-primary/5" : "border-border"}`} data-testid={`rest-pickup-mode-${st.id}`}>
+          <span className="flex items-center gap-1.5 font-semibold"><Store className="w-3.5 h-3.5" /> {__t("Recoger en el local")}</span>
+          <span className="text-muted-foreground truncate block">{st.pickup_enabled ? (st.address || __t("Sin costo")) : __t("No disponible")}</span>
+        </button>
+      </div>
+      {value?.startsWith("delivery") && st.delivery_enabled && (
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            {st.delivery_zones.map((z) => <button key={z.id} type="button" onClick={() => onChange(`delivery:${z.id}`)} className={`rounded-full border px-3 py-1 text-[11px] ${zoneId === z.id ? "border-primary bg-primary text-white" : "border-border"}`} data-testid={`rest-zone-${z.id}`}>{z.name} · {Number(z.fee) > 0 ? `+${fmtMoney(z.fee, group.currency)}` : __t("gratis")}{Number(z.min_order) > 0 ? ` · ${__t("mín.")} ${fmtMoney(z.min_order, group.currency)}` : ""}</button>)}
+          </div>
+          {belowMin && <p className="text-[11px] text-amber-700 flex items-center gap-1" data-testid={`rest-min-order-${st.id}`}><AlertTriangle className="w-3 h-3" />{__t("Pedido mínimo para")} {zone.name}: {fmtMoney(zone.min_order, group.currency)} — {__t("agrega")} {fmtMoney(Number(zone.min_order) - group.subtotal, group.currency)} {__t("más")}</p>}
+        </div>
+      )}
+      {st.external_links?.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground"><span>{__t("También en:")}</span>{st.external_links.map((l, i) => <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold hover:bg-muted" style={l.color ? { borderColor: l.color, color: l.color } : undefined} data-testid={`rest-ext-${st.id}-${i}`}><ExternalLink className="w-3 h-3" />{l.name}</a>)}</div>
+      )}
+    </div>
+  );
+};
+
 const AddressForm = ({ value, onChange }) => {
   const f = (k) => ({ value: value[k] || "", onChange: (e) => onChange({ ...value, [k]: e.target.value }), "data-testid": `addr-${k}` });
   return (
@@ -66,7 +100,7 @@ const CartPage = () => {
     try {
       const r = await axios.get(`${API}/marketplace/cart/summary`, { headers });
       setSummary(r.data);
-      setDelivery((d) => Object.fromEntries(r.data.groups.map((g) => [g.seller_id, d[g.seller_id] || (g.can_ship ? "ship" : "chat")])));
+      setDelivery((d) => Object.fromEntries(r.data.groups.map((g) => [g.key, d[g.key] || (g.type === "restaurant" ? (g.store.pickup_enabled ? "pickup" : `delivery:${g.store.delivery_zones[0]?.id || ""}`) : (g.can_ship ? "ship" : "chat"))])));
     } catch { setSummary({ groups: [], problems: [], subtotal: 0 }); }
     // eslint-disable-next-line
   }, [token]);
@@ -76,10 +110,14 @@ const CartPage = () => {
   const setQty = async (pid, q, vid) => { try { await axios.put(`${API}/marketplace/cart/${pid}`, { quantity: q, variant_id: vid || null }, { headers }); load(); } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar"); } };
   const remove = async (pid, vid) => { await axios.delete(`${API}/marketplace/cart/${pid}`, { headers, params: vid ? { variant_id: vid } : {} }); load(); };
 
-  const needsAddress = summary?.groups.some((g) => delivery[g.seller_id] === "ship");
-  const shippingTotal = (summary?.groups || []).reduce((a, g) => a + (delivery[g.seller_id] === "ship" ? g.shipping : 0), 0);
+  const zoneOf = (g) => { const v = delivery[g.key] || ""; return g.type === "restaurant" && v.startsWith("delivery:") ? g.store.delivery_zones.find((z) => z.id === v.split(":")[1]) : null; };
+  const needsAddress = summary?.groups.some((g) => delivery[g.key] === "ship" || (g.type === "restaurant" && (delivery[g.key] || "").startsWith("delivery")));
+  const shippingTotal = (summary?.groups || []).reduce((a, g) => a + (delivery[g.key] === "ship" ? g.shipping : (zoneOf(g) ? Number(zoneOf(g).fee || 0) : 0)), 0);
   const total = (summary?.subtotal || 0) + shippingTotal;
-  const blocked = !summary || summary.groups.length === 0 || summary.problems?.length > 0 || summary.groups.some((g) => !g.seller_ready) || (needsAddress && (!address.name || !address.line1 || !address.city || !address.country));
+  const closedGroups = (summary?.groups || []).filter((g) => g.type === "restaurant" && g.store.is_open === false);
+  const restInvalid = (summary?.groups || []).some((g) => g.type === "restaurant" && ((delivery[g.key] || "").startsWith("delivery") ? (!zoneOf(g) || Number(zoneOf(g).min_order || 0) > g.subtotal) : delivery[g.key] !== "pickup"));
+  const hardProblems = (summary?.problems || []).filter((p) => !p.soft);
+  const blocked = !summary || summary.groups.length === 0 || hardProblems.length > 0 || closedGroups.length > 0 || restInvalid || summary.groups.some((g) => !g.seller_ready) || (needsAddress && (!address.name || !address.line1 || !address.city || !address.country));
 
   const checkout = async () => {
     setProcessing(true);
@@ -89,6 +127,7 @@ const CartPage = () => {
     } catch (e) {
       const d = e?.response?.data?.detail;
       if (d?.code === "cart_problems") { brunoToast.error(d.problems.map((p) => p.message).join(" · ")); load(); }
+      else if (d?.code === "store_closed" || d?.code === "min_order" || d?.code === "zone_required") { brunoToast.error(d.message); load(); }
       else brunoToast.error(detailMsg(e) || "No se pudo iniciar el pago");
       setProcessing(false);
     }
@@ -116,16 +155,21 @@ const CartPage = () => {
           </div>
         ) : (
           <>
-            {summary.problems?.length > 0 && (
+            {hardProblems.length > 0 && (
               <div className="rounded-xl border border-amber-400/50 bg-amber-50 dark:bg-amber-950/20 p-3 text-xs space-y-1" data-testid="cart-problems">
-                {summary.problems.map((p, i) => <p key={i} className="flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5 text-amber-600" />{p.message}</p>)}
+                {hardProblems.map((p, i) => <p key={i} className="flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5 text-amber-600" />{p.message}</p>)}
               </div>
             )}
             {summary.groups.map((g) => (
-              <section key={g.seller_id} className="rounded-2xl border border-border/60 p-3 space-y-3" data-testid={`cart-group-${g.seller_id}`}>
+              <section key={g.key} className={`rounded-2xl border p-3 space-y-3 ${g.type === "restaurant" && g.store.is_open === false ? "border-amber-400/60" : "border-border/60"}`} data-testid={`cart-group-${g.key}`}>
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 grid place-items-center"><Store className="w-4 h-4 text-primary" /></div>
-                  <div className="flex-1 min-w-0"><p className="text-sm font-semibold truncate">{g.seller.name}</p>{g.seller.username && <p className="text-[11px] text-muted-foreground">@{g.seller.username}</p>}</div>
+                  {g.type === "restaurant" ? (
+                    <Link to={`/mall/store/${g.store.id}`} className="w-8 h-8 rounded-full bg-primary/10 grid place-items-center overflow-hidden shrink-0">{g.store.logo_url ? <img src={g.store.logo_url} alt="" className="w-full h-full object-cover" /> : <UtensilsCrossed className="w-4 h-4 text-primary" />}</Link>
+                  ) : <div className="w-8 h-8 rounded-full bg-primary/10 grid place-items-center"><Store className="w-4 h-4 text-primary" /></div>}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-semibold flex items-center gap-1.5 min-w-0"><span className="truncate">{g.type === "restaurant" ? g.store.name : g.seller.name}</span>{g.type === "restaurant" && <ConfirmedBadge store={g.store} size="icon" />}</p>
+                    <p className="text-[11px] text-muted-foreground">{g.type === "restaurant" ? <>{__t("Restaurante")} · {g.store.is_open === false ? <span className="font-bold text-amber-700">{__t("CERRADO ahora")}</span> : g.store.is_open ? <span className="font-bold text-emerald-600">{__t("ABIERTO")}</span> : ""}</> : g.seller.username ? `@${g.seller.username}` : ""}</p>
+                  </div>
                   {!g.seller_ready && <span className="text-[10px] font-semibold rounded-full bg-amber-500/15 text-amber-700 px-2 py-0.5" data-testid={`seller-not-ready-${g.seller_id}`}>{__t("Cobros no activados")}</span>}
                 </div>
                 {g.items.map((it) => (
@@ -139,14 +183,15 @@ const CartPage = () => {
                     <p className="text-sm font-bold tabular-nums">{fmtMoney(it.subtotal, g.currency)}</p>
                   </div>
                 ))}
-                <DeliveryPicker group={g} value={delivery[g.seller_id]} onChange={(v) => setDelivery({ ...delivery, [g.seller_id]: v })} />
+                {g.type === "restaurant" ? <RestaurantPicker group={g} value={delivery[g.key]} onChange={(v) => setDelivery({ ...delivery, [g.key]: v })} /> : <DeliveryPicker group={g} value={delivery[g.key]} onChange={(v) => setDelivery({ ...delivery, [g.key]: v })} />}
+                {g.type === "restaurant" && g.store.is_open === false && <p className="text-[11px] text-amber-700" data-testid={`rest-closed-${g.store.id}`}>{__t("Este restaurante está cerrado ahora: puedes dejar los platos en el carrito y pedir cuando abra.")}{g.store.special_today?.note ? ` (${g.store.special_today.note})` : ""}</p>}
                 {!g.seller_ready && <p className="text-[11px] text-amber-700" data-testid={`seller-not-ready-msg-${g.seller_id}`}>{__t("Este vendedor aún no completó su cuenta de cobros en BRUNO. No podemos cobrarle en su nombre: quita sus productos o escríbele por chat.")}</p>}
               </section>
             ))}
 
             {needsAddress && (
               <section className="rounded-2xl border border-border/60 p-3 space-y-2">
-                <p className="text-sm font-semibold flex items-center gap-1.5"><Truck className="w-4 h-4" /> {__t("Dirección de envío")}</p>
+                <p className="text-sm font-semibold flex items-center gap-1.5"><Truck className="w-4 h-4" /> {summary.groups.some((g) => g.type === "restaurant") ? __t("Dirección de entrega") : __t("Dirección de envío")}</p>
                 <AddressForm value={address} onChange={setAddress} />
                 <p className="text-[11px] text-muted-foreground">{__t("Transportadoras integradas: próximamente. Por ahora cada vendedor envía con su medio y te comparte la guía.")}</p>
               </section>
@@ -154,14 +199,14 @@ const CartPage = () => {
 
             <section className="rounded-2xl bg-muted/40 p-4 space-y-1.5 text-sm" data-testid="cart-summary">
               <div className="flex justify-between"><span>{__t("Subtotal")}</span><span className="tabular-nums" data-testid="cart-subtotal">{fmtMoney(summary.subtotal, summary.currency)}</span></div>
-              <div className="flex justify-between"><span>{__t("Envío")}</span><span className="tabular-nums" data-testid="cart-shipping">{shippingTotal > 0 ? fmtMoney(shippingTotal, summary.currency) : "—"}</span></div>
+              <div className="flex justify-between"><span>{summary.groups.some((g) => g.type === "restaurant") ? __t("Envío / domicilio") : __t("Envío")}</span><span className="tabular-nums" data-testid="cart-shipping">{shippingTotal > 0 ? fmtMoney(shippingTotal, summary.currency) : "—"}</span></div>
               <div className="flex justify-between text-muted-foreground text-xs"><span>{__t("Impuestos")}</span><span>{__t("Incluidos en el precio del vendedor")}</span></div>
               <div className="flex justify-between font-bold text-base pt-1.5 border-t"><span>{__t("Total a pagar")}</span><span className="tabular-nums" data-testid="cart-total">{fmtMoney(total, summary.currency)}</span></div>
-              <p className="text-[11px] text-muted-foreground pt-1">Un solo pago seguro con Stripe. BRUNO reparte a cada vendedor y retiene su comisión del {summary.bruno_fee_pct}% (no se suma a tu total). No guardamos datos de tu tarjeta.</p>
+              <p className="text-[11px] text-muted-foreground pt-1">Un solo pago seguro con Stripe. BRUNO reparte a cada tienda o vendedor y retiene su comisión (no se suma a tu total). No guardamos datos de tu tarjeta.</p>
             </section>
 
             <Button className="w-full h-12 rounded-full text-base" disabled={blocked || processing} onClick={checkout} data-testid="cart-checkout-btn">
-              {processing ? "Abriendo pago seguro…" : <><Lock className="w-4 h-4 mr-2" /> Pagar {fmtMoney(total, summary.currency)}</>}
+              {processing ? "Abriendo pago seguro…" : closedGroups.length > 0 ? <><Lock className="w-4 h-4 mr-2" /> {closedGroups[0].store.name} {__t("está cerrado")}</> : <><Lock className="w-4 h-4 mr-2" /> Pagar {fmtMoney(total, summary.currency)}</>}
             </Button>
             <div style={{ height: "var(--content-bottom, 80px)" }} />
           </>

@@ -83,6 +83,10 @@ class FeesUpdate(BaseModel):
     live_ticket_pct: Optional[float] = Field(None, ge=0, le=50)
     gift_pct: Optional[float] = Field(None, ge=0, le=50)
     marketplace_pct: Optional[float] = Field(None, ge=0, le=50)
+    mall_products_pct: Optional[float] = Field(None, ge=0, le=50)
+    mall_services_pct: Optional[float] = Field(None, ge=0, le=50)
+    mall_rentals_pct: Optional[float] = Field(None, ge=0, le=50)
+    mall_restaurant_pct: Optional[float] = Field(None, ge=0, le=50)
     note: Optional[str] = None
 
 
@@ -276,7 +280,10 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         if p.get("seller_id") == buyer.id or p.get("user_id") == buyer.id:
             raise HTTPException(status_code=400, detail={"code": "own_product", "message": "Es tu propio producto: no puedes comprarlo"})
         if p.get("is_test"):
-            raise HTTPException(status_code=404, detail="Producto no disponible")
+            from services import mall as MALL
+            bdoc = await db.users.find_one({"id": buyer.id}, {"_id": 0, "email": 1, "is_test_account": 1})
+            if not MALL.is_test_actor(bdoc):
+                raise HTTPException(status_code=404, detail="Producto no disponible")
         if p.get("listing_type") == "dish":
             from services import mall as MALL
             if p.get("available_today") is False:
@@ -665,7 +672,8 @@ async def _fulfil_marketplace_order(entry: dict):
         # tarifa Stripe prorrateada por vendedor según su parte del cobro
         share_fee = int(round(total_fee * (c["total_minor"] / entry["total_minor"]))) if entry["total_minor"] else 0
         out = await L.credit_sale(idem_base=f"pi:{pi}:child:{c['id']}", seller_id=c["seller_id"], source="marketplace", gross_minor=c["total_minor"], fee_pct=c["fee_pct"], payment_intent=pi, currency=c["currency"],
-                                  name=c.get("name") or "Pedido Marketplace", ref={"order_id": entry["id"], "ledger_entry_id": c["id"], "buyer_id": entry["buyer_id"]}, stripe_fee_minor=share_fee)
+                                  name=c.get("name") or "Pedido Marketplace", ref={"order_id": entry["id"], "ledger_entry_id": c["id"], "buyer_id": entry["buyer_id"], "store_id": c.get("store_id")}, stripe_fee_minor=share_fee,
+                                  bruno_fee_minor=c.get("fee_minor"))  # la comisión exacta de la cotización (por tipo de tienda, sin envío)
         se = (out or {}).get("seller") or {}
         if se.get("net_minor") is not None:  # el pedido refleja el neto real (tras comisión BRUNO y tarifa Stripe), como la cotización
             upd["seller_net_minor"], upd["stripe_fee_minor"] = int(se["net_minor"]), int(se.get("stripe_fee_minor") or 0)

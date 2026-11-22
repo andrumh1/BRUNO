@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
+import { DeliveryPartnersAdmin } from "@/components/mall/DeliveryPartnersAdmin";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const detail = (e) => { const d = e?.response?.data?.detail; return typeof d === "string" ? d : d?.message; };
@@ -76,6 +77,8 @@ export default function AdminMallPage() {
         {integrity && <div className={`rounded-xl border p-3 text-xs ${integrity.ok ? "border-emerald-400/50 bg-emerald-500/5" : "border-red-400/60 bg-red-500/5"}`} data-testid="admin-mall-integrity">{integrity.ok ? `✓ ${__t("Integridad OK: ninguna publicación apunta a una tienda de otro dueño")} (${integrity.checked_stores} ${__t("tiendas")})` : `✗ ${integrity.mismatches.length} ${__t("publicaciones apuntan a una tienda ajena")}`}</div>}
         <div className="flex gap-2">{[["pending", "Pendientes"], ["approved", "Aprobadas"], ["rejected", "Rechazadas"], ["all", "Todas"]].map(([id, l]) => <button key={id} onClick={() => { setStatus(id); setData(null); }} className={`px-3 h-8 rounded-full text-xs font-semibold ${status === id ? "bg-primary text-white" : "bg-muted"}`} data-testid={`admin-mall-tab-${id}`}>{__t(l)}</button>)}</div>
         {!data ? <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" /> : data.stores.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10">{__t("Sin solicitudes en esta vista.")}</p> : data.stores.map((s) => <Row key={s.id} s={s} headers={headers} onDone={load} />)}
+        <div className="border-t pt-5"><DeliveryPartnersAdmin headers={headers} /></div>
+        <p className="text-[11px] text-muted-foreground">{__t("Comisiones del MALL por tipo de tienda: se editan en")} <button className="text-primary font-semibold" onClick={() => navigate("/admin/money")} data-testid="admin-mall-fees-link">/admin/money</button>.</p>
       </div>
     </div>
   );

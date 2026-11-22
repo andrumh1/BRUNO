@@ -2630,6 +2630,8 @@ from routers.share_og import router as share_og_router
 api_router.include_router(share_og_router)
 from routers.mall import router as mall_router  # noqa: E402
 api_router.include_router(mall_router)
+from routers.mall_commerce import router as mall_commerce_router  # noqa: E402
+api_router.include_router(mall_commerce_router)
 from routers.map_pins import router as map_pins_router
 api_router.include_router(map_pins_router)
 from routers.map_explore import router as map_explore_router, ensure_indexes as _map_explore_indexes

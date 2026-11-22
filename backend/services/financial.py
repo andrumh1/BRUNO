@@ -5,7 +5,18 @@ from datetime import datetime, timezone
 from utils.database import db
 from models.user import User
 
-DEFAULT_FEES = {"live_ticket_pct": 20.0, "gift_pct": 30.0, "marketplace_pct": 5.0}
+DEFAULT_FEES = {"live_ticket_pct": 20.0, "gift_pct": 30.0, "marketplace_pct": 5.0,
+                # MALL · comisión por tipo de tienda (por defecto la misma del Marketplace; editable en /admin/money)
+                "mall_products_pct": 5.0, "mall_services_pct": 5.0, "mall_rentals_pct": 5.0, "mall_restaurant_pct": 5.0}
+MALL_FEE_BY_STORE_KIND = {"products": "mall_products_pct", "mixed": "mall_products_pct", "services": "mall_services_pct", "rentals": "mall_rentals_pct", "restaurant": "mall_restaurant_pct"}
+MALL_FEE_BY_LISTING_TYPE = {"service": "mall_services_pct", "rental": "mall_rentals_pct", "dish": "mall_restaurant_pct"}  # producto suelto (sin tienda) → marketplace_pct
+
+
+def mall_fee_pct(fees: dict, store_kind: str = None, listing_type: str = None) -> float:
+    """% BRUNO de una publicación del MALL: por tipo de tienda si tiene tienda; si no, por tipo de publicación; si no, Marketplace."""
+    key = MALL_FEE_BY_STORE_KIND.get(store_kind or "") or MALL_FEE_BY_LISTING_TYPE.get(listing_type or "") or "marketplace_pct"
+    v = fees.get(key)
+    return float(v if v is not None else fees.get("marketplace_pct", 5.0))
 # Monedas: 1 moneda = 1 ¢ (100 monedas = 1 USD). Los packs se cobran a la plataforma (venta propia); las monedas no son retirables.
 CREDIT_PACKS = {"c100": {"usd": 100, "coins": 100, "name": "100 Octo Oro"}, "c500": {"usd": 500, "coins": 500, "name": "500 Octo Oro"}, "c1000": {"usd": 1000, "coins": 1000, "name": "1 000 Octo Oro"},
                 "c5000": {"usd": 5000, "coins": 5000, "name": "5 000 Octo Oro"}, "c10000": {"usd": 10000, "coins": 10000, "name": "10 000 Octo Oro"}}

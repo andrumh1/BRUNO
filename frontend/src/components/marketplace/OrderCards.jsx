@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { Loader2, MessageCircle, Package, Truck, CheckCircle2, XCircle, MapPin, Store, BellRing, CalendarCheck } from "lucide-react";
+import { Loader2, MessageCircle, Package, Truck, CheckCircle2, XCircle, MapPin, Store, BellRing, CalendarCheck, UtensilsCrossed, Bike } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -38,8 +38,10 @@ const Timeline = ({ history = [], statuses = {} }) => (
 );
 
 /** role: "buyer" | "seller" */
-export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange }) => {
+export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, headers, onChange }) => {
   const navigate = useNavigate();
+  const isRest = order.order_type === "restaurant";
+  const statuses = order.status_labels || statusesProp || {};
   const [busy, setBusy] = useState(false);
   const [tracking, setTracking] = useState(order.tracking_number || "");
   const other = role === "buyer" ? order.seller : order.buyer;
@@ -95,7 +97,15 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
     </div>
   );
 
-  const sellerActions = role === "seller" && (
+  const sellerActions = role === "seller" && isRest ? (
+    <div className="flex flex-wrap gap-2" data-testid={`order-rest-actions-${order.id}`}>
+      {order.status === "paid" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("processing")} data-testid={`order-processing-${order.id}`}><UtensilsCrossed className="w-3.5 h-3.5 mr-1" /> {__t("Preparando")}</Button>}
+      {order.status === "processing" && order.delivery_mode === "pickup" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("ready")} data-testid={`order-ready-pickup-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {__t("Listo para recoger")}</Button>}
+      {order.status === "processing" && order.delivery_mode === "delivery" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("shipped")} data-testid={`order-on-the-way-${order.id}`}><Bike className="w-3.5 h-3.5 mr-1" /> {__t("En camino")}</Button>}
+      {["ready", "shipped"].includes(order.status) && <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-delivered-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {__t("Entregado")}</Button>}
+      {["paid", "processing"].includes(order.status) && <Button size="sm" variant="ghost" className="rounded-full h-8 text-destructive" disabled={busy} onClick={() => { if (window.confirm("Cancelar y reembolsar al cliente por Stripe?")) setStatus("cancelled", { note: "Cancelado por el restaurante" }); }} data-testid={`order-cancel-${order.id}`}><XCircle className="w-3.5 h-3.5 mr-1" /> {__t("Cancelar y reembolsar")}</Button>}
+    </div>
+  ) : role === "seller" && (
     <div className="flex flex-wrap gap-2">
       {order.status === "paid" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("processing")} data-testid={`order-processing-${order.id}`}><Package className="w-3.5 h-3.5 mr-1" /> {__t("Preparando")}</Button>}
       {["paid", "processing"].includes(order.status) && (
@@ -108,7 +118,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
       {["paid", "processing"].includes(order.status) && <Button size="sm" variant="ghost" className="rounded-full h-8 text-destructive" disabled={busy} onClick={() => { if (window.confirm("Cancelar y reembolsar al comprador por Stripe?")) setStatus("cancelled", { note: "Cancelado por el vendedor" }); }} data-testid={`order-cancel-${order.id}`}><XCircle className="w-3.5 h-3.5 mr-1" /> {__t("Cancelar y reembolsar")}</Button>}
     </div>
   );
-  const buyerActions = role === "buyer" && ["shipped", "processing", "paid"].includes(order.status) && (
+  const buyerActions = role === "buyer" && ["shipped", "ready", "processing", "paid"].includes(order.status) && (
     <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-confirm-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {__t("Confirmar que lo recibí")}</Button>
   );
 
@@ -116,8 +126,8 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
     <div className="rounded-2xl border border-border/60 p-3 text-sm space-y-2.5" data-testid={`mkt-order-${order.id}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-semibold truncate">Pedido {order.id.slice(0, 8).toUpperCase()}</p>
-          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Store className="w-3 h-3" /> {role === "buyer" ? __t("Vendedor") : "Comprador"}: {other?.name}{other?.username ? ` · @${other.username}` : ""}</p>
+          <p className="font-semibold truncate">{isRest ? <span className="inline-flex items-center gap-1"><UtensilsCrossed className="w-3.5 h-3.5 text-primary" />{order.store_name || __t("Restaurante")}</span> : "Pedido"} {order.id.slice(0, 8).toUpperCase()}</p>
+          <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Store className="w-3 h-3" /> {role === "buyer" ? (isRest ? __t("Restaurante") : __t("Vendedor")) : (isRest ? __t("Cliente") : "Comprador")}: {other?.name}{other?.username ? ` · @${other.username}` : ""}</p>
         </div>
         <StatusChip status={order.status} label={order.status_label} />
       </div>
@@ -131,14 +141,14 @@ export const MarketplaceOrderCard = ({ order, role, statuses, headers, onChange 
         ))}
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />Envío {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />{__t("Entrega coordinada por chat")}</>}</span>
+        <span>{isRest ? (order.delivery_mode === "pickup" ? <><Store className="inline w-3.5 h-3.5 mr-1" />{__t("Recoger en el local")}{order.fulfillment?.pickup_address ? ` · ${order.fulfillment.pickup_address}` : ""}</> : <><Bike className="inline w-3.5 h-3.5 mr-1" />{__t("Domicilio")}{order.fulfillment?.zone?.name ? ` · ${order.fulfillment.zone.name}` : ""} {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : __t("sin costo")}</>) : order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />Envío {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />{__t("Entrega coordinada por chat")}</>}</span>
         <span className="font-bold text-foreground tabular-nums">Total {fmtMoney(order.total, order.currency)}</span>
       </div>
       {order.ready_at && <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1" data-testid={`order-ready-at-${order.id}`}><CalendarCheck className="w-3 h-3" /> {role === "buyer" ? __t("El vendedor avisó: listo") : __t("Avisaste: listo")} {readyLabel(order)}</p>}
       {order.fulfillment?.mode === "prepared" && <p className="text-[11px] text-muted-foreground" data-testid={`order-fulfillment-${order.id}`}>Preparación: {order.fulfillment.preparation_days} día{order.fulfillment.preparation_days === 1 ? "" : "s"}{order.fulfillment.ready_by ? ` · listo aprox. ${new Date(order.fulfillment.ready_by).toLocaleDateString("es")}` : ""}</p>}
       {order.sale_type === "subscription" && <p className="text-[11px] text-primary font-medium" data-testid={`order-subscription-${order.id}`}>Suscripción{order.billing_reason === "subscription_cycle" ? " · renovación" : ""}{order.subscription_status === "canceled" ? " · cancelada" : ""}</p>}
       {role === "seller" && <p className="text-[11px] text-muted-foreground">Comisión BRUNO {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}</p>}
-      {order.delivery_mode === "ship" && order.address && role === "seller" && (
+      {["ship", "delivery"].includes(order.delivery_mode) && order.address && role === "seller" && (
         <p className="text-[11px] text-muted-foreground flex items-start gap-1" data-testid={`order-address-${order.id}`}><MapPin className="w-3 h-3 mt-0.5 shrink-0" />{order.address.name} · {order.address.line1}{order.address.line2 ? `, ${order.address.line2}` : ""}, {order.address.city}{order.address.state ? `, ${order.address.state}` : ""} {order.address.postal_code || ""} · {order.address.country}{order.address.phone ? ` · ${order.address.phone}` : ""}</p>
       )}
       <Timeline history={order.history} statuses={statuses} />

@@ -11,6 +11,8 @@ import { StoreHeader } from "./StoreHeader";
 import { ConfirmedBadge } from "./ConfirmedBadge";
 import { CardQrSheet } from "./CardQrSheet";
 import { storeDesign } from "./storeDesign";
+import { RatingBadge } from "./StoreReviews";
+import { FollowNotifyPrompt } from "./FollowNotifyPrompt";
 import { storePath, storeShareLink } from "./mallCatalog";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -22,6 +24,7 @@ export const StoreCard = ({ store, size = "grid", className = "", onFollowChange
   const [flipped, setFlipped] = useState(false);
   const [qr, setQr] = useState(false);
   const [following, setFollowing] = useState(!!store.is_following);
+  const [askNotify, setAskNotify] = useState(false);
   const design = storeDesign(store);
   const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
   const isRest = store.kind === "restaurant";
@@ -29,7 +32,7 @@ export const StoreCard = ({ store, size = "grid", className = "", onFollowChange
   const follow = async (e) => {
     stop(e);
     if (!token) return navigate("/login");
-    try { const r = await axios.post(`${API}/mall/stores/${store.id}/follow`, {}, { headers: { Authorization: `Bearer ${token}` } }); setFollowing(r.data.following); onFollowChange?.(r.data); brunoToast.success(r.data.following ? __t("Ahora sigues esta tienda") : __t("Dejaste de seguir la tienda")); }
+    try { const r = await axios.post(`${API}/mall/stores/${store.id}/follow`, {}, { headers: { Authorization: `Bearer ${token}` } }); setFollowing(r.data.following); onFollowChange?.(r.data); if (r.data.following) setAskNotify(true); else brunoToast.success(__t("Dejaste de seguir la tienda")); }
     catch { brunoToast.error(__t("No se pudo seguir la tienda")); }
   };
   const chat = async (e) => {
@@ -70,7 +73,7 @@ export const StoreCard = ({ store, size = "grid", className = "", onFollowChange
             </div>
             <button onClick={(e) => { stop(e); setFlipped(false); }} className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title={__t("Volver")} data-testid={`store-card-unflip-${store.id}`}><RefreshCw className="w-3.5 h-3.5" /></button>
           </div>
-          <ConfirmedBadge store={store} size="xs" light className="mt-1.5 self-start" />
+          <div className="flex items-center gap-2 mt-1.5"><ConfirmedBadge store={store} size="xs" light /><RatingBadge store={store} light /></div>
           {store.description && <p className="text-[11px] opacity-90 mt-2 line-clamp-3 leading-snug">{store.description}</p>}
           <ul className="text-[11px] space-y-1 opacity-90 mt-2">
             {(store.address || store.location) && <li className="flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" /><span className="truncate">{[store.address, store.location].filter(Boolean).join(" · ")}</span></li>}
@@ -92,6 +95,7 @@ export const StoreCard = ({ store, size = "grid", className = "", onFollowChange
         </div>
       </div>
       <CardQrSheet open={qr} onClose={() => setQr(false)} endpoint={`${API}/mall/stores/${store.id}/qr`} title={`QR · ${store.name}`} fileName={`bruno-tienda-${store.handle || store.id}.png`} />
+      {askNotify && <FollowNotifyPrompt store={store} token={token} onClose={() => setAskNotify(false)} />}
     </div>
   );
 };

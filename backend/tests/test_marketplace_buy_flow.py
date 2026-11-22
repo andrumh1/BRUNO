@@ -30,6 +30,10 @@ def ev(type_, obj):
     return {"id": "evt_test_" + uuid.uuid4().hex[:10], "object": "event", "type": type_, "created": int(time.time()), "data": {"object": obj}}
 
 
+from datetime import date, timedelta
+RDATE = (date.today() + timedelta(days=3)).isoformat()
+
+
 async def main():
     async with httpx.AsyncClient(timeout=60) as c:
         async def login(email):
@@ -59,7 +63,7 @@ async def main():
         r = await c.get(f"{API}/marketplace/products/{pid}", headers=H(tB)); check("2 dueño ve is_owner=true", r.json().get("is_owner") is True)
         r = await c.get(f"{API}/marketplace/products/{pid}", headers=H(tA)); d = r.json(); check("2 comprador ve is_owner=false y username del vendedor", d.get("is_owner") is False and d.get("seller", {}).get("username"))
         async with httpx.AsyncClient(timeout=30) as anon:
-            r = await anon.get(f"{API}/marketplace/products/{pid}"); check("2 anónimo puede ver el producto", r.status_code == 200 and r.json().get("is_owner") is False)
+            r = await anon.get(f"{API}/marketplace/products/{pid}"); check("2 anónimo NO ve productos de cuentas de prueba (candado anti-prueba)", r.status_code == 404)
         r = await c.post(f"{API}/money/quote", json={"kind": "marketplace", "ref_id": pid, "quantity": 1, "option": "negro|m", "origin_url": API}, headers=H(tB))
         check("2 dueño no puede comprar su producto (400 own_product)", r.status_code == 400 and (r.json().get("detail") or {}).get("code") == "own_product", r.text[:120])
 
@@ -135,7 +139,7 @@ async def main():
         check("7 editar colores regenera variantes (3×2=6) conservando stock Negro/M=3", len(e.get("variants") or []) == 6 and {v["id"]: v for v in e["variants"]}["negro|m"]["stock"] == 3 and e.get("status") == "active", str(e.get("variants"))[:160])
 
         # ── 8. suscripción: checkout en modo suscripción, alta y renovación acreditan al vendedor ──
-        body2 = {"title": "Caja mensual QA", "description": "Suscripción", "price": 10, "currency": "USD", "category": "food", "images": ["https://picsum.photos/seed/sub/400"], "sale_type": "subscription", "subscription_interval": "month", "chat_delivery": True}
+        body2 = {"title": "Caja mensual QA", "description": "Suscripción", "price": 10, "currency": "USD", "category": "food", "images": ["https://picsum.photos/seed/sub/400"], "sale_type": "subscription", "subscription_interval": "month", "chat_delivery": True, "stock": 100, "condition": "new", "shipping_available": False}
         r = await c.post(f"{API}/marketplace/products", json=body2, headers=H(tB)); sp = r.json(); spid = sp.get("id")
         check("8 producto por suscripción mensual", r.status_code == 200 and sp.get("sale_type") == "subscription" and sp.get("subscription_interval") == "month", r.text[:120])
         r = await c.post(f"{API}/marketplace/cart/add", json={"product_id": spid, "quantity": 1}, headers=H(tA)); check("8 suscripción no va al carrito (400)", r.status_code == 400)
@@ -165,13 +169,13 @@ async def main():
         check("8 cancelación marca los pedidos", mdb.marketplace_orders.count_documents({"subscription_id": sub_id, "subscription_status": "canceled"}) == 2)
 
         # ── 9. respuesta rápida del vendedor: «listo el …» → chat + estado ──
-        r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={"ready_at": "2026-11-19", "note": "Te escribo cuando salga."}, headers=H(tA)); check("9 comprador no puede avisar (404)", r.status_code == 404)
-        r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={"ready_at": "2026-11-19", "note": "Te escribo cuando salga."}, headers=H(tB)); rd = r.json()
-        check("9 vendedor avisa fecha: pedido pasa a 'Preparando', ready_at guardado, chat devuelto", r.status_code == 200 and rd.get("status") == "processing" and (rd.get("ready_at") or "").startswith("2026-11-19") and rd.get("chat_id") == cid and any(h["status"] == "ready_notice" for h in rd["history"]), r.text[:200])
+        r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={"ready_at": RDATE, "note": "Te escribo cuando salga."}, headers=H(tA)); check("9 comprador no puede avisar (404)", r.status_code == 404)
+        r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={"ready_at": RDATE, "note": "Te escribo cuando salga."}, headers=H(tB)); rd = r.json()
+        check("9 vendedor avisa fecha: pedido pasa a 'Preparando', ready_at guardado, chat devuelto", r.status_code == 200 and rd.get("status") == "processing" and (rd.get("ready_at") or "").startswith(RDATE) and rd.get("chat_id") == cid and any(h["status"] == "ready_notice" for h in rd["history"]), r.text[:200])
         msg = mdb.messages.find_one({"chat_id": cid, "sender_id": uB, "content": {"$regex": "estará listo el 19/11/2026"}})
         check("9 mensaje en el chat comprador↔vendedor con variante y nota", bool(msg) and "Negro / M" in msg["content"] and "Te escribo cuando salga." in msg["content"], (msg or {}).get("content", "sin mensaje")[:160])
         check("9 notificación al comprador enlaza al chat", mdb.notifications.find_one({"user_id": uA, "target_id": o["id"], "url": f"/chat/{cid}"}) is not None)
-        check("9 ready_date de día civil y ready_now=False", rd.get("ready_date") == "2026-11-19" and rd.get("ready_now") is False)
+        check("9 ready_date de día civil y ready_now=False", rd.get("ready_date") == RDATE and rd.get("ready_now") is False)
         r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={"ready_at": "2020-01-01"}, headers=H(tB)); check("9 fecha pasada → 400", r.status_code == 400)
         r = await c.post(f"{API}/marketplace/orders/{o['id']}/notify-ready", json={}, headers=H(tB)); rd2 = r.json()
         check("9 'ya está listo' marca ready_now", rd2.get("ready_now") is True)

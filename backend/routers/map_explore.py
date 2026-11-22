@@ -99,7 +99,7 @@ async def _query_items(bbox: dict, q: Optional[str], category: Optional[str], li
 
 
 MALL_STORE_PROJ = {"_id": 0, "id": 1, "name": 1, "handle": 1, "slug": 1, "logo_url": 1, "banner_url": 1, "kind": 1, "location": 1, "address": 1, "geo": 1, "description": 1,
-                   "is_confirmed": 1, "design": 1, "cuisine": 1, "hours": 1, "timezone": 1, "coverage_radius_km": 1, "followers_count": 1, "delivery_enabled": 1}
+                   "is_confirmed": 1, "design": 1, "cuisine": 1, "hours": 1, "special_hours": 1, "timezone": 1, "coverage_radius_km": 1, "followers_count": 1, "delivery_enabled": 1, "rating_avg": 1, "rating_count": 1}
 
 
 async def _mall_items(bbox: dict, q: Optional[str], limit: int, category: Optional[str] = None) -> List[dict]:
@@ -124,7 +124,7 @@ async def _mall_items(bbox: dict, q: Optional[str], limit: int, category: Option
                     "address": s.get("address") or s.get("location"), "location": s.get("location"), "lat": s["geo"]["lat"], "lng": s["geo"]["lng"], "url": f"/mall/store/{s['id']}",
                     "category": cat, "category_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "category_icon": preset["icon"], "category_color": preset["color"],
                     "background_color": (s.get("design") or {}).get("accent") or "#FF6A00", "design": s.get("design") or dict(M.DEFAULT_DESIGN), "is_confirmed": bool(s.get("is_confirmed")),
-                    "cuisine": s.get("cuisine"), "is_open": M.is_open_now(s) if s.get("hours") else None, "followers_count": int(s.get("followers_count") or 0), "delivery_enabled": bool(s.get("delivery_enabled")), "listings_count": n_list, "kind_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"),
+                    "cuisine": s.get("cuisine"), "is_open": M.is_open_now(s) if s.get("hours") else None, "followers_count": int(s.get("followers_count") or 0), "delivery_enabled": bool(s.get("delivery_enabled")), "listings_count": n_list, "kind_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "rating_avg": s.get("rating_avg"), "rating_count": int(s.get("rating_count") or 0),
                     "radius_m": int(float(s["coverage_radius_km"]) * 1000) if s.get("kind") == "services" and s.get("coverage_radius_km") else None})
     types = {"rental": "rental", "service": "service"}
     wanted = [t for t, c in types.items() if not category or c == category]

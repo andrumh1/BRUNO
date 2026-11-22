@@ -11,7 +11,7 @@ import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
 import { STORE_KINDS } from "@/components/mall/mallCatalog";
-import { HoursEditor, DeliveryZonesEditor, ExternalLinksEditor, emptyHours } from "@/components/mall/RestaurantFields";
+import { HoursEditor, DeliveryZonesEditor, ExternalLinksEditor, SpecialHoursEditor, emptyHours } from "@/components/mall/RestaurantFields";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const detail = (e) => { const d = e?.response?.data?.detail; return typeof d === "string" ? d : d?.message; };
@@ -83,7 +83,7 @@ export default function StoreEditorPage() {
   const [saving, setSaving] = useState(false);
   const [geoBusy, setGeoBusy] = useState(false);
   const [f, setF] = useState({ name: "", handle: "", description: "", logo_url: "", banner_url: "", kind: "products", category: "", location_city: "", location_country: "", address: "", show_on_map: false, geo: null, coverage_radius_km: "",
-    cuisine: "", hours: null, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota", delivery_enabled: false, delivery_coverage: "", delivery_zones: [], external_links: [],
+    cuisine: "", hours: null, special_hours: [], pickup_enabled: true, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota", delivery_enabled: false, delivery_coverage: "", delivery_zones: [], external_links: [],
     contact: { phone: "", whatsapp: "", email: "", website: "" }, payment_methods: ["bruno"] });
   const H = { headers: { Authorization: `Bearer ${token}` } };
   const isRest = f.kind === "restaurant";
@@ -98,7 +98,7 @@ export default function StoreEditorPage() {
     const s = r.data; if (!s.is_owner) return navigate(`/mall/store/${storeId}`);
     setStore(s);
     setF({ name: s.name || "", handle: s.handle || "", description: s.description || "", logo_url: s.logo_url || "", banner_url: s.banner_url || "", kind: s.kind || "products", category: s.category || "", location_city: s.location_city || "", location_country: s.location_country || "", address: s.address || "", show_on_map: !!s.show_on_map, geo: s.geo || null, coverage_radius_km: s.coverage_radius_km || "",
-      cuisine: s.cuisine || "", hours: s.hours || null, timezone: s.timezone || "America/Bogota", delivery_enabled: !!s.delivery_enabled, delivery_coverage: s.delivery_coverage || "", delivery_zones: s.delivery_zones || [], external_links: s.external_links || [],
+      cuisine: s.cuisine || "", hours: s.hours || null, special_hours: s.special_hours || [], pickup_enabled: s.pickup_enabled !== false, timezone: s.timezone || "America/Bogota", delivery_enabled: !!s.delivery_enabled, delivery_coverage: s.delivery_coverage || "", delivery_zones: s.delivery_zones || [], external_links: s.external_links || [],
       contact: { phone: "", whatsapp: "", email: "", website: "", ...(s.contact || {}) }, payment_methods: s.payment_methods || [] });
   }).catch(() => navigate("/mall/my-stores"));
   useEffect(() => { if (isEdit && token) loadStore(); }, [isEdit, storeId, token]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -184,6 +184,7 @@ export default function StoreEditorPage() {
           <div>
             <div className="flex items-center justify-between mb-1.5"><label className="text-sm font-medium">{__t("Horario de atención (opcional)")}</label><button type="button" onClick={() => set("hours", f.hours ? null : emptyHours())} className={`w-11 h-6 rounded-full transition-colors ${f.hours ? "bg-primary" : "bg-gray-300"}`} data-testid="store-hours-toggle"><span className={`block w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${f.hours ? "translate-x-5" : "translate-x-0.5"}`} /></button></div>
             {f.hours && <><HoursEditor hours={f.hours} onChange={(h) => set("hours", h)} /><p className="text-[11px] text-muted-foreground mt-1">{__t("Zona horaria")}: {f.timezone}</p></>}
+            {f.hours && <div className="mt-3"><label className="text-sm font-medium mb-1.5 block">{__t("Fechas especiales (festivos y cierres)")}</label><SpecialHoursEditor items={f.special_hours} onChange={(v) => set("special_hours", v)} /></div>}
           </div>
         )}
         <div className="space-y-2" data-testid="store-contact-box">
@@ -202,12 +203,14 @@ export default function StoreEditorPage() {
         </div>
         {isRest && (<>
           <div><label className="text-sm font-medium mb-1.5 block">{__t("Horario de atención")} *</label><HoursEditor hours={f.hours} onChange={(h) => set("hours", h)} /><p className="text-[11px] text-muted-foreground mt-1">{__t("Zona horaria")}: {f.timezone}</p></div>
+          <div><label className="text-sm font-medium mb-1.5 block">{__t("Fechas especiales (festivos y cierres)")}</label><SpecialHoursEditor items={f.special_hours} onChange={(v) => set("special_hours", v)} /></div>
+          <div className="rounded-xl bg-muted/50 p-3 flex items-center justify-between" data-testid="store-pickup-box"><div><p className="text-sm font-medium">{__t("Recogida en el local")}</p><p className="text-[11px] text-muted-foreground">{__t("El cliente paga en BRUNO y recoge su pedido en tu dirección")}</p></div><button type="button" onClick={() => set("pickup_enabled", !f.pickup_enabled)} className={`w-11 h-6 rounded-full transition-colors ${f.pickup_enabled ? "bg-primary" : "bg-gray-300"}`} data-testid="store-pickup-toggle"><span className={`block w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${f.pickup_enabled ? "translate-x-5" : "translate-x-0.5"}`} /></button></div>
           <div className="rounded-xl bg-muted/50 p-3 space-y-3">
             <div className="flex items-center justify-between"><div><p className="text-sm font-medium">{__t("Domicilios")}</p><p className="text-[11px] text-muted-foreground">{__t("Zonas con costo de envío y pedido mínimo")}</p></div><button type="button" onClick={() => set("delivery_enabled", !f.delivery_enabled)} className={`w-11 h-6 rounded-full transition-colors ${f.delivery_enabled ? "bg-primary" : "bg-gray-300"}`} data-testid="store-delivery-toggle"><span className={`block w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${f.delivery_enabled ? "translate-x-5" : "translate-x-0.5"}`} /></button></div>
             {f.delivery_enabled && <><Input value={f.delivery_coverage} onChange={(e) => set("delivery_coverage", e.target.value)} placeholder={__t("Zona de cobertura (ej. Chapinero y Teusaquillo)")} data-testid="store-coverage-input" /><DeliveryZonesEditor zones={f.delivery_zones} onChange={(z) => set("delivery_zones", z)} /></>}
           </div>
         </>)}
-        <div><label className="text-sm font-medium mb-1.5 block">{isRest ? __t("Pedir también en (enlaces externos)") : __t("Enlaces externos (opcional)")}</label><ExternalLinksEditor links={f.external_links} onChange={(l) => set("external_links", l)} /></div>
+        <div><label className="text-sm font-medium mb-1.5 block">{isRest ? __t("Pedir también en: Uber Eats, Rappi, DiDi Food y otras plataformas") : __t("Enlaces externos (opcional)")}</label><ExternalLinksEditor links={f.external_links} onChange={(l) => set("external_links", l)} /></div>
         <Button type="submit" className="w-full rounded-full" size="lg" disabled={saving} data-testid="store-submit-btn">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : isEdit ? __t("Guardar cambios") : extraFee ? `${__t("Crear tienda")} · $${cat.extra_store_usd}` : __t("Crear tienda gratis")}</Button>
       </form>
       {isEdit && <div className="max-w-2xl mx-auto px-4 pb-6"><Collections storeId={storeId} collections={store.collections} onChanged={loadStore} token={token} isRest={isRest} /></div>}
