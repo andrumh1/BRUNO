@@ -1,0 +1,40 @@
+{
+  "summary": "Iteration 144: tested 4 new features (badge share, welcome media, ranking history strip, remote-close alert) backend + frontend (mobile 390x844), plus regressions. Backend 14/14 new pytest pass; regression suites test_official_badge_sms.py 24/24, test_octo_features3.py 43/43, test_sessions_welcome_iter143.py 9/9 pass. Frontend: 1 blocking bug found and FIXED (WelcomeMediaPicker posted to /api/uploads/chat-file -> 404; real route is /api/upload/chat-file). After fix, the whole admin welcome-media flow works (upload PNG -> preview 'Imagen' -> Guardar toast -> persists after reload -> Quitar -> Guardar -> gone). All other flows pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/octo/admin/config (welcome_media video)", "issue": "Backend trusts the duration the client sends; it never checks Cloudinary's real duration. In the frontend, if probeDuration returns null (codec/metadata it can't read, e.g. MediaRecorder webm with Infinity duration), the stored duration falls back to d.duration ?? 0. A long video with unreadable metadata can then get past the 30 s limit. Fix: in the picker, check d.duration (from the upload response) against 30 s, and reject on the server when duration is 0 or missing."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "WelcomeMediaPicker", "issue": "Upload went to the wrong endpoint `${API}/uploads/chat-file` (404 Not Found), so no preview appeared after picking an image. FIXED by testing agent: changed to `${API}/upload/chat-file`.", "selector": "[data-testid='admin-welcome-media-input']", "priority": "HIGH (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "AdminOcto welcome media preview", "issues": ["Small files show size as '0.0 MB'. Show KB under 1 MB."]},
+      {"screen": "Login (EN locale)", "issues": ["The session-closed notice strings ('Tu sesión fue cerrada desde otro dispositivo', 'Desde', 'Si no fuiste tú...') stay in Spanish when the UI is in English. No EN translations exist for them. The same applies to the new strip and sheet strings ('Puestos semanales', 'mejor', 'semanas', 'Mi insignia semanal')."]},
+      {"screen": "/ranking (mobile)", "issues": ["The 'Esta semana' week pill wraps onto 2 lines inside the pill (cramped)."]},
+      {"screen": "/ranking 'Ganadores de semanas anteriores'", "issues": ["Shows 'Semana 2026-W46 · 0 creadores · Sin premios', while @bruno's badge and history say W46 #1. This is expected with the seeded placements and no seeded weekly_results. Just noting the mismatch."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter144_badge_welcome_media_remote_close.py", "/app/test_reports/pytest/pytest_iter144.xml"],
+  "action_items": [
+    "Review/keep the testing-agent fix in frontend/src/components/octo/WelcomeMediaPicker.jsx (endpoint /upload/chat-file)",
+    "Validate the video duration from the upload response (d.duration) in WelcomeMediaPicker. Optionally reject a video with duration missing or 0 on the backend.",
+    "Add EN translations for the new strings (session-closed notice, ranking history strip, badge share sheet)",
+    "Minor: show the size in KB for files under 1 MB in the welcome media preview"
+  ],
+  "critical_code_review_comments": [
+    "WelcomeMediaPicker used a non-existent endpoint (/uploads/chat-file). It was never exercised end-to-end before.",
+    "_validate_config welcome_media accepts any https:// URL (not just BRUNO/Cloudinary), even though the error message says 'subido a BRUNO'. Consider restricting it to the res.cloudinary.com host.",
+    "user_history does not filter by board. That is fine while placements are stored once per week; keep it in mind if per-board placements are added.",
+    "_after_remote_close sends one email per revoke call (per DELETE). Revoking many devices one by one sends many emails. Consider throttling."
+  ],
+  "updated_files": ["/app/frontend/src/components/octo/WelcomeMediaPicker.jsx", "/app/backend/tests/test_iter144_badge_welcome_media_remote_close.py"],
+  "success_rate": {"backend": "100% (14/14 new + all regressions)", "frontend": "100% after fix (welcome media upload failed before the fix)"},
+  "seed_data_creation": "Registered 1 throwaway user test_wm_<hex>@example.com (username testwm<hex>, name TEST_Wm User) for the welcome-delivery test. Left in place, as allowed. Created and closed several testb.qa / testa.qa sessions. @bruno seeded placements and badge NOT touched. official_account.welcome_media reset to null (verified via API).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run with: export REACT_APP_BACKEND_URL=...; pytest backend/tests/test_iter144_badge_welcome_media_remote_close.py -p no:xdist -o addopts=''. test_official_badge_sms.py and test_octo_features3.py are plain scripts: run them with python, not pytest. Remote-close verified: revoke-group and DELETE /sessions/{fam} both give refresh 401 detail.code=session_closed_remote, by_device='Chrome · Linux', with an ISO 'at'. Email sends returned 202 in backend.err.log at 03:09:49-52 UTC. A 422 at 03:09:46 was the verification email for the example.com registration. A 40 s mp4 was rejected client-side with the toast 'El video debe durar máximo 30 s (este dura 40 s)'. Long test videos can be generated with the imageio_ffmpeg binary at /root/.venv/lib/python3.11/site-packages/imageio_ffmpeg/binaries/."
+}

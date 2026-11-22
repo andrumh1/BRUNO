@@ -2133,3 +2133,10 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Config Octo `official_account` {welcome_enabled, welcome_text} (validación 10–1200 chars, solo marcador {name}, bool) editable en /admin/octo (sección admin-octo-welcome con vista previa) con registro de cambios; services/official_account lee la config al dar la bienvenida.
 - /ranking: botón «Compartir» en «Tu posición» (ranking-share-btn, oculto para cuentas de prueba) → ShareImageSheet kind=ranking con lib/rankingShareImage.js (story/square, puesto, medalla top 3, Octo, premio, QR). Helpers de cardShareImage.js exportados. KIND_LABELS ranking en share_stats.
 - Tests: iteration_143 (backend 9/9 + UI OK); pulidos: contador de sesiones en línea propia, replaceAll en preview, tipado family_ids y welcome_enabled.
+
+## 2026-11-22 · Insignia compartible · bienvenida con adjunto · historial de puestos · alerta de cierre (Preview)
+- RankingBadgeShare (my-profile, solo dueño, badge-share-btn) → ShareImageSheet + renderRankingCard con datos de GET /octo/ranking/history/{user_id}.
+- Config Octo official_account.welcome_media {type image|video, url https, poster_url, filename, size, duration≤30} validada en _validate_config; WelcomeMediaPicker en /admin/octo sube por /api/upload/chat-file (Cloudinary) y comprueba duración en cliente; official_account._welcome_message adjunta el media (message_type image|video).
+- octo_weekly_placements (puesto de todos los creadores al cerrar semana, _store_placements; backfill_placements en arranque); GET /octo/ranking/history/{user_id}; RankingHistoryStrip pública en MyProfile/UserProfile (ranking-history).
+- Cierre remoto: identity._after_remote_close marca closed_from_device/ip, envía email session_closed_html; rotate_refresh_token devuelve 401 code session_closed_remote (+by_device, at); session.js guarda aviso en localStorage bruno_session_closed_remote y LoginPage lo muestra una vez (session-closed-notice).
+- Tests: iteration_144 (backend 14/14 + regresiones 24/24, 43/43, 9/9; UI OK). Datos de prueba sembrados para @bruno (placements/badge) eliminados.

@@ -32,7 +32,7 @@ export const WelcomeMediaPicker = ({ media, onChange, token }) => {
     setBusy(true);
     try {
       const fd = new FormData(); fd.append("file", file);
-      const r = await axios.post(`${API}/uploads/chat-file`, fd, { headers: { Authorization: `Bearer ${token}` } });
+      const r = await axios.post(`${API}/upload/chat-file`, fd, { headers: { Authorization: `Bearer ${token}` } });
       const d = r.data;
       onChange({ type: isVideo ? "video" : "image", url: d.url, poster_url: d.poster_url || null, filename: file.name, size: file.size, duration: isVideo ? Math.round((d.duration ?? duration ?? 0) * 10) / 10 : null });
       brunoToast.success("Adjunto listo · guarda los cambios para activarlo");
