@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
+import { ListenButton } from "@/components/tts/ListenButton";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout } from "@/hooks/useBrunoCheckout";
@@ -481,7 +482,10 @@ const ProductDetailPage = () => {
 
         {/* Description */}
         <div>
-          <h2 className="font-semibold mb-2">{__t("Descripción")}</h2>
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="font-semibold">{__t("Descripción")}</h2>
+            <ListenButton text={`${product.title}. ${product.description || ""}`} variant="pill" testId="listen-product" />
+          </div>
           <p className="text-muted-foreground whitespace-pre-wrap">{product.description}</p>
         </div>
 

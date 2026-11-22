@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
+import { VoiceSettings } from "@/components/tts/VoiceSettings";
 import { BrunoHeaderMark } from "@/components/bruno/BrunoLogo";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -452,6 +453,7 @@ const SettingsPage = () => {
                     ))}
                   </div>
                 </div>
+                <VoiceSettings />
               </div>
             </CardContent>
           </Card>

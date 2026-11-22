@@ -71,6 +71,7 @@ import { Pin, Forward, FileText } from "lucide-react";
 import TranslateButton from "@/components/TranslateButton";
 import GroupSummaryCard from "@/components/chat/GroupSummaryCard";
 import { PollMessage, CreatePollSheet } from "@/components/chat/Poll";
+import { AiVoiceNoteSheet } from "@/components/tts/AiVoiceNoteSheet";
 import { useChatOutbox } from "@/hooks/useChatOutbox";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -90,6 +91,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const [readByFor, setReadByFor] = useState(null);
   const [forwardMsg, setForwardMsg] = useState(null);
   const [showPoll, setShowPoll] = useState(false);
+  const [showAiVoice, setShowAiVoice] = useState(false);
   const [autoTranslate, setAutoTranslate] = useState(() => { try { return localStorage.getItem(`bruno_autotranslate_${chat?.id}`) === "1"; } catch { return false; } });
   useEffect(() => { try { setAutoTranslate(localStorage.getItem(`bruno_autotranslate_${chat?.id}`) === "1"); } catch { /* ignore */ } }, [chat?.id]);
   const toggleAutoTranslate = (v) => {
@@ -1017,7 +1019,9 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
         onCardPick={() => { setShowCardPicker(true); setShowAttachMenu(false); }}
         onStickerPick={() => { setShowStickerPicker(true); setShowAttachMenu(false); }}
         onPollPick={() => { setShowPoll(true); setShowAttachMenu(false); }}
+        onAiVoicePick={() => { setShowAiVoice(true); setShowAttachMenu(false); }}
       />
+      <AiVoiceNoteSheet chatId={chat.id} token={token} isOpen={showAiVoice} onClose={() => setShowAiVoice(false)} onSent={(m) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))} />
       <CreatePollSheet chatId={chat.id} token={token} isOpen={showPoll} onClose={() => setShowPoll(false)} onCreated={(m) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))} />
 
       {/* Card Picker Modal */}

@@ -1,4 +1,5 @@
 import TranslateButton from "@/components/TranslateButton";
+import { ListenButton } from "@/components/tts/ListenButton";
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import FeedVideo from "@/components/FeedVideo";
@@ -355,7 +356,10 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
 
         {/* Content with hashtags and @mentions */}
         <RenderContent content={post.content} />
-        <TranslateButton text={post.content} compact testId={`translate-post-${post.id}`} />
+        <div className="px-4 flex flex-wrap items-start gap-x-3">
+          <TranslateButton text={post.content} compact testId={`translate-post-${post.id}`} />
+          <ListenButton text={post.content} className="shrink-0" testId={`listen-post-${post.id}`} />
+        </div>
 
         {/* Hashtag pills */}
         {post.hashtags && post.hashtags.length > 0 && (

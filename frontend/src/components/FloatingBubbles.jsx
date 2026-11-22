@@ -403,7 +403,7 @@ const FloatingBubbles = () => {
 
   const speak = async (text) => {
     try {
-      const res = await fetch(`${API}/ai/speak`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ text, voice: "nova" }) });
+      const res = await fetch(`${API}/ai/speak`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
       if (!res.ok) return;
       const blob = await res.blob();
       audioRef.current?.pause();

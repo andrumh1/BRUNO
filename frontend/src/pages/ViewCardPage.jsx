@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import axios from "axios";
 import { Share2, QrCode, Globe, ArrowLeft, Pencil, Copy, ExternalLink, Minimize2, Nfc, Sun, Moon, ImageDown } from "lucide-react";
+import { ListenButton } from "@/components/tts/ListenButton";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { renderCardImage } from "@/lib/cardShareImage";
 import ShareImageSheet from "@/components/bruno/ShareImageSheet";
@@ -199,6 +200,7 @@ const ViewCardPage = () => {
             <Button variant="outline" size="icon" onClick={handleShare} data-testid="card-share-btn" aria-label={__t("Compartir")} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
               <Share2 className="w-4 h-4" />
             </Button>
+            <ListenButton variant="icon" path={`/ai/speak/card/${cardId}`} query={`?lang=${cardLang === "en" ? "en" : "es"}`} label={__t("Escuchar tarjeta")} testId="card-listen-btn" />
             <Button variant="outline" size="icon" onClick={fetchQRCode} data-testid="card-qr-btn" aria-label={__t("Código QR")} className="h-11 w-11 rounded-full bg-card shadow-sm shrink-0">
               <QrCode className="w-4 h-4" />
             </Button>

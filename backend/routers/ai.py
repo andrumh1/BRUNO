@@ -7,7 +7,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import UploadFile, File, APIRouter, HTTPException, Depends
+from fastapi import UploadFile, File, APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel
 
 sys.path.insert(0, "/app/backend")
@@ -178,57 +178,111 @@ def _user_message(text: str, image):
 
 class SpeakInput(BaseModel):
     text: str
-    voice: Optional[str] = "nova"
-    speed: Optional[float] = 1.0
+    voice: Optional[str] = None
+    speed: Optional[float] = None
+    quality: Optional[str] = None
 
 
-@router.post("/transcribe")
-async def transcribe_audio(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
-    """Voice → text with OpenAI whisper-1 (Emergent universal key)."""
-    from emergentintegrations.llm.openai import OpenAISpeechToText
-    import tempfile
-    api_key = os.environ.get("EMERGENT_LLM_KEY")
-    if not api_key:
-        raise HTTPException(status_code=500, detail="AI service not configured")
-    data = await file.read()
-    if len(data) > 25 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="Audio demasiado grande (máx 25 MB)")
-    ext = "webm" if "webm" in (file.content_type or "") else "mp4" if "mp4" in (file.content_type or "") else "wav" if "wav" in (file.content_type or "") else "webm"
-    with tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False) as tmp:
-        tmp.write(data); path = tmp.name
-    try:
-        stt = OpenAISpeechToText(api_key=api_key)
-        with open(path, "rb") as f:
-            res = await stt.transcribe(file=f, model="whisper-1", response_format="json", language="es")
-        return {"text": getattr(res, "text", "") or ""}
-    except Exception as e:
-        logging.error(f"STT error: {e}")
-        raise HTTPException(status_code=500, detail="No se pudo transcribir el audio")
-    finally:
-        try: os.remove(path)
-        except Exception: pass
+class VoicePrefsInput(BaseModel):
+    voice: Optional[str] = None
+    speed: Optional[float] = None
+    quality: Optional[str] = None
+
+
+class VoiceNoteInput(SpeakInput):
+    chat_id: str
+
+
+def _mp3(audio: bytes):
+    from fastapi.responses import Response
+    return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.get("/voices")
+async def list_voices(current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Voces, calidades y velocidades disponibles + preferencias del usuario (si hay sesión)."""
+    from services import tts
+    return {"voices": tts.VOICES, "qualities": [{"id": k, **v} for k, v in tts.QUALITIES.items()], "speeds": tts.SPEEDS,
+            "sample_text": tts.SAMPLE_TEXT, "prefs": await tts.get_prefs(current_user.id if current_user else None)}
+
+
+@router.get("/voice-prefs")
+async def get_voice_prefs(current_user: User = Depends(get_current_user)):
+    from services import tts
+    return await tts.get_prefs(current_user.id)
+
+
+@router.put("/voice-prefs")
+async def put_voice_prefs(body: VoicePrefsInput, current_user: User = Depends(get_current_user)):
+    from services import tts
+    current = await tts.get_prefs(current_user.id)
+    upd = body.model_dump(exclude_none=True)
+    if upd.get("voice") not in tts.VOICE_IDS:
+        upd.pop("voice", None)
+    if upd.get("quality") not in tts.QUALITIES:
+        upd.pop("quality", None)
+    return await tts.save_prefs(current_user.id, {**current, **upd})
 
 
 @router.post("/speak")
 async def speak_text(body: SpeakInput, current_user: User = Depends(get_current_user)):
-    """Text → voice (OpenAI tts-1) — returns MP3 bytes."""
-    from emergentintegrations.llm.openai import OpenAITextToSpeech
-    from fastapi.responses import Response
-    api_key = os.environ.get("EMERGENT_LLM_KEY")
-    if not api_key:
-        raise HTTPException(status_code=500, detail="AI service not configured")
-    import re as _re
-    clean = _re.sub(r"\[(ACTION|CARD|PUBLISH):[^\]]*\]", "", body.text).strip()[:1500]
-    if not clean:
-        raise HTTPException(status_code=400, detail="Texto vacío")
-    voice = body.voice if body.voice in ("alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer") else "nova"
+    """Texto → voz (MP3). Sin voice/speed/quality usa las preferencias del usuario."""
+    from services import tts
+    tts.check_rate(f"u:{current_user.id}", 90)
+    prefs = await tts.get_prefs(current_user.id)
+    return _mp3(await tts.synthesize(body.text, prefs, voice=body.voice, speed=body.speed, quality=body.quality))
+
+
+@router.post("/speak/card/{card_id}")
+async def speak_card(card_id: str, request: Request, lang: str = "es", current_user: Optional[User] = Depends(get_current_user_optional)):
+    """La tarjeta digital se presenta hablando. Pública (quien escanea el QR/NFC no tiene sesión); con caché y límite por IP."""
+    from services import tts
+    from routers.cards import get_card
+    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
+    tts.check_rate(f"card:{current_user.id if current_user else ip}", 40)
+    card = await get_card(card_id, None, lang, current_user)
+    card = card.model_dump() if hasattr(card, "model_dump") else dict(card)
+    owner_prefs = await tts.get_prefs(card.get("user_id"))
+    return _mp3(await tts.synthesize(tts.card_script(card, lang), owner_prefs))
+
+
+@router.post("/voice-note")
+async def send_voice_note(body: VoiceNoteInput, current_user: User = Depends(get_current_user)):
+    """Nota de voz generada por IA: texto → MP3 → Cloudinary → mensaje de audio en el chat (con transcripción ya lista)."""
+    from services import tts
+    import cloudinary.uploader
+    from utils.chat_notify import notify_chat_message
+    chat = await db.chats.find_one({"id": body.chat_id, "participants": current_user.id}, {"_id": 0})
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat no encontrado")
+    text = tts.clean_text(body.text)[:1500]
+    if len(text) < 2:
+        raise HTTPException(status_code=400, detail="Escribe el texto de la nota")
+    tts.check_rate(f"u:{current_user.id}", 90)
+    prefs = await tts.get_prefs(current_user.id)
+    audio = await tts.synthesize(text, prefs, voice=body.voice, speed=body.speed, quality=body.quality)
     try:
-        tts = OpenAITextToSpeech(api_key=api_key)
-        audio = await tts.generate_speech(text=clean, model="tts-1", voice=voice, speed=max(0.5, min(2.0, body.speed or 1.0)), response_format="mp3")
-        return Response(content=audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+        up = cloudinary.uploader.upload(audio, folder=f"bruno/audio/{current_user.id}/ia", resource_type="video", format="mp3")
     except Exception as e:
-        logging.error(f"TTS error: {e}")
-        raise HTTPException(status_code=500, detail="No se pudo generar la voz")
+        logging.error(f"voice-note upload failed: {e}")
+        raise HTTPException(status_code=502, detail="No se pudo guardar la nota de voz")
+    now = datetime.now(timezone.utc).isoformat()
+    voice = body.voice if body.voice in tts.VOICE_IDS else prefs["voice"]
+    msg = {"id": str(uuid.uuid4()), "chat_id": chat["id"], "sender_id": current_user.id, "content": "🎤 Nota de voz", "message_type": "audio",
+           "attachments": [{"url": up["secure_url"], "mp3_url": up["secure_url"], "type": "audio/mpeg", "filename": "nota-voz-ia.mp3", "duration": up.get("duration"), "ai_voice": voice}],
+           "mentions": [], "mentions_map": {}, "reply_to": None, "forwarded": False, "forwarded_from": None, "is_read": False, "read_by": [current_user.id],
+           "is_deleted": False, "transcript": text, "transcript_status": "done", "ai_voice": True, "created_at": now, "updated_at": now}
+    await db.messages.insert_one(msg)
+    msg.pop("_id", None)
+    await db.chats.update_one({"id": chat["id"]}, {"$set": {"last_message_id": msg["id"], "last_message_at": now, "updated_at": now}})
+    profile = await db.user_profiles.find_one({"user_id": current_user.id}, {"_id": 0, "avatar_url": 1})
+    msg["sender"] = {"id": current_user.id, "username": current_user.name or current_user.email.split("@")[0], "avatar_url": (profile or {}).get("avatar_url"), "is_official": bool(getattr(current_user, "is_official", False))}
+    await ws_manager.broadcast_to_users({"type": "new_message", "message": msg}, chat["participants"])
+    try:
+        await notify_chat_message(chat, current_user.id, current_user.name or "Alguien", "🎤 Nota de voz", [], True)
+    except Exception as e:
+        logging.warning(f"voice-note notify failed: {e}")
+    return msg
 
 
 class AIMessageResponse(BaseModel):

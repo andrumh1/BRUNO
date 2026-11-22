@@ -6,7 +6,7 @@ import {
   CreditCard,
   Smile,
   X,
-  Video, BarChart3 } from "lucide-react";
+  Video, BarChart3, AudioLines } from "lucide-react";
 import { useBrunoCamera } from "@/contexts/BrunoCameraContext";
 import { isVideoFile } from "@/lib/media";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -19,15 +19,21 @@ const ATTACHMENT_OPTIONS = [
   { id: "card", icon: CreditCard, label: __t("Tarjeta"), color: "bg-green-500" },
   { id: "sticker", icon: Smile, label: __t("Sticker"), color: "bg-orange-500" },
   { id: "poll", icon: BarChart3, label: __t("Encuesta"), color: "bg-indigo-500" },
+  { id: "ai_voice", icon: AudioLines, label: __t("Voz IA"), color: "bg-teal-500" },
 ];
 
-export const ChatAttachmentMenu = ({ isOpen, onClose, onFileSelect, onCardPick, onStickerPick, onPollPick, compact = false }) => {
+export const ChatAttachmentMenu = ({ isOpen, onClose, onFileSelect, onCardPick, onStickerPick, onPollPick, onAiVoicePick, compact = false }) => {
   const fileRefs = useRef({});
   const { open: openBrunoCamera } = useBrunoCamera();
 
   if (!isOpen) return null;
 
   const handleOptionClick = (option) => {
+    if (option.id === "ai_voice") {
+      onAiVoicePick?.();
+      onClose();
+      return;
+    }
     if (option.id === "card") {
       onCardPick?.();
       onClose();

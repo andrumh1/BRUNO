@@ -47,7 +47,7 @@ export function useVoiceSearch({ token, onText }) {
     if (speaking) { audioRef.current?.pause(); setSpeaking(false); return; }
     try {
       setSpeaking(true);
-      const res = await fetch(`${API}/ai/speak`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ text: String(text).replace(/\[\d+\]/g, "").slice(0, 1500), voice: "nova" }) });
+      const res = await fetch(`${API}/ai/speak`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ text: String(text).replace(/\[\d+\]/g, "").slice(0, 1500) }) });
       if (!res.ok) throw new Error("tts");
       const url = URL.createObjectURL(await res.blob());
       const a = new Audio(url); audioRef.current = a;
