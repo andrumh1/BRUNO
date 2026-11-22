@@ -1,0 +1,43 @@
+{
+  "summary": "Tested 'Voz de BRUNO' (TTS) end to end. Backend: 8/8 pytest pass, covering voices, prefs GET/PUT with invalid values, speak with cache (first call 3.8s, second 0.11s with identical bytes), public card speak with 404/403, and voice-note creation plus its errors (visible to both participants). Frontend on a 390px viewport: the Settings voice block (9 voices, previews, speed and quality chips) saves and still shows the same choices after reload, and the preview shows a stop state. Escuchar on post detail and on product detail goes loading → playing → idle. The card listen button works logged in and logged out (lang follows the card language selector). The chat Voz IA sheet works: send is disabled under 2 chars, preview works, and sending makes exactly 1 audio bubble with its transcript for sender A and for receiver B in real time, with no duplicates. Core flows all work. I found one data side-effect bug and a few minor code issues.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/ai/speak/card/{card_id}", "issue": "Calls routers.cards.get_card(), which runs $inc views:+1. Every 'Escuchar tarjeta' click adds 1 to the card's view count, so a page view plus a listen counts as 2 views. Reproduced: views went 10→11 after a single anonymous speak call. Fix: read the card directly with db.cards.find_one and the same public/draft/owner checks, without the $inc."},
+      {"endpoint": "POST /api/ai/voice-note", "issue": "cloudinary.uploader.upload is a synchronous call inside an async route, so it blocks the event loop for the length of the upload. Wrap it in asyncio.to_thread / run_in_threadpool. Unlike send_message it also skips the SSO webhook emit ('message.created'), so AI voice notes are not mirrored to SSO partners."},
+      {"endpoint": "POST /api/ai/speak/card/{card_id}", "issue": "The rate-limit key uses the first X-Forwarded-For entry, which the client controls, so the 40/h per-IP limit can be bypassed. The disk cache limits the cost. Also, check_rate runs before the card lookup, so 404/403 attempts use up quota."},
+      {"endpoint": "PUT /api/ai/voice-prefs", "issue": "speed=9 is clamped to 1.5 instead of being ignored (the brief says ignored or clamped, so this is acceptable). speed='abc' returns 422."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "useSpeaker (ListenButton / VoiceSettings preview / AiVoiceNoteSheet preview)", "issue": "Cancelling during the 'loading' state does not work. A second click calls stop() and sets state to idle, but the fetch keeps going, and when it returns, audio.play() runs and the state goes to 'playing'. Also, if button A is loading and you click button B, both audios end up playing at once: stopCurrent() ran before A had registered as current. Closing the AI voice-note sheet while the preview is loading does the same, so audio plays after the sheet closes. Fix: use an AbortController or a request sequence id, and drop the response if it was cancelled or superseded.", "selector": "[data-testid^=listen-post-], [data-testid=listen-product], [data-testid^=voice-preview-]", "priority": "LOW"},
+      {"component": "VoiceSettings preview", "issue": "While one voice is playing, clicking another voice's preview only stops the current one (speak() returns early when state != idle), so the user has to click twice to hear the second voice.", "selector": "[data-testid^=voice-preview-]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "ViewCardPage listen", "issues": ["The spoken intro language follows the card language selector, which defaults to the browser locale (EN in headless). The card's own content is Spanish, so the result is mixed: 'Hi, I'm Andru Miels. Gerente administrativo…'. Consider defaulting lang to the card content language."]},
+      {"screen": "Chat (not part of this feature, possibly existing before it)", "issues": ["Long own bubbles at max width, e.g. own order messages and the 01:18 AI voice note, appear left-aligned while shorter own bubbles are right-aligned."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_tts_voice.py", "/app/test_reports/pytest/pytest_tts.xml"],
+  "action_items": [
+    "Stop speak/card from incrementing card views (do not reuse get_card with $inc)",
+    "Make useSpeaker cancellable (AbortController or sequence id) so stop and switching during loading do not lead to late or overlapping playback",
+    "Run the Cloudinary upload in a thread in /ai/voice-note; consider adding the SSO webhook emit to match send_message",
+    "Optional: let VoiceSettings preview switch straight to another voice in one click; default card speak lang to the card content language"
+  ],
+  "critical_code_review_comments": [
+    "routers/ai.py speak_card → get_card has a views side-effect",
+    "routers/ai.py voice-note: sync cloudinary upload blocks the event loop",
+    "useSpeaker.js: race conditions, because in-flight fetches are not aborted",
+    "ai.py is 693 lines, close to the 700-line split guideline"
+  ],
+  "updated_files": ["/app/backend/tests/test_tts_voice.py"],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "100% of the requested flows work; 2 low-priority UX race bugs"},
+  "seed_data_creation": "None kept. I deleted the 2 TEST_ AI voice notes I created in chat a29112dd (ids d04943c9…, c71379c9…) by id and reset chat last_message_id to the previous message. I reverted the 3 view increments my speak calls added to card 2b77bed4 (normal page views from my visits remain). testa.qa voice prefs were restored to coral/1.0/standard.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login uses @usuario (testa.qa/testb.qa, Prueba1234!). Feed /feed redirects to /reels, which has no PostCard; listen-post is reachable on /post/{id} (e.g. 57b511b2-a1de-41da-86b1-4264092fd73c) and on profile pages. Product: /marketplace/4334a391-d035-463c-b8cc-3e18e88aa833. Chat attach button: pill-attach-btn → attach-option-ai_voice. Private card for the 403 test: 3e09a314-fba7-447e-83f3-84861028aad3. Not UI-tested (needs a mic): BRUNO IA bubble voice reply, voice search, recorded voice notes. Code check: they call /ai/speak without a voice, so user prefs apply; send_message is unchanged.",
+  "test_credentials": "testa.qa / testb.qa / Prueba1234! from /app/memory/test_credentials.md"
+}

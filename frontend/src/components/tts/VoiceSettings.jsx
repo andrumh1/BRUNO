@@ -11,7 +11,7 @@ const API = process.env.REACT_APP_BACKEND_URL + "/api";
 /** VoiceSettings — voz, velocidad y calidad de la voz de BRUNO; se guarda en el perfil del usuario. */
 export const VoiceSettings = () => {
   const { token } = useAuth();
-  const { speak, state } = useSpeaker();
+  const { speak, stop, state } = useSpeaker();
   const [meta, setMeta] = useState(null);
   const [prefs, setPrefs] = useState(null);
   const [previewing, setPreviewing] = useState(null);
@@ -28,8 +28,9 @@ export const VoiceSettings = () => {
     finally { setSaving(false); }
   };
   const preview = async (voiceId) => {
+    if (previewing === voiceId && state !== "idle") { stop(); setPreviewing(null); return; }
     setPreviewing(voiceId);
-    try { await speak({ text: meta.sample_text, body: { text: meta.sample_text, voice: voiceId, speed: prefs.speed, quality: prefs.quality } }); }
+    try { await speak({ body: { text: meta.sample_text, voice: voiceId, speed: prefs.speed, quality: prefs.quality } }); }
     catch { setPreviewing(null); brunoToast.error(__t("No se pudo reproducir la voz")); }
   };
 

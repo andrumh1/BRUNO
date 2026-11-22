@@ -237,11 +237,13 @@ async def speak_text(body: SpeakInput, current_user: User = Depends(get_current_
 async def speak_card(card_id: str, request: Request, lang: str = "es", current_user: Optional[User] = Depends(get_current_user_optional)):
     """La tarjeta digital se presenta hablando. Pública (quien escanea el QR/NFC no tiene sesión); con caché y límite por IP."""
     from services import tts
-    from routers.cards import get_card
+    card = await db.cards.find_one({"id": card_id}, {"_id": 0})
+    if not card:
+        raise HTTPException(status_code=404, detail="Card not found")
+    if (not card.get("is_public", False) or card.get("is_draft")) and (not current_user or card["user_id"] != current_user.id):
+        raise HTTPException(status_code=403, detail="Access denied")
     ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
     tts.check_rate(f"card:{current_user.id if current_user else ip}", 40)
-    card = await get_card(card_id, None, lang, current_user)
-    card = card.model_dump() if hasattr(card, "model_dump") else dict(card)
     owner_prefs = await tts.get_prefs(card.get("user_id"))
     return _mp3(await tts.synthesize(tts.card_script(card, lang), owner_prefs))
 
@@ -262,7 +264,8 @@ async def send_voice_note(body: VoiceNoteInput, current_user: User = Depends(get
     prefs = await tts.get_prefs(current_user.id)
     audio = await tts.synthesize(text, prefs, voice=body.voice, speed=body.speed, quality=body.quality)
     try:
-        up = cloudinary.uploader.upload(audio, folder=f"bruno/audio/{current_user.id}/ia", resource_type="video", format="mp3")
+        import asyncio
+        up = await asyncio.to_thread(cloudinary.uploader.upload, audio, folder=f"bruno/audio/{current_user.id}/ia", resource_type="video", format="mp3")
     except Exception as e:
         logging.error(f"voice-note upload failed: {e}")
         raise HTTPException(status_code=502, detail="No se pudo guardar la nota de voz")
@@ -278,6 +281,11 @@ async def send_voice_note(body: VoiceNoteInput, current_user: User = Depends(get
     profile = await db.user_profiles.find_one({"user_id": current_user.id}, {"_id": 0, "avatar_url": 1})
     msg["sender"] = {"id": current_user.id, "username": current_user.name or current_user.email.split("@")[0], "avatar_url": (profile or {}).get("avatar_url"), "is_official": bool(getattr(current_user, "is_official", False))}
     await ws_manager.broadcast_to_users({"type": "new_message", "message": msg}, chat["participants"])
+    try:
+        from utils.sso_webhooks import emit as _sso_emit
+        await _sso_emit("message.created", chat["participants"], {"chat_id": chat["id"], "message": {k: v for k, v in msg.items() if k != "sender"}, "origin": "bruno"}, idempotency_key=f"msg:{msg['id']}")
+    except Exception as e:
+        logging.warning(f"sso webhook failed: {e}")
     try:
         await notify_chat_message(chat, current_user.id, current_user.name or "Alguien", "🎤 Nota de voz", [], True)
     except Exception as e:

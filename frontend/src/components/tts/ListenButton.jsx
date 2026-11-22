@@ -10,11 +10,11 @@ import { t as __t } from "@/contexts/LanguageContext";
  * variant: "inline" (texto pequeño, junto a Traducir) | "pill" | "icon".
  */
 export const ListenButton = ({ text, path, query, variant = "inline", tone = "muted", className = "", testId = "listen-btn", label }) => {
-  const { speak, state } = useSpeaker();
+  const { toggle, state } = useSpeaker();
   if (!path && (!text || text.trim().length < 12)) return null;
   const onClick = async (e) => {
     e.stopPropagation(); e.preventDefault();
-    try { await speak(path ? { path, query, body: {} } : { text }); } catch (err) {
+    try { await toggle(path ? { path, query, body: {} } : { text }); } catch (err) {
       brunoToast?.error?.(String(err?.message || "").includes("429") ? __t("Has escuchado muchos textos seguidos. Prueba en un rato.") : __t("No se pudo reproducir la voz"));
     }
   };

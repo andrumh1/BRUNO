@@ -14,7 +14,7 @@ const MAX = 1500;
 export const AiVoiceNoteSheet = ({ chatId, token, isOpen, onClose, onSent }) => {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const { speak, state, stop } = useSpeaker();
+  const { toggle, state, stop } = useSpeaker();
   useEffect(() => { if (!isOpen) { setText(""); setBusy(false); stop(); } }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const valid = text.trim().length >= 2;
 
@@ -43,7 +43,7 @@ export const AiVoiceNoteSheet = ({ chatId, token, isOpen, onClose, onSent }) => 
             <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, MAX))} rows={4} placeholder={__t("Ej.: Hola, te confirmo la cita de mañana a las 10.")} className="rounded-xl bg-muted/60 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-primary/40 resize-none" autoFocus data-testid="ai-voice-note-text" />
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span>{text.length}/{MAX}</span>
-              <button type="button" disabled={!valid} onClick={() => speak({ text }).catch(() => brunoToast.error(__t("No se pudo reproducir la voz")))} className="inline-flex items-center gap-1 text-primary font-semibold disabled:opacity-40" data-testid="ai-voice-note-preview">
+              <button type="button" disabled={!valid} onClick={() => toggle({ text }).catch(() => brunoToast.error(__t("No se pudo reproducir la voz")))} className="inline-flex items-center gap-1 text-primary font-semibold disabled:opacity-40" data-testid="ai-voice-note-preview">
                 {state === "loading" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : state === "playing" ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                 {state === "playing" ? __t("Detener") : __t("Escuchar antes de enviar")}
               </button>

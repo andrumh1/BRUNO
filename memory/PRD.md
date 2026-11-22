@@ -2112,3 +2112,10 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 
 ## 2026-11-20 · Guía «¿Qué es Octo?» (Preview)
 - `components/octo/OctoGuideSheet.jsx`: hoja en /octo (icono ? en cabecera `octo-guide-btn` y botón `octo-guide-link`) con las tres monedas (qué es, cómo se gana, para qué sirve, ejemplo con números) + reglas rápidas. Los números salen de config (rates, earn, descuento, racha, premios) y del creator_pct de /credits/gifts; sin cambios de backend.
+
+## 2026-11-22 · Voz de BRUNO (TTS, clave Emergent) — Preview
+- `services/tts.py` (9 voces, calidades standard=tts-1 / hd=tts-1-hd, velocidades 0.75–1.5, caché MP3 en /tmp/bruno_tts_cache, límite 90/h por usuario y 40/h por IP en tarjetas, card_script es/en). gpt-4o-mini-tts NO está disponible vía emergentintegrations (solo tts-1 / tts-1-hd).
+- Rutas en routers/ai.py: GET /ai/voices, GET/PUT /ai/voice-prefs (user_preferences.voice), POST /ai/speak (usa prefs si no se pasan), POST /ai/speak/card/{id}?lang= (pública, sin sumar vistas), POST /ai/voice-note {chat_id,text} (MP3 → Cloudinary → mensaje audio con transcript listo, ws + SSO emit + push).
+- Frontend: components/tts/{useSpeaker.js (un solo reproductor, abort/seq), ListenButton.jsx, VoiceSettings.jsx (Ajustes → Apariencia), AiVoiceNoteSheet.jsx}; «Escuchar» en PostCard y ProductDetailPage, botón en ViewCardPage (card-listen-btn), opción «Voz IA» en el menú + del chat. BRUNO IA y búsqueda por voz ya usan las prefs del usuario.
+- Tests: backend/tests/test_tts_voice.py 8/8 (requiere REACT_APP_BACKEND_URL en el entorno); testing agent iteration_142 OK; corregidos: +1 vista al escuchar tarjeta, upload síncrono, carreras en useSpeaker.
+- Twilio: código SMS ya existente (utils/sms.py); credenciales TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_MESSAGING_SERVICE_SID solicitadas por tarjeta segura, aún NO guardadas.
