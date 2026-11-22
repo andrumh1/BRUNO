@@ -71,7 +71,7 @@ export default function AdminOctoPage() {
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur border-b">
         <div className="max-w-4xl mx-auto h-14 px-3 flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="admin-octo-back"><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-base font-bold min-w-0 truncate">{cfg.brand || OCTO_BRAND} · <span className="hidden sm:inline">Administración</span><span className="sm:hidden">Admin</span></h1>
+          <h1 className="text-base font-bold min-w-0 truncate">{OCTO_BRAND} · <span className="hidden sm:inline">Administración</span><span className="sm:hidden">Admin</span></h1>
           <Button variant="ghost" size="sm" className="ml-auto rounded-full shrink-0" onClick={resetDefaults} title="Cargar valores por defecto" data-testid="admin-octo-defaults"><RotateCcw className="w-4 h-4 sm:mr-1" /><span className="hidden sm:inline">Por defecto</span></Button>
           <Button size="sm" className="rounded-full shrink-0" onClick={save} disabled={busy || !dirty || invalid} data-testid="admin-octo-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" /> Guardar</>}</Button>
         </div>

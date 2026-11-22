@@ -133,7 +133,7 @@ export default function OctoWalletPage() {
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur border-b">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full hover:bg-muted grid place-items-center" aria-label="Volver" data-testid="octo-back"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="font-bold text-lg flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> {__t("Billetera")} {config.brand || OCTO_BRAND}</h1>
+          <h1 className="font-bold text-lg flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> {__t("Billetera")} {OCTO_BRAND}</h1>
           <button onClick={() => setGuide(true)} className="ml-auto w-9 h-9 rounded-full hover:bg-muted grid place-items-center text-primary" aria-label="¿Qué es Octo?" title="¿Qué es Octo?" data-testid="octo-guide-btn"><HelpCircle className="w-5 h-5" /></button>
           {data.username && <span className="text-xs text-muted-foreground">@{data.username}</span>}
         </div>
@@ -164,7 +164,7 @@ export default function OctoWalletPage() {
         )}
 
         <section className="rounded-2xl border p-4 space-y-3" data-testid="octo-earn-table">
-          <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /><p className="font-semibold text-sm">Cómo ganar {config.brand || OCTO_BRAND}</p></div>
+          <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /><p className="font-semibold text-sm">Cómo ganar {OCTO_BRAND}</p></div>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             {Object.entries(config.earn).map(([ev, r]) => { const Icon = EVENT_ICON[ev] || TrendingUp; const got = today?.[ev] || 0; return (
               <li key={ev} className="flex items-center gap-2 min-w-0" data-testid={`octo-earn-${ev}`}>

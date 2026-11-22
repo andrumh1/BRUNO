@@ -2140,3 +2140,6 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - octo_weekly_placements (puesto de todos los creadores al cerrar semana, _store_placements; backfill_placements en arranque); GET /octo/ranking/history/{user_id}; RankingHistoryStrip pública en MyProfile/UserProfile (ranking-history).
 - Cierre remoto: identity._after_remote_close marca closed_from_device/ip, envía email session_closed_html; rotate_refresh_token devuelve 401 code session_closed_remote (+by_device, at); session.js guarda aviso en localStorage bruno_session_closed_remote y LoginPage lo muestra una vez (session-closed-notice).
 - Tests: iteration_144 (backend 14/14 + regresiones 24/24, 43/43, 9/9; UI OK). Datos de prueba sembrados para @bruno (placements/badge) eliminados.
+
+## 2026-11-22 · Marca «Octo» fija en títulos (Preview)
+- Causa raíz de «Billetera Octo Coins» en Live: los títulos leían `config.brand` del config Octo guardado (money_settings.octo); en Producción el admin guardó el config cuando el default era «Octo Coins», y ese valor pisaba el nuevo default. OctoWalletPage (h1 y «Cómo ganar») y AdminOctoPage usan ahora la constante OCTO_BRAND («Octo»). Barrido: cero textos visibles con «Coins» (solo quedan iconos lucide `Coins` y comentarios de código).
