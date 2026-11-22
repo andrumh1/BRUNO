@@ -258,6 +258,8 @@ def _validate_config(c: dict) -> list:
         errs.append("recordatorios de racha: entre 1 y 4 horas UTC (0–23)")
     oa = c.get("official_account") or {}
     wt = oa.get("welcome_text")
+    if not isinstance(oa.get("welcome_enabled", True), bool):
+        errs.append("mensaje de bienvenida: activado debe ser verdadero/falso")
     if not isinstance(wt, str) or not 10 <= len(wt.strip()) <= 1200:
         errs.append("mensaje de bienvenida de @bruno: entre 10 y 1200 caracteres")
     elif "{" in wt.replace("{name}", "") or "}" in wt.replace("{name}", ""):

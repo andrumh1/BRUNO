@@ -164,7 +164,7 @@ export default function AdminOctoPage() {
             <span>Usa <code className="font-mono bg-muted px-1 rounded">{"{name}"}</code> donde quieras el primer nombre del usuario (se sustituye por « Ana» o se omite si no lo hay).</span>
             <span data-testid="admin-welcome-count">{(cfg.official_account?.welcome_text || "").length}/1200</span>
           </div>
-          <div className="rounded-xl bg-muted/50 p-3 text-xs whitespace-pre-wrap" data-testid="admin-welcome-preview"><span className="font-semibold text-muted-foreground block mb-1">Vista previa (usuario «Ana»):</span>{(cfg.official_account?.welcome_text || "").replace("{name}", " Ana")}</div>
+          <div className="rounded-xl bg-muted/50 p-3 text-xs whitespace-pre-wrap" data-testid="admin-welcome-preview"><span className="font-semibold text-muted-foreground block mb-1">Vista previa (usuario «Ana»):</span>{(cfg.official_account?.welcome_text || "").replaceAll("{name}", " Ana")}</div>
         </section>
 
         <section className="rounded-2xl border p-4 space-y-2" data-testid="admin-octo-log">

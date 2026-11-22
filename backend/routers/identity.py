@@ -4,11 +4,11 @@ import logging
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import utils.security as _sec
 from models.user import User
@@ -249,15 +249,15 @@ async def list_sessions(request: Request, user: User = Depends(get_current_user)
 
 
 class RevokeGroupBody(BaseModel):
-    family_ids: list
+    family_ids: List[str] = Field(default_factory=list, max_length=200)
 
 
 @router.post("/sessions/revoke-group")
 async def revoke_session_group(body: RevokeGroupBody, request: Request, user: User = Depends(get_current_user), credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))):
     """Cierra todas las sesiones de un dispositivo (varias familias de refresh) de una vez. Nunca cierra la sesión actual desde aquí."""
     payload = _sec.decode_token(_sec.token_from_request(request, credentials) or "") or {}
-    fams = [f for f in body.family_ids[:200] if isinstance(f, str) and f != payload.get("fam")]
-    owned = await db.refresh_tokens.distinct("family_id", {"user_id": user.id, "family_id": {"$in": fams}})
+    fams = [f for f in body.family_ids if f != payload.get("fam")]
+    owned = await db.refresh_tokens.distinct("family_id", {"user_id": user.id, "family_id": {"$in": fams}, "revoked": {"$ne": True}})
     for fam in owned:
         await _sec.revoke_refresh_family(fam, "revoked_by_user")
         try:

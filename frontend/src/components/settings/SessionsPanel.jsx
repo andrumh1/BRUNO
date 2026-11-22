@@ -55,14 +55,15 @@ export default function SessionsPanel() {
         </div>
         {data.length === 0 && <p className="text-xs text-muted-foreground px-1">{__t("No hay sesiones persistentes (inicia sesión con «Mantener sesión» para verlas aquí).")}</p>}
         {data.map((s) => {
-          const Icon = s.platform === "native" || s.platform === "mobile" ? Smartphone : Monitor;
+          const Icon = s.platform === "native" || s.platform === "mobile" || /iphone|android|ipad|móvil|movil/i.test(s.device || "") ? Smartphone : Monitor;
           const id = s.key || s.family_id;
           return (
             <div key={id} className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card px-3 py-2.5" data-testid={`session-${s.family_id}`}>
               <div className="grid place-items-center h-9 w-9 rounded-full bg-muted"><Icon className="h-4 w-4 text-muted-foreground" /></div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold truncate">{s.device} {s.current && <span className="ml-1 text-[10px] font-bold uppercase text-orange-500 bg-orange-500/15 rounded-full px-1.5 py-0.5">{__t("Actual")}</span>}</p>
-                <p className="text-[11px] text-muted-foreground truncate">{s.ip || "—"} · {__t("último uso")} {ago(s.last_used_at)}{s.sessions > 1 && <span className="ml-1 font-semibold" data-testid={`session-count-${s.family_id}`}>· {s.sessions} {__t("sesiones")}</span>}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{s.ip || "—"} · {__t("último uso")} {ago(s.last_used_at)}</p>
+                {s.sessions > 1 && <p className="text-[10px] font-semibold text-muted-foreground" data-testid={`session-count-${s.family_id}`}>{s.sessions} {__t("sesiones abiertas en este dispositivo")}</p>}
               </div>
               {!s.current && (
                 <button onClick={() => revoke(s)} disabled={busy === id} className="inline-flex items-center gap-1 text-xs font-semibold rounded-full px-2.5 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-300" data-testid={`session-revoke-${s.family_id}`}>

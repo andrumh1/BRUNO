@@ -1,0 +1,35 @@
+{
+  "summary": "Tested the 3 features end to end. Backend pytest: 9/9 pass. Sessions are grouped by platform+UA (2 logins with the same UA give 1 group with sessions=2; a different UA gives its own group; the current group comes first with current=true). revoke-group revokes only owned families and skips the caller's own family (revoked=2, /me still 200), and the revoked access tokens get 401 at once. Foreign family ids give revoked=0. DELETE of a single family works (404 for foreign or unknown ids). Auth is required. Welcome config: <10 chars, {nombre}, a stray brace and >1200 chars all give 400; non-admin gets 403; the log records official_account.welcome_text. A new user 'Ana Prueba' gets the edited text with ' Ana' in the @bruno chat. With welcome_enabled=false there is no message but the user is still followed. UI checks: /settings/devices (390px) shows 4 rows, a '2 sesiones' badge, 'Actual', 'Cerrar' on the grouped device (toast 'Sesiones cerradas en ese dispositivo: 2', row gone), and 'Cerrar las demás' (only the current row is left). /admin/octo: the welcome section, counter and live preview work; Guardar is disabled under 10 chars; save shows a toast and the log entry; {nombre} shows the server error toast; the text was restored. /ranking as bruno: the share sheet 'Mi puesto en el ranking' (2 formats, 9 colors, phrase) generates a PNG for story (864KB) and square (773KB) via stubbed navigator.share, 1 file, text 'Estoy en el ranking semanal Octo de BRUNO'. testa.qa sees 'Fuera de la tabla' and no share button. Regression: the week and board toggles work, a prize change reverted OK, and logout then /me gives 401.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/octo/admin/config", "issue": "official_account.welcome_enabled is not type-checked: any truthy or falsy value is stored as-is."},
+      {"endpoint": "POST /api/auth/sessions/revoke-group", "issue": "family_ids is typed as a bare 'list'. Non-string items are silently ignored (OK, no 500). Consider list[str] with max_length."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/settings/devices on 390px", "issues": ["The '· N sesiones' badge (session-count-*) is inside the same truncated line as the IP and 'último uso', so on mobile it shows as 'ahora ·…' and the count is cut off. Put it on its own line or in a separate pill.", "Every web row uses the Monitor icon, even 'Safari · iPhone': the icon is chosen by platform, not by the parsed device."]},
+      {"screen": "/admin/octo welcome preview", "issues": ["The preview uses String.replace('{name}'), which replaces only the first occurrence. The backend replaces all occurrences, so with 2+ {name} the preview differs from the real message. Use replaceAll.", "The counter counts UTF-16 units (an emoji counts as 2) while the backend limit counts code points. Harmless, but slightly inconsistent."]},
+      {"screen": "/ranking on 390px", "issues": ["The 'Esta semana' week chip text overflows or clips inside its dark pill (two lines, cut off). This is not part of this feature."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_sessions_welcome_iter143.py", "/app/test_reports/pytest/pytest_iter143.xml"],
+  "action_items": [
+    "Optional: move the session-count badge out of the truncated line in SessionsPanel so it is visible on mobile",
+    "Optional: use replaceAll for the {name} preview in AdminOctoPage",
+    "Optional: validate welcome_enabled as bool in _validate_config"
+  ],
+  "critical_code_review_comments": [
+    "identity.list_sessions groups by the raw UA string, so a browser version update creates a new 'device' group (expected, but worth noting)",
+    "revoke_session_group looks up owned families without filtering revoked ones, so the revoked count can include families that were already revoked (they are still owned)"
+  ],
+  "updated_files": ["/app/backend/tests/test_sessions_welcome_iter143.py", "/app/backend/tests/_prep_devices_user.py", "/app/backend/tests/_cleanup_iter143.py"],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Temporary TEST_ users were deleted by id with their chats, messages, follows, profiles and refresh tokens: 2 test_wel_* users from pytest teardown and testdev8689f9eb (id 70e761c6…). The welcome text and enabled flag were restored to their original values (= defaults). Prizes were restored to [300,150,75]. The 9 refresh families created in this run for bruno/testa/testb (headless or TEST_ UA, last 30 min) were revoked. Some audit_logs and login_audit rows from these tests remain.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Register requires a username. Login identifier is @username. The pytest file creates and cleans its own users and restores the welcome config in teardown. For the 'Cerrar las demás' UI test, use a freshly registered TEST_ user (see _prep_devices_user.py) so that you do not revoke other agents' sessions. Stub navigator.share/canShare before 'Generar y compartir'; the sheet closes after sharing, so reopen it for the square format."
+}
