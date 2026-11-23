@@ -494,7 +494,7 @@ async def create_order_card(order_id: str, user: User = Depends(get_current_user
         return {"card_id": o["card_id"], "created": False}
     from routers.cards import Card, DESIGN_VERSION
     from utils.card_design import ensure_design
-    type_map = {"Personal": "personal", "Negocio / empresa": "business", "Currículum": "curriculum", "Guardián": "guardian", "Mascota": "pet"}
+    type_map = {"Personal": "personal", "Negocio / empresa": "negocio", "Currículum": "curriculum", "Guardián": "guardian", "Mascota": "mascotas"}
     card = Card(user_id=user.id, card_type=type_map.get(o["type"], "personal"), title=o["card_name"], description=(o.get("description") or "")[:500], is_public=False, is_draft=True, show_in_feed=False)
     doc = card.model_dump()
     doc["created_at"], doc["updated_at"] = doc["created_at"].isoformat(), doc["updated_at"].isoformat()

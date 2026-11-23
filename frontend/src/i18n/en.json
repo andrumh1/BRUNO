@@ -3370,5 +3370,7 @@
   "productos creados": "products created",
   "Ajustar la tarjeta en el editor": "Adjust the card in the editor",
   "Ver la tienda creada": "View the created store",
-  "Los enlaces de la tarjeta/tienda y del perfil se completan solos con lo creado desde el formulario; puedes añadir otros.": "The card/store and profile links are filled automatically from what was created from the form; you can add others."
+  "Los enlaces de la tarjeta/tienda y del perfil se completan solos con lo creado desde el formulario; puedes añadir otros.": "The card/store and profile links are filled automatically from what was created from the form; you can add others.",
+  "sin @usuario aún": "no @username yet",
+  "El @usuario del formulario solo se usa al crear una cuenta nueva; si el correo ya tiene cuenta, se conserva su @.": "The @username from the form is only used when creating a new account; if the email already has an account, its @ is kept."
 }

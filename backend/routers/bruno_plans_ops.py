@@ -22,7 +22,7 @@ from utils.security import get_current_user, get_password_hash
 logger = logging.getLogger("bruno.plans.ops")
 router = APIRouter(prefix="/bruno-service/plans", tags=["bruno-plans-ops"])
 
-CARD_TYPE = {"personal": "personal", "negocio": "business", "mascota": "pet", "guardian": "guardian", "cv": "curriculum"}
+CARD_TYPE = {"personal": "personal", "negocio": "negocio", "mascota": "mascotas", "guardian": "guardian", "cv": "curriculum"}  # valores del editor (lib/cardDesign.js CARD_TYPES)
 STORE_KIND = {"products": "products", "services": "services", "restaurant": "restaurant", "rentals": "rentals"}
 STORE_CATEGORY = {"restaurant": "food", "services": "services"}
 LISTING_TYPE = {"products": "product", "services": "service", "restaurant": "dish", "rentals": "rental"}

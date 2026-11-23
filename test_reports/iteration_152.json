@@ -1,0 +1,44 @@
+{
+  "summary": "FRONTEND-only E2E of BRUNO Plans Phase 3/4 (operators + 'Crear desde formulario' + auto-link delivery). All 6 requested flows PASS on desktop. Mobile 390px order detail had a severe layout bug (header crushed, order id rendered 1 char per line, page 533px wide) -> FIXED by tester (2 CSS classes). Remaining: minor issues only.",
+  "tests_executed": {
+    "1_admin_operators_card": "PASS - @bruno sees admin-plans-card + admin-operators-card; list shows @viewer.tres Operador; nadie@example.com -> toast 'No hay una cuenta BRUNO con ese correo. La persona debe crear primero su cuenta normal.'; viewer4@bruno.com assigned -> listed as Operador; X + confirm -> 'Rol retirado', removed (count 1). viewer4 role back to 'personal'; @viewer.tres kept as operador.",
+    "2_operator_workspace": "PASS - @viewer.tres: /settings shows 'Pedidos · Creamos tu tarjeta'; /admin/pedidos title 'Órdenes · espacio de operador', admin-operator-notice visible, admin-plans-card and admin-operators-card absent; order detail: no admin-order-payment-section, no 'Transacción' row, admin-plan-stage visible.",
+    "3_operator_plan_A": "PASS - order 5f1a699c (delivered@resend.dev, existing acct @qa.ui.owner): form submitted -> provision toast 'Cuenta y tarjeta creadas desde el formulario', row 'Tarjeta · cliente @qa.ui.owner · cuenta existente', admin-plan-edit-card -> /cards/f2bd5a17.../edit loads with title 'QA Operador A', phone, email prefilled. Marcar ENTREGADO without links -> ENTREGADO, 'Entregada por', profile /u/qa.ui.owner + card /c/f2bd5a17... ; DB: card user_id = customer, is_public true, is_draft false. Extra NEW-account case order 8194c3db (qa.newacct.5644@example.com): row 'cuenta nueva (fijará su contraseña al entregar)', delivered with profile /u/qa_op_52207 + card link, history set_password: true.",
+    "4_operator_plan_B_existing": "PASS - order dc1dd847 (viewer5@bruno.com): toast 'Cuenta, tienda y 3 productos creados'; row 'Tienda @qa.tienda.op · 3 productos · cliente 0aa85bf5 · cuenta existente'; admin-plan-open-store href /mall/store/qa.tienda.op; public store shows QA Tienda Op + 3 products both logged-in and logged-out; ENTREGADO with store link row.",
+    "5_legacy_intact": "PASS - legacy order 05a83ff3 as @bruno: Producción section with admin-order-open-editor + admin-order-cancel, Pago section and Transacción row present, no admin-plan-stage. Plan B orders: admin-order-open-editor absent; Plan A: present.",
+    "6_mobile_390": "List page OK (no overflow). Detail page FAILED initially (scrollWidth 533 vs 390, title hidden, id one char per line) -> fixed; re-verified 390/390 on Plan A and Plan B details."
+  },
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/bruno-service/plans/orders/{id}/provision (bruno_plans_ops.py CARD_TYPE map line 25)", "issue": "Maps negocio->'business', mascota->'pet', but frontend CARD_TYPES (lib/cardDesign.js) uses 'negocio' / 'mascotas'. Result: in the card editor the 'Tipo de tarjeta' dropdown is EMPTY for Plan A business/pet cards (preview badge shows raw 'business'). Same legacy map in bruno_orders.py:497."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminOrderDetailPage header + grid (mobile)", "issue": "FIXED BY TESTER: header flex had no wrap so 4 badges crushed title/id; grid without grid-cols-1 let long emails/URLs expand cells to min-content (533px). Added flex-wrap + min-w-[14rem] on title block and grid-cols-1.", "selector": "[data-testid=admin-order-detail]", "priority": "HIGH (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "AdminOrderDetailPage · Creación y entrega", "issues": ["Delivery profile/card/store URLs are plain text rows, not clickable links", "When the customer has no username (e.g. viewer5) the row shows 'cliente 0aa85bf5' (id slice) and no profile link is delivered", "For existing accounts the username typed in the Plan A form (qa_op_77166) is silently ignored (account @qa.ui.owner reused) - consider a hint to the operator"]},
+      {"screen": "AdminOrdersPage mobile", "issues": ["Plan tabs wrap into 3-line labels ('Plan B · Tienda MALL') at 390px - consider horizontal scroll"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Align card_type mapping in provision (negocio->'negocio', mascota->'mascotas') with frontend CARD_TYPES (or add 'business'/'pet' options) so the editor dropdown is populated",
+    "Optional: render delivery URLs as <a> links; fallback text when customer has no username",
+    "Optional: on Plan A orders both legacy 'Crear tarjeta' (admin-order-open-editor) and 'Crear desde formulario' are available - risk of two cards; consider hiding legacy button once form is submitted",
+    "Optional: operators can see/use 'Destinatario' (change recipient email) section - confirm this is intended for the operator role"
+  ],
+  "critical_code_review_comments": [
+    "bruno_plans_ops.py CARD_TYPE values not in frontend CARD_TYPES enum",
+    "AdminOrderDetailPage act() toasts errors generically 'No se pudo completar' when detail is an object without error key (fine)"
+  ],
+  "updated_files": ["/app/frontend/src/pages/service/AdminOrderDetailPage.jsx"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "100% of requested flows after mobile fix (6/6)"},
+  "seed_data_creation": "Created via plan_sim_paid.py: Plan A 5f1a699c-e615-4aa1-8c03-876eacd35333 (delivered, card f2bd5a17 now owned by @qa.ui.owner), Plan B dc1dd847-8b24-4a88-8920-a2bffbae98c8 (delivered, store @qa.tienda.op with 3 products owned by viewer5), Plan A 8194c3db-bed7-491e-bbdf-42d97c461e47 (delivered, NEW account qa.newacct.5644@example.com @qa_op_52207 + card d7e2c856). Not deleted (no delete endpoints used; orders are QA records).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Operator @viewer.tres / Test1234! (viewer3) remains operador. viewer4 role reverted to personal. viewer5 has no username. Card type chips testids: form-a-type-<value>; store type: form-b-store-type-<value>. Plan B form starts with 1 product row. Emails rate-limited/failed in preview (acceptable). Orders 61e76eaa (B, EN CREACIÓN) and a9486798 (A, form pending) untouched."
+}

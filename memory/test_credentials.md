@@ -129,3 +129,7 @@
 ## Login por @usuario (regla SSO vigente)
 - Las cuentas con @ deben entrar con su handle: viewer2 → `@viewerdos` / Test1234!, viewer3 → `@viewer.tres` / Test1234!, dueño → `@bruno` / Andru1101. newtest@bruno.com no tiene @ (no puede crear tarjetas).
 - QA premium: @viewerdos tiene saldo Octo Oro de pruebas (sembrado en Preview) para comprar plantillas premium (300 Oro).
+
+## Planes $30 (Preview)
+- Operador (rol «operador» asignado por admin): @viewer.tres / Test1234! (viewer3@bruno.com) → ve /admin/pedidos sin finanzas
+- Simular pago confirmado de un plan: `cd /app/backend && python3 tests/plan_sim_paid.py A|B [email] [es|en]` → imprime FORM_URL
