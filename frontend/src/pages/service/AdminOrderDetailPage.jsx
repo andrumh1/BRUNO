@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Download, FileText, Mail, PencilRuler, Send, UserCog, Wallet, XCircle } from "lucide-react";
+import { ArrowLeft, Download, FileText, Mail, PencilRuler, Send, Sparkles, UserCog, Wallet, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -82,7 +82,7 @@ export default function AdminOrderDetailPage() {
             <Row k="Destinatario" v={o.recipient ? `${o.recipient.name} (${o.recipient.email}) · cuenta verificada` : "Sin cuenta vinculada · correo pendiente de verificar"} />
             <Row k="Tipo / plantilla" v={`${o.type}${o.template ? " · " + o.template : ""}`} />
             <Row k="País / importe" v={`${o.market} · ${o.currency} ${o.amount?.toLocaleString("es-CO")} · ${o.market === "CO" ? __t("Wompi") : __t("Stripe")}`} />
-            <Row k="Transacción" v={o.payment_transaction_id ? `${o.payment_provider} · ${o.payment_transaction_id}` : "—"} />
+            {access.admin && <Row k="Transacción" v={o.payment_transaction_id ? `${o.payment_provider} · ${o.payment_transaction_id}` : "—"} />}
             <Row k="Idioma" v={o.language} />
             <Row k="Descripción" v={o.description} />
             <Row k="Enlaces" v={o.links} />
@@ -96,6 +96,13 @@ export default function AdminOrderDetailPage() {
           </Section>
           {o.plan && <Section title={__t("Creación y entrega")} icon={PencilRuler} testId="admin-plan-stage">
             <Row k="Estado" v={ps === "paid" ? "PAGADO" : ps === "in_preparation" ? "EN CREACIÓN" : ps === "delivered" ? "ENTREGADO" : ps} />
+            {o.provision && <Row k={__t("Creado desde el formulario")} v={`${o.provision.kind === "card" ? __t("Tarjeta") : `${__t("Tienda")} @${o.provision.store_handle} · ${o.provision.products} ${__t("productos")}`} · ${__t("cliente")} ${o.provision.username ? "@" + o.provision.username : o.provision.customer_id?.slice(0, 8)}${o.provision.created_account ? " · " + __t("cuenta nueva (fijará su contraseña al entregar)") : " · " + __t("cuenta existente")}`} />}
+            {canEdit && o.payment_status === "paid" && o.form && !o.provision && <div className="mt-3 rounded-xl border border-dashed border-primary/40 p-3" data-testid="admin-plan-provision-box">
+              <p className="text-xs text-muted-foreground mb-2">{__t(o.plan === "A" ? "Crea la cuenta del cliente (si no existe) y la tarjeta con los datos del formulario. Podrás ajustarla en el editor antes de entregar." : "Crea la cuenta del cliente (si no existe), su tienda en el MALL y los productos del formulario (hasta 20).")}</p>
+              <Button className="rounded-full" disabled={busy} onClick={() => act(() => axios.post(`${API}/plans/orders/${orderId}/provision`, {}, auth(token)), (d) => (d.provision.kind === "card" ? __t("Cuenta y tarjeta creadas desde el formulario") : `${__t("Cuenta, tienda y")} ${d.provision.products} ${__t("productos creados")}`))} data-testid="admin-plan-provision"><Sparkles className="w-4 h-4 mr-1.5" />{__t("Crear desde formulario")}</Button>
+            </div>}
+            {canEdit && o.provision?.kind === "card" && <Button variant="outline" className="rounded-full mt-3" disabled={busy} onClick={() => navigate(`/cards/${o.provision.card_id}/edit?order=${orderId}`)} data-testid="admin-plan-edit-card"><PencilRuler className="w-4 h-4 mr-1.5" />{__t("Ajustar la tarjeta en el editor")}</Button>}
+            {o.provision?.kind === "store" && <a href={`/mall/store/${o.provision.store_handle}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-xs text-primary underline mt-3" data-testid="admin-plan-open-store">{__t("Ver la tienda creada")}</a>}
             {o.delivery && <Row k={__t("Entregada por")} v={`${(o.delivery.by || "").slice(0, 8)} · ${(o.delivery.at || "").slice(0, 16).replace("T", " ")}${o.delivery.note ? " · " + o.delivery.note : ""}`} />}
             {o.delivery && ["profile_url", "card_url", "store_url"].filter((k) => o.delivery[k]).map((k) => <Row key={k} k={k.replace("_url", "")} v={o.delivery[k]} />)}
             {canEdit && o.payment_status === "paid" && <div className="mt-3 space-y-2" data-testid="admin-plan-stage-actions">
@@ -106,7 +113,8 @@ export default function AdminOrderDetailPage() {
                   {o.plan === "A" ? <Input value={delivery.card_url} onChange={(e) => setDelivery({ ...delivery, card_url: e.target.value })} placeholder={__t("Enlace de la tarjeta (https://…)")} data-testid="admin-plan-delivery-card" /> : <Input value={delivery.store_url} onChange={(e) => setDelivery({ ...delivery, store_url: e.target.value })} placeholder={__t("Enlace de la tienda (https://…)")} data-testid="admin-plan-delivery-store" />}
                   <Input value={delivery.note} onChange={(e) => setDelivery({ ...delivery, note: e.target.value })} placeholder={__t("Nota para el cliente (opcional)")} data-testid="admin-plan-delivery-note" />
                 </div>
-                <Button className="rounded-full bg-emerald-600 hover:bg-emerald-700" disabled={busy || !(delivery.profile_url || delivery.card_url || delivery.store_url)} onClick={() => window.confirm(__t("¿Marcar como ENTREGADA? Se enviará el correo de entrega al cliente.")) && act(() => axios.post(`${API}/plans/orders/${orderId}/stage`, { stage: "delivered", ...delivery }, auth(token)), __t("Orden ENTREGADA · correo al cliente"))} data-testid="admin-plan-stage-delivered"><Send className="w-4 h-4 mr-1.5" />{__t("Marcar ENTREGADO")}</Button>
+                {o.provision && <p className="text-[11px] text-muted-foreground">{__t("Los enlaces de la tarjeta/tienda y del perfil se completan solos con lo creado desde el formulario; puedes añadir otros.")}</p>}
+                <Button className="rounded-full bg-emerald-600 hover:bg-emerald-700" disabled={busy || !(o.provision || delivery.profile_url || delivery.card_url || delivery.store_url)} onClick={() => window.confirm(__t("¿Marcar como ENTREGADA? Se enviará el correo de entrega al cliente.")) && act(() => axios.post(`${API}/plans/orders/${orderId}/stage`, { stage: "delivered", ...delivery }, auth(token)), __t("Orden ENTREGADA · correo al cliente"))} data-testid="admin-plan-stage-delivered"><Send className="w-4 h-4 mr-1.5" />{__t("Marcar ENTREGADO")}</Button>
               </>}
             </div>}
           </Section>}
@@ -126,7 +134,7 @@ export default function AdminOrderDetailPage() {
             {canEdit && o.card_id && <Textarea className="mt-3" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={__t("Nota para el cliente al enviar (opcional)")} data-testid="admin-order-note" />}
             {!o.payment_status || o.payment_status !== "paid" ? <p className="text-[11px] text-muted-foreground mt-3">{__t("Puedes preparar la tarjeta antes del pago, pero la entrega solo ocurre con pago confirmado y aprobación del cliente.")}</p> : null}
           </Section>
-          <Section title={__t("Pago")} icon={Wallet} testId="admin-order-payment-section">
+          {access.admin && <Section title={__t("Pago")} icon={Wallet} testId="admin-order-payment-section">
             {o.payments?.length ? o.payments.map((p) => <Row key={p.id} k={`${p.provider} #${p.attempt}`} v={`${p.status}${p.provider_ref ? " · " + p.provider_ref : ""}${p.transaction_id ? " · " + p.transaction_id : ""}`} />) : <p className="text-sm text-muted-foreground">{__t("Sin intentos de pago.")}</p>}
             {access.admin && o.payment_status !== "paid" && ps !== "cancelled" && <div className="mt-3 space-y-2" data-testid="admin-order-manual-payment">
               <p className="text-xs font-semibold">{__t("Conciliación manual (solo administradores, con referencia del proveedor)")}</p>
@@ -140,7 +148,7 @@ export default function AdminOrderDetailPage() {
             {access.admin && o.payment_status === "paid" && ps !== "cancelled" && <div className="mt-3 flex gap-2">
               {["refunded", "disputed"].map((s) => <Button key={s} size="sm" variant="outline" className="rounded-full" disabled={busy} onClick={() => { const ref = window.prompt("Referencia del proveedor"); if (ref) act(() => axios.post(`${API}/orders/${orderId}/payment`, { status: s, reference: ref }, auth(token)), "Registrado"); }} data-testid={`admin-pay-${s}`}>{PAYMENT_LABELS[s][0]}</Button>)}
             </div>}
-          </Section>
+          </Section>}
           {canEdit && <Section title={__t("Destinatario")} icon={UserCog} testId="admin-order-recipient">
             <p className="text-xs text-muted-foreground mb-2">{__t("Cambiar el correo destinatario invalida los enlaces de revisión y exige verificar el nuevo correo. Queda registrado en el historial.")}</p>
             <div className="flex flex-wrap gap-2">

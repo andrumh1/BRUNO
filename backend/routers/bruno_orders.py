@@ -785,7 +785,7 @@ async def set_staff_role(body: StaffBody, user: User = Depends(get_current_user)
     """Solo administradores: otorga o retira el rol «produccion» (acceso al área de pedidos sin ser admin)."""
     if getattr(user, "role", None) not in ("admin", "superadmin", "super_admin") and not getattr(user, "is_admin", False):
         raise HTTPException(status_code=403, detail="Solo administradores")
-    if body.role not in ("produccion", "personal"):
+    if body.role not in ("produccion", "operador", "personal"):
         raise HTTPException(status_code=400, detail="Rol inválido")
     target = await db.users.find_one({"email": body.email.strip().lower()}, {"_id": 0, "id": 1, "role": 1})
     if not target:
@@ -799,4 +799,4 @@ async def set_staff_role(body: StaffBody, user: User = Depends(get_current_user)
 
 @router.get("/me/access")
 async def my_access(user: User = Depends(get_current_user)):
-    return {"staff": is_staff(user), "admin": getattr(user, "role", None) in ("admin", "superadmin", "super_admin") or getattr(user, "is_admin", False)}
+    return {"staff": is_staff(user), "admin": getattr(user, "role", None) in ("admin", "superadmin", "super_admin") or getattr(user, "is_admin", False), "role": getattr(user, "role", None)}

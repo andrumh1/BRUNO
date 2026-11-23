@@ -2638,6 +2638,8 @@ from routers.mall_wallet import router as mall_wallet_router  # noqa: E402
 api_router.include_router(mall_wallet_router)
 from routers.bruno_plans import router as bruno_plans_router  # noqa: E402
 api_router.include_router(bruno_plans_router)
+from routers.bruno_plans_ops import router as bruno_plans_ops_router  # noqa: E402
+api_router.include_router(bruno_plans_ops_router)
 from routers.map_pins import router as map_pins_router
 api_router.include_router(map_pins_router)
 from routers.map_explore import router as map_explore_router, ensure_indexes as _map_explore_indexes

@@ -23,7 +23,7 @@ def offer_total(market: str, premium_count: int) -> dict:
     label = base["label"] if not n else f"{fmt(amount)} ({base['label']} + {n} premium × {add['label']})"
     return {"currency": base["currency"], "amount": amount, "base_amount": base["amount"], "premium_amount": n * add["amount"], "premium_count": n, "label": label, "base_label": base["label"], "addon_label": add["label"]}
 ALLOWED_HOSTS = {"brunocard.com", "www.brunocard.com", "localhost"}
-STAFF_ROLES = ("admin", "superadmin", "super_admin", "produccion")
+STAFF_ROLES = ("admin", "superadmin", "super_admin", "produccion", "operador")
 
 
 def _now():

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { API, PRODUCTION_LABELS, StatusPill, auth } from "./serviceApi";
 import { AdminPlansCard, PlanBadge, FormBadge } from "./AdminPlansCard";
+import { AdminOperatorsCard } from "./AdminOperatorsCard";
 import { t as __t } from "@/contexts/LanguageContext";
 
 export default function AdminOrdersPage() {
@@ -29,7 +30,7 @@ export default function AdminOrdersPage() {
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-2 mb-5">
           <Button variant="ghost" size="icon" onClick={() => navigate("/settings")} data-testid="admin-orders-back"><ArrowLeft className="w-5 h-5" /></Button>
-          <Package className="w-5 h-5 text-primary" /><h1 className="text-xl font-bold flex-1">{__t("Pedidos · Creamos tu tarjeta")}</h1>
+          <Package className="w-5 h-5 text-primary" /><h1 className="text-xl font-bold flex-1">{__t(access.staff && !access.admin ? "Órdenes · espacio de operador" : "Pedidos · Creamos tu tarjeta")}</h1>
           <Button variant="outline" size="icon" className="rounded-full" onClick={load} data-testid="admin-orders-refresh"><RefreshCw className="w-4 h-4" /></Button>
         </div>
         <div className="flex flex-wrap gap-2 mb-4">
@@ -40,6 +41,8 @@ export default function AdminOrdersPage() {
           </select>
         </div>
         <AdminPlansCard token={token} admin={access.admin} />
+        <AdminOperatorsCard token={token} admin={access.admin} />
+        {access.staff && !access.admin && <p className="text-xs text-muted-foreground mb-3 rounded-xl bg-muted/50 px-3 py-2" data-testid="admin-operator-notice">{__t("Espacio de operador: aquí ves las órdenes y creas lo que el cliente pagó. La configuración de pagos y las finanzas son solo del administrador.")}</p>}
         <div className="flex gap-1 rounded-full bg-muted p-1 mb-4 w-fit" role="tablist" data-testid="admin-orders-plan-tabs">
           {[["", "Todos"], ["A", "Plan A · Tarjeta"], ["B", "Plan B · Tienda MALL"], ["legacy", "Solicitudes anteriores"]].map(([v, l]) => <button key={v} role="tab" aria-selected={plan === v} onClick={() => setPlan(v)} className={`h-8 rounded-full px-3 text-xs font-semibold ${plan === v ? "bg-background shadow" : "text-muted-foreground"}`} data-testid={`admin-orders-plan-${v || "all"}`}>{__t(l)}</button>)}
         </div>

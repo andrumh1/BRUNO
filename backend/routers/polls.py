@@ -178,4 +178,6 @@ async def cron_poll_reminders(request: Request, background: BackgroundTasks):
     background.add_task(run_poll_reminders)
     from services import octo_cron as _octo_cron  # noqa: PLC0415
     background.add_task(_octo_cron.hourly)  # Octo Coins: recordatorios de racha (22/23 UTC) + cierre del ranking semanal (lunes 00:00 UTC)
+    from routers.bruno_plans_ops import hourly_form_reminders  # noqa: PLC0415
+    background.add_task(hourly_form_reminders)  # Planes $30: recordatorio a las 24 h si el formulario sigue pendiente
     return {"accepted": True, "run_id": request.headers.get("x-webhook-id")}

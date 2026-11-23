@@ -580,20 +580,34 @@ async def plan_set_stage(order_id: str, body: StageBody, user: User = Depends(ge
     links = [(k, _clean(v, 300)) for k, v in (("profile_url", body.profile_url), ("card_url", body.card_url), ("store_url", body.store_url)) if _clean(v, 300)]
     if any(not u.startswith("https://") for _, u in links):
         raise HTTPException(status_code=400, detail="Los enlaces de entrega deben ser https://")
+    from routers.bruno_plans_ops import finalize_delivery
+    auto = await finalize_delivery(o, user)  # tarjeta → cuenta del cliente, enlaces automáticos, enlace para fijar contraseña (cuenta nueva)
+    given = dict(links)
+    links = [(k, given.get(k) or auto.get(k)) for k in ("profile_url", "card_url", "store_url") if given.get(k) or auto.get(k)]
+    if not links and not auto.get("set_password_url"):
+        raise HTTPException(status_code=400, detail="Indica al menos un enlace de entrega (perfil, tarjeta o tienda) o crea primero desde el formulario")
     ts = _now().isoformat()
-    await db.service_requests.update_one({"id": order_id}, {"$set": {"delivered_at": ts, "delivered_by": user.id, "delivery": {**dict(links), "note": note, "at": ts, "by": user.id}, "updated_at": ts}})
+    await db.service_requests.update_one({"id": order_id}, {"$set": {"delivered_at": ts, "delivered_by": user.id, "delivery": {**dict(links), "note": note, "at": ts, "by": user.id, "set_password_sent": bool(auto.get("set_password_url"))}, "updated_at": ts}})
     await _set_production(order_id, "delivered", user.id, note=note)
     en = o.get("language") == "en"
     p = PLANS[o["plan"]]
     labels = {"profile_url": ("Tu perfil BRUNO", "Your BRUNO profile"), "card_url": ("Tu tarjeta", "Your card"), "store_url": ("Tu tienda en el MALL", "Your MALL store")}
     rows = [("Reference" if en else "Referencia", order_id), ("Plan", p["name"]["en" if en else "es"])] + [(labels[k][1 if en else 0], u) for k, u in links] + ([("Note" if en else "Nota", note)] if note else [])
-    cta = (("Open" if en else "Abrir") + " " + labels[links[0][0]][1 if en else 0].lower(), links[0][1]) if links else None
-    status = await _email_client(o, f"BRUNO · {'Delivered' if en else 'Entregado'} · {order_id[:8]}", "Your order is delivered" if en else "Tu orden está entregada",
-                                 ("Everything is ready. Here are your links and how to sign in: use the email you paid with and the «Forgot my password» option the first time if you did not have an account." if en else
-                                  "Todo quedó listo. Aquí tienes tus enlaces y cómo ingresar: usa el correo con el que pagaste y, si no tenías cuenta, la opción «Olvidé mi contraseña» la primera vez."),
+    prov = o.get("provision") or {}
+    if prov.get("username"):
+        rows.append(("Your @username" if en else "Tu @usuario", f"@{prov['username']}"))
+    if auto.get("set_password_url"):
+        rows.append(("Set your password (7 days)" if en else "Crea tu contraseña (7 días)", auto["set_password_url"]))
+        cta = ("Set my password and sign in" if en else "Crear mi contraseña y entrar", auto["set_password_url"])
+        intro = ("Everything is ready. We created your BRUNO account with the email you paid with: set your password with the button below, then sign in with your @username." if en else
+                 "Todo quedó listo. Creamos tu cuenta BRUNO con el correo con el que pagaste: crea tu contraseña con el botón de abajo y luego entra con tu @usuario.")
+    else:
+        cta = (("Open" if en else "Abrir") + " " + labels[links[0][0]][1 if en else 0].lower(), links[0][1]) if links else None
+        intro = ("Everything is ready. Here are your links; sign in with your usual BRUNO account." if en else "Todo quedó listo. Aquí tienes tus enlaces; entra con tu cuenta BRUNO de siempre.")
+    status = await _email_client(o, f"BRUNO · {'Delivered' if en else 'Entregado'} · {order_id[:8]}", "Your order is delivered" if en else "Tu orden está entregada", intro,
                                  rows, cta, "Thank you for trusting BRUNO + OVC." if en else "Gracias por confiar en BRUNO + OVC.", "plan_delivered")
-    await _history(order_id, "plan:delivered", user.id, links=dict(links), email=status)
-    return {"ok": True, "production_status": "delivered", "email_status": status}
+    await _history(order_id, "plan:delivered", user.id, links=dict(links), email=status, set_password=bool(auto.get("set_password_url")))
+    return {"ok": True, "production_status": "delivered", "email_status": status, "links": dict(links)}
 
 
 @router.post("/orders/{order_id}/form")
