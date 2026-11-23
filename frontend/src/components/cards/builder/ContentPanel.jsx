@@ -1,9 +1,30 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 import LocationPanel from "./LocationPanel";
 import { Section, TextField, Choice, ToggleRow, Field } from "./controls";
 import { CARD_TYPES } from "@/lib/cardDesign";
 import BubbleSelect from "@/components/BubbleSelect";
 import { t as __t } from "@/contexts/LanguageContext";
+
+const BUSINESS_TYPES = ["negocio", "empresarial", "servicios", "lugares"];
+
+/** Tienda del MALL que abre el botón «Ver tienda» de la tarjeta (solo tiendas del dueño). */
+const StoreLinkSection = ({ card, update, token }) => {
+  const [stores, setStores] = useState(null);
+  useEffect(() => {
+    if (!token) return;
+    axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/mall/my-stores`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setStores((Array.isArray(r.data) ? r.data : r.data.stores || []).filter((s) => s.status === "active"))).catch(() => setStores([]));
+  }, [token]);
+  if (stores === null || !stores.length) return null;
+  const opts = [{ value: "", label: stores.length > 1 ? __t("Todas mis tiendas") : __t("Mi tienda") }, ...stores.map((s) => ({ value: s.id, label: `${s.name} · @${s.handle || s.slug}` }))];
+  return (
+    <Section title={__t("Tienda en el MALL")} defaultOpen={!!card.store_id} testId="section-store-link">
+      <Field hint={__t("La tarjeta muestra el botón «Ver tienda» que lleva a tu tienda del MALL en un toque")}>
+        <BubbleSelect value={card.store_id || ""} onChange={(v) => update({ store_id: v || "" })} options={opts} placeholder={__t("Tienda vinculada")} />
+      </Field>
+    </Section>
+  );
+};
 
 const ContentPanel = ({ card, update, design, token }) => {
   const ci = card.contact_info || {};
@@ -18,6 +39,7 @@ const ContentPanel = ({ card, update, design, token }) => {
           <BubbleSelect value={card.card_type} onChange={(v) => update({ card_type: v })} options={CARD_TYPES} placeholder={__t("Tipo de tarjeta")} />
         </Field>
       </Section>
+      {BUSINESS_TYPES.includes(card.card_type) && <StoreLinkSection card={card} update={update} token={token} />}
       <Section title={__t("Información")} testId="section-info">
         <TextField label={__t("Nombre o título *")} value={card.title} onChange={(v) => update({ title: v })} placeholder={showcase ? __t("Andrea Ruiz") : __t("Juan Pérez")} testId="input-title" />
         <div className="grid grid-cols-2 gap-3">

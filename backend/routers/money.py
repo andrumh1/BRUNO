@@ -337,8 +337,8 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         if await has_license(body.ref_id, body.option):
             raise HTTPException(status_code=400, detail="Esta plantilla ya está comprada para esta tarjeta")
         body.quantity = 1
-        return {"name": f"Plantilla premium · {PT.PREMIUM_TEMPLATES[body.option]['name']} · {target['name'] or 'tarjeta'}", "unit_minor": PT.PRICE_USD_MINOR, "currency": "usd", "seller_id": None,
-                "meta": {"card_id": body.ref_id, "template_id": body.option, "target_kind": target["kind"]}}
+        return {"name": f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PT.PREMIUM_TEMPLATES[body.option]['name']} · {target['name'] or 'tarjeta'}", "unit_minor": PT.PRICE_USD_MINOR, "currency": "usd", "seller_id": None,
+                "meta": {"card_id": body.ref_id, "template_id": body.option, "target_kind": target["kind"], "gift": bool(target.get("gift")), "owner_id": target["owner_id"]}}
     if k == "promotion":
         pk = PROMO_PACKAGES.get(body.option or "")
         post = await db.posts.find_one({"id": body.ref_id, "user_id": buyer.id}, {"_id": 0, "id": 1})
@@ -626,7 +626,7 @@ async def _fulfil(entry: dict):
         await db.mall_stores.update_one({"id": m["store_id"], "status": "pending_payment"}, {"$set": {"status": "active", "fee_paid": True, "paid_ledger_id": entry["id"], "paid_at": ts, "updated_at": ts}})
     elif k == "premium_template":
         from routers.premium_templates import grant_license
-        await grant_license(user_id=entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0))
+        await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), gifted_by=entry["buyer_id"] if m.get("gift") else None)
     elif k == "promotion":
         from datetime import timedelta
         ends = (datetime.now(timezone.utc) + timedelta(days=int(m.get("days") or 7))).isoformat()

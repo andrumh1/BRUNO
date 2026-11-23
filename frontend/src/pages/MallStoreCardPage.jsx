@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Store, Share2 } from "lucide-react";
+import { ArrowLeft, Store, Share2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { BrunoHeaderMark } from "@/components/bruno/BrunoLogo";
@@ -30,6 +30,9 @@ export default function MallStoreCardPage() {
       <div className="max-w-md mx-auto px-4 py-6 space-y-4">
         <StoreCard store={s} size="large" />
         <Button className="w-full rounded-full" size="lg" onClick={() => navigate(storePath(s))} data-testid="store-card-page-open"><Store className="w-4 h-4 mr-2" />{__t("Ver perfil completo en el MALL")}</Button>
+        {s.show_on_map && s.geo?.lat != null && (
+          <Button variant="outline" className="w-full rounded-full" size="lg" onClick={() => navigate(user ? `/map?store=${s.id}` : `/login?next=${encodeURIComponent(`/map?store=${s.id}`)}`)} data-testid="store-card-page-map"><MapPin className="w-4 h-4 mr-2" />{__t("Ver en el mapa")}{s.address ? <span className="ml-1 text-muted-foreground font-normal truncate max-w-[50%]">· {s.address}</span> : null}</Button>
+        )}
         {!user && <p className="text-center text-xs text-muted-foreground">{__t("¿Aún no tienes BRUNO?")} <button className="text-primary font-semibold" onClick={() => navigate("/register")}>{__t("Crea tu cuenta gratis")}</button></p>}
       </div>
     </div>

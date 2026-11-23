@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
 from models.user import User
-from utils.premium_templates import PREMIUM_TEMPLATES, PRICE_USD_MINOR, PRICE_OCTO_A, is_premium, card_ref, GALLERY_VIDEO_MAX, GALLERY_VIDEO_MAX_SECONDS, GALLERY_VIDEO_TOTAL_SECONDS, BG_VIDEO_MAX_SECONDS
+from utils.premium_templates import PREMIUM_TEMPLATES, PRICE_USD_MINOR, PRICE_OCTO_A, is_premium, card_ref, is_gift_ref, GALLERY_VIDEO_MAX, GALLERY_VIDEO_MAX_SECONDS, GALLERY_VIDEO_TOTAL_SECONDS, BG_VIDEO_MAX_SECONDS
 from services import octo as O
 
 logger = logging.getLogger(__name__)
@@ -32,8 +32,18 @@ def catalog_items() -> list:
 
 
 async def owns_card_ref(card_id: str, user: User) -> dict:
-    """Devuelve el objeto (tarjeta o tienda) si pertenece al usuario; 404 si no."""
+    """Devuelve el objeto (tarjeta o tienda) si pertenece al usuario; 404 si no.
+    Con prefijo gift: la tarjeta es de OTRA persona (pública): el pagador regala la plantilla y la licencia queda a nombre del dueño."""
     kind, ref = card_ref(card_id)
+    if is_gift_ref(card_id):
+        if kind != "card":
+            raise HTTPException(status_code=400, detail="Solo se pueden regalar plantillas a tarjetas")
+        c = await db.cards.find_one({"id": ref, "is_public": True, "is_draft": {"$ne": True}}, {"_id": 0, "id": 1, "title": 1, "card_design": 1, "card_type": 1, "user_id": 1})
+        if not c:
+            raise HTTPException(status_code=404, detail="Tarjeta no encontrada o no es pública")
+        if c["user_id"] == user.id:
+            raise HTTPException(status_code=400, detail="Esta tarjeta es tuya: cómprala desde el editor")
+        return {"kind": "card", "id": ref, "name": c.get("title"), "doc": c, "owner_id": c["user_id"], "gift": True}
     if kind == "store":
         s = await db.mall_stores.find_one({"id": ref, "owner_id": user.id, "status": {"$ne": "deleted"}}, {"_id": 0, "id": 1, "name": 1, "design": 1})
         if not s:
@@ -42,7 +52,19 @@ async def owns_card_ref(card_id: str, user: User) -> dict:
     c = await db.cards.find_one({"id": ref, "user_id": user.id}, {"_id": 0, "id": 1, "title": 1, "card_design": 1, "card_type": 1})
     if not c:
         raise HTTPException(status_code=404, detail="Tarjeta no encontrada")
-    return {"kind": "card", "id": ref, "name": c.get("title"), "doc": c}
+    return {"kind": "card", "id": ref, "name": c.get("title"), "doc": c, "owner_id": user.id, "gift": False}
+
+
+async def notify_gift(owner_id: str, giver_id: str, card_id: str, template_id: str):
+    """Aviso al dueño de la tarjeta: alguien le regaló una plantilla premium (queda lista en «Plantillas de esta tarjeta»)."""
+    try:
+        from routers.posts_feed import _push_notification
+        giver = await db.users.find_one({"id": giver_id}, {"_id": 0, "name": 1, "username": 1})
+        who = f"@{giver['username']}" if giver and giver.get("username") else (giver or {}).get("name") or "Alguien"
+        await _push_notification(user_id=owner_id, actor_id=giver_id, ntype="premium_gift", target_id=card_id, target_type="card",
+                                 message=f"{who} te regaló la plantilla premium {PREMIUM_TEMPLATES[template_id]['name']} para tu tarjeta. Actívala desde el editor.")
+    except Exception as e:  # noqa: BLE001
+        logger.warning("premium gift notification failed: %s", e)
 
 
 async def licensed_ids(card_id: str) -> set:
@@ -56,7 +78,7 @@ async def has_license(card_id: str, template_id: str) -> bool:
     return bool(await db.premium_licenses.find_one({"target_kind": kind, "target_id": ref, "template_id": template_id, "status": "active"}, {"_id": 0, "id": 1}))
 
 
-async def grant_license(*, user_id: str, card_id: str, template_id: str, paid_via: str, ledger_id: Optional[str], amount_minor: int) -> dict:
+async def grant_license(*, user_id: str, card_id: str, template_id: str, paid_via: str, ledger_id: Optional[str], amount_minor: int, gifted_by: Optional[str] = None) -> dict:
     """Crea (idempotente) la licencia de UNA plantilla para UNA tarjeta/tienda; si el diseño actual ya usa esa plantilla, queda activa al instante."""
     kind, ref = card_ref(card_id)
     existing = await db.premium_licenses.find_one({"target_kind": kind, "target_id": ref, "template_id": template_id, "status": "active"}, {"_id": 0})
@@ -64,8 +86,10 @@ async def grant_license(*, user_id: str, card_id: str, template_id: str, paid_vi
         return existing
     ts = _now()
     lic = {"id": str(uuid.uuid4()), "user_id": user_id, "target_kind": kind, "target_id": ref, "card_id": card_id, "template_id": template_id, "template_name": PREMIUM_TEMPLATES[template_id]["name"],
-           "paid_via": paid_via, "ledger_id": ledger_id, "amount_minor": amount_minor, "currency": "octo_a" if paid_via == "octo_a" else "usd", "status": "active", "created_at": ts}
+           "paid_via": paid_via, "ledger_id": ledger_id, "amount_minor": amount_minor, "currency": "octo_a" if paid_via == "octo_a" else "usd", "status": "active", "created_at": ts, "gifted_by": gifted_by}
     await db.premium_licenses.insert_one(dict(lic))
+    if gifted_by:
+        await notify_gift(user_id, gifted_by, ref, template_id)
     if kind == "store":
         await db.mall_stores.update_one({"id": ref, "design.preset": template_id}, {"$set": {"design.licensed": True, "updated_at": ts}})
     return lic
@@ -103,6 +127,10 @@ async def my_licenses(card_id: Optional[str] = None, current_user: User = Depend
         kind, ref = card_ref(card_id)
         q.update({"target_kind": kind, "target_id": ref})
     rows = await db.premium_licenses.find(q, {"_id": 0}).sort("created_at", -1).to_list(200)
+    givers = {g["id"]: g async for g in db.users.find({"id": {"$in": [r["gifted_by"] for r in rows if r.get("gifted_by")]}}, {"_id": 0, "id": 1, "name": 1, "username": 1})}
+    for r in rows:
+        g = givers.get(r.get("gifted_by") or "")
+        r["gifted_by_name"] = (f"@{g['username']}" if g and g.get("username") else (g or {}).get("name")) if g else None
     return {"licenses": rows}
 
 
@@ -116,7 +144,7 @@ async def purchase_with_octo(body: OctoPurchase, current_user: User = Depends(ge
     target = await owns_card_ref(body.card_id, current_user)
     if await has_license(body.card_id, body.template_id):
         raise HTTPException(status_code=409, detail="Esta plantilla ya está comprada para esta tarjeta")
-    idem = f"premium:{target['kind']}:{target['id']}:{body.template_id}"
+    idem = f"premium:{target['kind']}:{target['id']}:{body.template_id}" + (f":gift:{current_user.id}" if target.get("gift") else "")
     note = f"Plantilla premium {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}"
     try:
         res = await O.spend(current_user.id, "A", PRICE_OCTO_A, idem=idem, kind="premium_template", ref={"card_id": body.card_id, "template_id": body.template_id}, note=note)
@@ -132,9 +160,9 @@ async def purchase_with_octo(body: OctoPurchase, current_user: User = Depends(ge
         await db.ledger_entries.insert_one({"id": ledger_id, "kind": "premium_template", "ref_id": body.card_id, "buyer_id": current_user.id, "seller_id": None, "seller_account": None, "currency": "usd", "status": "paid", "paid_via": "octo_a",
                                             "session_id": None, "payment_intent": f"octo:{ledger_id}", "quantity": 1, "subtotal_minor": PRICE_USD_MINOR, "shipping_minor": 0, "discount_minor": 0, "discount_code": None, "total_minor": PRICE_USD_MINOR,
                                             "fee_minor": 0, "fee_pct": 0, "seller_net_minor": 0, "platform_revenue_minor": 0, "refunded_minor": 0, "disputed": False, "octo_a_spent": PRICE_OCTO_A,
-                                            "name": f"Plantilla premium · {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}", "meta": {"card_id": body.card_id, "template_id": body.template_id, "target_kind": target["kind"]},
+                                            "name": f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}", "meta": {"card_id": body.card_id, "template_id": body.template_id, "target_kind": target["kind"], "gift": bool(target.get("gift")), "owner_id": target["owner_id"]},
                                             "created_at": ts, "paid_at": ts, "updated_at": ts})
-        lic = await grant_license(user_id=current_user.id, card_id=body.card_id, template_id=body.template_id, paid_via="octo_a", ledger_id=ledger_id, amount_minor=PRICE_USD_MINOR)
+        lic = await grant_license(user_id=target["owner_id"], card_id=body.card_id, template_id=body.template_id, paid_via="octo_a", ledger_id=ledger_id, amount_minor=PRICE_USD_MINOR, gifted_by=current_user.id if target.get("gift") else None)
     except Exception as e:  # noqa: BLE001 — si no pudimos registrar la compra, devolvemos el Oro
         await O.credit(current_user.id, "A", PRICE_OCTO_A, idem=f"{idem}:refund", kind="premium_template_refund", ref={"card_id": body.card_id, "template_id": body.template_id}, note="Reverso: compra premium no registrada")
         await db.octo_movements.update_one({"idem": idem}, {"$set": {"status": "reversed"}})

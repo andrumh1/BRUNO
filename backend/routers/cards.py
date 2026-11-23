@@ -91,6 +91,7 @@ class Card(BaseModel):
     premium_locked: bool = False  # la plantilla premium elegida aún no está pagada para esta tarjeta
     premium_template: Optional[str] = None
     premium_licensed: bool = False
+    store_id: Optional[str] = None  # tienda del MALL vinculada (botón «Ver tienda»); None = todas las tiendas activas del dueño
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     views: int = 0
@@ -150,6 +151,7 @@ class CardUpdate(BaseModel):
     card_design: Optional[dict] = None
     card_design_version: Optional[int] = None
     gallery_videos: Optional[List[dict]] = None
+    store_id: Optional[str] = None
     card_type: Optional[str] = None
     links: Optional[List[dict]] = None
     showcase: Optional[dict] = None
@@ -392,6 +394,12 @@ async def update_card(
         if not existing.get("legacy_template"):
             update_data["legacy_template"] = existing.get("template_id") or "default"
     update_data = await _premium_write_rules(card_id, existing, update_data)
+    if "store_id" in update_data:
+        sid = update_data["store_id"]
+        if sid == "":
+            update_data["store_id"] = None
+        elif not await db.mall_stores.find_one({"id": sid, "owner_id": current_user.id, "status": {"$ne": "deleted"}}, {"_id": 0, "id": 1}):
+            raise HTTPException(status_code=400, detail="Solo puedes vincular una tienda tuya del MALL")
     update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
 
     await db.cards.update_one({"id": card_id}, {"$set": update_data})

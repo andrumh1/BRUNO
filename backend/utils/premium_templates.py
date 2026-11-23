@@ -61,7 +61,14 @@ def static_fallback(design: dict) -> dict:
 
 
 def card_ref(card_id: str) -> tuple[str, str]:
-    """Referencia de licencia: ('card', id) para tarjetas, ('store', id) para el perfil/tarjeta de una tienda del MALL."""
+    """Referencia de licencia: ('card', id) para tarjetas, ('store', id) para el perfil/tarjeta de una tienda del MALL.
+    El prefijo gift: (regalo a la tarjeta de otra persona) se resuelve a la misma tarjeta."""
+    if card_id.startswith("gift:"):
+        card_id = card_id.split(":", 1)[1]
     if card_id.startswith("store:"):
         return "store", card_id.split(":", 1)[1]
     return "card", card_id
+
+
+def is_gift_ref(card_id: str) -> bool:
+    return card_id.startswith("gift:")

@@ -102,6 +102,19 @@ MALL_STORE_PROJ = {"_id": 0, "id": 1, "name": 1, "handle": 1, "slug": 1, "logo_u
                    "is_confirmed": 1, "design": 1, "cuisine": 1, "hours": 1, "special_hours": 1, "timezone": 1, "coverage_radius_km": 1, "followers_count": 1, "delivery_enabled": 1, "rating_avg": 1, "rating_count": 1}
 
 
+def _store_item(s: dict, n_list: int) -> dict:
+    from services import mall as M
+    cat = M.MAP_CATEGORY_BY_KIND.get(s.get("kind"), "commerce")
+    preset = CATEGORY_PRESETS[cat]
+    return {"kind": "mall", "mall_kind": "store", "store_kind": s.get("kind"), "id": s["id"], "title": s["name"], "name": s["name"], "handle": s.get("handle") or s.get("slug"),
+            "subtitle": (s.get("description") or "")[:120], "avatar_url": s.get("logo_url"), "banner_url": s.get("banner_url"), "logo_url": s.get("logo_url"),
+            "address": s.get("address") or s.get("location"), "location": s.get("location"), "lat": s["geo"]["lat"], "lng": s["geo"]["lng"], "url": f"/mall/store/{s['id']}",
+            "category": cat, "category_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "category_icon": preset["icon"], "category_color": preset["color"],
+            "background_color": (s.get("design") or {}).get("accent") or "#FF6A00", "design": s.get("design") or dict(M.DEFAULT_DESIGN), "is_confirmed": bool(s.get("is_confirmed")),
+            "cuisine": s.get("cuisine"), "is_open": M.is_open_now(s) if s.get("hours") else None, "followers_count": int(s.get("followers_count") or 0), "delivery_enabled": bool(s.get("delivery_enabled")), "listings_count": n_list, "kind_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "rating_avg": s.get("rating_avg"), "rating_count": int(s.get("rating_count") or 0),
+            "radius_m": int(float(s["coverage_radius_km"]) * 1000) if s.get("kind") == "services" and s.get("coverage_radius_km") else None}
+
+
 async def _mall_items(bbox: dict, q: Optional[str], limit: int, category: Optional[str] = None) -> List[dict]:
     """Pines del MALL: TIENDAS (productos, restaurantes, oficinas de servicios, arriendos) con dirección y «mostrar en el mapa»,
     más arriendos/servicios independientes (sin tienda). Los productos individuales no llevan pin: el pin es de la tienda.
@@ -117,15 +130,7 @@ async def _mall_items(bbox: dict, q: Optional[str], limit: int, category: Option
     out = []
     async for s in db.mall_stores.find(sq, MALL_STORE_PROJ).limit(limit):
         n_list = await db.marketplace_products.count_documents({"store_id": s["id"], "status": "active", "is_test": {"$ne": True}})
-        cat = M.MAP_CATEGORY_BY_KIND.get(s.get("kind"), "commerce")
-        preset = CATEGORY_PRESETS[cat]
-        out.append({"kind": "mall", "mall_kind": "store", "store_kind": s.get("kind"), "id": s["id"], "title": s["name"], "name": s["name"], "handle": s.get("handle") or s.get("slug"),
-                    "subtitle": (s.get("description") or "")[:120], "avatar_url": s.get("logo_url"), "banner_url": s.get("banner_url"), "logo_url": s.get("logo_url"),
-                    "address": s.get("address") or s.get("location"), "location": s.get("location"), "lat": s["geo"]["lat"], "lng": s["geo"]["lng"], "url": f"/mall/store/{s['id']}",
-                    "category": cat, "category_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "category_icon": preset["icon"], "category_color": preset["color"],
-                    "background_color": (s.get("design") or {}).get("accent") or "#FF6A00", "design": s.get("design") or dict(M.DEFAULT_DESIGN), "is_confirmed": bool(s.get("is_confirmed")),
-                    "cuisine": s.get("cuisine"), "is_open": M.is_open_now(s) if s.get("hours") else None, "followers_count": int(s.get("followers_count") or 0), "delivery_enabled": bool(s.get("delivery_enabled")), "listings_count": n_list, "kind_label": M.STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "rating_avg": s.get("rating_avg"), "rating_count": int(s.get("rating_count") or 0),
-                    "radius_m": int(float(s["coverage_radius_km"]) * 1000) if s.get("kind") == "services" and s.get("coverage_radius_km") else None})
+        out.append(_store_item(s, n_list))
     types = {"rental": "rental", "service": "service"}
     wanted = [t for t, c in types.items() if not category or c == category]
     if wanted:
@@ -184,3 +189,13 @@ async def saved_items(current_user: User = Depends(get_current_user)):
 async def ensure_indexes():
     await db.cards.create_index([("location.lat", 1), ("location.lng", 1)], name="card_location_bbox", background=True)
     await db.map_pins.create_index([("lat", 1), ("lng", 1)], name="pin_bbox", background=True)
+
+
+@router.get("/store/{store_id}")
+async def store_pin(store_id: str):
+    """Pin de una tienda del MALL (para centrar el mapa desde su tarjeta): 404 si no tiene ubicación en el mapa."""
+    s = await db.mall_stores.find_one({"id": store_id, "status": "active", "is_test": {"$ne": True}}, MALL_STORE_PROJ)
+    if not s or not (s.get("geo") or {}).get("lat"):
+        raise HTTPException(status_code=404, detail="Esta tienda no tiene ubicación en el mapa")
+    n_list = await db.marketplace_products.count_documents({"store_id": s["id"], "status": "active", "is_test": {"$ne": True}})
+    return _store_item(s, n_list)

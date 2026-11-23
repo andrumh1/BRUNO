@@ -14,8 +14,9 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId, cardLabel, onPurchased }) => {
+export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId: rawCardId, cardLabel, onPurchased, gift = false }) => {
   const { token } = useAuth();
+  const cardId = gift && rawCardId && !String(rawCardId).startsWith("gift:") ? `gift:${rawCardId}` : rawCardId;
   const { pay, busy: stripeBusy } = useBrunoCheckout();
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -32,7 +33,7 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId, c
     setBusy(true);
     try {
       const r = await axios.post(`${API}/premium-templates/purchase/octo`, { template_id: templateId, card_id: cardId, currency: "A" }, { headers: { Authorization: `Bearer ${token}` } });
-      brunoToast.success(`${__t("Plantilla")} ${tpl.name} ${__t("activada en esta tarjeta")} · −${PREMIUM_PRICE_OCTO_A} Oro`);
+      brunoToast.success(gift ? `${__t("Regalo enviado")} · ${tpl.name} · −${PREMIUM_PRICE_OCTO_A} Oro` : `${__t("Plantilla")} ${tpl.name} ${__t("activada en esta tarjeta")} · −${PREMIUM_PRICE_OCTO_A} Oro`);
       onPurchased?.(r.data.license); onOpenChange(false);
     } catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo completar la compra")); }
     finally { setBusy(false); }
@@ -44,12 +45,12 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId, c
         <div className="flex items-start gap-3">
           <span className="w-11 h-11 rounded-2xl grid place-items-center text-white shrink-0" style={{ background: `linear-gradient(135deg, ${tpl.bg.color}, ${tpl.bg.color2})`, boxShadow: `0 0 0 1px ${tpl.colors.accent}55` }}><Sparkles className="w-5 h-5" style={{ color: tpl.colors.accent }} /></span>
           <div className="min-w-0">
-            <p className="text-base md:text-lg font-bold leading-tight" data-testid="premium-sheet-title">{__t("Plantilla premium")} · {tpl.name}</p>
-            <p className="text-xs text-muted-foreground mt-0.5">{tpl.desc}. {__t("La compra desbloquea esta plantilla solo para")} <b>{cardLabel || __t("esta tarjeta")}</b>; {__t("otra tarjeta tuya paga la suya")}.</p>
+            <p className="text-base md:text-lg font-bold leading-tight" data-testid="premium-sheet-title">{gift ? __t("Regalar plantilla premium") : __t("Plantilla premium")} · {tpl.name}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{tpl.desc}. {gift ? <>{__t("El regalo desbloquea esta plantilla solo en")} <b>{cardLabel || __t("esta tarjeta")}</b>; {__t("su dueño la activa desde el editor y recibe un aviso")}.</> : <>{__t("La compra desbloquea esta plantilla solo para")} <b>{cardLabel || __t("esta tarjeta")}</b>; {__t("otra tarjeta tuya paga la suya")}.</>}</p>
           </div>
         </div>
         {licensed ? (
-          <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm flex items-center gap-2" data-testid="premium-sheet-licensed"><Check className="w-4 h-4 text-emerald-600" />{__t("Ya está comprada para esta tarjeta")}</div>
+          <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm flex items-center gap-2" data-testid="premium-sheet-licensed"><Check className="w-4 h-4 text-emerald-600" />{gift ? __t("Esta tarjeta ya tiene esa plantilla") : __t("Ya está comprada para esta tarjeta")}</div>
         ) : (
           <div className="mt-4 grid gap-2">
             <Button className="h-12 rounded-full justify-between px-4" onClick={buyStripe} disabled={stripeBusy || busy || !cardId} data-testid="premium-buy-card">
@@ -64,7 +65,7 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId, c
             </p>
           </div>
         )}
-        <p className="mt-3 text-[11px] text-muted-foreground">{__t("Hasta que el pago esté confirmado, tu tarjeta pública sigue mostrando tu última plantilla gratuita. La compra queda en «Plantillas de esta tarjeta» y en tu historial de pagos.")}</p>
+        <p className="mt-3 text-[11px] text-muted-foreground">{gift ? __t("El regalo queda en «Plantillas de esta tarjeta» del dueño y en tu historial de pagos. No se aplica solo: la persona elige cuándo usarla.") : __t("Hasta que el pago esté confirmado, tu tarjeta pública sigue mostrando tu última plantilla gratuita. La compra queda en «Plantillas de esta tarjeta» y en tu historial de pagos.")}</p>
       </SheetContent>
     </Sheet>
   );

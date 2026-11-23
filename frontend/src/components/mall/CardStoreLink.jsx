@@ -8,10 +8,12 @@ import { ConfirmedBadge } from "./ConfirmedBadge";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
-export const CardStoreLink = ({ userId, className = "" }) => {
+export const CardStoreLink = ({ userId, preferredStoreId = null, className = "" }) => {
   const navigate = useNavigate();
-  const [stores, setStores] = useState([]);
-  useEffect(() => { if (!userId) return; axios.get(`${API}/mall/users/${userId}/stores`).then((r) => setStores(r.data.stores || [])).catch(() => setStores([])); }, [userId]);
+  const [all, setAll] = useState([]);
+  useEffect(() => { if (!userId) return; axios.get(`${API}/mall/users/${userId}/stores`).then((r) => setAll(r.data.stores || [])).catch(() => setAll([])); }, [userId]);
+  const linked = preferredStoreId ? all.filter((s) => s.id === preferredStoreId) : [];
+  const stores = linked.length ? linked : all; // tarjeta con tienda vinculada → solo esa (1 toque); si no, todas las del dueño
   if (!stores.length) return null;
   return (
     <div className={`space-y-2 ${className}`} data-testid="card-store-links">

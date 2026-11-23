@@ -21,6 +21,7 @@ import { accentStyleFromHex } from "@/lib/accentScope";
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { t as __t } from "@/contexts/LanguageContext";
 import { CardStoreLink } from "@/components/mall/CardStoreLink";
+import { PremiumGiftButton } from "@/components/cards/PremiumGiftSheet";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -51,6 +52,7 @@ const ViewCardPage = () => {
     return () => clearTimeout(tm);
   }, [loading]);
   useEffect(() => { const on = (e) => setDemo(e.detail); window.addEventListener("bruno:example-action", on); return () => window.removeEventListener("bruno:example-action", on); }, []);
+  const [giftDone] = useState(() => new URLSearchParams(window.location.search).get("gift") === "1");
 
   const fetchCard = useCallback(async () => {
     try {
@@ -246,7 +248,14 @@ const ViewCardPage = () => {
             <button onClick={() => navigate(`/cards/examples/${card.card_type}?template=${card.example_preset}`)} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold shrink-0" data-testid="example-public-use">{card.example_lang === "en" ? __t("Use this template") : __t("Usar esta plantilla")}</button>
           </div>
         )}
-        {!card.is_example && card.user_id && <CardStoreLink userId={card.user_id} className="mt-4" />}
+        {!card.is_example && card.user_id && <CardStoreLink userId={card.user_id} preferredStoreId={card.store_id} className="mt-4" />}
+        {giftDone && <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm" data-testid="premium-gift-done">✦ {__t("Regalo enviado: la plantilla premium ya está disponible para el dueño de esta tarjeta.")}</div>}
+        {!card.is_example && user && !isOwner && card.is_public && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-3 py-2" data-testid="premium-gift-box">
+            <p className="text-xs text-muted-foreground min-w-0">{__t("¿Te gusta esta tarjeta? Regálale una plantilla premium animada.")}</p>
+            <PremiumGiftButton card={card} />
+          </div>
+        )}
         {/* Share bar */}
         <div className="mt-5 flex items-center justify-center gap-3 flex-wrap">
           <Button variant="outline" size="sm" onClick={copyLink} data-testid="card-copy-link">

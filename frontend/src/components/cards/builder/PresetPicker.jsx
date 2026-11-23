@@ -38,14 +38,14 @@ const PresetPicker = ({ value, onPick, data, compact = false, licenses = [], sho
           <ScaledPreview data={sampleFor(p)} design={applyPreset(DEFAULT_DESIGN, p.id)} className={`${p.showcase ? "aspect-[3/4]" : compact ? "h-20" : "h-36"} rounded-xl bg-muted`} />
         </div>
         <div className="px-1 pt-1.5 pb-0.5">
-          <div className="text-xs font-semibold leading-tight">{p.name}</div>
+          <div className="text-xs font-semibold leading-tight truncate" title={p.name}>{p.name}</div>
           {!compact && <div className="text-[10px] text-muted-foreground leading-tight">{p.desc}</div>}
           {p.premium && !compact && <div className="text-[10px] font-semibold mt-0.5 text-amber-700 dark:text-amber-300" data-testid={`preset-premium-price-${p.id}`}>{owned ? __t("Activa en esta tarjeta") : `US$ ${PREMIUM_PRICE_USD} · ${PREMIUM_PRICE_OCTO_A} Oro`}</div>}
         </div>
       </button>
     );
   };
-  const grid = `grid gap-3 ${compact ? "grid-cols-4" : "grid-cols-2 sm:grid-cols-4"}`;
+  const grid = `grid gap-3 items-start ${compact ? "grid-cols-4" : "grid-cols-2 sm:grid-cols-4"}`;
   return (
     <div data-testid="preset-picker">
       {!compact && (

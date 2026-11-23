@@ -172,7 +172,7 @@ export default function CardBuilderPage() {
                 ))}
               </div>
             </div>
-            <div className="p-3 sm:p-4">{panel}</div>
+            <div className="p-3 sm:p-4 pb-32 lg:pb-4">{panel}</div>
           </div>
           {/* Live preview (desktop) */}
           <div className="hidden lg:flex lg:overflow-y-auto p-8 justify-center bg-[radial-gradient(ellipse_at_top,rgba(255,106,0,0.08),transparent_60%)]">
@@ -183,12 +183,12 @@ export default function CardBuilderPage() {
 
       {/* Mobile: floating preview + undo/redo */}
       {!styleStep && (
-        <div className="lg:hidden fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2">
-          <div className="flex gap-1 rounded-full border border-border bg-background/90 backdrop-blur p-1 shadow-lg">
-            <button type="button" onClick={b.undo} disabled={!b.canUndo} className="w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-30" data-testid="undo-btn-mobile"><Undo2 className="w-4 h-4" /></button>
-            <button type="button" onClick={b.redo} disabled={!b.canRedo} className="w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-30" data-testid="redo-btn-mobile"><Redo2 className="w-4 h-4" /></button>
+        <div className="lg:hidden fixed bottom-20 inset-x-3 z-40 flex items-center justify-between gap-2 rounded-full border border-border bg-background/90 backdrop-blur p-1.5 shadow-lg" data-testid="builder-mobile-bar">
+          <div className="flex gap-1">
+            <button type="button" onClick={b.undo} disabled={!b.canUndo} className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-30" data-testid="undo-btn-mobile"><Undo2 className="w-4 h-4" /></button>
+            <button type="button" onClick={b.redo} disabled={!b.canRedo} className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-30" data-testid="redo-btn-mobile"><Redo2 className="w-4 h-4" /></button>
           </div>
-          <Button onClick={() => setMobilePreview(true)} className="rounded-full shadow-xl h-12 px-5" data-testid="mobile-preview-btn"><Eye className="w-4 h-4 mr-2" />{__t("Vista previa")}</Button>
+          <Button onClick={() => setMobilePreview(true)} className="rounded-full h-10 px-5" data-testid="mobile-preview-btn"><Eye className="w-4 h-4 mr-2" />{__t("Vista previa")}</Button>
         </div>
       )}
       <Sheet open={mobilePreview} onOpenChange={setMobilePreview}>

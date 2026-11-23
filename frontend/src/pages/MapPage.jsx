@@ -78,7 +78,13 @@ export default function MapPage() {
   }, [googleFailed]);
 
   // ?lat=&lng= (desde un lugar en una publicación/historia/chat): centrar ahí y no saltar al GPS
-  const focusLat = parseFloat(searchParams.get("lat")), focusLng = parseFloat(searchParams.get("lng"));
+  const [storeFocus, setStoreFocus] = useState(null); // ?store=<id> (desde la tarjeta de tienda): pin centrado + hoja abierta
+  const storeParam = searchParams.get("store");
+  useEffect(() => {
+    if (!storeParam) return;
+    axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/map/store/${storeParam}`).then((r) => { setStoreFocus(r.data); setMallItem(r.data); }).catch(() => setStoreFocus(null));
+  }, [storeParam]);
+  const focusLat = storeFocus ? storeFocus.lat : parseFloat(searchParams.get("lat")), focusLng = storeFocus ? storeFocus.lng : parseFloat(searchParams.get("lng"));
   const hasFocus = Number.isFinite(focusLat) && Number.isFinite(focusLng);
   useEffect(() => {
     if (!hasFocus) return;
@@ -93,7 +99,7 @@ export default function MapPage() {
     explore.setOriginAndSuggest(o);
   };
   useEffect(() => {
-    if (hasFocus) { setTimeout(() => explore.setOriginAndSuggest({ lat: focusLat, lng: focusLng, source: "manual" }), 600); return; }
+    if (hasFocus || storeParam) { if (hasFocus) setTimeout(() => explore.setOriginAndSuggest({ lat: focusLat, lng: focusLng, source: "manual" }), 600); return; }
     if (!navigator.geolocation) { setTimeout(originFromMapCenter, 1200); return; }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
