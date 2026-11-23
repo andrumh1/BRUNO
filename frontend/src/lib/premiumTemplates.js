@@ -19,6 +19,8 @@ export const PREMIUM_TEMPLATES = [
 
 export const PREMIUM_IDS = PREMIUM_TEMPLATES.map((t) => t.id);
 export const isPremiumPreset = (id) => PREMIUM_IDS.includes(String(id || "").toLowerCase());
+export const premiumName = (t, lang) => (lang === "en" && t?.name_en) || t?.name;
+export const premiumDesc = (t, lang) => (lang === "en" && t?.desc_en) || t?.desc;
 export const premiumTemplate = (id) => PREMIUM_TEMPLATES.find((t) => t.id === id);
 
 /** Parche de diseño de una premium (mismo contenido que premium_patch en el backend). */

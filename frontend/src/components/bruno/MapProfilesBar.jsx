@@ -335,7 +335,7 @@ export default function MapProfilesBar({
                   {__t("Cargando...")}
                 </span>
               ) : (
-                `${filtered.length} ${filtered.length === 1 ? "elemento" : "elementos"} en el mapa`
+                `${filtered.length} ${filtered.length === 1 ? __t("elemento") : __t("elementos")} ${__t("en el mapa")}`
               )}
             </span>
             <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-orange-600 bg-orange-500/15 rounded-full px-1.5 py-0.5">

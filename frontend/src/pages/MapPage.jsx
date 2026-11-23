@@ -61,7 +61,13 @@ export default function MapPage() {
   const explore = useMapExplore({ mapRef, token });
   const [userPos, setUserPos] = useState(null);
   const [zoom, setZoom] = useState(14);
-  const mapCards = { items: explore.markers };
+  const [storeFocus, setStoreFocus] = useState(null); // ?store=<id> (desde la tarjeta de tienda): pin centrado + hoja abierta
+  const storeParam = searchParams.get("store");
+  useEffect(() => {
+    if (!storeParam) return;
+    axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/map/store/${storeParam}`).then((r) => { setStoreFocus(r.data); setMallItem(r.data); }).catch(() => setStoreFocus(null));
+  }, [storeParam]);
+  const mapCards = { items: storeFocus && !explore.markers.some((m) => m.id === storeFocus.id) ? [...explore.markers, storeFocus] : explore.markers };
 
   useEffect(() => {
     if (!GOOGLE_KEY || googleFailed) return;
@@ -78,13 +84,7 @@ export default function MapPage() {
   }, [googleFailed]);
 
   // ?lat=&lng= (desde un lugar en una publicación/historia/chat): centrar ahí y no saltar al GPS
-  const [storeFocus, setStoreFocus] = useState(null); // ?store=<id> (desde la tarjeta de tienda): pin centrado + hoja abierta
-  const storeParam = searchParams.get("store");
-  useEffect(() => {
-    if (!storeParam) return;
-    axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/map/store/${storeParam}`).then((r) => { setStoreFocus(r.data); setMallItem(r.data); }).catch(() => setStoreFocus(null));
-  }, [storeParam]);
-  const focusLat = storeFocus ? storeFocus.lat : parseFloat(searchParams.get("lat")), focusLng = storeFocus ? storeFocus.lng : parseFloat(searchParams.get("lng"));
+  const focusLat = storeFocus ? storeFocus.lat - 0.0012 : parseFloat(searchParams.get("lat")), focusLng = storeFocus ? storeFocus.lng : parseFloat(searchParams.get("lng")); // el pin queda sobre la hoja inferior
   const hasFocus = Number.isFinite(focusLat) && Number.isFinite(focusLng);
   useEffect(() => {
     if (!hasFocus) return;

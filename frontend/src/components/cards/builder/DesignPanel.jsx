@@ -31,7 +31,7 @@ const DesignPanel = ({ card, design, setPreset, updateDesign, resetDesign, premi
         <div className="flex flex-wrap gap-2" data-testid="brand-color-presets">
           {BRAND.map(([label, bg, fg]) => (
             <button key={label} type="button" onClick={() => updateDesign({ background: { color: bg }, colors: { text: fg } })} className={`inline-flex items-center gap-2 rounded-full border px-3 h-8 text-xs font-medium hover:scale-105 transition-transform ${d.background.color.toUpperCase() === bg ? "border-primary ring-2 ring-primary/30" : "border-border"}`} data-testid={`brand-${bg.slice(1).toLowerCase()}`}>
-              <span className="w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: bg }} />{label}
+              <span className="w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: bg }} />{__t(label)}
             </button>
           ))}
         </div>

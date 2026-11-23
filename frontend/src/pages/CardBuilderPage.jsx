@@ -30,7 +30,7 @@ const PremiumBar = ({ preset, licensed, onBuy }) => {
   return (
     <div className={`px-3 sm:px-5 py-2 text-xs flex items-center gap-2 border-b ${licensed ? "bg-emerald-500/10 border-emerald-500/20" : "bg-amber-400/15 border-amber-400/30"}`} data-testid="premium-bar" data-licensed={licensed ? "1" : "0"}>
       <Sparkles className={`w-4 h-4 shrink-0 ${licensed ? "text-emerald-600" : "text-amber-600"}`} />
-      <span className="flex-1 min-w-0 truncate">{licensed ? <><b>{tpl.name}</b> · {__t("plantilla premium activa en esta tarjeta")}</> : <><b>{__t("Vista previa Premium")}</b> · {tpl.name} · {__t("se publica al comprarla")} · US$ {PREMIUM_PRICE_USD} / {PREMIUM_PRICE_OCTO_A} Oro</>}</span>
+      <span className="flex-1 min-w-0 truncate">{licensed ? <><b>{__t(tpl.name)}</b> · {__t("plantilla premium activa en esta tarjeta")}</> : <><b>{__t("Vista previa Premium")}</b> · {__t(tpl.name)} · {__t("se publica al comprarla")} · US$ {PREMIUM_PRICE_USD} / {PREMIUM_PRICE_OCTO_A} {__t("Oro")}</>}</span>
       {!licensed && <Button size="sm" className="rounded-full h-8" onClick={onBuy} data-testid="premium-bar-buy">{__t("Comprar")}</Button>}
     </div>
   );
@@ -45,7 +45,7 @@ const DEVICES = [{ id: "mobile", w: 390, Icon: Smartphone }, { id: "tablet", w: 
 const SaveStatus = ({ status }) => {
   const map = { saving: ["Guardando…", Loader2, "animate-spin"], saved: ["Guardado", Check, "text-emerald-500"], dirty: ["Cambios sin guardar", null, ""], error: ["Error al guardar", AlertCircle, "text-destructive"], idle: ["Guardado automático", null, ""] };
   const [label, Icon, cls] = map[status] || map.idle;
-  return <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="save-status" data-status={status}>{Icon && <Icon className={`w-3.5 h-3.5 ${cls}`} />}{label}</span>;
+  return <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="save-status" data-status={status}>{Icon && <Icon className={`w-3.5 h-3.5 ${cls}`} />}{__t(label)}</span>;
 };
 
 const Preview = ({ card, device, setDevice, isNew, showDevices = true }) => (
@@ -72,7 +72,7 @@ export default function CardBuilderPage() {
     brunoToast.success(__t("Tarjeta del paquete guardada")); navigate(`/asesores/paquete/${packageId}`);
   };
   const b = useCardBuilder({ cardId, token, onCreated: (id) => navigate(`/cards/${id}/edit`, { replace: true }) });
-  const [tab, setTab] = useState("content");
+  const [tab, setTab] = useState(() => (["content", "media", "social", "design", "components", "effects", "type"].includes(new URLSearchParams(window.location.search).get("tab")) ? new URLSearchParams(window.location.search).get("tab") : "content"));
   const [device, setDevice] = useState("mobile");
   const [mobilePreview, setMobilePreview] = useState(false);
   const [styleStep, setStyleStep] = useState(!cardId);

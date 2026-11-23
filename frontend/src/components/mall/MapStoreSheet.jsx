@@ -16,6 +16,11 @@ const itemToStore = (it) => ({ id: it.id, name: it.name || it.title, handle: it.
 
 export const MapStoreSheet = ({ item, onClose }) => {
   const navigate = useNavigate();
+  useEffect(() => { // la hoja ocupa el pie de pantalla: las burbujas flotantes se esconden mientras esté abierta
+    if (!item) return undefined;
+    document.body.setAttribute("data-bruno-overlay", "map-store");
+    return () => { if (document.body.getAttribute("data-bruno-overlay") === "map-store") document.body.removeAttribute("data-bruno-overlay"); };
+  }, [item]);
   if (!item) return null;
   const isStore = item.mall_kind === "store";
   return (

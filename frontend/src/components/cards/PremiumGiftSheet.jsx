@@ -18,12 +18,12 @@ export const PremiumGiftButton = ({ card, className = "" }) => {
       <Sheet open={open && !tpl} onOpenChange={(o) => !o && setOpen(false)}>
         <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-lg mx-auto" data-testid="premium-gift-sheet">
           <p className="text-base md:text-lg font-bold inline-flex items-center gap-2"><Sparkles className="w-4 h-4 text-amber-500" />{__t("Regalar una plantilla premium")}</p>
-          <p className="text-xs text-muted-foreground mt-1">{__t("Elige la plantilla para la tarjeta")} <b>{card.title}</b>. {__t("Pagas tú")} (US$ {PREMIUM_PRICE_USD} · {PREMIUM_PRICE_OCTO_A} Oro) {__t("y su dueño la recibe lista para activar")}.</p>
+          <p className="text-xs text-muted-foreground mt-1">{__t("Elige la plantilla para la tarjeta")} <b>{card.title}</b>. {__t("Pagas tú")} (US$ {PREMIUM_PRICE_USD} · {PREMIUM_PRICE_OCTO_A} {__t("Oro")}) {__t("y su dueño la recibe lista para activar")}.</p>
           <div className="mt-4 grid grid-cols-4 gap-2" data-testid="premium-gift-grid">
             {PREMIUM_TEMPLATES.map((t) => (
               <button key={t.id} type="button" onClick={() => setTpl(t.id)} className="rounded-2xl p-1.5 border border-amber-400/40 hover:-translate-y-0.5 transition-transform text-left" data-testid={`premium-gift-${t.id}`}>
                 <span className="block h-14 rounded-xl" style={{ background: `linear-gradient(135deg, ${t.bg.color}, ${t.bg.color2})`, boxShadow: `inset 0 0 0 1px ${t.colors.accent}55` }} />
-                <span className="block text-[11px] font-semibold mt-1 leading-tight truncate">{t.name}</span>
+                <span className="block text-[11px] font-semibold mt-1 leading-tight truncate">{__t(t.name)}</span>
               </button>
             ))}
           </div>

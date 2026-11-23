@@ -8,12 +8,12 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { downloadVCard } from "@/pages/TransferReceivePage";
 import { ArrowLeft, Contact, Loader2, Nfc, Send, Trash2, Wallet, ShoppingBag, Store, Bookmark, Tag } from "lucide-react";
 import ShareCardToChatSheet from "@/components/chat/ShareCardToChatSheet";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 const VIA = { purchase: { label: "Compra", Icon: ShoppingBag, cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" }, sale: { label: "Venta", Icon: Tag, cls: "bg-sky-500/10 text-sky-700 dark:text-sky-300" }, saved: { label: "Guardada", Icon: Bookmark, cls: "bg-amber-500/10 text-amber-700 dark:text-amber-300" }, follow: { label: "Sigues", Icon: Store, cls: "bg-primary/10 text-primary" } };
-const fmtPrice = (p) => (p == null ? "" : `$${Number(p).toLocaleString("es-CO")}`);
+const fmtPrice = (p) => (p == null ? "" : `$${Number(p).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 
 /** Pestaña MALL de la billetera: tarjetas de producto/servicio compradas, vendidas o guardadas + tiendas que sigo. */
 const MallWallet = ({ data, navigate }) => {
@@ -50,7 +50,7 @@ const MallWallet = ({ data, navigate }) => {
       {data.stores.map((s) => (
         <button key={s.store.id} className="w-full rounded-2xl border bg-card p-3 flex items-center gap-3 text-left" onClick={() => navigate(s.store.url)} data-testid={`wallet-store-${s.store.id}`}>
           <div className="w-12 h-12 rounded-xl overflow-hidden grid place-items-center shrink-0" style={{ background: `${s.store.design?.accent || "#FF6A00"}22` }}>{s.store.logo_url ? <img src={s.store.logo_url} alt="" className="w-full h-full object-cover" /> : <Store className="w-5 h-5 text-primary" />}</div>
-          <div className="min-w-0 flex-1"><p className="font-semibold text-sm truncate">{s.store.name}</p><p className="text-xs text-muted-foreground truncate">@{s.store.handle} · {s.store.kind_label}</p></div>
+          <div className="min-w-0 flex-1"><p className="font-semibold text-sm truncate">{s.store.name}</p><p className="text-xs text-muted-foreground truncate">@{s.store.handle} · {__t(s.store.kind_label)}</p></div>
           <span className="text-xs font-semibold text-primary shrink-0">{__t("Ver tarjeta")}</span>
         </button>
       ))}
@@ -107,7 +107,7 @@ export default function ReceivedCardsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-sm truncate">{c.title}</p>
                     <p className="text-xs text-muted-foreground truncate">{c.subtitle || c.card_type}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">De {c.sender?.name} · {new Date(c.received_at).toLocaleDateString("es-ES", { day: "2-digit", month: "short" })}{c.via?.startsWith("nfc") ? " · NFC" : ""}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{__t("De")} {c.sender?.name} · {new Date(c.received_at).toLocaleDateString(getLanguage() === "en" ? "en-US" : "es-ES", { day: "2-digit", month: "short" })}{c.via?.startsWith("nfc") ? " · NFC" : ""}</p>
                   </div>
                 </button>
                 <div className="flex flex-col justify-center pr-2 gap-0.5">

@@ -1,0 +1,41 @@
+{
+  "summary": "Tested the 4 pending items: Phase 2 connections, the mobile premium grid, gifting a template and the English texts. Backend: the regression test test_cards_phase2_api.py first gave 24/25. The failure was in the test script, not the app: its cleanup called DELETE /mall/stores/{id}/follow, which returns 405 because follow is a toggle, so the follow was left behind and the next run's POST turned it off. After the fix it passed 25/25 twice in a row. The new test_cards_phase2_extra_api.py passed 16/16. Frontend at 390px and 1920px: the MALL wallet (saved card with the Saved chip, followed store, taps, empty state), the store card (profile and map buttons, login?next when signed out), the business card with a single View store button, the whole gift flow paid with 300 Octo Gold, the owner editor (Gift from @viewer.tres, Purchased), applying the template and publishing (premium_locked false), English mode and the Received tab regression all work. Issues found: (1) /map?store=<id> centres the map and opens the sheet, but no pin for the store is drawn (0 items on the map). (2) The mobile builder bar is a floating pill (inset 12px, 80px from the bottom), not the full-width bottom bar described, and the floating AI bear button covers undo-btn-mobile until you scroll. (3) Some English strings are still untranslated.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/mall/stores/{id}/follow", "issue": "There is no DELETE route (returns 405): POST toggles follow on and off. Clients and tests that call DELETE silently do nothing. Either add an idempotent DELETE or document the toggle."},
+      {"endpoint": "notifications premium_gift", "issue": "url is the public /c/<cardId>. For the owner it would be more useful to open /cards/<id>/edit (Design tab) to activate the gift. Gift template names (Neón, Océano…) and kind_label ('Tienda de productos') come from the backend/lib in Spanish only."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MapPage ?store=<id>", "issue": "The map pans to the store's geo and MapStoreSheet opens, but the pin map-mall-marker-<storeId> is never drawn. After closing the sheet the map shows '0 elementos en el mapa'. storeFocus/mallItem is not added to the marker list, so the 'pin centrado' part of the spec is missing. The sheet also covers the centre of the viewport where the pin would be.", "selector": "[data-testid=map-mall-marker-<storeId>]", "priority": "MEDIUM"},
+      {"component": "CardBuilderPage builder-mobile-bar", "issue": "The floating BRUNO IA bear button (bottom-left) sits on top of undo-btn-mobile at the initial scroll position (elementFromPoint returns the IA badge), and the chat bubble overlaps the right edge of 'Vista previa'. The bar is 'fixed bottom-20 inset-x-3 rounded-full' (x=12, width 366), not the full-width bottom bar described.", "selector": "[data-testid=undo-btn-mobile]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "English mode leftovers", "issues": ["Wallet Received tab: 'De <name> · 09 nov' is hardcoded Spanish ('De', es-ES date)", "Premium sheets: currency shown as '300 Oro' / 'You have 0 Oro' instead of Gold", "Template names and descriptions stay Spanish (Neón, Océano, 'Olas y destellos de agua')", "Map: '0 elementos en el mapa' is untranslated", "Builder header shows 'Guardado'; colour chip names (Crema, Naranja, Gris…) untranslated", "Store kind_label 'Tienda de productos' untranslated"]},
+      {"screen": "Wallet MALL", "issues": ["The price for 12.5 USD shows as '$12,5' (es-CO toLocaleString with no minimumFractionDigits). It should be '$12.50' or formatted as currency."]},
+      {"screen": "Map store sheet (mobile)", "issues": ["The floating IA bear button overlaps the 'Perfil en el MALL' button at the bottom of the sheet"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_cards_phase2_api.py", "/app/backend/tests/test_cards_phase2_extra_api.py", "/app/test_reports/pytest/cards_phase2_extra.xml"],
+  "action_items": [
+    "MapPage: when ?store=<id> loads, add storeFocus to the rendered markers so the store pin appears centred. Consider offsetting the pan so the pin stays visible above MapStoreSheet.",
+    "CardBuilderPage mobile: hide or move the floating IA bear and chat FABs while the builder is open, or make the mobile bar truly full width with space reserved for the FABs, so undo-btn-mobile is not covered.",
+    "Translate the remaining English strings: 'De' and the date on received cards, 'Oro' → 'Gold' in premium sheets, template names/descriptions, map item count, builder 'Guardado', colour preset names, store kind_label.",
+    "Optional: add DELETE /api/mall/stores/{id}/follow (idempotent), or keep the toggle and document it."
+  ],
+  "critical_code_review_comments": [
+    "ReceivedCardsPage MallWallet: the clickable listing button has no data-testid (only the wrapper wallet-listing-<id>); fmtPrice uses the es-CO locale for USD.",
+    "PremiumPurchaseSheet: when GET /premium-templates fails, info is null, so balance stays null and the UI shows 'Consultando tu saldo…' forever with the Octo button disabled. There is no error state.",
+    "CardStoreLink: if the linked store_id is no longer active, it silently falls back to showing all of the owner's stores. That is fine, but the editor keeps the stale store_id.",
+    "Old test script test_cards_phase2_api.py was not idempotent: its follow cleanup used DELETE (405). Fixed to use the POST toggle."
+  ],
+  "updated_files": ["/app/backend/tests/test_cards_phase2_api.py (follow toggle cleanup fix)", "/app/backend/tests/test_cards_phase2_extra_api.py (new)"],
+  "success_rate": {"backend": "100% (25/25 + 16/16)", "frontend": "~88% (map pin missing; mobile bar FAB overlap; translation leftovers)"},
+  "seed_data_creation": "Temporary data, all removed afterwards: TEST_UI Negocio card ff8da5df (deleted), TEST_UI product 64238ad2 (deleted), favourite and follow by @viewer.tres (removed), a received transfer of the test card (removed via UI). Seeded 300 Octo Gold twice for @viewer.tres (spent on test gifts). Temporarily set user_preferences.language='en' for @viewerdos and @viewer.tres, then restored to 'es'. Store QA Conexiones e309a795 (pre-existing, owned by viewerdos) was reused. The 4 premium_gift notifications in @viewerdos come from test cards that have since been deleted.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login with @viewerdos / @viewer.tres, password Test1234!. The English UI comes from the server-side user_preferences.language (LanguageProfileSync overrides localStorage bruno_language on login): PUT /api/settings/preferences {language:'en'} and restore 'es' afterwards. viewerdos store with a map pin: e309a795-a513-403f-8530-7c11e2d27050 (QA Conexiones, geo 4.65,-74.06). Follow is a POST toggle. Empty-wallet user: welcome3317 / Prueba1234!. Retest: map pin on /map?store=, FAB overlap on undo-btn-mobile, English leftovers."
+}

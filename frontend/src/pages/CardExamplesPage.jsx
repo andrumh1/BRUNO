@@ -29,7 +29,7 @@ export function PremiumExamplesSection({ lang = "es", compact = false }) {
               <span className="absolute top-1.5 left-1.5 z-10 rounded-full bg-amber-400 text-black text-[9px] font-bold px-1.5 py-0.5 inline-flex items-center gap-0.5"><Sparkles className="w-2.5 h-2.5" />Premium</span>
               <ScaledPreview data={sample} design={applyPreset(DEFAULT_DESIGN, t.id)} className="h-40 rounded-xl bg-black/40" />
             </div>
-            <div className="px-1 pt-1.5 pb-0.5"><p className="text-xs font-semibold leading-tight">{t.name}</p><p className="text-[10px] text-muted-foreground leading-tight">{t.desc}</p></div>
+            <div className="px-1 pt-1.5 pb-0.5"><p className="text-xs font-semibold leading-tight">{__t(t.name)}</p><p className="text-[10px] text-muted-foreground leading-tight">{__t(t.desc)}</p></div>
           </div>
         ))}
       </div>
@@ -75,7 +75,7 @@ export default function CardExamplesPage() {
   return (
     <div className="min-h-screen bg-background" data-testid="card-examples-page" style={{ paddingBottom: "calc(var(--content-bottom, 96px) + 16px)" }}>
       <header className="sticky top-0 z-30 bruno-glass border-b border-border/40"><div className="max-w-5xl mx-auto h-14 px-3 flex items-center gap-2"><button onClick={() => navigate(-1)} className="w-10 h-10 rounded-full grid place-items-center hover:bg-foreground/[0.06]" aria-label={t.back} data-testid="examples-back"><ArrowLeft className="w-5 h-5" /></button><h1 className="text-base font-bold flex items-center gap-1.5"><Sparkles className="w-4 h-4 text-primary" />{t.title}</h1></div></header>
-      <main className="max-w-5xl mx-auto px-4 pt-4 space-y-6"><p className="text-sm text-muted-foreground">{t.desc}</p><ExamplesGrid /><PremiumExamplesSection lang={language} /></main>
+      <main className="max-w-5xl mx-auto px-4 pt-4 space-y-6"><p className="text-sm text-muted-foreground">{__t(t.desc)}</p><ExamplesGrid /><PremiumExamplesSection lang={language} /></main>
     </div>
   );
 }

@@ -531,6 +531,17 @@ async def follow_store(store_id: str, current_user: User = Depends(get_current_u
     return {"following": following, "notify": following, "followers_count": int((fresh or {}).get("followers_count") or 0)}
 
 
+@router.delete("/stores/{store_id}/follow")
+async def unfollow_store(store_id: str, current_user: User = Depends(get_current_user)):
+    """Dejar de seguir (idempotente): el POST alterna; este DELETE siempre deja la tienda sin seguir."""
+    key = {"user_id": current_user.id, "store_id": store_id}
+    r = await db.mall_store_follows.delete_one(key)
+    if r.deleted_count:
+        await db.mall_stores.update_one({"id": store_id, "followers_count": {"$gt": 0}}, {"$inc": {"followers_count": -1}})
+    fresh = await db.mall_stores.find_one({"id": store_id}, {"_id": 0, "followers_count": 1})
+    return {"following": False, "followers_count": int((fresh or {}).get("followers_count") or 0)}
+
+
 class NotifyBody(BaseModel):
     notify: bool
 

@@ -1,3 +1,4 @@
+import { t as __t } from "@/contexts/LanguageContext";
 // Claves internas A/B/C → nombres definitivos visibles: Octo Oro (dinero real) · Octo Plata (interacción) · Octo Bronce (views).
 export const OCTO_BRAND = "Octo";
 export const GIFT_ANIMATIONS = { float: "Flota", burst: "Explota", rain: "Lluvia", bounce: "Rebota", spin: "Gira" };
@@ -10,5 +11,5 @@ export const OCTO_COLOR = { A: "emerald", B: "amber", C: "sky" };
 // Agrupa SIEMPRE los miles (3.032 Plata · 14.500 Oro), a diferencia de Intl "es" que deja los de 4 cifras sin punto.
 const grp = (n) => { const neg = n < 0 ? "-" : ""; return neg + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
 // Oro se cuenta en unidades enteras (1 Oro = 1 centavo); Plata y Bronce son enteros.
-export const fmtOcto = (n, cur) => `${grp(Math.round(n || 0))} ${OCTO_UNIT[cur] || cur}`;
+export const fmtOcto = (n, cur) => `${grp(Math.round(n || 0))} ${__t(OCTO_UNIT[cur] || cur)}`;
 export const usdOfA = (a) => { const v = Math.round(a || 0); const ent = Math.floor(Math.abs(v) / 100); const dec = String(Math.abs(v) % 100).padStart(2, "0"); return `${v < 0 ? "-" : ""}${grp(ent)},${dec} US$`; };

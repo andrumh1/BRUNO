@@ -73,7 +73,7 @@ export default function StoreDesignPage() {
         {premiumActive && (
           <div className={`rounded-2xl border px-3 py-2 text-xs flex items-center gap-2 ${premiumLicensed ? "border-emerald-500/30 bg-emerald-500/10" : "border-amber-400/40 bg-amber-400/10"}`} data-testid="store-premium-bar" data-licensed={premiumLicensed ? "1" : "0"}>
             <Sparkles className={`w-4 h-4 ${premiumLicensed ? "text-emerald-600" : "text-amber-600"}`} />
-            <span className="flex-1">{premiumLicensed ? <><b>{premiumTemplate(design.preset)?.name}</b> · {__t("plantilla premium activa en esta tienda")}</> : <><b>{__t("Vista previa Premium")}</b> · {premiumTemplate(design.preset)?.name} · {__t("se aplica al comprarla")} · US$ {PREMIUM_PRICE_USD} / {PREMIUM_PRICE_OCTO_A} Oro</>}</span>
+            <span className="flex-1">{premiumLicensed ? <><b>{__t(premiumTemplate(design.preset)?.name)}</b> · {__t("plantilla premium activa en esta tienda")}</> : <><b>{__t("Vista previa Premium")}</b> · {__t(premiumTemplate(design.preset)?.name)} · {__t("se aplica al comprarla")} · US$ {PREMIUM_PRICE_USD} / {PREMIUM_PRICE_OCTO_A} {__t("Oro")}</>}</span>
             {!premiumLicensed && <Button size="sm" className="rounded-full h-8" onClick={() => setBuy(design.preset)} data-testid="store-premium-buy">{__t("Comprar")}</Button>}
           </div>
         )}

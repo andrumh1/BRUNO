@@ -235,7 +235,7 @@ export default function NotificationsPage() {
   };
 
   const handleClick = (n) => {
-    const url = n.url || n.action_url || (n.type === "scheduled_published" && n.target_id ? `/reels?id=${n.target_id}` : n.target_type === "post" && n.target_id ? `/post/${n.target_id}` : n.target_type === "user" && n.target_id ? `/profile/${n.target_id}` : null);
+    const url = n.url || n.action_url || (n.type === "premium_gift" && n.target_id ? `/cards/${n.target_id}/edit?tab=design` : n.type === "scheduled_published" && n.target_id ? `/reels?id=${n.target_id}` : n.target_type === "post" && n.target_id ? `/post/${n.target_id}` : n.target_type === "user" && n.target_id ? `/profile/${n.target_id}` : null);
     if (url) navigate(url);
   };
 

@@ -71,7 +71,8 @@ def main():
     wa = requests.get(f"{API}/mall/wallet", headers=HA).json()
     ok("billetera de A no la lista como guardada", not any(i["product_id"] == pid and "saved" in i["via"] for i in wa["items"]))
     # seguir tienda → aparece en tiendas de la billetera
-    requests.post(f"{API}/mall/stores/{sid}/follow", headers=HB)
+    if not requests.post(f"{API}/mall/stores/{sid}/follow", headers=HB).json().get("following"):
+        requests.post(f"{API}/mall/stores/{sid}/follow", headers=HB)
     w = requests.get(f"{API}/mall/wallet", headers=HB).json()
     ok("tienda seguida en billetera", any(s["store"]["id"] == sid for s in w["stores"]), [s["store"]["id"] for s in w["stores"]])
 
@@ -111,7 +112,9 @@ def main():
     # limpieza estrecha de lo creado por el test
     requests.delete(f"{API}/cards/{c['id']}", headers=HA); requests.delete(f"{API}/cards/{priv['id']}", headers=HA)
     requests.post(f"{API}/marketplace/products/{pid}/favorite", json={}, headers=HB)
-    requests.delete(f"{API}/mall/stores/{sid}/follow", headers=HB)
+    # follow es un toggle (POST); DELETE no existe (405) → dejar de seguir solo si sigue
+    if any(s["store"]["id"] == sid for s in requests.get(f"{API}/mall/wallet", headers=HB).json()["stores"]):
+        requests.post(f"{API}/mall/stores/{sid}/follow", headers=HB)
     if created_prod:
         requests.delete(f"{API}/marketplace/products/{pid}", headers=HA)
     if created_store:
