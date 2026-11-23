@@ -1,5 +1,5 @@
 import React from "react";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Sparkles, Coins, CreditCard } from "lucide-react";
 import { Section, Choice, ColorField, SliderField, ToggleRow } from "./controls";
 import PresetPicker from "./PresetPicker";
 import { FONT_FAMILIES, FONT_LABELS } from "@/lib/cardDesign";
@@ -8,13 +8,23 @@ import { t as __t } from "@/contexts/LanguageContext";
 const BRAND = [["Crema", "#F9F1EA", "#474747"], ["Naranja", "#FF6A00", "#FFFFFF"], ["Gris", "#474747", "#F9F1EA"], ["Blanco", "#FFFFFF", "#474747"], ["Noche", "#111111", "#F9F1EA"], ["Marfil", "#F4EFE6", "#141414"], ["Champán", "#0E0E0E", "#E8D3A8"]];
 
 // Quick + advanced design controls. Every control writes straight into cardDesign (live preview).
-const DesignPanel = ({ card, design, setPreset, updateDesign, resetDesign }) => {
+const DesignPanel = ({ card, design, setPreset, updateDesign, resetDesign, premium }) => {
   const d = design;
+  const lics = premium?.licenses || [];
   return (
     <div className="space-y-3" data-testid="panel-design">
       <Section title={__t("Estilo inicial")} testId="section-preset">
-        <PresetPicker value={d.preset} onPick={setPreset} data={card} compact />
+        <PresetPicker value={d.preset} onPick={setPreset} data={card} compact licenses={lics.map((l) => l.template_id)} />
+        {premium?.active && !premium.licensed && <button type="button" onClick={premium.onBuy} className="w-full rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2 text-xs text-left flex items-center gap-2" data-testid="design-premium-buy"><Sparkles className="w-4 h-4 text-amber-600 shrink-0" /><span className="flex-1">{__t("Plantilla premium en vista previa: cómprala para publicarla en esta tarjeta")}</span><span className="font-bold">{__t("Comprar")}</span></button>}
         <button type="button" onClick={resetDesign} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" data-testid="reset-design-btn"><RotateCcw className="w-3.5 h-3.5" />{__t("Restablecer diseño (conserva tu información)")}</button>
+      </Section>
+
+      <Section key={lics.length ? "has" : "none"} title={__t("Plantillas de esta tarjeta")} defaultOpen={lics.length > 0} testId="section-card-licenses">
+        {lics.length === 0 ? <p className="text-[11px] text-muted-foreground" data-testid="card-licenses-empty">{__t("Aún no has comprado plantillas premium para esta tarjeta. Cada compra vale solo para esta tarjeta.")}</p> : (
+          <ul className="space-y-1.5" data-testid="card-licenses">
+            {lics.map((l) => <li key={l.id} className="flex items-center gap-2 text-xs rounded-xl border px-3 py-2" data-testid={`card-license-${l.template_id}`}><Sparkles className="w-3.5 h-3.5 text-amber-500" /><span className="font-semibold flex-1">{l.template_name}</span>{l.paid_via === "octo_a" ? <span className="inline-flex items-center gap-1 text-emerald-700"><Coins className="w-3 h-3" />300 Oro</span> : <span className="inline-flex items-center gap-1"><CreditCard className="w-3 h-3" />US$ {(l.amount_minor / 100).toFixed(2)}</span>}<span className="text-muted-foreground">{new Date(l.created_at).toLocaleDateString("es")}</span>{d.preset !== l.template_id && <button type="button" onClick={() => setPreset(l.template_id)} className="underline" data-testid={`card-license-use-${l.template_id}`}>{__t("Usar")}</button>}</li>)}
+          </ul>
+        )}
       </Section>
 
       <Section title={__t("Colores")} testId="section-colors">

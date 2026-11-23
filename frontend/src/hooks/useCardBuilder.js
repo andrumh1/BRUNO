@@ -3,10 +3,10 @@ import axios from "axios";
 import { DEFAULT_DESIGN, EMPTY_CUSTOM_FIELDS, applyPreset, deepMerge, resolveDesign } from "@/lib/cardDesign";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const SAVE_FIELDS = ["card_type", "title", "subtitle", "description", "avatar_url", "banner_url", "gallery_photos", "social_links", "contact_info", "location", "locations", "custom_fields", "is_public", "show_in_feed", "is_animated", "is_draft", "card_design", "background_color", "text_color", "links", "showcase", "banner_credit", "gallery_credits"];
+const SAVE_FIELDS = ["card_type", "title", "subtitle", "description", "avatar_url", "banner_url", "gallery_photos", "gallery_videos", "social_links", "contact_info", "location", "locations", "custom_fields", "is_public", "show_in_feed", "is_animated", "is_draft", "card_design", "background_color", "text_color", "links", "showcase", "banner_credit", "gallery_credits"];
 
 export const newCard = (type = "personal") => ({
-  card_type: type, title: "", subtitle: "", description: "", avatar_url: "", banner_url: "", gallery_photos: [], social_links: [], links: [], showcase: {},
+  card_type: type, title: "", subtitle: "", description: "", avatar_url: "", banner_url: "", gallery_photos: [], gallery_videos: [], social_links: [], links: [], showcase: {},
   contact_info: {}, location: null, locations: [], custom_fields: EMPTY_CUSTOM_FIELDS, is_public: true, show_in_feed: true, is_animated: true, is_draft: true,
   card_design: applyPreset(DEFAULT_DESIGN, "modern"),
 });
@@ -59,7 +59,7 @@ export const useCardBuilder = ({ cardId, token, onCreated }) => {
   useEffect(() => {
     if (!cardId || cardId === id && card) return;
     setStatus("loading");
-    axios.get(`${API}/cards/${cardId}`, auth).then((r) => {
+    axios.get(`${API}/cards/${cardId}?preview=1`, auth).then((r) => {
       const c = r.data; c.card_design = resolveDesign(c); c.custom_fields = deepMerge(EMPTY_CUSTOM_FIELDS, c.custom_fields || {});
       setCardState(c); setId(cardId); setStatus("saved");
     }).catch((e) => { setError(e.response?.data?.detail || "No se pudo cargar la tarjeta"); setStatus("error"); });
@@ -99,7 +99,7 @@ export const useCardBuilder = ({ cardId, token, onCreated }) => {
       if (Object.keys(extra).length) setCardState((p) => ({ ...p, ...extra }));
       setStatus(dirty.current ? "dirty" : "saved");
       return res.data.id;
-    } catch (e) { setStatus("error"); setError(e.response?.data?.detail || "Error al guardar"); return null; }
+    } catch (e) { const d = e.response?.data?.detail; setStatus("error"); setError((typeof d === "string" ? d : d?.message) || "Error al guardar"); if (d?.code === "premium_required") window.dispatchEvent(new CustomEvent("bruno:premium-required", { detail: d })); return null; }
     finally { saving.current = false; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, token]);

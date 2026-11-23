@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ensureCardFonts } from "@/lib/fonts";
 import axios from "axios";
@@ -18,6 +18,23 @@ import ComponentsPanel, { EffectsPanel } from "@/components/cards/builder/Compon
 import TypeFieldsPanel from "@/components/cards/builder/TypeFieldsPanel";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
+import { PremiumPurchaseSheet } from "@/components/cards/PremiumPurchaseSheet";
+import { isPremiumPreset, premiumTemplate, PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+/** Barra de estado de la plantilla premium elegida: vista previa completa con sello; se publica solo tras comprarla. */
+const PremiumBar = ({ preset, licensed, onBuy }) => {
+  const tpl = premiumTemplate(preset);
+  if (!tpl) return null;
+  return (
+    <div className={`px-3 sm:px-5 py-2 text-xs flex items-center gap-2 border-b ${licensed ? "bg-emerald-500/10 border-emerald-500/20" : "bg-amber-400/15 border-amber-400/30"}`} data-testid="premium-bar" data-licensed={licensed ? "1" : "0"}>
+      <Sparkles className={`w-4 h-4 shrink-0 ${licensed ? "text-emerald-600" : "text-amber-600"}`} />
+      <span className="flex-1 min-w-0 truncate">{licensed ? <><b>{tpl.name}</b> · {__t("plantilla premium activa en esta tarjeta")}</> : <><b>{__t("Vista previa Premium")}</b> · {tpl.name} · {__t("se publica al comprarla")} · US$ {PREMIUM_PRICE_USD} / {PREMIUM_PRICE_OCTO_A} Oro</>}</span>
+      {!licensed && <Button size="sm" className="rounded-full h-8" onClick={onBuy} data-testid="premium-bar-buy">{__t("Comprar")}</Button>}
+    </div>
+  );
+};
 
 const TABS = [
   { id: "content", label: __t("Contenido"), Icon: Type }, { id: "media", label: __t("Multimedia"), Icon: ImageIcon }, { id: "social", label: __t("Redes"), Icon: Share2 },
@@ -59,10 +76,29 @@ export default function CardBuilderPage() {
   const [device, setDevice] = useState("mobile");
   const [mobilePreview, setMobilePreview] = useState(false);
   const [styleStep, setStyleStep] = useState(!cardId);
+  const [licenses, setLicenses] = useState([]);
+  const [buy, setBuy] = useState(null); // template id en compra
+  const loadLicenses = useCallback((id) => { if (!id || !token) return; axios.get(`${API}/premium-templates/licenses`, { params: { card_id: id }, headers: { Authorization: `Bearer ${token}` } }).then((r) => setLicenses(r.data.licenses || [])).catch(() => {}); }, [token]);
+  useEffect(() => { loadLicenses(b.id); }, [b.id, loadLicenses]);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("premium") === "1" && b.id) { loadLicenses(b.id); brunoToast.success(__t("Pago recibido: tu plantilla premium ya está activa en esta tarjeta")); }
+  }, [b.id, loadLicenses]);
+  useEffect(() => { const h = () => setBuy(b.card?.card_design?.preset || null); window.addEventListener("bruno:premium-required", h); return () => window.removeEventListener("bruno:premium-required", h); }, [b.card]);
+  const openBuy = async () => {
+    const tpl = b.card?.card_design?.preset;
+    let id = b.id;
+    if (!id) { id = await b.save(); if (!id) { brunoToast.error(__t("Guarda la tarjeta antes de comprar la plantilla")); return; } }
+    setBuy(tpl);
+  };
 
   if (b.status === "loading" || !b.card) return b.error ? <div className="min-h-screen flex items-center justify-center text-center p-6"><div><AlertCircle className="w-10 h-10 mx-auto text-destructive mb-3" /><p className="font-semibold">{b.error}</p><Button className="mt-4" onClick={() => navigate("/my-profile")}>{__t("Volver")}</Button></div></div> : <BrunoLoader />;
   const { card } = b;
   const canPublish = !!card.title?.trim();
+  const preset = card.card_design?.preset;
+  const premiumActive = isPremiumPreset(preset);
+  const premiumLicensed = premiumActive && licenses.some((l) => l.template_id === preset);
+  const premiumCtx = { active: premiumActive, licensed: premiumLicensed, licenses, onBuy: openBuy };
 
   const sendForApproval = async () => {
     if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de enviar")); setTab("content"); return; }
@@ -77,13 +113,14 @@ export default function CardBuilderPage() {
 
   const publish = async () => {
     if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de publicar")); setTab("content"); return; }
+    if (premiumActive && !premiumLicensed) { brunoToast.error(__t("Esta plantilla premium se publica al comprarla para esta tarjeta")); await openBuy(); return; }
     const id = await b.publish();
     if (id) { brunoToast.success(card.is_draft ? __t("¡Tarjeta publicada!") : __t("Cambios guardados")); navigate(`/c/${id}`); }
   };
 
   const panel = {
-    content: <ContentPanel card={card} update={b.update} design={card.card_design} token={token} />, media: <MediaPanel card={card} update={b.update} token={token} design={card.card_design} updateDesign={b.updateDesign} />, social: <SocialPanel card={card} update={b.update} />,
-    design: <DesignPanel card={card} design={card.card_design} setPreset={b.setPreset} updateDesign={b.updateDesign} resetDesign={b.resetDesign} />,
+    content: <ContentPanel card={card} update={b.update} design={card.card_design} token={token} />, media: <MediaPanel card={card} update={b.update} token={token} design={card.card_design} updateDesign={b.updateDesign} premium={premiumCtx} />, social: <SocialPanel card={card} update={b.update} />,
+    design: <DesignPanel card={card} design={card.card_design} setPreset={b.setPreset} updateDesign={b.updateDesign} resetDesign={b.resetDesign} premium={premiumCtx} />,
     components: <ComponentsPanel design={card.card_design} updateDesign={b.updateDesign} />, effects: <EffectsPanel design={card.card_design} updateDesign={b.updateDesign} />,
     type: <TypeFieldsPanel card={card} update={b.update} />,
   }[tab];
@@ -109,12 +146,14 @@ export default function CardBuilderPage() {
             <Button onClick={publish} className="rounded-full" disabled={b.status === "saving"} data-testid="publish-btn"><Rocket className="w-4 h-4 mr-1.5" />{card.is_draft ? __t("Publicar") : __t("Guardar y ver")}</Button>
           )}
         </div>
+        {premiumActive && <PremiumBar preset={preset} licensed={premiumLicensed} onBuy={openBuy} />}
       </header>
+      <PremiumPurchaseSheet open={!!buy} onOpenChange={(o) => !o && setBuy(null)} templateId={buy} cardId={b.id} cardLabel={card.title || __t("esta tarjeta")} onPurchased={() => loadLicenses(b.id)} />
 
       {styleStep ? (
         <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10 grid lg:grid-cols-[1fr_380px] gap-8 items-start" data-testid="style-step">
           <div>
-            <PresetPicker value={card.card_design.preset} onPick={b.setPreset} data={card} />
+            <PresetPicker value={card.card_design.preset} onPick={b.setPreset} data={card} licenses={licenses.map((l) => l.template_id)} />
             <div className="mt-6 flex items-center gap-3">
               <Button size="lg" className="rounded-full" onClick={() => setStyleStep(false)} data-testid="use-style-btn"><Check className="w-4 h-4 mr-1.5" />{__t("Usar este estilo")}</Button>
               <span className="text-xs text-muted-foreground">{__t("Podrás cambiarlo todo después.")}</span>

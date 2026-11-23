@@ -10,6 +10,18 @@ from fastapi import Request
 
 RECIPIENT = "bruno@brunocard.com"
 OFFERS = {"CO": {"currency": "COP", "amount": 30000, "label": "COP $30.000"}, "US": {"currency": "USD", "amount": 30, "label": "US$30"}}
+# Opción premium del servicio: +US$3 (COP $3.000) por tarjeta con plantilla premium; el precio base de US$30 no cambia.
+PREMIUM_ADDON = {"CO": {"amount": 3000, "label": "COP $3.000"}, "US": {"amount": 3, "label": "US$3"}}
+
+
+def offer_total(market: str, premium_count: int) -> dict:
+    """Total del paquete = oferta base + n × opción premium (misma moneda), con etiqueta legible."""
+    base, add = OFFERS[market], PREMIUM_ADDON[market]
+    n = max(0, int(premium_count or 0))
+    amount = base["amount"] + n * add["amount"]
+    fmt = (lambda v: f"COP ${v:,.0f}".replace(",", ".")) if market == "CO" else (lambda v: f"US${v}")
+    label = base["label"] if not n else f"{fmt(amount)} ({base['label']} + {n} premium × {add['label']})"
+    return {"currency": base["currency"], "amount": amount, "base_amount": base["amount"], "premium_amount": n * add["amount"], "premium_count": n, "label": label, "base_label": base["label"], "addon_label": add["label"]}
 ALLOWED_HOSTS = {"brunocard.com", "www.brunocard.com", "localhost"}
 STAFF_ROLES = ("admin", "superadmin", "super_admin", "produccion")
 

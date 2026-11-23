@@ -38,7 +38,7 @@ router = APIRouter(prefix="/api/money", tags=["money"])
 stripe.api_key = resolve_stripe_key()
 
 # Kinds whose revenue is BRUNO's own (no creator share, no commission split)
-PLATFORM_KINDS = {"piup", "promotion", "credits", "mall_store"}
+PLATFORM_KINDS = {"piup", "promotion", "credits", "mall_store", "premium_template"}
 CREATOR_KINDS = {"live_ticket": "live_ticket_pct", "gift": "gift_pct", "marketplace": "marketplace_pct"}
 
 # Stripe Connect Express payout eligibility (seller side). Accepting a buyer card from a country ≠ paying a seller there.
@@ -328,6 +328,17 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         if st.get("status") != "pending_payment":
             raise HTTPException(status_code=400, detail="Esta tienda ya está activa")
         return {"name": f"Tienda adicional en el MALL · {st.get('name')}", "unit_minor": MALL.EXTRA_STORE_USD_MINOR, "currency": "usd", "seller_id": None, "meta": {"store_id": st["id"]}}
+    if k == "premium_template":
+        from utils import premium_templates as PT
+        from routers.premium_templates import owns_card_ref, has_license
+        if not PT.is_premium(body.option):
+            raise HTTPException(status_code=404, detail="Plantilla premium no encontrada")
+        target = await owns_card_ref(body.ref_id, buyer)
+        if await has_license(body.ref_id, body.option):
+            raise HTTPException(status_code=400, detail="Esta plantilla ya está comprada para esta tarjeta")
+        body.quantity = 1
+        return {"name": f"Plantilla premium · {PT.PREMIUM_TEMPLATES[body.option]['name']} · {target['name'] or 'tarjeta'}", "unit_minor": PT.PRICE_USD_MINOR, "currency": "usd", "seller_id": None,
+                "meta": {"card_id": body.ref_id, "template_id": body.option, "target_kind": target["kind"]}}
     if k == "promotion":
         pk = PROMO_PACKAGES.get(body.option or "")
         post = await db.posts.find_one({"id": body.ref_id, "user_id": buyer.id}, {"_id": 0, "id": 1})
@@ -613,6 +624,9 @@ async def _fulfil(entry: dict):
         await credit_wallet(entry["buyer_id"], int(m.get("credits_minor") or entry["subtotal_minor"]) * int(entry.get("quantity") or 1), entry["id"], entry["name"])
     elif k == "mall_store":
         await db.mall_stores.update_one({"id": m["store_id"], "status": "pending_payment"}, {"$set": {"status": "active", "fee_paid": True, "paid_ledger_id": entry["id"], "paid_at": ts, "updated_at": ts}})
+    elif k == "premium_template":
+        from routers.premium_templates import grant_license
+        await grant_license(user_id=entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0))
     elif k == "promotion":
         from datetime import timedelta
         ends = (datetime.now(timezone.utc) + timedelta(days=int(m.get("days") or 7))).isoformat()
@@ -734,7 +748,7 @@ async def _mark_paid(session: dict) -> Optional[dict]:
     return entry
 
 
-LEDGER_SOURCE = {"live_ticket": "live_ticket", "gift": "gift", "marketplace": "marketplace", "piup": "platform_sale", "promotion": "platform_sale", "mall_store": "platform_sale", "credits": "coins_sale"}
+LEDGER_SOURCE = {"live_ticket": "live_ticket", "gift": "gift", "marketplace": "marketplace", "piup": "platform_sale", "promotion": "platform_sale", "mall_store": "platform_sale", "credits": "coins_sale", "premium_template": "platform_sale"}
 
 
 async def _ledger_credit(entry: dict):
@@ -802,7 +816,7 @@ async def _notify_sale(entry: dict):
         logger.warning(f"sale email failed for {entry['id']}: {getattr(e, 'detail', e)}")
 
 
-KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro", "mall_store": "Tienda adicional en el MALL"}
+KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro", "mall_store": "Tienda adicional en el MALL", "premium_template": "Plantilla premium de tarjeta"}
 
 
 async def _send_receipt(entry: dict, quiet: bool = False) -> Optional[str]:

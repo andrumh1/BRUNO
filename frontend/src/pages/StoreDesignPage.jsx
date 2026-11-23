@@ -14,6 +14,9 @@ import { StoreHeader } from "@/components/mall/StoreHeader";
 import { StoreCard } from "@/components/mall/StoreCard";
 import { ACCENT_SWATCHES } from "@/components/mall/mallCatalog";
 import { DEFAULT_STORE_DESIGN } from "@/components/mall/storeDesign";
+import { PremiumPurchaseSheet } from "@/components/cards/PremiumPurchaseSheet";
+import { isPremiumPreset, premiumTemplate, PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates";
+import { Sparkles } from "lucide-react";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -24,16 +27,25 @@ export default function StoreDesignPage() {
   const [store, setStore] = useState(null);
   const [design, setDesign] = useState(DEFAULT_STORE_DESIGN);
   const [saving, setSaving] = useState(false);
+  const [licenses, setLicenses] = useState([]);
+  const [buy, setBuy] = useState(null);
   const H = { headers: { Authorization: `Bearer ${token}` } };
+  const cardRef = `store:${storeId}`;
+  const loadLicenses = () => axios.get(`${API}/premium-templates/licenses`, { params: { card_id: cardRef }, ...H }).then((r) => setLicenses((r.data.licenses || []).map((l) => l.template_id))).catch(() => {});
   useEffect(() => {
     if (!token) return navigate("/login");
-    axios.get(`${API}/mall/stores/${storeId}`, H).then((r) => { if (!r.data.is_owner) return navigate(`/mall/store/${storeId}`); setStore(r.data); setDesign({ ...DEFAULT_STORE_DESIGN, ...(r.data.design || {}) }); }).catch(() => navigate("/mall/my-stores"));
+    axios.get(`${API}/mall/stores/${storeId}`, H).then((r) => { if (!r.data.is_owner) return navigate(`/mall/store/${storeId}`); setStore(r.data); const d = r.data.design_raw || r.data.design || {}; setDesign({ ...DEFAULT_STORE_DESIGN, preset: d.preset, accent: d.accent }); }).catch(() => navigate("/mall/my-stores"));
+    loadLicenses();
+    if (new URLSearchParams(window.location.search).get("premium") === "1") brunoToast.success(__t("Pago recibido: la plantilla premium ya está activa en tu tienda"));
   }, [storeId, token]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!store) return <BrunoLoader />;
-  const preview = { ...store, design };
+  const premiumActive = isPremiumPreset(design.preset);
+  const premiumLicensed = premiumActive && licenses.includes(design.preset);
+  const preview = { ...store, design: { ...design, licensed: premiumLicensed } };
   const save = async () => {
+    if (premiumActive && !premiumLicensed) { brunoToast.error(__t("Esta plantilla premium se aplica al público cuando la compras para tu tienda")); setBuy(design.preset); return; }
     setSaving(true);
-    try { await axios.put(`${API}/mall/stores/${store.id}/design`, design, H); brunoToast.success(__t("Diseño aplicado a tu perfil y a tu tarjeta de tienda")); navigate(`/mall/store/${store.id}`); }
+    try { await axios.put(`${API}/mall/stores/${store.id}/design`, { preset: design.preset, accent: design.accent }, H); brunoToast.success(__t("Diseño aplicado a tu perfil y a tu tarjeta de tienda")); navigate(`/mall/store/${store.id}`); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || __t("No se pudo guardar el diseño")); } finally { setSaving(false); }
   };
   return (
@@ -56,8 +68,16 @@ export default function StoreDesignPage() {
           </div>
         </section>
         <section data-testid="store-design-presets">
-          <PresetPicker value={design.preset} onPick={(id) => setDesign({ ...design, preset: id })} data={{ title: store.name, subtitle: `@${store.handle || store.slug}`, avatar_url: store.logo_url, banner_url: store.banner_url }} />
+          <PresetPicker value={design.preset} onPick={(id) => setDesign({ ...design, preset: id })} data={{ title: store.name, subtitle: `@${store.handle || store.slug}`, avatar_url: store.logo_url, banner_url: store.banner_url }} licenses={licenses} />
         </section>
+        {premiumActive && (
+          <div className={`rounded-2xl border px-3 py-2 text-xs flex items-center gap-2 ${premiumLicensed ? "border-emerald-500/30 bg-emerald-500/10" : "border-amber-400/40 bg-amber-400/10"}`} data-testid="store-premium-bar" data-licensed={premiumLicensed ? "1" : "0"}>
+            <Sparkles className={`w-4 h-4 ${premiumLicensed ? "text-emerald-600" : "text-amber-600"}`} />
+            <span className="flex-1">{premiumLicensed ? <><b>{premiumTemplate(design.preset)?.name}</b> · {__t("plantilla premium activa en esta tienda")}</> : <><b>{__t("Vista previa Premium")}</b> · {premiumTemplate(design.preset)?.name} · {__t("se aplica al comprarla")} · US$ {PREMIUM_PRICE_USD} / {PREMIUM_PRICE_OCTO_A} Oro</>}</span>
+            {!premiumLicensed && <Button size="sm" className="rounded-full h-8" onClick={() => setBuy(design.preset)} data-testid="store-premium-buy">{__t("Comprar")}</Button>}
+          </div>
+        )}
+        <PremiumPurchaseSheet open={!!buy} onOpenChange={(o) => !o && setBuy(null)} templateId={buy} cardId={cardRef} cardLabel={`${__t("la tienda")} ${store.name}`} onPurchased={loadLicenses} />
         <Button className="w-full rounded-full" size="lg" onClick={save} disabled={saving} data-testid="store-design-save-bottom">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Aplicar a perfil y tarjeta")}</Button>
       </div>
     </div>

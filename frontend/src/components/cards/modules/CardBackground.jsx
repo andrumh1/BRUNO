@@ -1,8 +1,10 @@
 import React from "react";
 import { rgba, safeHex } from "@/lib/cardDesign";
+import { PremiumBackground } from "./PremiumBackground";
 
-// Full card background: color | gradient | image | fullimage | animated. Honours prefers-reduced-motion.
+// Full card background: color | gradient | image | fullimage | animated | premium. Honours prefers-reduced-motion.
 export const CardBackground = ({ design, data }) => {
+  if (design.background?.type === "premium") return <PremiumBackground design={design} data={data} />;
   const bg = { ...design.background, color: safeHex(design.background.color), color2: safeHex(design.background.color2, safeHex(design.background.color)) }; // nunca "transparent": superficie siempre opaca
   const image = bg.imageUrl || data.banner_url || data.avatar_url;
   const gradient = `linear-gradient(${bg.angle}deg, ${bg.color}, ${bg.color2})`;

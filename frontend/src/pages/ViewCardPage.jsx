@@ -224,6 +224,12 @@ const ViewCardPage = () => {
       {/* Full-width card container */}
       <div className="relative z-10 w-full px-3 sm:px-6 lg:px-10 xl:px-16">
         {/* ===== ONE CARD ENGINE ===== */}
+        {isOwner && card.premium_locked && (
+          <div className="mb-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs flex items-center gap-2" data-testid="premium-locked-owner-notice">
+            <span className="flex-1">{__t("Tu plantilla premium aún no está pagada para esta tarjeta: el público ve tu última plantilla gratuita.")}</span>
+            <Button size="sm" className="rounded-full h-8" onClick={() => navigate(`/cards/${cardId}/edit`)} data-testid="premium-locked-owner-buy">{__t("Comprar")}</Button>
+          </div>
+        )}
         <CardRenderer lang={card.is_example ? undefined : cardLang} data={card} design={design} cardId={cardId} onChat={card.is_example ? () => window.dispatchEvent(new CustomEvent("bruno:example-action", { detail: { label: __t("Chat"), href: "chat" } })) : card.user_id && (!user || card.user_id !== user.id) ? handleStartChat : null} className="lg:rounded-3xl" />
         {demo && (
           <div className="fixed inset-0 z-[120] bg-black/60 grid place-items-center p-6" onClick={() => setDemo(null)} role="dialog" aria-modal="true" data-testid="example-demo-modal">

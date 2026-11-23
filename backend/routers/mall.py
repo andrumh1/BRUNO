@@ -182,7 +182,9 @@ def _store_out(s: dict, viewer: Optional[User] = None, counts: Optional[dict] = 
     out = {k: v for k, v in s.items() if k not in ("owner_email", "confirmation")}
     out["kind_label"] = STORE_KIND_LABELS.get(s.get("kind"), "Tienda")
     out["handle"] = s.get("handle") or s.get("slug")
-    out["design"] = s.get("design") or dict(M.DEFAULT_DESIGN)
+    out["design"] = M.public_design(s.get("design"))
+    if owner and s.get("design"):
+        out["design_raw"] = s["design"]  # el dueño ve su elección (p. ej. premium pendiente de pago)
     out["contact"] = s.get("contact") or {}
     out["payment_methods"] = s.get("payment_methods") or []
     out["payment_labels"] = [M.PAYMENT_LABELS.get(m, m) for m in out["payment_methods"]]
@@ -469,8 +471,11 @@ async def update_design(store_id: str, body: DesignBody, current_user: User = De
     """Plantilla + acento: se aplica al instante al encabezado del perfil y a la tarjeta de tienda (no toca productos ni precios)."""
     s = await _owned_store(store_id, current_user)
     design = M.validate_design(body.model_dump())
+    if design["preset"] in M._PREMIUM_IDS:
+        from routers.premium_templates import has_license
+        design["licensed"] = await has_license(f"store:{s['id']}", design["preset"])
     await db.mall_stores.update_one({"id": s["id"]}, {"$set": {"design": design, "updated_at": M.now_iso()}})
-    return {"ok": True, "design": design}
+    return {"ok": True, "design": design, "premium_locked": None if design.get("licensed", True) else design["preset"]}
 
 
 @router.patch("/stores/{store_id}/featured")

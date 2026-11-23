@@ -40,6 +40,8 @@ DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 STORE_KIND_LABELS = {"products": "Tienda de productos", "services": "Oficina de servicios", "rentals": "Arriendos y alquileres", "mixed": "Tienda mixta", "restaurant": "Restaurante"}
 # Plantillas oficiales de tarjetas BRUNO (misma galería que /cards) + color de acento → perfil y tarjeta de tienda
 PRESET_IDS = ("custom", "classic", "minimal", "modern", "glass", "formal", "photo", "animated", "glamour", "noir", "editorial", "spotlight")
+from utils.premium_templates import PREMIUM_IDS as _PREMIUM_IDS  # noqa: E402
+PRESET_IDS = PRESET_IDS + tuple(_PREMIUM_IDS)  # premium: requiere licencia pagada de la tienda (design.licensed) para mostrarse animada
 DEFAULT_DESIGN = {"preset": "modern", "accent": "#FF6A00"}
 HEX_RX = re.compile(r"^#[0-9a-fA-F]{6}$")
 HANDLE_RX = re.compile(r"^[a-z0-9][a-z0-9._]{2,29}$")
@@ -60,6 +62,14 @@ def validate_design(d: Optional[dict]) -> dict:
     if not HEX_RX.match(accent):
         raise HTTPException(status_code=400, detail="Color de acento no válido (formato #RRGGBB)")
     return {"preset": preset, "accent": accent.upper()}
+
+
+def public_design(d: Optional[dict]) -> dict:
+    """Diseño que se muestra al público: una plantilla premium sin licencia pagada sale como la plantilla gratuita (misma lógica que las tarjetas)."""
+    d = dict(d or DEFAULT_DESIGN)
+    if d.get("preset") in _PREMIUM_IDS and not d.get("licensed"):
+        return {**d, "preset": DEFAULT_DESIGN["preset"], "premium_locked": d["preset"], "licensed": False}
+    return d
 
 
 def validate_handle(h: Optional[str], fallback: str) -> str:
@@ -253,7 +263,7 @@ def store_summary(s: Optional[dict]) -> Optional[dict]:
         return None
     out = {"id": s["id"], "owner_id": s.get("owner_id"), "name": s.get("name"), "slug": s.get("slug"), "handle": s.get("handle") or s.get("slug"), "logo_url": s.get("logo_url"), "banner_url": s.get("banner_url"),
            "kind": s.get("kind"), "kind_label": STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "category": s.get("category"), "location": s.get("location"),
-           "is_confirmed": bool(s.get("is_confirmed")), "design": s.get("design") or dict(DEFAULT_DESIGN),
+           "is_confirmed": bool(s.get("is_confirmed")), "design": public_design(s.get("design")),
            "rating_avg": s.get("rating_avg"), "rating_count": int(s.get("rating_count") or 0)}
     if s.get("hours"):
         out["is_open"] = is_open_now(s)

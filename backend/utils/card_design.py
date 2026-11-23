@@ -39,6 +39,10 @@ PRESETS = {
     "animated": {"preset": "animated", "background": {"type": "animated", "color": "#FF6A00", "color2": "#7C3AED", "angle": 135}, "colors": {"text": "#FFFFFF"}, "banner": {"enabled": False}, "avatar": {"shape": "bubble", "position": "center", "size": 104}, "layout": {"align": "center"}, "buttons": {"style": "glass", "radius": 999}, "glass": {"enabled": True, "opacity": 65, "blur": 40}, "animations": {"enabled": True}, "effects": {"depth": "floating", "glow": True}},
 }
 
+from utils.premium_templates import PREMIUM_IDS, premium_patch  # noqa: E402
+for _pid in PREMIUM_IDS:
+    PRESETS[_pid] = premium_patch(_pid)
+
 LEGACY_MAP = [
     ("premium_glass", "glass"), ("modern_glass", "glass"), ("glass", "glass"),
     ("premium_fullimg", "photo"), ("fullimg", "photo"),

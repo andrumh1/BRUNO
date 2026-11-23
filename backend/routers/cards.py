@@ -24,6 +24,7 @@ sys.path.insert(0, '/app/backend')
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
 from utils.card_design import ensure_design, DESIGN_VERSION
+from utils import premium_templates as PT
 from models.user import User
 from utils import search_sync
 
@@ -81,9 +82,15 @@ class Card(BaseModel):
     is_draft: bool = False
     card_design: Optional[dict] = None
     card_design_version: int = 1
+    gallery_videos: List[dict] = []
     links: List[dict] = []
     showcase: Optional[dict] = None
     legacy_template: Optional[str] = None
+    gallery_videos: List[dict] = []  # premium: [{url, poster, duration}] ≤ 3 clips · ≤ 30 s cada uno · ≤ 90 s en total
+    card_design_free_backup: Optional[dict] = None  # última plantilla gratuita (se muestra al público mientras la premium no esté pagada)
+    premium_locked: bool = False  # la plantilla premium elegida aún no está pagada para esta tarjeta
+    premium_template: Optional[str] = None
+    premium_licensed: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     views: int = 0
@@ -142,6 +149,7 @@ class CardUpdate(BaseModel):
     is_draft: Optional[bool] = None
     card_design: Optional[dict] = None
     card_design_version: Optional[int] = None
+    gallery_videos: Optional[List[dict]] = None
     card_type: Optional[str] = None
     links: Optional[List[dict]] = None
     showcase: Optional[dict] = None
@@ -166,6 +174,95 @@ def _deserialize(card: dict) -> dict:
     return card
 
 
+# ─── Premium (licencia por tarjeta) ──────────────────────────────────
+
+def _preset_of(card: dict) -> str:
+    return str(((card.get("card_design") or {}).get("preset")) or "")
+
+
+async def _premium_licensed_map(card_ids: List[str]) -> dict:
+    """{card_id: set(template_ids)} con licencia activa."""
+    out = {cid: set() for cid in card_ids}
+    if not card_ids:
+        return out
+    async for r in db.premium_licenses.find({"target_kind": "card", "target_id": {"$in": card_ids}, "status": "active"}, {"_id": 0, "target_id": 1, "template_id": 1}):
+        out.setdefault(r["target_id"], set()).add(r["template_id"])
+    return out
+
+
+def _apply_premium_gate(card: dict, licensed: set, owner_preview: bool = False) -> dict:
+    """Plantilla premium sin pagar → el público ve la última plantilla gratuita (o la versión fija) y sin videos; el dueño en el editor la ve completa con sello."""
+    preset = _preset_of(card)
+    if not PT.is_premium(preset):
+        card["premium_locked"], card["premium_template"], card["premium_licensed"] = False, None, False
+        return card
+    card["premium_template"] = preset
+    if preset in licensed:
+        card["premium_locked"], card["premium_licensed"] = False, True
+        return card
+    card["premium_locked"], card["premium_licensed"] = True, False
+    if owner_preview:
+        return card
+    backup = card.get("card_design_free_backup")
+    card["card_design"] = backup if isinstance(backup, dict) and backup.get("preset") and not PT.is_premium(backup.get("preset")) else PT.static_fallback(card["card_design"])
+    card["gallery_videos"] = []
+    return card
+
+
+async def _gate_one(card: dict, viewer_id: Optional[str] = None, preview: bool = False) -> dict:
+    lic = (await _premium_licensed_map([card["id"]])).get(card["id"], set())
+    return _apply_premium_gate(card, lic, owner_preview=bool(preview and viewer_id and viewer_id == card.get("user_id")))
+
+
+async def _gate_many(cards: list) -> list:
+    lic = await _premium_licensed_map([c["id"] for c in cards])
+    return [_apply_premium_gate(c, lic.get(c["id"], set())) for c in cards]
+
+
+def _validate_gallery_videos(videos) -> list:
+    out, total = [], 0.0
+    for v in (videos or [])[: PT.GALLERY_VIDEO_MAX + 1]:
+        v = v if isinstance(v, dict) else {"url": v}
+        url = str(v.get("url") or "").strip()
+        if not url.startswith("https://"):
+            raise HTTPException(status_code=400, detail="Los videos de la galería deben subirse a BRUNO (https)")
+        dur = float(v.get("duration") or 0)
+        if dur > PT.GALLERY_VIDEO_MAX_SECONDS + 0.5:
+            raise HTTPException(status_code=400, detail=f"Cada video de la galería dura máximo {PT.GALLERY_VIDEO_MAX_SECONDS} s")
+        total += dur
+        out.append({"url": url, "poster": (str(v.get("poster") or "").strip() or None), "duration": round(dur, 2)})
+    if len(out) > PT.GALLERY_VIDEO_MAX:
+        raise HTTPException(status_code=400, detail=f"Máximo {PT.GALLERY_VIDEO_MAX} videos en la galería")
+    if total > PT.GALLERY_VIDEO_TOTAL_SECONDS + 0.5:
+        raise HTTPException(status_code=400, detail=f"Los videos de la galería suman máximo {PT.GALLERY_VIDEO_TOTAL_SECONDS} s")
+    return out
+
+
+async def _premium_write_rules(card_id: Optional[str], existing: Optional[dict], data: dict) -> dict:
+    """Al guardar: respaldo de la última plantilla gratuita; videos (galería y fondo) solo con licencia pagada de la plantilla premium elegida."""
+    design = data.get("card_design") if isinstance(data.get("card_design"), dict) else (existing or {}).get("card_design")
+    preset = str((design or {}).get("preset") or "")
+    prev = (existing or {}).get("card_design") or {}
+    if PT.is_premium(preset):
+        if prev.get("preset") and not PT.is_premium(prev.get("preset")):
+            data["card_design_free_backup"] = prev
+        elif not (existing or {}).get("card_design_free_backup") and not prev.get("preset"):
+            data["card_design_free_backup"] = None
+    licensed = bool(card_id and PT.is_premium(preset) and await db.premium_licenses.find_one({"target_kind": "card", "target_id": card_id, "template_id": preset, "status": "active"}, {"_id": 0, "id": 1}))
+    if "gallery_videos" in data and data["gallery_videos"]:
+        data["gallery_videos"] = _validate_gallery_videos(data["gallery_videos"])
+        if not licensed:
+            raise HTTPException(status_code=402, detail={"code": "premium_required", "message": "Los videos en la galería son parte de las plantillas premium: compra la plantilla para esta tarjeta (US$ 3 o 300 Octo Oro)."})
+    if isinstance(data.get("card_design"), dict):
+        bg = data["card_design"].get("background") or {}
+        if bg.get("videoUrl"):
+            if not str(bg["videoUrl"]).startswith("https://"):
+                raise HTTPException(status_code=400, detail="El video de fondo debe subirse a BRUNO (https)")
+            if not licensed:
+                raise HTTPException(status_code=402, detail={"code": "premium_required", "message": "El video de fondo es parte de la plantilla premium: compra la plantilla para esta tarjeta."})
+    return data
+
+
 # ─── Endpoints ────────────────────────────────────────────────────────
 
 @router.post("", response_model=Card, status_code=status.HTTP_201_CREATED)
@@ -174,6 +271,7 @@ async def create_card(card_input: CardCreate, current_user: User = Depends(get_c
     card_dict['user_id'] = current_user.id
     if card_dict.get('card_design'):
         card_dict['card_design_version'] = DESIGN_VERSION
+    card_dict = await _premium_write_rules(None, None, card_dict)
     card_obj = Card(**card_dict)
 
     card_doc = card_obj.model_dump()
@@ -195,7 +293,7 @@ async def _cards_of_user(user_id: str, viewer_id: Optional[str], skip: int = 0, 
     """Tarjetas de `user_id`: el dueño ve todas las suyas (menos las de producción ocultas); cualquier otro, solo las públicas."""
     q = {"user_id": user_id, "production_hidden": {"$ne": True}} if viewer_id == user_id else {"user_id": user_id, **PUBLIC_VISIBLE}
     cards = await db.cards.find(q, {"_id": 0}).sort([("sort_order", 1), ("created_at", -1)]).skip(skip).limit(limit).to_list(limit)
-    return [Card(**_deserialize(c)) for c in cards]
+    return [Card(**_deserialize(c)) for c in await _gate_many(cards)]
 
 
 @router.get("")
@@ -222,7 +320,7 @@ async def explore_cards(limit: int = 20, offset: int = 0):
         ],
     }
     cards = await db.cards.find(query, {"_id": 0}).sort("created_at", -1).skip(offset).limit(limit).to_list(limit)
-    return [Card(**_deserialize(c)) for c in cards]
+    return [Card(**_deserialize(c)) for c in await _gate_many(cards)]
 
 
 @router.put("/reorder")
@@ -241,6 +339,7 @@ async def get_card(
     card_id: str,
     template: Optional[str] = None,
     lang: str = "es",
+    preview: int = 0,
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     if card_id.startswith("example-"):
@@ -268,7 +367,7 @@ async def get_card(
 
     await db.cards.update_one({"id": card_id}, {"$inc": {"views": 1}})
     card_dict['views'] = card_dict.get('views', 0) + 1
-
+    card_dict = await _gate_one(card_dict, current_user.id if current_user else None, preview=bool(preview))
     return Card(**_deserialize(card_dict))
 
 
@@ -292,6 +391,7 @@ async def update_card(
         update_data["card_design_version"] = DESIGN_VERSION
         if not existing.get("legacy_template"):
             update_data["legacy_template"] = existing.get("template_id") or "default"
+    update_data = await _premium_write_rules(card_id, existing, update_data)
     update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
 
     await db.cards.update_one({"id": card_id}, {"$set": update_data})
@@ -300,6 +400,7 @@ async def update_card(
         await search_sync.index_card(updated)
     except Exception:
         pass
+    updated = await _gate_one(updated, current_user.id, preview=True)
     return Card(**_deserialize(updated))
 
 
@@ -432,4 +533,4 @@ async def get_public_cards(skip: int = 0, limit: int = 50, q: Optional[str] = No
             a = _m.sin(dp / 2) ** 2 + _m.cos(p1) * _m.cos(p2) * _m.sin(dl / 2) ** 2
             return 2 * 6371 * _m.asin(_m.sqrt(a))
         cards = sorted([c for c in cards if _km(c) <= radius_km], key=_km)[:limit]
-    return [Card(**_deserialize(c)) for c in cards]
+    return [Card(**_deserialize(c)) for c in await _gate_many(cards)]

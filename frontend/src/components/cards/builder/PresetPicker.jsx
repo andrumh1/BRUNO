@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import CardRenderer from "@/components/cards/CardRenderer";
 import { DEFAULT_DESIGN, PRESETS, SAMPLE_DATA, SHOWCASE_SAMPLE, applyPreset } from "@/lib/cardDesign";
+import { PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates";
 import { t as __t } from "@/contexts/LanguageContext";
 
 // Renders a real card at 390px and scales it to fit its container (true WYSIWYG thumbnails).
@@ -22,21 +23,24 @@ export const ScaledPreview = ({ data, design, width = 390, className = "" }) => 
   );
 };
 
-const PresetPicker = ({ value, onPick, data, compact = false }) => {
+const PresetPicker = ({ value, onPick, data, compact = false, licenses = [], showPremium = true }) => {
   const own = data?.title ? { title: data.title, subtitle: data.subtitle, avatar_url: data.avatar_url || SAMPLE_DATA.avatar_url, banner_url: data.banner_url || undefined } : {};
-  const sampleFor = (p) => { const base = p.showcase ? SHOWCASE_SAMPLE : SAMPLE_DATA; return { ...base, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)) }; };
-  const classic = PRESETS.filter((p) => !p.showcase); const showcase = PRESETS.filter((p) => p.showcase);
+  const sampleFor = (p) => { const base = p.showcase ? SHOWCASE_SAMPLE : SAMPLE_DATA; return { ...base, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)), __premiumStatic: true }; };
+  const classic = PRESETS.filter((p) => !p.showcase && !p.premium); const showcase = PRESETS.filter((p) => p.showcase); const premium = PRESETS.filter((p) => p.premium);
   const tile = (p) => {
     const active = value === p.id;
+    const owned = p.premium && licenses.includes(p.id);
     return (
-      <button key={p.id} type="button" onClick={() => onPick(p.id)} className={`group text-left rounded-2xl border-2 p-1.5 transition-all hover:-translate-y-0.5 ${active ? "border-primary shadow-lg shadow-primary/20" : "border-border/60 hover:border-primary/40"}`} data-testid={`preset-${p.id}`} aria-pressed={active}>
+      <button key={p.id} type="button" onClick={() => onPick(p.id)} className={`group text-left rounded-2xl border-2 p-1.5 transition-all hover:-translate-y-0.5 ${active ? "border-primary shadow-lg shadow-primary/20" : p.premium ? "border-amber-400/50 hover:border-amber-400" : "border-border/60 hover:border-primary/40"}`} data-testid={`preset-${p.id}`} aria-pressed={active} data-premium={p.premium ? "1" : undefined} data-licensed={owned ? "1" : undefined}>
         <div className="relative">
           {active && <div className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow"><Check className="w-3 h-3" /></div>}
+          {p.premium && <span className={`absolute top-1.5 left-1.5 z-10 rounded-full px-1.5 py-0.5 text-[9px] font-bold inline-flex items-center gap-0.5 ${owned ? "bg-emerald-500 text-white" : "bg-amber-400 text-black"}`} data-testid={`preset-premium-tag-${p.id}`}>{owned ? <><Check className="w-2.5 h-2.5" />{__t("Comprada")}</> : <><Sparkles className="w-2.5 h-2.5" />Premium</>}</span>}
           <ScaledPreview data={sampleFor(p)} design={applyPreset(DEFAULT_DESIGN, p.id)} className={`${p.showcase ? "aspect-[3/4]" : compact ? "h-20" : "h-36"} rounded-xl bg-muted`} />
         </div>
         <div className="px-1 pt-1.5 pb-0.5">
           <div className="text-xs font-semibold leading-tight">{p.name}</div>
           {!compact && <div className="text-[10px] text-muted-foreground leading-tight">{p.desc}</div>}
+          {p.premium && !compact && <div className="text-[10px] font-semibold mt-0.5 text-amber-700 dark:text-amber-300" data-testid={`preset-premium-price-${p.id}`}>{owned ? __t("Activa en esta tarjeta") : `US$ ${PREMIUM_PRICE_USD} · ${PREMIUM_PRICE_OCTO_A} Oro`}</div>}
         </div>
       </button>
     );
@@ -56,6 +60,15 @@ const PresetPicker = ({ value, onPick, data, compact = false }) => {
         {!compact && <p className="text-xs text-muted-foreground mt-0.5">{__t("Para modelos, fotógrafos, creadores, fitness y marcas personales. La fotografía es la protagonista.")}</p>}
       </div>
       <div className={grid}>{showcase.map(tile)}</div>
+      {showPremium && (
+        <>
+          <div className={`${compact ? "mt-3 mb-1.5" : "mt-6 mb-3"}`} data-testid="preset-premium-heading">
+            <h3 className={`${compact ? "text-xs" : "text-sm"} font-bold inline-flex items-center gap-1.5`}><Sparkles className="w-3.5 h-3.5 text-amber-500" />{__t("Premium dinámicas")} <span className="text-[10px] font-semibold rounded-full bg-amber-400/20 text-amber-700 dark:text-amber-300 px-2 py-0.5">US$ {PREMIUM_PRICE_USD} · {PREMIUM_PRICE_OCTO_A} Oro {__t("por tarjeta")}</span></h3>
+            {!compact && <p className="text-xs text-muted-foreground mt-0.5">{__t("Fondo animado o con tu video, galería con videos, decoración viva y entrada animada. Las gratuitas siguen gratis; cada premium se compra por tarjeta.")}</p>}
+          </div>
+          <div className={grid}>{premium.map(tile)}</div>
+        </>
+      )}
     </div>
   );
 };

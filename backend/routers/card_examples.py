@@ -9,7 +9,8 @@ import qrcode
 from fastapi import APIRouter, HTTPException, Response
 
 from utils.card_design import DEFAULT_DESIGN, PRESETS, _deep_merge
-from utils.card_examples_seed import CONTACT, EXAMPLES, EXAMPLE_USER_ID, LOC, PRESET_NAMES, SOCIAL, TYPE_NAMES
+from utils.card_examples_seed import CONTACT, EXAMPLES, EXAMPLE_USER_ID, LOC, PRESET_NAMES, PREMIUM_NAMES, SOCIAL, TYPE_NAMES
+from utils.premium_templates import PREMIUM_TEMPLATES, PRICE_USD_MINOR, PRICE_OCTO_A, is_premium
 from utils.database import db
 
 router = APIRouter(prefix="/card-examples", tags=["card-examples"])
@@ -30,7 +31,7 @@ def _design_for(preset: str) -> dict:
 
 def build_card(ex: dict, preset: str, lang: str) -> dict:
     """Devuelve la misma forma que GET /cards/{id} para que el renderizador público la pinte sin adaptadores."""
-    if preset not in ex["presets"]:
+    if preset not in ex["presets"] and not is_premium(preset):
         preset = ex["presets"][0]
     txt = ex["i18n"][lang]
     design = _design_for(preset)
@@ -42,7 +43,8 @@ def build_card(ex: dict, preset: str, lang: str) -> dict:
         "contact_info": dict(CONTACT), "location": dict(LOC), "locations": [],
         "template_id": preset, "legacy_template": preset, "custom_fields": txt["custom_fields"], "links": [{"type": l["type"], "label": l["label"][lang], "url": l["url"]} for l in ex.get("links", [])],
         "is_public": True, "show_in_feed": False, "is_animated": preset == "animated", "is_draft": False, "card_design": design, "card_design_version": 2,
-        "is_example": True, "example_lang": lang, "example_preset": preset, "example_presets": ex["presets"], "type_name": TYPE_NAMES[ex["type"]][lang], "preset_name": PRESET_NAMES[preset][lang],
+        "is_example": True, "example_lang": lang, "example_preset": preset, "example_presets": ex["presets"], "example_premium_presets": list(PREMIUM_TEMPLATES.keys()), "type_name": TYPE_NAMES[ex["type"]][lang], "preset_name": (PRESET_NAMES.get(preset) or PREMIUM_NAMES[preset])[lang],
+        "is_premium_preview": is_premium(preset), "premium_price_usd": PRICE_USD_MINOR / 100, "premium_price_octo_a": PRICE_OCTO_A,
         "views": 0, "created_at": "2026-01-01T00:00:00+00:00", "updated_at": "2026-01-01T00:00:00+00:00",
     }
 
@@ -57,7 +59,8 @@ async def list_examples(lang: str = "es"):
     lang = _lang(lang)
     return {"lang": lang, "items": [{"type": e["type"], "id": f"example-{e['type']}", "name": TYPE_NAMES[e["type"]][lang], "title": e["title"], "description": e["cover_desc"][lang], "cover": e["banner"], "avatar": e["avatar"],
                                      "presets": [{"id": p, "name": PRESET_NAMES[p][lang]} for p in e["presets"]], "modules": _modules(e)} for e in EXAMPLES],
-            "presets": [{"id": p, "name": PRESET_NAMES[p][lang]} for p in PRESET_NAMES]}
+            "presets": [{"id": p, "name": PRESET_NAMES[p][lang]} for p in PRESET_NAMES],
+            "premium": [{"id": k, "name": PREMIUM_NAMES[k][lang], "desc": v["desc"], "kind": v["kind"], "price_usd": PRICE_USD_MINOR / 100, "price_octo_a": PRICE_OCTO_A, "palette": {**v["bg"], **v["colors"]}} for k, v in PREMIUM_TEMPLATES.items()]}
 
 
 def _modules(e: dict) -> list:

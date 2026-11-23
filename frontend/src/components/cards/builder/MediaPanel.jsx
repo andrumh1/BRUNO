@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { Upload, Trash2, ImagePlus, Loader2, BadgeCheck } from "lucide-react";
+import { Upload, Trash2, ImagePlus, Loader2, BadgeCheck, Film, Sparkles, Lock, Play } from "lucide-react";
+import { BG_VIDEO_MAX_SECONDS, GALLERY_VIDEO_MAX, GALLERY_VIDEO_MAX_SECONDS, GALLERY_VIDEO_TOTAL_SECONDS } from "@/lib/premiumTemplates";
 import WikimediaPicker from "./WikimediaPicker";
 import ImageEditor from "@/components/ImageEditor";
 import { Section, SliderField, TextField } from "./controls";
@@ -30,11 +31,42 @@ const Drop = ({ label, hint, url, onPick, onClear, uploading, shape = "wide", te
   </div>
 );
 
-const MediaPanel = ({ card, update, token, design, updateDesign }) => {
+/** Aviso de función premium bloqueada (sin licencia pagada para esta tarjeta). */
+const PremiumLock = ({ onBuy, text, testId }) => (
+  <button type="button" onClick={onBuy} className="w-full rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2 text-xs text-left flex items-center gap-2" data-testid={testId}>
+    <Lock className="w-4 h-4 text-amber-600 shrink-0" /><span className="flex-1">{text}</span><span className="font-bold">{__t("Comprar")}</span>
+  </button>
+);
+
+const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
   const [editing, setEditing] = useState(null); // {type, src}
   const [busy, setBusy] = useState("");
   const [wiki, setWiki] = useState(null);
   const auth = { headers: { Authorization: `Bearer ${token}` } };
+  const isPremium = design?.background?.type === "premium";
+  const licensed = !!premium?.licensed;
+  const videos = card.gallery_videos || [];
+  const totalSec = videos.reduce((a, v) => a + (Number(v.duration) || 0), 0);
+  const uploadVideo = async (file, kind) => {
+    if (!file) return;
+    if (!file.type.startsWith("video/")) { brunoToast.error(__t("Elige un archivo de video")); return; }
+    if (file.size > 60 * 1024 * 1024) { brunoToast.error(__t("El video debe pesar menos de 60 MB")); return; }
+    setBusy(kind);
+    try {
+      const fd = new FormData(); fd.append("file", file);
+      const maxSec = kind === "bgvideo" ? BG_VIDEO_MAX_SECONDS : GALLERY_VIDEO_MAX_SECONDS;
+      const { data } = await axios.post(`${API}/upload/image?folder=bruno/premium&trim_start=0&trim_end=${maxSec}`, fd, auth);
+      const dur = Math.min(Number(data.duration) || maxSec, maxSec);
+      if (kind === "bgvideo") updateDesign({ background: { videoUrl: data.mp4_url || data.url, videoPoster: data.poster_url || null } });
+      else {
+        if (videos.length >= GALLERY_VIDEO_MAX) { brunoToast.error(`${__t("Máximo")} ${GALLERY_VIDEO_MAX} ${__t("videos")}`); return; }
+        if (totalSec + dur > GALLERY_VIDEO_TOTAL_SECONDS + 0.5) { brunoToast.error(`${__t("Los videos suman máximo")} ${GALLERY_VIDEO_TOTAL_SECONDS} s`); return; }
+        update((p) => ({ ...p, gallery_videos: [...(p.gallery_videos || []), { url: data.mp4_url || data.url, poster: data.poster_url || null, duration: dur }] }));
+      }
+      brunoToast.success(__t("Video listo (comprimido y recortado al límite)"));
+    } catch (e) { brunoToast.error(e?.response?.data?.detail?.message || e?.response?.data?.detail || __t("No se pudo subir el video")); }
+    finally { setBusy(""); }
+  };
   const header = design?.layout?.header || "classic";
   const showcase = header !== "classic";
   const sc = card.showcase || {};
@@ -88,6 +120,47 @@ const MediaPanel = ({ card, update, token, design, updateDesign }) => {
           <TextField label={__t("Título")} value={sc.featured_title} onChange={(v) => setSC("featured_title", v)} placeholder={__t("Nuevo video")} testId="input-featured-title" />
           <TextField label={__t("Enlace")} value={sc.featured_url} onChange={(v) => setSC("featured_url", v)} placeholder="https://" testId="input-featured-url" />
         </div>
+      </Section>
+      {isPremium && (
+        <Section title={__t("Fondo premium · video propio (opcional)")} testId="section-premium-bg">
+          <p className="text-[11px] text-muted-foreground -mt-1">{__t("La plantilla ya trae su animación viva. Si subes un video corto, se recorta a")} {BG_VIDEO_MAX_SECONDS} s, {__t("se comprime y se reproduce en bucle sin sonido. Si el dispositivo no lo soporta, se muestra la versión fija.")}</p>
+          {!licensed ? <PremiumLock onBuy={premium?.onBuy} text={__t("El video de fondo es parte de la plantilla premium: cómprala para esta tarjeta")} testId="premium-lock-bgvideo" /> : design.background.videoUrl ? (
+            <div className="flex items-center gap-3" data-testid="premium-bgvideo-current">
+              <video src={design.background.videoUrl} poster={design.background.videoPoster || undefined} muted loop playsInline autoPlay className="w-24 h-16 rounded-xl object-cover border" />
+              <div className="flex gap-2">
+                <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium border border-border cursor-pointer hover:border-primary/50"><Upload className="w-3.5 h-3.5" />{__t("Cambiar")}<input type="file" accept="video/*" className="hidden" onChange={(e) => { uploadVideo(e.target.files?.[0], "bgvideo"); e.target.value = ""; }} data-testid="premium-bgvideo-input" /></label>
+                <button type="button" onClick={() => updateDesign({ background: { videoUrl: null, videoPoster: null } })} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium border border-border hover:text-destructive" data-testid="premium-bgvideo-clear"><Trash2 className="w-3.5 h-3.5" />{__t("Quitar")}</button>
+              </div>
+            </div>
+          ) : (
+            <label className="flex items-center justify-center gap-2 border-2 border-dashed border-border rounded-xl h-16 cursor-pointer hover:border-primary/60" data-testid="premium-bgvideo-drop">
+              <input type="file" accept="video/*" className="hidden" onChange={(e) => { uploadVideo(e.target.files?.[0], "bgvideo"); e.target.value = ""; }} disabled={!!busy} data-testid="premium-bgvideo-input" />
+              {busy === "bgvideo" ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Film className="w-4 h-4 text-muted-foreground" />}<span className="text-xs text-muted-foreground">{busy === "bgvideo" ? __t("Subiendo…") : `${__t("Subir video de fondo")} (≤ ${BG_VIDEO_MAX_SECONDS} s)`}</span>
+            </label>
+          )}
+        </Section>
+      )}
+      <Section title={<span className="inline-flex items-center gap-1.5">{__t("Videos de la galería")} <Sparkles className="w-3.5 h-3.5 text-amber-500" /></span>} defaultOpen={isPremium || videos.length > 0} testId="section-gallery-videos">
+        <p className="text-[11px] text-muted-foreground -mt-1">{__t("Función premium: hasta")} {GALLERY_VIDEO_MAX} {__t("clips de máximo")} {GALLERY_VIDEO_MAX_SECONDS} s ({GALLERY_VIDEO_TOTAL_SECONDS} s {__t("en total")}). {__t("Se comprimen a 720p y se cargan solo al llegar a la galería.")}</p>
+        {!isPremium ? <p className="text-[11px] text-muted-foreground" data-testid="gallery-videos-needs-premium">{__t("Elige una plantilla premium en Diseño para habilitar videos en la galería.")}</p>
+          : !licensed ? <PremiumLock onBuy={premium?.onBuy} text={__t("Los videos en la galería son parte de la plantilla premium: cómprala para esta tarjeta")} testId="premium-lock-gallery-videos" /> : (
+            <div className="grid grid-cols-4 gap-2" data-testid="gallery-videos-grid">
+              {videos.map((v, i) => (
+                <div key={`${v.url}-${i}`} className="relative aspect-square rounded-xl overflow-hidden group bg-black/60" data-testid={`gallery-video-${i}`}>
+                  {v.poster ? <img src={v.poster} alt="" className="w-full h-full object-cover" /> : <video src={v.url} muted playsInline preload="metadata" className="w-full h-full object-cover" />}
+                  <span className="absolute inset-0 grid place-items-center text-white/90 pointer-events-none"><Play className="w-4 h-4" /></span>
+                  <span className="absolute bottom-1 right-1 rounded-full bg-black/60 text-white text-[9px] px-1">{Math.round(v.duration || 0)} s</span>
+                  <button type="button" onClick={() => update((c) => ({ ...c, gallery_videos: c.gallery_videos.filter((_, j) => j !== i) }))} className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity" data-testid={`gallery-video-remove-${i}`}><Trash2 className="w-4 h-4" /></button>
+                </div>
+              ))}
+              {videos.length < GALLERY_VIDEO_MAX && (
+                <label className="aspect-square rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer hover:border-primary/60" data-testid="drop-gallery-video">
+                  <input type="file" accept="video/*" className="hidden" onChange={(e) => { uploadVideo(e.target.files?.[0], "gvideo"); e.target.value = ""; }} disabled={!!busy} data-testid="drop-gallery-video-input" />
+                  {busy === "gvideo" ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Film className="w-4 h-4 text-muted-foreground" />}<span className="text-[9px] text-muted-foreground mt-0.5">{Math.round(totalSec)}/{GALLERY_VIDEO_TOTAL_SECONDS} s</span>
+                </label>
+              )}
+            </div>
+          )}
       </Section>
       <Section title={__t("Galería")} defaultOpen={(card.gallery_photos || []).length > 0} testId="section-gallery">
         <div className="grid grid-cols-4 gap-2">

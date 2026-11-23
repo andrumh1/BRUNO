@@ -44,6 +44,10 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
   };
   const order = [...(design.componentOrder || []), ...Object.keys(modules).filter((k) => !(design.componentOrder || []).includes(k))];
   const body = order.map((k) => modules[k]?.()).filter(Boolean);
+  const premium = design.background?.type === "premium" ? design.premium || {} : null;
+  const [pulse, setPulse] = useState(false);
+  const pulseT = useRef(null);
+  const onTap = premium ? () => { clearTimeout(pulseT.current); setPulse(false); requestAnimationFrame(() => setPulse(true)); pulseT.current = setTimeout(() => setPulse(false), 700); } : undefined;
 
   return (
     <CardLangContext.Provider value={cardLang}>
@@ -51,9 +55,11 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
       ref={ref}
       data-card-renderer
       data-narrow={narrow ? "1" : "0"}
-      className={`relative overflow-hidden ${className}`}
+      className={`relative overflow-hidden ${className} ${premium ? `premium-card premium-enter-${premium.entrance || "fade"}` : ""} ${pulse ? "premium-pulse" : ""}`}
+      onPointerDownCapture={onTap}
       style={{ borderRadius: design.layout.radius, color: t, fontFamily: bodyFont(design), boxShadow: depthShadow(design), border: `1px solid ${rgba(t, 0.08)}`, ...style }}
       data-testid="card-container"
+      data-premium={premium ? "1" : undefined}
       data-preset={design.preset}
       data-example={data?.is_example ? "1" : undefined}
       onClickCapture={(e) => {
@@ -70,6 +76,7 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
     >
       <CardBackground design={design} data={data} />
       {data?.is_example && <span className="absolute top-3 left-3 z-20 rounded-full bg-black/55 text-white text-[10px] font-semibold px-2 py-0.5 backdrop-blur" data-testid="card-example-badge">{translateCardLabel("Ejemplo ficticio", cardLang)}</span>}
+      {premium && (data?.premium_locked || data?.is_example) && <span className="absolute top-3 right-3 z-20 rounded-full bg-black/55 text-white text-[10px] font-semibold px-2 py-0.5 backdrop-blur inline-flex items-center gap-1" data-testid="card-premium-badge">✦ Premium</span>}
       <div className="relative">
         <CardHeader data={data} design={design} onChat={onChat} pad={pad} narrow={narrow} />
         <div style={{ padding: pad, display: "flex", flexDirection: "column", gap: pad * 0.9 }}>

@@ -125,3 +125,7 @@
 - Otro usuario (tienda de servicios SIN confirmar, cobertura 12 km, Medellín): login `otrac1795379595` / Prueba1234! → tienda id 9861cdc6-e80e-47bf-9bd3-d4db03b3a398
 - Admin que aprueba/rechaza confirmaciones: `testc.admin` / Prueba1234! → /admin/mall
 - Rutas: /mall/store/:id (perfil con pestañas) · /mall/store/@handle · /mall/card/store/:id (tarjeta pública) · /mall/store/:id/design (dueño) · /mall/store/:id/edit (dueño; incluye «Tienda confirmada» solicitud) · /admin/mall
+
+## Login por @usuario (regla SSO vigente)
+- Las cuentas con @ deben entrar con su handle: viewer2 → `@viewerdos` / Test1234!, viewer3 → `@viewer.tres` / Test1234!, dueño → `@bruno` / Andru1101. newtest@bruno.com no tiene @ (no puede crear tarjetas).
+- QA premium: @viewerdos tiene saldo Octo Oro de pruebas (sembrado en Preview) para comprar plantillas premium (300 Oro).

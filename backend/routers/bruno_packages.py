@@ -16,6 +16,7 @@ from models.user import User
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
 from routers.bruno_service import OFFERS, _clean, _now, _origin_ok
+from services.bruno_common import offer_total
 from routers.bruno_orders import _err, _frontend, _mail, _mask, _notify_user, _provider_ready, _stripe, _stripe_verify, _wompi_transaction
 import os
 
@@ -81,16 +82,45 @@ async def _notify_advisor(p: dict, event: str, actor: Optional[str]):
     await _notify_user(aid, f"package_{event}", msg, p["id"], f"/asesores/paquete/{p['id']}", "BRUNO · Asesores")
 
 
+def _price(p: dict) -> Optional[dict]:
+    return offer_total(p["market"], len(p.get("premium_cards") or [])) if p.get("market") in OFFERS else None
+
+
+async def _premium_cards(card_ids: list) -> list:
+    """Tarjetas del paquete que usan una plantilla premium (cada una suma la opción premium de US$3)."""
+    from utils import premium_templates as PT
+    out = []
+    async for c in db.cards.find({"id": {"$in": card_ids}}, {"_id": 0, "id": 1, "title": 1, "card_design": 1}):
+        preset = (c.get("card_design") or {}).get("preset")
+        if PT.is_premium(preset):
+            out.append({"card_id": c["id"], "template_id": preset, "template_name": PT.PREMIUM_TEMPLATES[preset]["name"], "title": c.get("title")})
+    return out
+
+
+async def _grant_pkg_premium(p: dict, by: Optional[str]):
+    """Pago del paquete confirmado → licencia premium (por tarjeta) de cada tarjeta con plantilla premium incluida en el total."""
+    if not p.get("premium_cards"):
+        return
+    from routers.premium_templates import grant_license
+    from services.bruno_common import PREMIUM_ADDON
+    owner = p.get("claimed_by") or p.get("advisor_id")
+    for pc in p["premium_cards"]:
+        await grant_license(user_id=owner, card_id=pc["card_id"], template_id=pc["template_id"], paid_via="package", ledger_id=p["id"], amount_minor=int(PREMIUM_ADDON["US"]["amount"] * 100))
+    await _hist(p["id"], "premium:granted", by, cards=[pc["card_id"] for pc in p["premium_cards"]])
+
+
 def _view(p: dict) -> dict:
     out = {k: v for k, v in p.items() if k not in ("claim_token_hash", "revoked_token_hashes", "history")}
-    out["price_label"] = OFFERS[p["market"]]["label"] if p.get("market") in OFFERS else None
+    pr = _price(p)
+    out["price_label"] = pr["label"] if pr else None
+    out["price"] = pr
     return out
 
 
 def _public_preview(p: dict) -> dict:
     """Vista previa limitada antes de iniciar sesión: sin datos privados del cliente."""
     return {"ref": p["ref"], "advisor_handle": p.get("advisor_handle"), "client_first_name": (p.get("client", {}).get("name") or "").split(" ")[0],
-            "cards_count": len(p.get("card_ids", [])), "market": p.get("market"), "price_label": OFFERS[p["market"]]["label"] if p.get("market") in OFFERS else None,
+            "cards_count": len(p.get("card_ids", [])), "market": p.get("market"), "price_label": (_price(p) or {}).get("label"), "premium_count": len(p.get("premium_cards") or []),
             "payment_method": p.get("payment_method"), "payment_status": p.get("payment_status"), "delivery_status": p.get("delivery_status"), "label": PACKAGE_LABEL}
 
 
@@ -218,8 +248,10 @@ async def finalize(pkg_id: str, body: FinalizeBody, user: User = Depends(get_cur
     cards = await db.cards.find({"id": {"$in": p["card_ids"]}}, {"_id": 0, "title": 1}).to_list(3)
     if len(cards) != 3 or any(not (c.get("title") or "").strip() for c in cards):
         raise HTTPException(status_code=400, detail="Las 3 tarjetas necesitan al menos un nombre/título")
-    offer = OFFERS[body.market]
-    upd = {"prep_status": "ready", "market": body.market, "currency": offer["currency"], "amount": offer["amount"], "payment_method": body.payment_method, "finalized_at": _now().isoformat(),
+    premium_cards = p.get("premium_cards") if p.get("payment_status") == "confirmed" else await _premium_cards(p["card_ids"])
+    offer = offer_total(body.market, len(premium_cards or []))
+    upd = {"prep_status": "ready", "market": body.market, "currency": offer["currency"], "amount": offer["amount"], "base_amount": offer["base_amount"], "premium_amount": offer["premium_amount"], "premium_cards": premium_cards or [],
+           "payment_method": body.payment_method, "finalized_at": _now().isoformat(),
            "cash": {"expected_amount": offer["amount"], "currency": offer["currency"], "status": "pending_confirmation"} if body.payment_method == "cash" else p.get("cash")}
     if p.get("payment_status") == "confirmed":
         upd.pop("cash", None)
@@ -302,6 +334,7 @@ async def cash_confirm(pkg_id: str, body: CashBody, user: User = Depends(get_cur
         return {"ok": True, "already": True}
     await _hist(pkg_id, "payment:confirmed", user.id, method="cash", receipt=receipt["id"], amount=body.amount_received, currency=body.currency)
     await _notify_advisor(p, "paid", user.id)
+    await _grant_pkg_premium(p, user.id)
     await transfer_package(pkg_id, by=user.id)
     return {"ok": True, "receipt": receipt, **_view(await _get(pkg_id))}
 
@@ -373,7 +406,7 @@ async def claim_accept(token: str, body: AcceptBody, user: User = Depends(get_cu
     if p2.get("payment_status") == "confirmed":
         await transfer_package(p["id"], by=user.id)
         p2 = await _get(p["id"])
-    return {"ok": True, "package_id": p2["id"], "payment_status": p2["payment_status"], "delivery_status": p2["delivery_status"], "payment_method": p2.get("payment_method"), "provider_ready": _provider_ready(p2["market"]), "price_label": OFFERS[p2["market"]]["label"]}
+    return {"ok": True, "package_id": p2["id"], "payment_status": p2["payment_status"], "delivery_status": p2["delivery_status"], "payment_method": p2.get("payment_method"), "provider_ready": _provider_ready(p2["market"]), "price_label": _price(p2)["label"]}
 
 
 # ---------- pago virtual del cliente ----------
@@ -391,7 +424,9 @@ async def checkout(pkg_id: str, request: Request, user: User = Depends(get_curre
     if p.get("payment_method") != "virtual":
         await db.packages.update_one({"id": pkg_id}, {"$set": {"payment_method": "virtual"}})
         await _hist(pkg_id, "payment:method_changed", user.id, method="virtual")
-    offer = OFFERS[p["market"]]
+    offer = _price(p)
+    if p.get("amount") and p["amount"] != offer["amount"]:  # paquete finalizado antes de añadir premium: respeta el total guardado
+        offer = {**offer, "amount": p["amount"]}
     n = await db.service_payments.count_documents({"package_id": pkg_id}) + 1
     provider = "wompi" if p["market"] == "CO" else "stripe"
     att = {"id": str(uuid.uuid4()), "package_id": pkg_id, "order_id": None, "provider": provider, "amount": offer["amount"], "currency": offer["currency"], "status": "initiated", "attempt": n, "created_at": _now().isoformat()}
@@ -399,7 +434,7 @@ async def checkout(pkg_id: str, request: Request, user: User = Depends(get_curre
     base = f"{_frontend()}/paquete/{pkg_id}/pago"
     if provider == "stripe":
         _stripe()
-        session = await asyncio.to_thread(stripe.checkout.Session.create, mode="payment", line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": offer["amount"] * 100, "product_data": {"name": f"BRUNO · {PACKAGE_LABEL['es']}", "description": f"Paquete {p['ref']} · Octopus Vision Company"}}}],
+        session = await asyncio.to_thread(stripe.checkout.Session.create, mode="payment", line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": offer["amount"] * 100, "product_data": {"name": f"BRUNO · {PACKAGE_LABEL['es']}" + (f" + {len(p.get('premium_cards') or [])} plantilla(s) premium" if p.get("premium_cards") else ""), "description": f"Paquete {p['ref']} · Octopus Vision Company"}}}],
                                           customer_email=user.email, client_reference_id=pkg_id, metadata={"order_id": pkg_id, "attempt_id": att["id"], "kind": "bruno_package"}, payment_intent_data={"metadata": {"order_id": pkg_id, "kind": "bruno_package"}},
                                           success_url=f"{base}?session_id={{CHECKOUT_SESSION_ID}}", cancel_url=f"{base}?cancel=1", expires_at=int(_now().timestamp()) + 3600)
         await db.service_payments.update_one({"id": att["id"]}, {"$set": {"provider_ref": session.id, "status": "created"}})
@@ -422,13 +457,14 @@ async def _mark_paid_pkg(pkg_id: str, provider: str, tx_id: str, amount: int, cu
         return False
     await _hist(pkg_id, "payment:confirmed", by, provider=provider, transaction_id=tx_id, amount=amount, currency=currency)
     await _notify_advisor(r, "paid", by)
+    await _grant_pkg_premium(r, by)
     await transfer_package(pkg_id, by=by or "system:payment")
     return True
 
 
 async def apply_stripe_pkg(att: dict, s: dict, by: Optional[str]):
     p = await _get(att["package_id"])
-    expected = OFFERS["US"]["amount"] * 100
+    expected = int(p.get("amount") or OFFERS["US"]["amount"]) * 100
     ok = s["paid"] and s["amount"] == expected and s["currency"] == "USD" and s["order_id"] == p["id"]
     st = "paid" if ok else ("expired" if s["status"] == "expired" else ("mismatch" if s["paid"] else "pending"))
     await db.service_payments.update_one({"id": att["id"]}, {"$set": {"status": st, "payment_intent": s["payment_intent"], "verified_at": _now().isoformat()}})
@@ -439,7 +475,7 @@ async def apply_stripe_pkg(att: dict, s: dict, by: Optional[str]):
 
 async def apply_wompi_pkg(att: dict, tx: dict, by: Optional[str]):
     p = await _get(att["package_id"])
-    expected = OFFERS["CO"]["amount"] * 100
+    expected = int(p.get("amount") or OFFERS["CO"]["amount"]) * 100
     status = tx.get("status")
     ok = status == "APPROVED" and tx.get("amount_in_cents") == expected and tx.get("currency") == "COP"
     st = "paid" if ok else {"PENDING": "pending", "DECLINED": "failed", "VOIDED": "voided", "ERROR": "failed"}.get(status, "pending")
@@ -477,7 +513,7 @@ async def payment_status(pkg_id: str, session_id: Optional[str] = None, id: Opti
         except Exception as e:
             logger.warning(f"package payment verify error: {e}")
     p = await _get(pkg_id)
-    return {"id": p["id"], "ref": p["ref"], "payment_status": p["payment_status"], "delivery_status": p["delivery_status"], "payment_method": p.get("payment_method"), "price_label": OFFERS[p["market"]]["label"], "card_ids": p["card_ids"] if p["delivery_status"] == "activated" else []}
+    return {"id": p["id"], "ref": p["ref"], "payment_status": p["payment_status"], "delivery_status": p["delivery_status"], "payment_method": p.get("payment_method"), "price_label": _price(p)["label"], "card_ids": p["card_ids"] if p["delivery_status"] == "activated" else []}
 
 
 # ---------- transferencia (atómica, reintentable) ----------
@@ -504,6 +540,7 @@ async def transfer_package(pkg_id: str, by: Optional[str] = None) -> bool:
             await db.user_profiles.update_one({"user_id": uid}, {"$set": prof}, upsert=True)
             if "avatar_url" in prof:
                 await db.users.update_one({"id": uid}, {"$set": {"avatar_url": prof["avatar_url"]}})
+        await db.premium_licenses.update_many({"target_kind": "card", "target_id": {"$in": p["card_ids"]}}, {"$set": {"user_id": uid}})
         moved = await db.cards.count_documents({"id": {"$in": p["card_ids"]}, "user_id": uid})
         if moved != len(p["card_ids"]):
             raise RuntimeError(f"transferidas {moved}/{len(p['card_ids'])}")

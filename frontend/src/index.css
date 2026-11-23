@@ -1767,3 +1767,29 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
     scale: 1 !important;
   }
 }
+
+/* ─── Plantillas PREMIUM: entrada animada, reacción al tocar y decoración viva (CSS puro, respeta reduced-motion) ─── */
+.premium-card { will-change: transform, opacity; }
+.premium-enter-fade { animation: premiumFade .9s ease both; }
+.premium-enter-rise { animation: premiumRise .9s cubic-bezier(.2,.8,.2,1) both; }
+.premium-enter-zoom { animation: premiumZoom .9s cubic-bezier(.2,.8,.2,1) both; }
+.premium-enter-wave { animation: premiumWave 1s cubic-bezier(.2,.8,.2,1) both; }
+.premium-enter-curtain { animation: premiumCurtain 1.1s ease both; }
+.premium-enter-flicker { animation: premiumFlicker 1.1s steps(1, end) both; }
+.premium-card > .relative { animation: premiumContent 1s .15s ease both; }
+.premium-pulse { animation: premiumPulse .7s ease !important; }
+.premium-pulse .premium-sparkles::after { animation-duration: .7s; opacity: 1; }
+.premium-sparkles { background-image: radial-gradient(circle, var(--spark) 0 1px, transparent 1.6px), radial-gradient(circle, var(--spark) 0 .8px, transparent 1.4px); background-size: 140px 140px, 90px 90px; background-position: 0 0, 40px 60px; opacity: .55; animation: premiumSparkDrift 14s linear infinite; }
+.premium-sparkles::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, rgba(255,255,255,.18), transparent 55%); opacity: 0; }
+.premium-frame { animation: premiumFrameBreath 3.2s ease-in-out infinite; }
+@keyframes premiumFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes premiumRise { from { opacity: 0; transform: translate3d(0, 28px, 0) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes premiumZoom { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes premiumWave { 0% { opacity: 0; transform: translate3d(0, 18px, 0) rotate(-1deg); } 60% { opacity: 1; transform: translate3d(0, -4px, 0) rotate(.4deg); } 100% { transform: none; } }
+@keyframes premiumCurtain { 0% { opacity: 0; clip-path: inset(0 50% 0 50% round 28px); } 100% { opacity: 1; clip-path: inset(0 0 0 0 round 28px); } }
+@keyframes premiumFlicker { 0% { opacity: 0; } 20% { opacity: 1; } 28% { opacity: .35; } 36% { opacity: 1; } 52% { opacity: .6; } 60%, 100% { opacity: 1; } }
+@keyframes premiumContent { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
+@keyframes premiumPulse { 0% { transform: scale(1); } 35% { transform: scale(1.015); } 100% { transform: scale(1); } }
+@keyframes premiumSparkDrift { from { background-position: 0 0, 40px 60px; } to { background-position: 140px -140px, -50px -30px; } }
+@keyframes premiumFrameBreath { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .premium-card, .premium-card > .relative, .premium-sparkles, .premium-frame { animation: none !important; } }

@@ -1,5 +1,7 @@
 // BRUNO Card Design System v2 — single source of truth for defaults, presets and style helpers.
+import { PREMIUM_PRESETS, isPremiumPreset } from "@/lib/premiumTemplates";
 export const DESIGN_VERSION = 2;
+export { isPremiumPreset };
 
 export const DEFAULT_DESIGN = {
   version: DESIGN_VERSION,
@@ -43,7 +45,10 @@ export const PRESETS = [
   { id: "noir", name: "Noir", desc: "Retrato y atmósfera", showcase: true, patch: { layout: { align: "center", spacing: "airy", radius: 24, header: "portrait" }, background: { type: "fullimage", color: "#0A0A0A", color2: "#2C2C2E", angle: 160, overlay: 72, blur: 10, brightness: 80 }, colors: { text: "#F4F4F4", accent: "#F4F4F4" }, typography: { family: "minimal", titleSize: 2, weight: 500, letterSpacing: 1.5 }, banner: { enabled: false }, avatar: { shape: "circle", position: "center", size: 132 }, buttons: { style: "outline", radius: 999, size: "md", stack: false }, socialStyle: "outline", glass: { enabled: false }, effects: { depth: "flat", reflection: false, glow: false }, animations: { enabled: false }, componentOrder: SHOWCASE_ORDER.noir } },
   { id: "editorial", name: "Editorial", desc: "Portafolio de revista", showcase: true, patch: { layout: { align: "left", spacing: "medium", radius: 8, header: "editorial" }, background: { type: "color", color: "#F4EFE6", color2: "#E8D3A8" }, colors: { text: "#141414", accent: "#141414" }, typography: { family: "display", bodyFamily: "minimal", titleSize: 4, weight: 500, letterSpacing: 1 }, banner: { enabled: false }, hero: { fade: 0 }, buttons: { style: "solid", radius: 4, size: "lg", stack: true }, socialStyle: "iconsNames", glass: { enabled: false }, effects: { depth: "flat", reflection: false, glow: false }, componentOrder: SHOWCASE_ORDER.editorial } },
   { id: "spotlight", name: "Spotlight", desc: "Creador y fitness", showcase: true, patch: { layout: { align: "left", spacing: "medium", radius: 28, header: "hero" }, background: { type: "color", color: "#121114", color2: "#2A1B10" }, colors: { text: "#FFFFFF", accent: "#FF6A00" }, typography: { family: "creative", titleSize: 3, weight: 800, letterSpacing: -0.5 }, banner: { enabled: false }, hero: { height: "lg", fade: 68, social: false }, buttons: { style: "bubble", radius: 999, size: "md", stack: false }, socialStyle: "brand", glass: { enabled: true, opacity: 68, blur: 50 }, effects: { depth: "floating", reflection: true, glow: true }, componentOrder: SHOWCASE_ORDER.spotlight } },
+  // ─── PREMIUM dinámicas (línea aparte; licencia por tarjeta) ───
+  ...PREMIUM_PRESETS,
 ];
+export const FREE_PRESETS = PRESETS.filter((p) => !p.premium);
 
 export const isShowcaseHeader = (design) => (design?.layout?.header || "classic") !== "classic";
 
@@ -83,8 +88,13 @@ export const applyPreset = (design, presetId) => {
   const { componentOrder: presetOrder, components: presetComponents, ...patch } = p.patch;
   const prevOrder = design.componentOrder || DEFAULT_DESIGN.componentOrder;
   const order = presetOrder ? [...presetOrder, ...prevOrder.filter((k) => !presetOrder.includes(k))] : prevOrder;
-  return deepMerge(deepMerge(DEFAULT_DESIGN, patch), { preset: p.id, components: { ...design.components, ...(presetComponents || {}) }, componentOrder: order, cta: design.cta });
+  const out = deepMerge(deepMerge(DEFAULT_DESIGN, patch), { preset: p.id, components: { ...design.components, ...(presetComponents || {}) }, componentOrder: order, cta: design.cta });
+  if (!p.premium) out.premium = null; // al volver a una gratuita no queda rastro de la animación premium
+  return out;
 };
+
+/** Versión fija de una premium (misma paleta, sin video ni animación): respaldo visual y vista pública sin licencia. */
+export const staticFallback = (design) => ({ ...design, background: { ...design.background, type: "gradient", videoUrl: null, videoPoster: null }, animations: { enabled: false }, premium: null, preset: "glass" });
 
 const LEGACY = [["premium_glass", "glass"], ["modern_glass", "glass"], ["glass", "glass"], ["fullimg", "photo"], ["animated", "animated"], ["premium_formal", "formal"], ["elegant", "formal"], ["formal", "formal"], ["full_banner_bubble", "modern"], ["edge_actions", "modern"], ["minimal", "minimal"], ["friend", "minimal"], ["clean", "minimal"], ["modern", "modern"], ["pro", "modern"], ["showcase", "modern"], ["tour", "modern"], ["bold", "modern"], ["promo", "modern"], ["gallery", "modern"], ["portfolio", "modern"], ["blocks", "modern"], ["classic", "classic"], ["default", "classic"]];
 

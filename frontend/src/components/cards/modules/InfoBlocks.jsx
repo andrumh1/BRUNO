@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import axios from "axios";
-import { MapPin, QrCode, Briefcase, GraduationCap, Award, Languages, Sparkles, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { MapPin, QrCode, Briefcase, GraduationCap, Award, Languages, Sparkles, X, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { Surface, SectionTitle } from "./Surface";
 import { useCardT } from "@/lib/cardLabels";
 import { rgba } from "@/lib/cardDesign";
@@ -26,17 +26,44 @@ const Lightbox = ({ photos, index, onClose, onStep }) => {
     </div>, document.body);
 };
 
+/** Clip corto de la galería (premium): carga diferida — nada se descarga hasta que la galería entra en pantalla; reproduce al tocar. */
+const GalleryVideo = ({ video, radius, onOpen }) => {
+  const ref = useRef(null);
+  const [near, setNear] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const el = ref.current; if (!el || typeof IntersectionObserver === "undefined") { setNear(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "200px" });
+    io.observe(el); return () => io.disconnect();
+  }, []);
+  const toggle = (e) => {
+    e.stopPropagation();
+    const v = ref.current?.querySelector("video"); if (!v) return;
+    if (v.paused) { v.muted = false; v.play().then(() => setPlaying(true)).catch(() => { v.muted = true; v.play().then(() => setPlaying(true)).catch(() => onOpen?.()); }); }
+    else { v.pause(); setPlaying(false); }
+  };
+  return (
+    <div ref={ref} className="relative aspect-square overflow-hidden w-full bg-black/40" style={{ borderRadius: radius }} data-testid="card-gallery-video">
+      {near ? <video src={video.url} poster={video.poster || undefined} preload="none" playsInline loop className="w-full h-full object-cover" onClick={toggle} onEnded={() => setPlaying(false)} /> : <div className="w-full h-full" style={video.poster ? { backgroundImage: `url(${video.poster})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined} />}
+      {!playing && <button type="button" onClick={toggle} className="absolute inset-0 grid place-items-center" aria-label="Reproducir video" data-testid="card-gallery-video-play"><span className="w-11 h-11 rounded-full bg-white/85 text-black grid place-items-center shadow-lg"><Play className="w-5 h-5 ml-0.5" /></span></button>}
+      {video.duration ? <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 text-white text-[10px] px-1.5 py-0.5 tabular-nums">{Math.round(video.duration)} s</span> : null}
+    </div>
+  );
+};
+
 export const GalleryBlock = ({ data, design }) => {
   const photos = data.gallery_photos || [];
+  const videos = data.gallery_videos || [];
   const [open, setOpen] = useState(null);
-  if (!photos.length) return null;
+  if (!photos.length && !videos.length) return null;
   const step = (d) => setOpen((i) => (i + d + photos.length) % photos.length);
   return (
     <div data-testid="card-gallery-block">
       <SectionTitle design={design}>{__t("Galería")}</SectionTitle>
-      <div className="grid grid-cols-3 gap-2">
+      {videos.length > 0 && <div className="grid grid-cols-3 gap-2 mb-2" data-testid="card-gallery-videos">{videos.map((v, i) => <GalleryVideo key={`${v.url}-${i}`} video={v} radius={Math.max(8, design.layout.radius - 12)} />)}</div>}
+      {photos.length > 0 && <div className="grid grid-cols-3 gap-2">
         {photos.map((p, i) => <button type="button" key={`${p}-${i}`} onClick={() => setOpen(i)} className="aspect-square overflow-hidden block w-full" style={{ borderRadius: Math.max(8, design.layout.radius - 10) }} aria-label={`Ampliar foto ${i + 1}`} data-testid={`card-gallery-photo-${i}`}><img src={p} alt={`Foto ${i + 1}`} loading="lazy" className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" /></button>)}
-      </div>
+      </div>}
       {open !== null && <Lightbox photos={photos} index={open} onClose={() => setOpen(null)} onStep={step} />}
     </div>
   );

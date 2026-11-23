@@ -87,10 +87,17 @@ export default function CardExampleViewerPage() {
         </button>
         <div className="max-w-3xl mx-auto px-3 pb-2 space-y-2">
           <div className="flex gap-2 overflow-x-auto scrollbar-hide" role="tablist" aria-label={t.templates}>
-            {(card?.example_presets || []).map((p) => (
-              <button key={p} role="tab" aria-selected={p === card?.example_preset} onClick={() => setParams({ template: p })} className={`shrink-0 flex flex-col items-center gap-1 rounded-xl p-1 transition-colors ${p === card?.example_preset ? "bg-primary/15 ring-2 ring-primary" : "hover:bg-foreground/[0.05]"}`} data-testid={`example-template-${p}`}><Swatch id={p} /><span className="text-[10px] font-medium">{(T[language] && (PRESETS.find((x) => x.id === p)?.name)) || p}</span></button>
-            ))}
+            {[...(card?.example_presets || []), ...(card?.example_premium_presets || [])].map((p) => {
+              const prem = (card?.example_premium_presets || []).includes(p);
+              return (
+                <button key={p} role="tab" aria-selected={p === card?.example_preset} onClick={() => setParams({ template: p })} className={`shrink-0 flex flex-col items-center gap-1 rounded-xl p-1 transition-colors relative ${p === card?.example_preset ? "bg-primary/15 ring-2 ring-primary" : "hover:bg-foreground/[0.05]"} ${prem ? "border border-amber-400/50" : ""}`} data-testid={`example-template-${p}`} data-premium={prem ? "1" : undefined}>
+                  {prem && <span className="absolute -top-1 -right-1 rounded-full bg-amber-400 text-black text-[8px] font-bold px-1 leading-4">✦</span>}
+                  <Swatch id={p} /><span className="text-[10px] font-medium">{(T[language] && (PRESETS.find((x) => x.id === p)?.name)) || p}</span>
+                </button>
+              );
+            })}
           </div>
+          {card?.is_premium_preview && <p className="text-[11px] text-center text-amber-700 dark:text-amber-300 font-semibold" data-testid="example-premium-note">✦ Premium · US$ {card.premium_price_usd} · {card.premium_price_octo_a} Octo Oro {language === "en" ? "per card · pay inside the builder" : "por tarjeta · se paga dentro del editor"}</p>}
           <button onClick={applyTemplate} className="w-full h-11 rounded-full bg-primary text-white font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform" data-testid="example-use-template"><Wand2 className="w-4 h-4" />{t.use}</button>
         </div>
       </div>
