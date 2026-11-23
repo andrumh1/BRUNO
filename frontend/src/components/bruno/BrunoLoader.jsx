@@ -83,7 +83,12 @@ export default function BrunoLoader({ message, fullScreen = true, className = ""
   const [chained] = useState(isChained); // también el loader en línea que sigue a uno de pantalla completa: misma pose, sin salto de color
   const [pose] = useState(() => (chained ? lastFull.pose : nextPose()));
   const [phrase] = useState(() => (chained ? lastFull.phrase : nextPhrase()));
-  const [pct, setPct] = useState(chained ? lastFull.pct : 0);
+  const [pct, setPct] = useState(() => {
+    if (!chained) return 0;
+    // Si el loader anterior sigue en pantalla, continúa desde su porcentaje visible
+    const live = typeof document !== "undefined" ? parseFloat(document.querySelector('[data-testid="bruno-loader-pct"]')?.textContent || "0") : 0;
+    return Math.max(lastFull.pct || 0, Number.isFinite(live) ? live : 0);
+  });
   const rootRef = useRef(null);
   const pctRef = useRef(pct);
 
