@@ -25,6 +25,7 @@ import CardReminderBanner from "@/components/CardReminderBanner";
 // Components
 import FloatingBubbles from "@/components/FloatingBubbles";
 import FloatingChatBubble from "@/components/FloatingChatBubble";
+import SheetDragGestures from "@/components/SheetDragGestures";
 import CallOrchestrator from "@/components/CallOrchestrator";
 
 // Remount chat + call orchestration whenever the signed-in account changes so no state leaks between accounts.
@@ -401,6 +402,7 @@ function App() {
                 <FloatingBackButton />
                 <TourOverlay />
                 <KeyboardViewportManager />
+                <SheetDragGestures />
                 <CardReminderBanner />
                 <PWAInstallPrompt />
                 </LanguageRemount>

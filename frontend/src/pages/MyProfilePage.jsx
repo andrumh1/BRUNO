@@ -351,7 +351,7 @@ const MyProfilePage = () => {
     );
   }
 
-  if (loading) {
+  if (loading && !profile) {
     return (
       <BrunoLoader />
     );

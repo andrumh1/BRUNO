@@ -36,8 +36,20 @@ export default function CardExampleViewerPage() {
   const onDragMove = (y) => { const dy = y - dragRef.current.y; if (Math.abs(dy) > 18 && !dragRef.current.moved) { dragRef.current.moved = true; setBarOpen(dy < 0); } };
   const onDragEnd = () => { if (!dragRef.current.moved) setBarOpen((v) => !v); };
 
-  const load = () => { setErr(false); axios.get(`${API}/card-examples/${type}`, { params: { template, lang: language } }).then((r) => { setCard(r.data); if (!template) setParams({ template: r.data.example_preset }, { replace: true }); }).catch(() => setErr(true)); };
+  const load = () => {
+    setErr(false);
+    axios.get(`${API}/card-examples/${type}`, { params: { template, lang: language } })
+      .then((r) => { setCard(r.data); if (!template) setParams({ template: r.data.example_preset }, { replace: true }); })
+      .catch((e) => {
+        // Sin tipo válido (vacío, «undefined» o sin ejemplo) → tarjeta de persona completa como muestra, conservando la plantilla pedida
+        if (e?.response?.status === 404 && type !== "personal") { navigate(`/cards/examples/personal${template ? `?template=${encodeURIComponent(template)}` : ""}`, { replace: true }); return; }
+        setErr(true);
+      });
+  };
   useEffect(load, [type, template, language]); // eslint-disable-line react-hooks/exhaustive-deps
+  // La galería se abre desplazada hasta el final (los ejemplos premium están abajo): el visor debe empezar siempre por el inicio de la tarjeta
+  useEffect(() => { window.scrollTo(0, 0); }, [type, template]);
+  useEffect(() => { if (card) window.scrollTo(0, 0); }, [card]);
   useEffect(() => { const on = (e) => setDemo(e.detail); window.addEventListener("bruno:example-action", on); return () => window.removeEventListener("bruno:example-action", on); }, []);
 
   const publicUrl = useMemo(() => `${window.location.origin}/c/example-${type}?template=${card?.example_preset || template || ""}&lang=${language}`, [type, card, template, language]);

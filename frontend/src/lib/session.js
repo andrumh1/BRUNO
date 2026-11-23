@@ -65,7 +65,9 @@ export async function loadStored() {
 
 export async function setSession({ user, access_token, refresh_token, expires_in } = {}) {
   const prevId = state.user?.id;
-  if (user) state.user = user;
+  // Misma identidad de objeto si el usuario no cambió: los efectos que dependen de `user` no se vuelven a ejecutar (ni muestran loaders) en cada renovación.
+  if (user && !(state.user && JSON.stringify(state.user) === JSON.stringify(user))) state.user = user;
+  const changed = (user && state.user === user) || (access_token && access_token !== state.token) || false;
   if (access_token) { state.token = access_token; state.tokenAt = Date.now(); state.expiresIn = Number(expires_in) || state.expiresIn || 3600; }
   if (refresh_token) state.refreshToken = refresh_token;
   if (user) await secureStorage.setItem(USER_KEY, JSON.stringify(user));
@@ -74,7 +76,7 @@ export async function setSession({ user, access_token, refresh_token, expires_in
     if (refresh_token) { await secureStorage.setItem(REFRESH_KEY, refresh_token); await syncAccountToken(state.user?.id, refresh_token); }
   }
   if (user && prevId && user.id !== prevId) accountChanged(prevId, user.id);
-  emit();
+  if (changed) emit();
 }
 
 /* La cuenta activa cambió (otra pestaña inició sesión, cambio de cuenta, cierre): ningún caché en memoria o del navegador

@@ -46,6 +46,12 @@ function nextPhrase() {
 const KEY = "bruno_loader_pose";
 export const POSE_PREF_KEY = "bruno_loader_pose_pref";
 export const POSE_OPTIONS = [{ id: "auto", label: __t("Alternar") }, ...POSES.map((p) => ({ id: p.id, label: p.id === "wave" ? "Saludo" : p.id === "laptop" ? "Laptop" : __t("Caminando"), src: p.src }))];
+/* Encadenado: una misma entrada a pantalla pasa por varios loaders seguidos (sesión → chunk → datos). Si uno aparece
+ * mientras otro sigue visible o menos de CHAIN_MS tras el anterior, conserva pose, fondo, frase y progreso: se ve UNA sola carga. */
+const CHAIN_MS = 1500;
+const lastFull = { pose: null, phrase: null, pct: 0, at: 0 };
+const anotherLoaderVisible = () => typeof document !== "undefined" && !!document.querySelector('[data-testid="bruno-loader"]');
+const isChained = () => !!lastFull.pose && (Date.now() - lastFull.at < CHAIN_MS || anotherLoaderVisible());
 function nextPose() {
   try { const pref = localStorage.getItem(POSE_PREF_KEY); const fixed = POSES.find((p) => p.id === pref); if (fixed) return fixed; } catch { /* ignore */ }
   let i = 0;
@@ -55,7 +61,7 @@ function nextPose() {
 
 /* Al desmontar clonamos el nodo para mostrar el 100% y un fade-out sin bloquear el render de la página. */
 function finish(node) {
-  if (!node || typeof document === "undefined") return;
+  if (!node || typeof document === "undefined" || document.querySelector("[data-bruno-ghost]")) return; // un solo fade aunque dos loaders terminen a la vez
   const ghost = node.cloneNode(true);
   ghost.setAttribute("data-testid", "bruno-loader-finish");
   ghost.style.position = "fixed"; ghost.style.inset = "0"; ghost.style.zIndex = "99999"; ghost.style.pointerEvents = "none";
@@ -74,18 +80,30 @@ function finish(node) {
 }
 
 export default function BrunoLoader({ message, fullScreen = true, className = "" }) {
-  const [pose] = useState(nextPose);
-  const [phrase] = useState(nextPhrase);
-  const [pct, setPct] = useState(0);
+  const [chained] = useState(isChained); // también el loader en línea que sigue a uno de pantalla completa: misma pose, sin salto de color
+  const [pose] = useState(() => (chained ? lastFull.pose : nextPose()));
+  const [phrase] = useState(() => (chained ? lastFull.phrase : nextPhrase()));
+  const [pct, setPct] = useState(chained ? lastFull.pct : 0);
   const rootRef = useRef(null);
+  const pctRef = useRef(pct);
 
   useEffect(() => {
-    const start = performance.now(); let raf;
-    const tick = (t) => { const s = (t - start) / 1000; setPct(Math.min(92, 92 * (1 - Math.exp(-s / 1.1)))); raf = requestAnimationFrame(tick); };
+    // El progreso continúa donde quedó el loader anterior (sin volver a 0 en cada etapa de la misma carga).
+    const offset = pctRef.current > 0 ? -1.1 * Math.log(1 - Math.min(pctRef.current, 91.9) / 92) : 0;
+    const start = performance.now() - offset * 1000; let raf; let lastSet = 0;
+    // El progreso se actualiza en React ~8 veces por segundo (la barra interpola con CSS): a 60 fps el re-render del loader
+    // interrumpía sin fin el render de la página que esperaba Suspense y la pantalla se quedaba en el loader.
+    const tick = (t) => { const s = (t - start) / 1000; const v = Math.min(92, 92 * (1 - Math.exp(-s / 1.1))); pctRef.current = v; if (t - lastSet > 120) { lastSet = t; setPct(v); } raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     const node = rootRef.current;
-    return () => { cancelAnimationFrame(raf); if (fullScreen) finish(node); };
-  }, [fullScreen]);
+    return () => {
+      cancelAnimationFrame(raf);
+      if (!fullScreen) return;
+      Object.assign(lastFull, { pose, phrase, pct: pctRef.current, at: Date.now() });
+      // Fade de salida solo cuando de verdad termina la carga: nunca si el nodo sigue montado (StrictMode) ni si ya hay otro loader en pantalla.
+      if (node && !node.isConnected && !anotherLoaderVisible()) finish(node);
+    };
+  }, [fullScreen, pose, phrase]);
 
   const orange = pose.tone === "orange";
   const shell = orange ? "bg-[#ff6a00] text-white" : "bg-background text-foreground";
