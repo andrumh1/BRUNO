@@ -60,6 +60,8 @@ const Dashboard = lazyPage(() => import("@/pages/Dashboard"));
 const CardBuilderPage = lazyPage(() => import("@/pages/CardBuilderPage"));
 const ServiceOrderPage = lazyPage(() => import("@/pages/service/ServiceOrderPage"));
 const ServicePaymentReturnPage = lazyPage(() => import("@/pages/service/ServicePaymentReturnPage"));
+const PlanPaymentReturnPage = lazyPage(() => import("@/pages/service/PlanPaymentReturnPage"));
+const PlanFormPage = lazyPage(() => import("@/pages/service/PlanFormPage"));
 const ServiceReviewPage = lazyPage(() => import("@/pages/service/ServiceReviewPage"));
 const AdminOrdersPage = lazyPage(() => import("@/pages/service/AdminOrdersPage"));
 const AdminOrderDetailPage = lazyPage(() => import("@/pages/service/AdminOrderDetailPage"));
@@ -232,6 +234,9 @@ function AppRouter() {
       <Route path="/landing" element={<LandingPage />} />
       <Route path="/website" element={<BrunoWebsite />} />
       <Route path="/servicios/tarjeta-bruno" element={<ServiceRedirect />} />
+      <Route path="/servicios/tienda-mall" element={<ServiceRedirect plan="B" />} />
+      <Route path="/servicios/pago" element={<PlanPaymentReturnPage />} />
+      <Route path="/servicios/formulario/:orderId" element={<PlanFormPage />} />
       <Route path="/pedido/revisar/:token" element={<ServiceReviewPage />} />
       <Route path="/pedido/:orderId/pago" element={<ServicePaymentReturnPage />} />
       <Route path="/pedido/:orderId" element={<ServiceOrderPage />} />

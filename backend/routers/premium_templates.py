@@ -65,6 +65,41 @@ async def notify_gift(owner_id: str, giver_id: str, card_id: str, template_id: s
                                  message=f"{who} te regaló la plantilla premium {PREMIUM_TEMPLATES[template_id]['name']} para tu tarjeta. Actívala desde el editor.")
     except Exception as e:  # noqa: BLE001
         logger.warning("premium gift notification failed: %s", e)
+    await send_gift_chat(owner_id, giver_id, card_id, template_id)
+
+
+async def send_gift_chat(owner_id: str, giver_id: str, card_id: str, template_id: str) -> Optional[str]:
+    """Mensaje de chat de quien regala al dueño: la tarjeta (adjunto «card») + la plantilla regalada. Un solo mensaje por regalo."""
+    try:
+        from routers.posts_feed import ChatRoom, Message, MessageAttachment
+        from utils.chat_notify import notify_chat_message
+        if owner_id == giver_id:
+            return None
+        idem = f"premium_gift:{card_id}:{template_id}:{giver_id}"
+        if await db.messages.find_one({"gift_key": idem}, {"_id": 1}):
+            return None
+        card = await db.cards.find_one({"id": card_id}, {"_id": 0, "title": 1, "subtitle": 1, "card_type": 1, "background_color": 1})
+        tpl = PREMIUM_TEMPLATES[template_id]
+        chat = await db.chats.find_one({"type": "direct", "participants": {"$all": [giver_id, owner_id], "$size": 2}}, {"_id": 0})
+        if not chat:
+            chat = ChatRoom(type="direct", participants=[giver_id, owner_id], created_by=giver_id).model_dump()
+            chat["created_at"], chat["updated_at"] = chat["created_at"].isoformat(), chat["updated_at"].isoformat()
+            await db.chats.insert_one(dict(chat))
+        title = (card or {}).get("title") or "tu tarjeta"
+        content = f"🎁 Te regalé la plantilla premium «{tpl['name']}» para tu tarjeta «{title}». Ya está lista en «Plantillas de esta tarjeta»: actívala desde el editor."
+        att = MessageAttachment(type="card", card_id=card_id, card_title=(card or {}).get("title"), card_subtitle=(card or {}).get("subtitle"), card_type=(card or {}).get("card_type"),
+                                primary_color=(card or {}).get("background_color"), secondary_color=(card or {}).get("background_color"), kind="premium_gift", share_type="premium_template", share_id=template_id, label=tpl["name"])
+        msg = Message(chat_id=chat["id"], sender_id=giver_id, content=content, message_type="card", attachments=[att], read_by=[giver_id]).model_dump()
+        msg["created_at"], msg["updated_at"] = msg["created_at"].isoformat(), msg["updated_at"].isoformat()
+        msg["gift_key"], msg["mentions"], msg["mentions_map"] = idem, [], {}
+        await db.messages.insert_one(dict(msg))
+        await db.chats.update_one({"id": chat["id"]}, {"$set": {"last_message_id": msg["id"], "last_message_at": msg["created_at"], "updated_at": msg["updated_at"]}})
+        giver = await db.users.find_one({"id": giver_id}, {"_id": 0, "name": 1, "username": 1})
+        await notify_chat_message(chat, giver_id, (giver or {}).get("name") or (f"@{giver['username']}" if giver and giver.get("username") else "Alguien"), content, [], True)
+        return msg["id"]
+    except Exception as e:  # noqa: BLE001
+        logger.warning("premium gift chat failed: %s", e)
+        return None
 
 
 async def licensed_ids(card_id: str) -> set:

@@ -1,5 +1,30 @@
 (()=>{
-const entries=`BRUNO × OVC — Tu perfil completo + 3 tarjetas digitales|BRUNO × OVC — Your complete profile + 3 digital cards
+const entries=`01 / PAGAS|01 / YOU PAY
+Un solo pago seguro.|One secure payment.
+Eliges tu plan y pagas US$30 con Stripe (o Wompi en Colombia). Sin pago confirmado no se abre ningún formulario ni se realiza trabajo.|You choose your plan and pay US$30 with Stripe (or Wompi in Colombia). Without a confirmed payment no form opens and no work starts.
+02 / NOS CUENTAS|02 / YOU TELL US
+Completas tu formulario.|You complete your form.
+Al confirmarse el pago recibes tu enlace personal: nombre, @usuario deseado, tipo de tarjeta, foto o logo, enlaces y plantilla.|Once payment is confirmed you get your personal link: name, desired @username, card type, photo or logo, links and template.
+03 / CREAMOS Y ENTREGAMOS|03 / WE CREATE AND DELIVER
+Nuestro equipo crea tu perfil y tu tarjeta con tus datos y te avisa por correo cuando esté entregada, con los enlaces y cómo ingresar.|Our team creates your profile and card with your data and emails you when it is delivered, with the links and how to sign in.
+Pagar y empezar|Pay and start
+Primero el pago seguro · después tu formulario · US$30|Secure payment first · then your form · US$30
+Primero el pago. Después, tu formulario.|Payment first. Then, your form.
+Así nadie trabaja sin confirmación y tu orden queda registrada desde el primer minuto. El formulario se abre solo con el pago confirmado.|This way nobody works without confirmation and your order is registered from the first minute. The form opens only with a confirmed payment.
+Pago único · sin suscripción|One-time payment · no subscription
+Paga de forma segura|Pay securely
+Stripe (tarjeta) para Estados Unidos · Wompi (PSE, Nequi o tarjeta) para Colombia. Confirmamos el pago con el proveedor, nunca con una captura.|Stripe (card) for the United States · Wompi (PSE, Nequi or card) for Colombia. We confirm payment with the provider, never with a screenshot.
+Tu nombre|Your name
+Correo para enviarte el formulario *|Email to send you the form *
+Completa tu formulario|Complete your form
+Al confirmarse el pago, la misma página y tu correo te llevan a un formulario personal con todo lo que necesitamos para crear tu tarjeta.|Once payment is confirmed, this page and your email take you to a personal form with everything we need to create your card.
+Creamos y te entregamos|We create and deliver
+Nuestro equipo crea tu perfil y tu tarjeta. Recibes por correo los enlaces y cómo ingresar. Estado de tu orden: PAGADO → EN CREACIÓN → ENTREGADO.|Our team creates your profile and card. You receive the links and sign-in steps by email. Order status: PAID → IN CREATION → DELIVERED.
+¿Ya pagaste y no tienes el enlace a tu formulario?|Already paid and lost your form link?
+Correo con el que pagaste|Email you paid with
+Reenviar mi enlace ↗|Resend my link ↗
+Enviar solicitud y pagar ↗|Pay and open my form ↗
+BRUNO × OVC — Tu perfil completo + 3 tarjetas digitales|BRUNO × OVC — Your complete profile + 3 digital cards
 Tipos de tarjetas|Card types
 Cómo funciona|How it works
 Contáctanos|Contact us
@@ -175,7 +200,7 @@ function render(){
  const valid=payment?.url&&/^https:\/\//.test(payment.url);
  const bank=payment?.bankDetails;
  document.getElementById('paymentInfo').textContent=valid?tr('Pago disponible para este país. Acordaremos la entrega antes del pago.','Payment available for this country. We will agree on delivery before payment.'):bank||tr('Los datos de pago de este país todavía no están habilitados. Envíanos tu solicitud para coordinar el pago con BRUNO.','Payment details for this country are not available yet. Submit your request to arrange payment with BRUNO.');
- const a=document.getElementById('paymentLink');a.href=valid?payment.url:bank?'#solicitud':'mailto:bruno@brunocard.com?subject='+encodeURIComponent(`BRUNO · ${market} · ${price()}`);a.textContent=valid?tr('Ver forma de pago ↗','View payment method ↗'):bank?tr('Enviar solicitud y pagar ↗','Submit request and pay ↗'):tr('Consultar forma de pago ↗','Ask about payment ↗');if(bank&&!valid)a.setAttribute('data-open-request','');
+ const a=document.getElementById('paymentLink');a.href=valid?payment.url:bank?'#solicitud':'mailto:bruno@brunocard.com?subject='+encodeURIComponent(`BRUNO · ${market} · ${price()}`);a.textContent=valid?tr('Ver forma de pago ↗','View payment method ↗'):bank?tr('Pagar y abrir mi formulario ↗','Pay and open my form ↗'):tr('Consultar forma de pago ↗','Ask about payment ↗');if(bank&&!valid)a.setAttribute('data-open-request','');
  document.getElementById('regionHint').textContent=tr('Oferta local: Colombia COP $30.000 · Estados Unidos US$30. Puedes cambiar país e idioma arriba.','Local offer: Colombia COP $30.000 · United States US$30. Change country and language above.')+' '+(geoKnown?'':tr('Confirma tu país antes de enviar.','Confirm your country before submitting.'));
  window.BRUNO_LOCALE={market,lang,price:price(),t:tr};window.dispatchEvent(new Event('bruno:locale'));
 }

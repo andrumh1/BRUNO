@@ -153,7 +153,10 @@ async def create_request(request: Request, requestId: str = Form(...), type: str
                          description: str = Form(""), links: str = Form(""), notes: str = Form(""), consent: str = Form(""), market: str = Form("US"), language: str = Form("es"), website_extra: str = Form(""),
                          documents: List[UploadFile] = File([]), logo: List[UploadFile] = File([]), gallery: List[UploadFile] = File([]), user: Optional[User] = Depends(get_current_user_optional)):
     err = lambda es, en, code=400: HTTPException(status_code=code, detail={"error": es, "errorEn": en})  # noqa: E731
-    if not _origin_ok(request):
+    # Flujo nuevo (planes $30): primero el pago, después el formulario. Este envío sin pago ya no se acepta.
+    raise err("El formulario ahora se abre después del pago. Elige tu plan y paga desde la página del servicio; recibirás tu enlace personal al formulario.",
+              "The form now opens after payment. Choose your plan and pay from the service page; you will receive your personal form link.", 410)
+    if not _origin_ok(request):  # noqa: F841 — legado conservado
         raise err("Origen no permitido.", "Origin not allowed.", 403)
     if website_extra:  # honeypot
         raise err("Solicitud rechazada.", "Request rejected.")

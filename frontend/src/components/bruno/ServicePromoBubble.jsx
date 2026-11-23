@@ -36,8 +36,8 @@ export function ServicePromoBubble({ variant = "icon", from, className = "" }) {
 }
 
 /** /servicios/tarjeta-bruno (sin index.html) → la plantilla estática, conservando ?from. */
-export default function ServiceRedirect() {
+export default function ServiceRedirect({ plan = "A" }) {
   const { search } = useLocation();
-  useEffect(() => { window.location.replace(`${SERVICE_PATH}${search || ""}`); }, [search]);
+  useEffect(() => { window.location.replace(`${plan === "B" ? "/servicios/tienda-mall/index.html" : SERVICE_PATH}${search || ""}`); }, [search, plan]);
   return null;
 }

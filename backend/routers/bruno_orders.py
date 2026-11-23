@@ -244,6 +244,10 @@ async def _mark_paid(order_id: str, provider: str, tx_id: str, amount: int, curr
         return False
     await _history(order_id, "payment:paid", by, provider=provider, transaction_id=tx_id, amount=amount, currency=currency)
     o = await _get_order(order_id)
+    if o.get("flow") == "plan":  # planes $30: PAGADO + enlace personal al formulario (correo propio del plan)
+        from routers.bruno_plans import on_plan_paid
+        await on_plan_paid(o, by)
+        return True
     if o.get("production_status") in ("received", "pending_payment"):
         await _set_production(order_id, "paid", by)
     label = OFFERS[o["market"]]["label"]
@@ -396,9 +400,20 @@ async def stripe_webhook(request: Request):
     etype = event.get("type") if isinstance(event, dict) else event.type
     obj = (event.get("data", {}).get("object", {}) if isinstance(event, dict) else event.data.object)
     meta = dict(obj.get("metadata") or {}) if isinstance(obj, dict) else dict(getattr(obj, "metadata", {}) or {})
-    if meta.get("kind") not in ("bruno_service", "bruno_package", "bruno_event"):
+    if meta.get("kind") not in ("bruno_service", "bruno_package", "bruno_event", "bruno_plan"):
         return {"received": True, "ignored": True}
     sid = obj.get("id") if isinstance(obj, dict) else obj.id
+    if meta.get("kind") == "bruno_plan":  # planes $30 (Payment Link / Checkout): misma ruta de webhook, sin cambios en Stripe
+        from routers.bruno_plans import claim_stripe_session
+        if etype in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
+            await claim_stripe_session(sid, by="webhook:stripe")
+        elif etype in ("charge.refunded", "charge.dispute.created"):
+            pi = obj.get("payment_intent") if isinstance(obj, dict) else getattr(obj, "payment_intent", None)
+            st = "refunded" if etype == "charge.refunded" else "disputed"
+            r = await db.service_requests.find_one_and_update({"flow": "plan", "payment_intent": pi}, {"$set": {"payment_status": st}}, projection={"_id": 0, "id": 1}) if pi else None
+            if r:
+                await _history(r["id"], f"payment:{st}", "webhook:stripe", event=eid)
+        return {"received": True}
     if etype in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
         await _apply_stripe_session(sid, by="webhook:stripe")  # re-consulta autenticada, no confía en el payload
     elif etype in ("charge.refunded", "charge.dispute.created"):

@@ -8,7 +8,31 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { API, PAYMENT_LABELS, StatusPill, auth } from "./serviceApi";
+import { PlanBadge, FormBadge } from "./AdminPlansCard";
 import { t as __t } from "@/contexts/LanguageContext";
+
+/** Formulario enviado por el cliente de un plan $30 (A: tarjeta · B: tienda con hasta 20 productos). */
+const PlanFormView = ({ o }) => {
+  const f = o.form;
+  const fileUrl = (pid) => (o.files || []).find((x) => x.public_id === pid || x.name === pid)?.url;
+  if (!f) return <p className="text-sm text-muted-foreground" data-testid="admin-plan-form-pending">{__t("El cliente aún no ha enviado el formulario. Recibe el enlace personal por correo al confirmarse el pago.")}</p>;
+  if (o.plan === "A") {
+    return (<div data-testid="admin-plan-form-a">
+      <Row k="Nombre" v={f.full_name} /><Row k="@usuario" v={f.username ? `@${f.username}` : "—"} /><Row k="Tipo" v={f.card_type} /><Row k="Correo / tel." v={`${f.email}${f.phone ? " · " + f.phone : ""}`} />
+      <Row k="Enlaces" v={(f.links || []).map((l) => `${l.label || "enlace"}: ${l.url}`).join("\n") || "—"} /><Row k="Plantilla" v={`${f.template} · ${f.accent || "—"}`} /><Row k="Idioma" v={f.language} /><Row k="Notas" v={f.notes || "—"} />
+      {f.photo && fileUrl(f.photo) && <a href={fileUrl(f.photo)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline" data-testid="admin-plan-form-photo">{__t("Ver foto / logo")}</a>}
+    </div>);
+  }
+  return (<div data-testid="admin-plan-form-b">
+    <Row k="Responsable" v={`${f.owner?.name} · ${f.owner?.email}${f.owner?.phone ? " · " + f.owner.phone : ""}`} /><Row k="Negocio" v={f.business?.name || "—"} /><Row k="Tipo de tienda" v={f.store_type} /><Row k="Tienda" v={f.store_name} /><Row k="Descripción" v={f.store_description || "—"} />
+    <Row k="Dirección" v={f.address || "—"} /><Row k="Cobertura" v={f.coverage_zone || "—"} /><Row k="Pagos" v={`${(f.payment_inside || []).join(", ") || "—"}${f.payment_outside?.length ? " · fuera: " + f.payment_outside.join(", ") : ""}`} /><Row k="Plantilla" v={`${f.template} · ${f.accent || "—"}`} /><Row k="Idioma" v={f.language} /><Row k="Notas" v={f.notes || "—"} />
+    {f.logo && fileUrl(f.logo) && <a href={fileUrl(f.logo)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline" data-testid="admin-plan-form-logo">{__t("Ver logo")}</a>}
+    <p className="text-xs font-bold mt-3 mb-1" data-testid="admin-plan-form-products-count">{__t("Productos")} · {(f.products || []).length} / 20{f.extra_products_interest ? ` · ${__t("interesado en productos adicionales")}` : ""}</p>
+    <div className="space-y-1 max-h-72 overflow-auto pr-1">
+      {(f.products || []).map((p, i) => <div key={i} className="text-xs rounded-lg bg-muted/50 px-2 py-1.5 flex gap-2" data-testid={`admin-plan-product-${i}`}><span className="text-muted-foreground w-5">{i + 1}</span><span className="font-semibold flex-1 min-w-0 truncate">{p.name}</span><span>${Number(p.price).toFixed(2)}</span>{p.category && <span className="text-muted-foreground">· {p.category}</span>}{p.photo && fileUrl(p.photo) && <a href={fileUrl(p.photo)} target="_blank" rel="noopener noreferrer" className="text-primary underline">foto</a>}</div>)}
+    </div>
+  </div>);
+};
 
 const Row = ({ k, v }) => <div className="flex gap-3 text-sm py-1 border-b border-border/50 last:border-0"><span className="w-36 shrink-0 text-muted-foreground">{k}</span><span className="min-w-0 break-words whitespace-pre-wrap">{v || "—"}</span></div>;
 const Section = ({ title, icon: Icon, children, testId }) => <div className="rounded-2xl border border-border bg-card p-4" data-testid={testId}><h2 className="text-sm font-bold mb-3 inline-flex items-center gap-2">{Icon && <Icon className="w-4 h-4 text-primary" />}{title}</h2>{children}</div>;
@@ -41,9 +65,15 @@ export default function AdminOrderDetailPage() {
         <div className="flex items-center gap-2 mb-4">
           <Button variant="ghost" size="icon" onClick={() => navigate("/admin/pedidos")} data-testid="admin-order-back"><ArrowLeft className="w-5 h-5" /></Button>
           <div className="flex-1 min-w-0"><h1 className="text-lg font-bold truncate">{o.card_name}</h1><p className="font-mono text-xs text-muted-foreground break-all" data-testid="admin-order-id">{o.id}</p></div>
-          <StatusPill kind="production" value={ps} testId="admin-order-production" lang="es" /><StatusPill kind="payment" value={o.payment_status || "unpaid"} testId="admin-order-payment" lang="es" />
+          <PlanBadge plan={o.plan} />{o.plan && <FormBadge status={o.form_status || "pending"} />}<StatusPill kind="production" value={ps} testId="admin-order-production" lang="es" /><StatusPill kind="payment" value={o.payment_status || "unpaid"} testId="admin-order-payment" lang="es" />
         </div>
         <div className="grid md:grid-cols-2 gap-4">
+          {o.plan && <div className="md:col-span-2"><Section title={__t(o.plan === "A" ? "Formulario · Plan A (tarjeta)" : "Formulario · Plan B (tienda MALL)")} icon={FileText} testId="admin-plan-form"><PlanFormView o={o} />
+            {o.form && <div className="mt-3 pt-3 border-t border-border/60 flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-muted-foreground" data-testid="admin-plan-form-email-status">{__t("Correo a bruno@brunocard.com")}: <b className={o.form_email_status === "accepted" ? "text-emerald-700" : "text-amber-700"}>{o.form_email_status === "accepted" ? __t("enviado") : o.form_email_status === "retrying" ? __t("reintentando") : o.form_email_status === "pending_configuration" ? __t("correo no configurado") : o.form_email_status || "—"}</b></span>
+              <Button size="sm" variant="outline" className="rounded-full h-7" disabled={busy} onClick={() => act(() => axios.post(`${API}/plans/admin/orders/${orderId}/resend-form-email`, {}, auth(token)), (d) => (d.form_email_status === "accepted" ? __t("Formulario reenviado al equipo") : __t("No se pudo enviar ahora: ") + d.form_email_status))} data-testid="admin-plan-form-resend"><Send className="w-3.5 h-3.5 mr-1" />{__t("Reenviar al equipo")}</Button>
+            </div>}
+          </Section></div>}
           <Section title={__t("Cliente y pedido")} icon={FileText} testId="admin-order-info">
             <Row k="Contacto" v={`${o.name} · ${o.email}${o.phone ? " · " + o.phone : ""}`} />
             <Row k="Destinatario" v={o.recipient ? `${o.recipient.name} (${o.recipient.email}) · cuenta verificada` : "Sin cuenta vinculada · correo pendiente de verificar"} />

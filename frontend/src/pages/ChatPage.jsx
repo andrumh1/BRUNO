@@ -889,6 +889,13 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                             isOwn={isOwn}
                             onClick={() => navigate(`/c/${message.attachments[0].card_id}`)}
                           />
+                          {message.attachments[0].kind === 'premium_gift' && (
+                            <div className={`mt-1.5 rounded-2xl px-3 py-2 text-xs ${isOwn ? "bg-white/10" : "bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20"}`} data-testid={`gift-caption-${message.id}`}>
+                              <p className={`font-semibold ${isOwn ? "" : "text-amber-800 dark:text-amber-300"}`}>🎁 {__t("Plantilla premium regalada")}: {message.attachments[0].label}</p>
+                              <p className={`mt-0.5 ${isOwn ? "opacity-90" : "text-amber-900/80 dark:text-amber-200/80"}`}>{message.content}</p>
+                              {!isOwn && <button type="button" onClick={() => navigate(`/cards/${message.attachments[0].card_id}/edit`)} className="mt-1.5 font-semibold underline underline-offset-2 text-amber-800 dark:text-amber-300" data-testid={`gift-open-editor-${message.id}`}>{__t("Activar en el editor")}</button>}
+                            </div>
+                          )}
                           {!isOwn && myCardIds && !myCardIds.has(message.attachments[0].card_id) && (
                             <button type="button" onClick={() => saveSharedCard(message.attachments[0].card_id)} disabled={!!savedCards[message.attachments[0].card_id]}
                               className={`mt-1.5 w-full h-9 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${savedCards[message.attachments[0].card_id] ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-primary text-white active:scale-[0.98]"}`}

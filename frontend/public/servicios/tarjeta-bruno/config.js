@@ -7,6 +7,6 @@ window.BRUNO_FORM_CONFIG={
 // Payment destinations are decided server-side per validated country after the request is saved
 // (Colombia → Wompi · COP $30.000 | United States → Stripe · US$30). The text below is only informative.
 window.BRUNO_PAYMENTS={
- CO:{url:'',bankDetails:'Pago seguro con Wompi (PSE, Nequi o tarjeta) al enviar tu solicitud. El pago se confirma solo con la verificación del proveedor. · Secure Wompi payment (PSE, Nequi or card) after submitting your request. Payment is confirmed only through the provider\'s verification.'},
- US:{url:'',bankDetails:'Pago seguro con Stripe al enviar tu solicitud. El pago se confirma solo con la verificación del proveedor. · Secure Stripe payment after submitting your request. Payment is confirmed only through the provider\'s verification.'}
+ CO:{url:'',bankDetails:'Primero el pago seguro con Wompi (PSE, Nequi o tarjeta); con el pago confirmado se abre tu formulario. · Secure Wompi payment first (PSE, Nequi or card); once confirmed, your form opens.'},
+ US:{url:'',bankDetails:'Primero el pago seguro con Stripe; con el pago confirmado se abre tu formulario. · Secure Stripe payment first; once confirmed, your form opens.'}
 };

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { API, PRODUCTION_LABELS, StatusPill, auth } from "./serviceApi";
+import { AdminPlansCard, PlanBadge, FormBadge } from "./AdminPlansCard";
 import { t as __t } from "@/contexts/LanguageContext";
 
 export default function AdminOrdersPage() {
@@ -15,11 +16,14 @@ export default function AdminOrdersPage() {
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
+  const [access, setAccess] = useState({ staff: false, admin: false });
+  const [plan, setPlan] = useState("");
+  useEffect(() => { if (token) axios.get(`${API}/me/access`, auth(token)).then((r) => setAccess(r.data)).catch(() => {}); }, [token]);
 
   const load = () => axios.get(`${API}/orders`, { ...auth(token), params: status ? { status } : {} }).then((r) => setRows(r.data)).catch((e) => setError(e.response?.status === 403 ? __t("Acceso solo para el equipo autorizado de BRUNO.") : __t("No se pudieron cargar los pedidos.")));
   useEffect(() => { if (token) load(); }, [token, status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const list = (rows || []).filter((o) => !q || [o.id, o.name, o.email, o.card_name].join(" ").toLowerCase().includes(q.toLowerCase()));
+  const list = (rows || []).filter((o) => (!q || [o.id, o.name, o.email, o.card_name].join(" ").toLowerCase().includes(q.toLowerCase())) && (!plan || (plan === "legacy" ? !o.plan : o.plan === plan)));
   return (
     <div className="min-h-screen bg-background px-4 py-6 pb-28" data-testid="admin-orders-page">
       <div className="max-w-5xl mx-auto">
@@ -35,6 +39,10 @@ export default function AdminOrdersPage() {
             {Object.keys(PRODUCTION_LABELS).map((k) => <option key={k} value={k}>{PRODUCTION_LABELS[k][0]}</option>)}
           </select>
         </div>
+        <AdminPlansCard token={token} admin={access.admin} />
+        <div className="flex gap-1 rounded-full bg-muted p-1 mb-4 w-fit" role="tablist" data-testid="admin-orders-plan-tabs">
+          {[["", "Todos"], ["A", "Plan A · Tarjeta"], ["B", "Plan B · Tienda MALL"], ["legacy", "Solicitudes anteriores"]].map(([v, l]) => <button key={v} role="tab" aria-selected={plan === v} onClick={() => setPlan(v)} className={`h-8 rounded-full px-3 text-xs font-semibold ${plan === v ? "bg-background shadow" : "text-muted-foreground"}`} data-testid={`admin-orders-plan-${v || "all"}`}>{__t(l)}</button>)}
+        </div>
         {error && <p className="text-sm text-destructive" data-testid="admin-orders-error">{error}</p>}
         {rows && list.length === 0 && !error && <p className="text-sm text-muted-foreground" data-testid="admin-orders-empty">{__t("No hay pedidos con ese filtro.")}</p>}
         <div className="space-y-2">
@@ -42,13 +50,14 @@ export default function AdminOrdersPage() {
             <button key={o.id} type="button" onClick={() => navigate(`/admin/pedidos/${o.id}`)} className="w-full text-left rounded-2xl border border-border bg-card p-4 hover:bg-muted/40 transition-colors" data-testid={`admin-order-row-${o.id}`}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="font-mono text-xs text-muted-foreground">{o.id.slice(0, 8)}</span>
+                <PlanBadge plan={o.plan} />
                 <span className="font-semibold">{o.card_name}</span>
                 <span className="text-xs text-muted-foreground">· {o.type} · {o.market} · {o.currency} {o.amount?.toLocaleString("es-CO")}</span>
                 <span className="text-xs text-muted-foreground ml-auto">{(o.created_at || "").slice(0, 10)}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-muted-foreground">{o.name} · {o.email}</span>
-                <span className="ml-auto flex gap-2"><StatusPill kind="production" value={o.production_status || "received"} lang="es" /><StatusPill kind="payment" value={o.payment_status || "unpaid"} lang="es" /></span>
+                <span className="ml-auto flex flex-wrap gap-2 justify-end">{o.plan && <FormBadge status={o.form_status || "pending"} />}<StatusPill kind="production" value={o.production_status || "received"} lang="es" /><StatusPill kind="payment" value={o.payment_status || "unpaid"} lang="es" /></span>
               </div>
             </button>
           ))}
