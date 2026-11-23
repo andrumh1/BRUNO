@@ -117,18 +117,28 @@ async def purchase_with_octo(body: OctoPurchase, current_user: User = Depends(ge
     if await has_license(body.card_id, body.template_id):
         raise HTTPException(status_code=409, detail="Esta plantilla ya está comprada para esta tarjeta")
     idem = f"premium:{target['kind']}:{target['id']}:{body.template_id}"
+    note = f"Plantilla premium {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}"
     try:
-        await O.spend(current_user.id, "A", PRICE_OCTO_A, idem=idem, kind="premium_template", ref={"card_id": body.card_id, "template_id": body.template_id}, note=f"Plantilla premium {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}")
+        res = await O.spend(current_user.id, "A", PRICE_OCTO_A, idem=idem, kind="premium_template", ref={"card_id": body.card_id, "template_id": body.template_id}, note=note)
+        if res.get("duplicate"):  # intento anterior revertido (no hay licencia): cobrar con una clave nueva
+            idem = f"{idem}:{uuid.uuid4().hex[:8]}"
+            await O.spend(current_user.id, "A", PRICE_OCTO_A, idem=idem, kind="premium_template", ref={"card_id": body.card_id, "template_id": body.template_id}, note=note)
     except O.InsufficientFunds as e:
         raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "currency": "A", "balance": e.balance, "needed": e.needed, "message": f"Saldo de Octo Oro insuficiente: tienes {O.fmt(e.balance, 'A')} y necesitas {O.fmt(e.needed, 'A')}"})
-    ts = _now()
-    ledger_id = str(uuid.uuid4())
-    # Historial de pagos del usuario (misma lista que Stripe), sin tarifa ni cuenta de vendedor
-    await db.ledger_entries.insert_one({"id": ledger_id, "kind": "premium_template", "ref_id": body.card_id, "buyer_id": current_user.id, "seller_id": None, "seller_account": None, "currency": "usd", "status": "paid", "paid_via": "octo_a",
-                                        "session_id": None, "payment_intent": f"octo:{ledger_id}", "quantity": 1, "subtotal_minor": PRICE_USD_MINOR, "shipping_minor": 0, "discount_minor": 0, "discount_code": None, "total_minor": PRICE_USD_MINOR,
-                                        "fee_minor": 0, "fee_pct": 0, "seller_net_minor": 0, "platform_revenue_minor": 0, "refunded_minor": 0, "disputed": False, "octo_a_spent": PRICE_OCTO_A,
-                                        "name": f"Plantilla premium · {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}", "meta": {"card_id": body.card_id, "template_id": body.template_id, "target_kind": target["kind"]},
-                                        "created_at": ts, "paid_at": ts, "updated_at": ts})
-    lic = await grant_license(user_id=current_user.id, card_id=body.card_id, template_id=body.template_id, paid_via="octo_a", ledger_id=ledger_id, amount_minor=PRICE_USD_MINOR)
+    try:
+        ts = _now()
+        ledger_id = str(uuid.uuid4())
+        # Historial de pagos del usuario (misma lista que Stripe), sin tarifa ni cuenta de vendedor
+        await db.ledger_entries.insert_one({"id": ledger_id, "kind": "premium_template", "ref_id": body.card_id, "buyer_id": current_user.id, "seller_id": None, "seller_account": None, "currency": "usd", "status": "paid", "paid_via": "octo_a",
+                                            "session_id": None, "payment_intent": f"octo:{ledger_id}", "quantity": 1, "subtotal_minor": PRICE_USD_MINOR, "shipping_minor": 0, "discount_minor": 0, "discount_code": None, "total_minor": PRICE_USD_MINOR,
+                                            "fee_minor": 0, "fee_pct": 0, "seller_net_minor": 0, "platform_revenue_minor": 0, "refunded_minor": 0, "disputed": False, "octo_a_spent": PRICE_OCTO_A,
+                                            "name": f"Plantilla premium · {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}", "meta": {"card_id": body.card_id, "template_id": body.template_id, "target_kind": target["kind"]},
+                                            "created_at": ts, "paid_at": ts, "updated_at": ts})
+        lic = await grant_license(user_id=current_user.id, card_id=body.card_id, template_id=body.template_id, paid_via="octo_a", ledger_id=ledger_id, amount_minor=PRICE_USD_MINOR)
+    except Exception as e:  # noqa: BLE001 — si no pudimos registrar la compra, devolvemos el Oro
+        await O.credit(current_user.id, "A", PRICE_OCTO_A, idem=f"{idem}:refund", kind="premium_template_refund", ref={"card_id": body.card_id, "template_id": body.template_id}, note="Reverso: compra premium no registrada")
+        await db.octo_movements.update_one({"idem": idem}, {"$set": {"status": "reversed"}})
+        logger.exception("premium octo purchase failed after spend: %s", e)
+        raise HTTPException(status_code=500, detail="No pudimos registrar la compra; te devolvimos los 300 Octo Oro. Intenta de nuevo.")
     bal = await O.balances(current_user.id)
     return {"license": lic, "balances": {k: bal[k]["amount"] for k in ("A", "B", "C")}, "paid_via": "octo_a", "octo_a_spent": PRICE_OCTO_A}

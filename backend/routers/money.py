@@ -569,7 +569,7 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
         line_items.append({"price_data": ship_pd, "quantity": 1})
     meta = {"ledger_id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id") or ""}
     kwargs = dict(mode="subscription" if is_sub else "payment", line_items=line_items, client_reference_id=entry_id,
-                  **({"expires_at": int(_time.time()) + CHECKOUT_TTL_MINUTES * 60} if body.kind == "marketplace" and not is_sub else {}),
+                  **({"expires_at": int(_time.time()) + CHECKOUT_TTL_MINUTES * 60} if body.kind in ("marketplace", "premium_template") and not is_sub else {}),
                   success_url=f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&kind={body.kind}&ref={body.ref_id}",
                   cancel_url=f"{body.origin_url}/payment/cancel?kind={body.kind}&ref={body.ref_id}", metadata=meta)
     if is_sub:
@@ -928,7 +928,7 @@ async def expire_stale_checkouts(max_age_minutes: int = CHECKOUT_TTL_MINUTES) ->
     Primero se cierra la sesión en Stripe (si ya se pagó, Stripe lo rechaza y el webhook completa el pedido); idempotente."""
     from datetime import timedelta
     cutoff = (datetime.now(timezone.utc) - timedelta(minutes=max_age_minutes)).isoformat()
-    rows = await db.ledger_entries.find({"status": "initiated", "kind": {"$in": ["marketplace_order", "marketplace"]}, "parent_id": {"$exists": False}, "created_at": {"$lt": cutoff}, "session_id": {"$ne": None}},
+    rows = await db.ledger_entries.find({"status": "initiated", "kind": {"$in": ["marketplace_order", "marketplace", "premium_template"]}, "parent_id": {"$exists": False}, "created_at": {"$lt": cutoff}, "session_id": {"$ne": None}},
                                         {"_id": 0, "id": 1, "session_id": 1, "kind": 1}).limit(200).to_list(200)
     expired, skipped = 0, 0
     for e in rows:
@@ -1351,7 +1351,7 @@ async def cancel_subscription(sub_id: str, current_user: User = Depends(get_curr
 async def my_purchases(current_user: User = Depends(get_current_user)):
     entries = await db.ledger_entries.find({"buyer_id": current_user.id, "parent_id": {"$exists": False}, "status": {"$ne": "expired"}}, {"_id": 0}).sort("created_at", -1).to_list(200)
     return [{"id": e["id"], "date": e.get("paid_at") or e["created_at"], "kind": e["kind"], "name": e["name"], "currency": e["currency"], "total": fmt_minor(e["total_minor"], e["currency"]), "status": e["status"], "refunded": fmt_minor(int(e.get("refunded_minor") or 0), e["currency"]), "ref_id": e["ref_id"], "receipt_sent_at": e.get("receipt_sent_at"), "receipt_to": e.get("receipt_to"),
-             "paid_via": e.get("paid_via") or "stripe", "expires_at": e.get("expires_at"), "octo_b": int(e.get("octo_b") or 0)} for e in entries]
+             "paid_via": e.get("paid_via") or "stripe", "expires_at": e.get("expires_at"), "octo_b": int(e.get("octo_b") or 0), "octo_a_spent": int(e.get("octo_a_spent") or 0)} for e in entries]
 
 
 @router.get("/lives/{live_id}/ticket")

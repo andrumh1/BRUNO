@@ -52,7 +52,7 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId, c
           <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm flex items-center gap-2" data-testid="premium-sheet-licensed"><Check className="w-4 h-4 text-emerald-600" />{__t("Ya está comprada para esta tarjeta")}</div>
         ) : (
           <div className="mt-4 grid gap-2">
-            <Button className="h-12 rounded-full justify-between px-4" onClick={buyStripe} disabled={stripeBusy || busy || !cardId} data-testid="premium-buy-stripe">
+            <Button className="h-12 rounded-full justify-between px-4" onClick={buyStripe} disabled={stripeBusy || busy || !cardId} data-testid="premium-buy-card">
               <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" />{__t("Pagar con tarjeta")}</span><span className="font-bold">US$ {PREMIUM_PRICE_USD.toFixed(2)}</span>
             </Button>
             <Button variant="secondary" className="h-12 rounded-full justify-between px-4" onClick={buyOcto} disabled={busy || !cardId || !enough} data-testid="premium-buy-octo">

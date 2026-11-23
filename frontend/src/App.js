@@ -265,6 +265,7 @@ function AppRouter() {
       <Route path="/c/:cardId" element={<ViewCardPage />} />
       <Route path="/cupon/:couponId" element={<CouponLandingPage />} />
       <Route path="/purchases" element={<ProtectedRoute><MyPurchasesPage /></ProtectedRoute>} />
+      <Route path="/my-purchases" element={<Navigate to="/purchases" replace />} />
       <Route path="/octo" element={<ProtectedRoute><OctoWalletPage /></ProtectedRoute>} />
       <Route path="/my-gifts" element={<ProtectedRoute><MyGiftsPage /></ProtectedRoute>} />
       <Route path="/ranking" element={<ProtectedRoute><RankingPage /></ProtectedRoute>} />

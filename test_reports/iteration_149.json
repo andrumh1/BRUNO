@@ -1,0 +1,42 @@
+{
+  "summary": "Tarjetas Fase 1 «Plantillas Premium Dinámicas» tested end-to-end on Preview (backend API + frontend on mobile 390x844 and desktop 1920x1080). Backend: new pytest suite with 10 tests, all passing. It covers the catalog (8 ids, US$3/300 Oro, limits), the per-card gate (public fallback, owner ?preview=1, anonymous preview=1 cannot bypass), Silver/Bronze rejected with 400, Oro purchase 201 deducting exactly 300, repeat purchase 409, licenses scoped to one card, payment history, Stripe checkout_url, the already-licensed Stripe quote returning 400, gallery video limits (4 videos→400, 45 s→400, http→400, unlicensed→402, 3 licensed→200), free preset 'classic', and the MALL store flow (fallback, design_raw, store:<id> purchase, no inheritance by a personal card). Frontend: everything requested works: the examples premium section, the viewer with its Premium badge and note, the gold animated/static fallback (reduced-motion and 2g), the editor purchase gate, the Oro purchase, the 'Plantillas de esta tarjeta' licenses section, publishing the public card in animated mode, the MALL store design purchase and apply, free presets with no premium bar, and the purchase history. One medium backend bug: the general store edit endpoint strips the 'licensed' flag (details below). Two spec mismatches: the /my-purchases route does not exist (it is /purchases) and the card-payment button testid is premium-buy-stripe, not premium-buy-card.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/mall/stores/{id}", "issue": "When the body includes `design` with a premium preset that the store has ALREADY paid for, M.validate_design() returns only {preset, accent} and drops `licensed`. The public store and /stores/{id}/card then fall back to 'modern' with premium_locked even though the license is active. Reproduced: galaxy was bought (public preset galaxy, licensed true); after a general PUT with design galaxy, the public design was {'preset':'modern','premium_locked':'galaxy','licensed':False}. StoreEditorPage does not send `design` today, so the UI is unaffected, but any API or other client that does send it locks a paid template. Fix: in update_store, when design.preset is premium, recompute design['licensed'] = await has_license('store:'+id, preset), as PUT /design already does. Do the same in create_store if needed."},
+      {"endpoint": "POST /api/premium-templates/purchase/octo", "issue": "O.spend() runs before the ledger insert and grant_license, with no compensation. If either write fails afterwards, the user has paid 300 Oro and gets no license. The idempotency key helps on retry, but a retry stops at has_license or spend. Low risk; consider refunding on exception."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Payment history", "issue": "The spec says /my-purchases, but the only route is /purchases (App.js L267). /my-purchases falls through to the feed. /purchases correctly lists 'Plantilla premium · <name> · <card>', Pagado, Octo Oro. Add an alias route /my-purchases → /purchases if links or docs use it.", "affected_selectors": []},
+      {"flow": "PremiumPurchaseSheet", "issue": "The spec calls the card-payment button premium-buy-card, but the code uses data-testid=premium-buy-stripe ('Pagar con tarjeta US$ 3.00'). It works; just align the name if other tests rely on it.", "affected_selectors": ["[data-testid=premium-buy-stripe]"]}
+    ],
+    "design_issues": [
+      {"screen": "/purchases (Mis compras)", "issues": ["Purchases paid with Octo Oro show the amount as '3,00 US$' with an 'Octo Oro' chip. The user actually paid 300 Oro, so showing '300 Oro' is clearer.", "Stripe checkouts that were opened and abandoned appear as 'Pendiente' rows ('Plantilla premium · Neón …'), which clutters the history."]},
+      {"screen": "Editor DesignPanel / PresetPicker (mobile)", "issues": ["In the 4th column of the premium grid, the 'Premium' tag sits slightly higher than in the other tiles (Oro en partículas / Galaxia). Cosmetic misalignment.", "The floating 'Vista previa' button and the undo/redo pill overlap the last column of premium tiles on 390px."]},
+      {"screen": "StoreEditorPage store-design-box", "issues": ["It shows store.design.preset, which is the PUBLIC design. An owner with an unpaid premium preset sees 'modern' instead of their choice; design_raw would be the better source."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_premium_phase1_regression.py", "/app/test_reports/pytest/premium_phase1.xml"],
+  "action_items": [
+    "In PUT /api/mall/stores/{id} (and POST create if applicable), keep or recompute design.licensed via has_license() when the design preset is premium, so the general store update does not re-lock a paid premium template.",
+    "Add a /my-purchases → /purchases route alias (the spec and the user flow mention /my-purchases).",
+    "Optional: show '300 Oro' instead of '3,00 US$' for Octo-paid premium purchases in /purchases; hide or collapse abandoned 'Pendiente' Stripe sessions.",
+    "Optional: refund the Oro spend if the ledger insert or grant_license fails in purchase_with_octo."
+  ],
+  "critical_code_review_comments": [
+    "routers/mall.py update_store: validate_design strips 'licensed', which is inconsistent with update_design. This is the root cause of the store re-lock bug.",
+    "routers/premium_templates.py purchase_with_octo: spend, then ledger insert, then license, with no rollback.",
+    "Licenses stay active in premium_licenses after their card is deleted (orphans). Harmless, but consider marking them status 'orphaned'.",
+    "The publish gate is client-side only, by design: the backend lets an unpaid premium preset be saved and gates it on read, and that read gate works. Gallery/background videos are correctly blocked with 402 unless licensed."
+  ],
+  "updated_files": ["/app/backend/tests/test_premium_phase1_regression.py", "/app/backend/tests/_ui_prep.py"],
+  "success_rate": {"backend": "100% (10/10 pytest; 1 extra medium bug found by manual API probe)", "frontend": "~95% (all requested flows pass; /my-purchases route missing)"},
+  "seed_data_creation": "Credited @viewerdos credit_wallets with Octo Oro (+300 per purchase made: 2 cards, 1 store, 1 UI card, 1 UI store). All TEST_ cards and stores created were deleted by id (cards 204, store 200). Their premium_licenses and ledger_entries remain as history. One Stripe checkout session for 'neon' was created but not paid, so it shows as Pendiente.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_premium_phase1_regression.py -p no:xdist -o addopts=''. Each run creates and deletes 1 MALL store (rate limit is 5 per window). @viewerdos had no cards or stores before testing. Headless runs need add_init_script for hardwareConcurrency=8 to get animated mode. To emulate 2g, override navigator.connection.effectiveType. The app loader can take more than 15 s, so use 40 s waits. Login is through the /login UI (token is not in localStorage). History page is /purchases.",
+  "rca of the issue": "Store re-lock: StoreBody.design → M.validate_design() builds a new dict {preset, accent}, so the `licensed` flag set by grant_license / PUT /design is overwritten by $set. Then public_design() sees a premium preset without licensed=True and returns the fallback. Mitigation: recompute licensed in update_store, the same way update_design does."
+}

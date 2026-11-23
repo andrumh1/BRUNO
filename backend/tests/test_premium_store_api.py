@@ -42,6 +42,10 @@ def main():
     c = requests.post(f"{API}/cards", json={"card_type": "personal", "title": "QA no hereda"}, headers=H).json()
     lc = requests.get(f"{API}/premium-templates/licenses?card_id={c['id']}", headers=H).json()["licenses"]
     ok("tarjeta personal del mismo usuario no hereda la licencia de la tienda", lc == [], lc)
+    # PUT general de la tienda con design premium ya pagado conserva la licencia (bug iteración 149)
+    r = requests.put(f"{API}/mall/stores/{sid}", json={"name": "QA Premium Store", "category": cat, "kind": "products", "design": {"preset": "ocean", "accent": "#0EA5E9"}}, headers=H)
+    pub = requests.get(f"{API}/mall/stores/{sid}").json()
+    ok("PUT general con ocean pagado → público sigue viendo ocean", r.status_code == 200 and (pub.get("design") or {}).get("preset") == "ocean", (r.status_code, pub.get("design")))
     # cambiar a otro premium sin pagar → PUT design devuelve premium_locked
     r = requests.put(f"{API}/mall/stores/{sid}/design", json={"preset": "neon", "accent": "#FF2D95"}, headers=H)
     ok("cambiar a neon sin pagar → guardado con premium_locked=neon", r.status_code == 200 and r.json().get("premium_locked") == "neon", r.text[:200])

@@ -460,6 +460,9 @@ async def update_store(store_id: str, body: StoreBody, current_user: User = Depe
            "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **(await _kind_fields(body)), "updated_at": M.now_iso()}
     if body.design is not None:
         upd["design"] = M.validate_design(body.design)
+        if upd["design"]["preset"] in M._PREMIUM_IDS:
+            from routers.premium_templates import has_license
+            upd["design"]["licensed"] = await has_license(f"store:{s['id']}", upd["design"]["preset"])
     if s.get("kind") == "restaurant" and body.kind != "restaurant" and await db.marketplace_products.count_documents({"store_id": s["id"], "listing_type": "dish"}):
         raise HTTPException(status_code=400, detail="Este restaurante tiene platos publicados: no puede cambiar de tipo")
     await db.mall_stores.update_one({"id": s["id"]}, {"$set": upd})
