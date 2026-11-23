@@ -172,7 +172,10 @@ No. Esta oferta incluye tu perfil completo y 3 tarjetas digitales con sus enlace
 Todos tenemos algo que compartir|We all have something to share
 Tu próxima conexión|Your next connection
 empieza aquí.|starts here.
-Cuéntanos qué quieres presentar. Nosotros lo convertimos en una tarjeta con tu esencia.|Tell us what you want to showcase. We will turn it into a card that feels like you.
+Cuéntanos qué vendes y cómo trabajas. Nosotros montamos tu perfil y tu tienda en el MALL con tus productos.|Tell us what you sell and how you work. We set up your profile and your MALL store with your products.
+Perfil + tienda con|Profile + store with
+hasta 20 productos cargados|up to 20 products loaded
+por nuestro equipo, con la plantilla básica del MALL. Pagas una vez, nosotros la montamos.|by our team, using the basic MALL template. You pay once, we set it up.
 Abre tu solicitud · Perfil + 3 tarjetas por US$30|Start your request · Profile + 3 cards for US$30
 Un solo lugar para empezar.|One place to get started.
 Elige tu tarjeta, cuéntanos tu idea y comparte tus materiales. El envío no genera ningún cobro.|Choose your card, tell us your idea and share your materials. Submitting the form does not charge you.

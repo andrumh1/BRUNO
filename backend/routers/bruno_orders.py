@@ -457,8 +457,14 @@ async def list_orders(status: Optional[str] = None, payment: Optional[str] = Non
     q = {}
     if status:
         q["production_status"] = status
+    else:
+        q["expired"] = {"$ne": True}
     if payment:
         q["payment_status"] = payment
+    # planes $30: un pago iniciado y nunca confirmado caduca a las 2 h (no se borra; deja de listarse salvo en «cancelados»)
+    cutoff = (_now() - timedelta(hours=2)).isoformat()
+    await db.service_requests.update_many({"flow": "plan", "payment_status": {"$in": ["unpaid", "pending"]}, "production_status": "pending_payment", "created_at": {"$lt": cutoff}},
+                                          {"$set": {"production_status": "cancelled", "expired": True, "updated_at": _now().isoformat()}, "$push": {"history": {"at": _now().isoformat(), "action": "plan:expired", "reason": "pago no confirmado en 2 h"}}})
     rows = await db.service_requests.find(q, {"_id": 0, "files.public_id": 0, "history": 0, "client_emails": 0}).sort("created_at", -1).to_list(300)
     return rows
 

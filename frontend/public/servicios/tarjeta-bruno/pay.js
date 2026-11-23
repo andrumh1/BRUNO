@@ -10,7 +10,7 @@ window.addEventListener('bruno:locale',()=>{if(statusMsg)show(...statusMsg);rend
 fetch('/api/bruno-service/plans').then(r=>r.ok?r.json():null).then(d=>{plans=d;render();}).catch(()=>{plans=null;render();});
 function render(){
  const market=window.BRUNO_LOCALE?.market||'US';const p=plans?.plans?.[PLAN];
- const stripeBtn=$('payStripe'),wompiBox=$('wompiBox'),label=$('payPlanLabel'),mode=$('payMode');
+ const stripeBtn=$('payStripe'),wompiBox=$('wompiForm'),label=$('payPlanLabel'),mode=$('payMode');
  if(label)label.textContent=p?(t(p.name.es,p.name.en)+' · '+(market==='CO'?p.price_label_co:p.price_label_us)):t('Cargando…','Loading…');
  if(stripeBtn){stripeBtn.hidden=market!=='US';stripeBtn.disabled=!plans||!plans.stripe_ready;stripeBtn.textContent=t('Pagar US$30 con Stripe ↗','Pay US$30 with Stripe ↗');}
  if(wompiBox){wompiBox.hidden=market!=='CO';const b=$('payWompi');if(b){b.disabled=!plans||!plans.wompi_ready;b.textContent=plans&&!plans.wompi_ready?t('Pago para Colombia aún no habilitado','Colombia payment not enabled yet'):t('Pagar COP $30.000 con Wompi ↗','Pay COP $30.000 with Wompi ↗');}}

@@ -10,6 +10,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { API, t, lang, glass, errText, auth } from "./serviceApi";
 import { PRESETS } from "@/lib/cardDesign";
 import { ACCENT_SWATCHES } from "@/components/mall/mallCatalog";
+import EN from "@/i18n/en.json";
+
+const tx = (s) => (lang() === "en" ? EN[s] || s : s);
 
 const FREE_PRESETS = PRESETS.filter((p) => !p.premium && p.id !== "custom");
 const CARD_TYPES = [["personal", "Personal", "Personal"], ["negocio", "Negocio", "Business"], ["mascota", "Mascota", "Pet"], ["guardian", "Guardián", "Guardian"], ["cv", "CV / Currículum", "CV / Résumé"]];
@@ -52,7 +55,7 @@ const TemplatePicker = ({ value, onChange, accent, onAccent }) => (
   <div className="space-y-2">
     <span className="font-semibold text-gray-800 text-sm">{t("Plantilla básica", "Basic template")}</span>
     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2" data-testid="form-template-grid">
-      {FREE_PRESETS.map((p) => <button key={p.id} type="button" onClick={() => onChange(p.id)} className={`rounded-xl border p-2 text-left text-xs ${value === p.id ? "border-[#fa632e] ring-2 ring-[#fa632e]/30 bg-white" : "border-gray-200 bg-white/60"}`} data-testid={`form-template-${p.id}`}><b className="block truncate">{p.name}</b><span className="block text-[10px] text-gray-500 truncate">{p.desc}</span></button>)}
+      {FREE_PRESETS.map((p) => <button key={p.id} type="button" onClick={() => onChange(p.id)} className={`rounded-xl border p-2 text-left text-xs ${value === p.id ? "border-[#fa632e] ring-2 ring-[#fa632e]/30 bg-white" : "border-gray-200 bg-white/60"}`} data-testid={`form-template-${p.id}`}><b className="block truncate">{tx(p.name)}</b><span className="block text-[10px] text-gray-500 truncate">{tx(p.desc)}</span></button>)}
     </div>
     <span className="font-semibold text-gray-800 text-sm block pt-1">{t("Color de acento", "Accent color")}</span>
     <div className="flex flex-wrap gap-2" data-testid="form-accent-row">{ACCENT_SWATCHES.map((c) => <button key={c} type="button" onClick={() => onAccent(c)} className={`w-8 h-8 rounded-full border-2 ${accent === c ? "border-gray-900 scale-110" : "border-white"}`} style={{ background: c }} aria-label={c} data-testid={`form-accent-${c.slice(1)}`} />)}</div>
@@ -150,7 +153,7 @@ function FormB({ orderId, token, info, onDone }) {
         <div className="flex items-center justify-between"><h3 className="font-bold text-gray-900">{t("Productos", "Products")}</h3><span className="text-xs font-semibold rounded-full bg-gray-100 px-2.5 py-1" data-testid="form-b-product-count">{filled} / {MAX}</span></div>
         {f.products.map((p, i) => (
           <div key={i} className="rounded-2xl border border-gray-200 bg-white/70 p-3 space-y-2" data-testid={`form-b-product-${i}`}>
-            <div className="flex items-center justify-between"><span className="text-xs font-bold text-gray-500">#{i + 1}</span>{f.products.length > 1 && <Button type="button" variant="ghost" size="icon" onClick={() => set("products", f.products.filter((_, j) => j !== i))} data-testid={`form-b-product-${i}-remove`}><Trash2 className="w-4 h-4" /></Button>}</div>
+            <div className="flex items-center justify-between"><span className="text-xs font-bold text-gray-500">#{i + 1}</span>{f.products.length > 1 && <Button type="button" variant="ghost" size="icon" onClick={() => { setLimitMsg(false); set("products", f.products.filter((_, j) => j !== i)); }} data-testid={`form-b-product-${i}-remove`}><Trash2 className="w-4 h-4" /></Button>}</div>
             <div className="grid sm:grid-cols-3 gap-2">
               <Input value={p.name} onChange={(e) => setP(i, "name", e.target.value)} placeholder={t("Nombre *", "Name *")} className="bg-white/80 sm:col-span-2" data-testid={`form-b-product-${i}-name`} />
               <Input value={p.price} onChange={(e) => setP(i, "price", e.target.value)} placeholder={t("Precio", "Price")} inputMode="decimal" className="bg-white/80" data-testid={`form-b-product-${i}-price`} />

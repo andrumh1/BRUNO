@@ -88,7 +88,7 @@ async def main():
 
     # --- Plan B: orden pagada simulada + 21 productos rechazados + 20 OK
     sidB = "cs_test_qa_" + uuid.uuid4().hex[:10]
-    emailB = f"qa.plan.b.{uuid.uuid4().hex[:6]}@example.com"
+    emailB = "delivered@resend.dev"
     fakeB = FakeSession(id=sidB, metadata={"kind": "bruno_plan", "plan": "B", "language": "en"}, payment_status="paid", amount_total=3000, currency="usd", customer_details={"email": emailB, "name": "QA Plan B"}, customer_email=emailB, payment_intent="pi_qa_b")
     stripe.checkout.Session.retrieve = lambda *a, **k: fakeB
     try:
@@ -132,10 +132,29 @@ async def main():
     ok("admin detalle B: formulario y productos visibles", det.get("plan") == "B" and len(det["form"]["products"]) == 20)
     rs = requests.post(f"{API}/bruno-service/plans/admin/orders/{oidB}/resend-form-email", headers=HA)
     ok("admin: reenviar formulario al equipo", rs.status_code == 200 and rs.json()["form_email_status"] in ("accepted", "retrying", "pending_configuration"), rs.text[:150])
+    # ciclo PAGADO → EN CREACIÓN → ENTREGADO
+    st = requests.post(f"{API}/bruno-service/plans/orders/{oidB}/stage", json={"stage": "delivered", "store_url": "http://inseguro"}, headers=HA)
+    ok("entrega con enlace no https → 400", st.status_code == 400, st.text[:120])
+    st = requests.post(f"{API}/bruno-service/plans/orders/{oidB}/stage", json={"stage": "in_preparation"}, headers=HA)
+    ok("marcar EN CREACIÓN", st.status_code == 200 and st.json()["production_status"] == "in_preparation", st.text[:120])
+    st = requests.post(f"{API}/bruno-service/plans/orders/{oidB}/stage", json={"stage": "delivered", "profile_url": f"{FRONT}/@qa", "store_url": f"{FRONT}/mall/store/qa", "note": "Listo"}, headers=HA)
+    ok("marcar ENTREGADO → correo de entrega al cliente", st.status_code == 200 and st.json()["production_status"] == "delivered" and st.json()["email_status"] in ("accepted", "retrying", "pending_configuration"), st.text[:200])
+    oB2 = await db.service_requests.find_one({"id": oidB}, {"_id": 0})
+    ok("orden guarda delivered_at/by y enlaces de entrega", oB2["production_status"] == "delivered" and oB2.get("delivered_by") and oB2["delivery"]["store_url"].endswith("/qa") and any(c["kind"] == "plan_delivered" for c in oB2.get("client_emails", [])), (oB2.get("delivered_by"), oB2.get("delivery")))
+    ok("orden entregada no se puede volver a mover (409)", requests.post(f"{API}/bruno-service/plans/orders/{oidB}/stage", json={"stage": "in_preparation"}, headers=HA).status_code == 409)
+    ok("usuario normal no puede cambiar etapas (403)", requests.post(f"{API}/bruno-service/plans/orders/{oid}/stage", json={"stage": "in_preparation"}, headers={"Authorization": "Bearer " + requests.post(f"{API}/auth/login", json={"email": "@viewerdos", "password": "Test1234!"}).json()["access_token"]}).status_code == 403)
+    # caducidad de pagos iniciados y no confirmados (2 h) al listar
+    old = BP._mk_order("A", "US", "qa.expired@example.com", "QA", "es", "wompi"); old["created_at"] = "2020-01-01T00:00:00+00:00"; old["payment_status"] = "pending"
+    await db.service_requests.insert_one(dict(old))
+    rows2 = requests.get(f"{API}/bruno-service/orders", headers=HA).json()
+    oe = await db.service_requests.find_one({"id": old["id"]}, {"_id": 0, "production_status": 1, "expired": 1})
+    ok("orden de plan pendiente >2 h caduca (cancelada, expired) y no aparece en «Todos»", oe["production_status"] == "cancelled" and oe.get("expired") is True and not any(r["id"] == old["id"] for r in rows2), oe)
+    ok("…pero sí aparece al filtrar cancelados", any(r["id"] == old["id"] for r in requests.get(f"{API}/bruno-service/orders", params={"status": "cancelled"}, headers=HA).json()))
+    await db.service_requests.delete_one({"id": old["id"], "email": "qa.expired@example.com"})
     adm = requests.get(f"{API}/bruno-service/plans/admin", headers=HA)
     ok("admin config planes (modo Stripe, nota Preview)", adm.status_code == 200 and adm.json()["stripe_mode"] and "A" in adm.json()["plans"], adm.text[:200])
     gen = requests.post(f"{API}/bruno-service/plans/admin/generate", headers=HA)
-    ok("generar enlaces: en Preview (clave de prueba) responde 502 con explicación; en Live crearía los links", gen.status_code in (200, 502), gen.text[:200])
+    ok("generar enlaces: en Preview (clave de prueba) responde 409 con explicación; en Live crearía los links", gen.status_code in (200, 409) and (gen.status_code == 200 or "Checkout" in (gen.json().get("detail") or gen.json()).get("error", "")), gen.text[:200])
     put = requests.put(f"{API}/bruno-service/plans/admin", json={"A": "https://buy.stripe.com/test_qa123"}, headers=HA)
     ok("guardar Payment Link manual del plan A", put.status_code == 200 and put.json()["plans"]["A"]["payment_link_url"] == "https://buy.stripe.com/test_qa123", put.text[:200])
     r = requests.post(f"{API}/bruno-service/plans/A/checkout", json={}, headers=H_ORIGIN)

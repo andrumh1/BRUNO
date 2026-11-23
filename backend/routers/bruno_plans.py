@@ -147,7 +147,7 @@ async def plans_admin_generate(user: User = Depends(get_current_user)):
         await db.money_settings.update_one({"key": SETTINGS_KEY}, {"$set": doc}, upsert=True)
     if errors and not out:
         hint = "Esta cuenta/entorno no permite crear Payment Links por API (en Preview se usa la clave de prueba). Mientras tanto el botón de pago usa Stripe Checkout con el mismo precio y la misma verificación." if mode == "emergent-test" else "Stripe rechazó la creación de los enlaces."
-        raise HTTPException(status_code=502, detail={"error": hint, "errors": errors})
+        raise HTTPException(status_code=409, detail={"error": hint, "errors": errors})
     return {**(await plans_admin(user)), "generated": list(out), "errors": errors}
 
 
@@ -234,7 +234,7 @@ async def claim(body: ClaimBody, request: Request):
     try:
         res = await claim_stripe_session(body.session_id, by="return:stripe")
     except stripe.error.StripeError as e:  # type: ignore[attr-defined]
-        raise _err("No pudimos verificar el pago con Stripe.", "We could not verify the payment with Stripe.", 502) from e
+        raise _err("No pudimos verificar el pago con Stripe. Inténtalo de nuevo en unos segundos.", "We could not verify the payment with Stripe. Try again in a few seconds.", 424) from e
     if not res["paid"]:
         return {"paid": False, "status": res.get("status"), "plan": res["plan"]}
     token = res.get("form_token") or await _issue_form_token(res["order_id"])
@@ -548,6 +548,52 @@ async def admin_resend_form_email(order_id: str, user: User = Depends(get_curren
     await db.service_requests.update_one({"id": order_id}, {"$set": {"form_email_status": status, "form_email_at": _now().isoformat()}, "$inc": {"form_email_attempts": 1}})
     await _history(order_id, "form:email_resent", user.id, status=status)
     return {"ok": True, "form_email_status": status}
+
+
+class StageBody(BaseModel):
+    stage: str
+    note: Optional[str] = None
+    profile_url: Optional[str] = None
+    card_url: Optional[str] = None
+    store_url: Optional[str] = None
+
+
+@router.post("/orders/{order_id}/stage")
+async def plan_set_stage(order_id: str, body: StageBody, user: User = Depends(get_current_user)):
+    """Ciclo del plan: PAGADO → EN CREACIÓN → ENTREGADO. Entregar registra operador y hora y envía al cliente el correo con sus enlaces."""
+    from routers.bruno_orders import _email_client, _get_order, _history, _set_production
+    if not is_staff(user):
+        raise HTTPException(status_code=403, detail="Solo el equipo autorizado")
+    o = await _get_order(order_id)
+    if o.get("flow") != "plan":
+        raise HTTPException(status_code=400, detail="Solo para órdenes de planes $30")
+    if o.get("payment_status") != "paid":
+        raise HTTPException(status_code=402, detail="La orden aún no tiene el pago confirmado")
+    if o.get("production_status") in ("delivered", "cancelled"):
+        raise HTTPException(status_code=409, detail="Esta orden ya está cerrada")
+    note = _clean(body.note, 500)
+    if body.stage == "in_preparation":
+        await _set_production(order_id, "in_preparation", user.id, note=note)
+        return {"ok": True, "production_status": "in_preparation"}
+    if body.stage != "delivered":
+        raise HTTPException(status_code=400, detail="Etapa inválida")
+    links = [(k, _clean(v, 300)) for k, v in (("profile_url", body.profile_url), ("card_url", body.card_url), ("store_url", body.store_url)) if _clean(v, 300)]
+    if any(not u.startswith("https://") for _, u in links):
+        raise HTTPException(status_code=400, detail="Los enlaces de entrega deben ser https://")
+    ts = _now().isoformat()
+    await db.service_requests.update_one({"id": order_id}, {"$set": {"delivered_at": ts, "delivered_by": user.id, "delivery": {**dict(links), "note": note, "at": ts, "by": user.id}, "updated_at": ts}})
+    await _set_production(order_id, "delivered", user.id, note=note)
+    en = o.get("language") == "en"
+    p = PLANS[o["plan"]]
+    labels = {"profile_url": ("Tu perfil BRUNO", "Your BRUNO profile"), "card_url": ("Tu tarjeta", "Your card"), "store_url": ("Tu tienda en el MALL", "Your MALL store")}
+    rows = [("Reference" if en else "Referencia", order_id), ("Plan", p["name"]["en" if en else "es"])] + [(labels[k][1 if en else 0], u) for k, u in links] + ([("Note" if en else "Nota", note)] if note else [])
+    cta = (("Open" if en else "Abrir") + " " + labels[links[0][0]][1 if en else 0].lower(), links[0][1]) if links else None
+    status = await _email_client(o, f"BRUNO · {'Delivered' if en else 'Entregado'} · {order_id[:8]}", "Your order is delivered" if en else "Tu orden está entregada",
+                                 ("Everything is ready. Here are your links and how to sign in: use the email you paid with and the «Forgot my password» option the first time if you did not have an account." if en else
+                                  "Todo quedó listo. Aquí tienes tus enlaces y cómo ingresar: usa el correo con el que pagaste y, si no tenías cuenta, la opción «Olvidé mi contraseña» la primera vez."),
+                                 rows, cta, "Thank you for trusting BRUNO + OVC." if en else "Gracias por confiar en BRUNO + OVC.", "plan_delivered")
+    await _history(order_id, "plan:delivered", user.id, links=dict(links), email=status)
+    return {"ok": True, "production_status": "delivered", "email_status": status}
 
 
 @router.post("/orders/{order_id}/form")

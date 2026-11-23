@@ -12,20 +12,22 @@ import { PlanBadge, FormBadge } from "./AdminPlansCard";
 import { t as __t } from "@/contexts/LanguageContext";
 
 /** Formulario enviado por el cliente de un plan $30 (A: tarjeta · B: tienda con hasta 20 productos). */
+const L = { personal: "Personal", negocio: "Negocio", mascota: "Mascota", guardian: "Guardián", cv: "CV", products: "Productos", services: "Servicios", restaurant: "Restaurante", rentals: "Arriendos", stripe: "Tarjeta (Stripe)", octo: "Octo", cash: "Efectivo", transfer: "Transferencia", nequi: "Nequi", daviplata: "Daviplata", zelle: "Zelle", paypal: "PayPal", other: "Otro", es: "Español", en: "Inglés" };
+const lbl = (v) => L[v] || v;
 const PlanFormView = ({ o }) => {
   const f = o.form;
   const fileUrl = (pid) => (o.files || []).find((x) => x.public_id === pid || x.name === pid)?.url;
   if (!f) return <p className="text-sm text-muted-foreground" data-testid="admin-plan-form-pending">{__t("El cliente aún no ha enviado el formulario. Recibe el enlace personal por correo al confirmarse el pago.")}</p>;
   if (o.plan === "A") {
     return (<div data-testid="admin-plan-form-a">
-      <Row k="Nombre" v={f.full_name} /><Row k="@usuario" v={f.username ? `@${f.username}` : "—"} /><Row k="Tipo" v={f.card_type} /><Row k="Correo / tel." v={`${f.email}${f.phone ? " · " + f.phone : ""}`} />
-      <Row k="Enlaces" v={(f.links || []).map((l) => `${l.label || "enlace"}: ${l.url}`).join("\n") || "—"} /><Row k="Plantilla" v={`${f.template} · ${f.accent || "—"}`} /><Row k="Idioma" v={f.language} /><Row k="Notas" v={f.notes || "—"} />
+      <Row k="Nombre" v={f.full_name} /><Row k="@usuario" v={f.username ? `@${f.username}` : "—"} /><Row k="Tipo" v={lbl(f.card_type)} /><Row k="Correo / tel." v={`${f.email}${f.phone ? " · " + f.phone : ""}`} />
+      <Row k="Enlaces" v={(f.links || []).map((l) => `${l.label || "enlace"}: ${l.url}`).join("\n") || "—"} /><Row k="Plantilla" v={`${f.template} · ${f.accent || "—"}`} /><Row k="Idioma" v={lbl(f.language)} /><Row k="Notas" v={f.notes || "—"} />
       {f.photo && fileUrl(f.photo) && <a href={fileUrl(f.photo)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline" data-testid="admin-plan-form-photo">{__t("Ver foto / logo")}</a>}
     </div>);
   }
   return (<div data-testid="admin-plan-form-b">
-    <Row k="Responsable" v={`${f.owner?.name} · ${f.owner?.email}${f.owner?.phone ? " · " + f.owner.phone : ""}`} /><Row k="Negocio" v={f.business?.name || "—"} /><Row k="Tipo de tienda" v={f.store_type} /><Row k="Tienda" v={f.store_name} /><Row k="Descripción" v={f.store_description || "—"} />
-    <Row k="Dirección" v={f.address || "—"} /><Row k="Cobertura" v={f.coverage_zone || "—"} /><Row k="Pagos" v={`${(f.payment_inside || []).join(", ") || "—"}${f.payment_outside?.length ? " · fuera: " + f.payment_outside.join(", ") : ""}`} /><Row k="Plantilla" v={`${f.template} · ${f.accent || "—"}`} /><Row k="Idioma" v={f.language} /><Row k="Notas" v={f.notes || "—"} />
+    <Row k="Responsable" v={`${f.owner?.name} · ${f.owner?.email}${f.owner?.phone ? " · " + f.owner.phone : ""}`} /><Row k="Negocio" v={f.business?.name || "—"} /><Row k="Tipo de tienda" v={lbl(f.store_type)} /><Row k="Tienda" v={f.store_name} /><Row k="Descripción" v={f.store_description || "—"} />
+    <Row k="Dirección" v={f.address || "—"} /><Row k="Cobertura" v={f.coverage_zone || "—"} /><Row k="Pagos" v={`${(f.payment_inside || []).map(lbl).join(", ") || "—"}${f.payment_outside?.length ? " · fuera de BRUNO: " + f.payment_outside.map(lbl).join(", ") : ""}`} /><Row k="Plantilla" v={`${f.template} · ${f.accent || "—"}`} /><Row k="Idioma" v={lbl(f.language)} /><Row k="Notas" v={f.notes || "—"} />
     {f.logo && fileUrl(f.logo) && <a href={fileUrl(f.logo)} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline" data-testid="admin-plan-form-logo">{__t("Ver logo")}</a>}
     <p className="text-xs font-bold mt-3 mb-1" data-testid="admin-plan-form-products-count">{__t("Productos")} · {(f.products || []).length} / 20{f.extra_products_interest ? ` · ${__t("interesado en productos adicionales")}` : ""}</p>
     <div className="space-y-1 max-h-72 overflow-auto pr-1">
@@ -46,6 +48,7 @@ export default function AdminOrderDetailPage() {
   const [note, setNote] = useState("");
   const [pay, setPay] = useState({ status: "paid", reference: "", note: "" });
   const [recipient, setRecipient] = useState({ email: "", reason: "" });
+  const [delivery, setDelivery] = useState({ profile_url: "", card_url: "", store_url: "", note: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -91,6 +94,22 @@ export default function AdminOrderDetailPage() {
             {o.files?.length ? o.files.map((f) => <a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between text-sm py-1.5 border-b border-border/50 last:border-0 hover:text-primary" data-testid="admin-order-file"><span>{f.field} · {f.name}</span><span className="text-xs text-muted-foreground">{Math.round(f.size / 1024)} KB</span></a>) : <p className="text-sm text-muted-foreground">{__t("Sin adjuntos.")}</p>}
             <p className="text-[11px] text-muted-foreground mt-2">{__t("Enlaces firmados de 15 minutos.")}</p>
           </Section>
+          {o.plan && <Section title={__t("Creación y entrega")} icon={PencilRuler} testId="admin-plan-stage">
+            <Row k="Estado" v={ps === "paid" ? "PAGADO" : ps === "in_preparation" ? "EN CREACIÓN" : ps === "delivered" ? "ENTREGADO" : ps} />
+            {o.delivery && <Row k={__t("Entregada por")} v={`${(o.delivery.by || "").slice(0, 8)} · ${(o.delivery.at || "").slice(0, 16).replace("T", " ")}${o.delivery.note ? " · " + o.delivery.note : ""}`} />}
+            {o.delivery && ["profile_url", "card_url", "store_url"].filter((k) => o.delivery[k]).map((k) => <Row key={k} k={k.replace("_url", "")} v={o.delivery[k]} />)}
+            {canEdit && o.payment_status === "paid" && <div className="mt-3 space-y-2" data-testid="admin-plan-stage-actions">
+              {ps === "paid" && <Button className="rounded-full" disabled={busy} onClick={() => act(() => axios.post(`${API}/plans/orders/${orderId}/stage`, { stage: "in_preparation" }, auth(token)), __t("Orden EN CREACIÓN"))} data-testid="admin-plan-stage-creating"><PencilRuler className="w-4 h-4 mr-1.5" />{__t("Marcar EN CREACIÓN")}</Button>}
+              {ps === "in_preparation" && <>
+                <div className="grid sm:grid-cols-3 gap-2">
+                  <Input value={delivery.profile_url} onChange={(e) => setDelivery({ ...delivery, profile_url: e.target.value })} placeholder={__t("Enlace del perfil (https://…)")} data-testid="admin-plan-delivery-profile" />
+                  {o.plan === "A" ? <Input value={delivery.card_url} onChange={(e) => setDelivery({ ...delivery, card_url: e.target.value })} placeholder={__t("Enlace de la tarjeta (https://…)")} data-testid="admin-plan-delivery-card" /> : <Input value={delivery.store_url} onChange={(e) => setDelivery({ ...delivery, store_url: e.target.value })} placeholder={__t("Enlace de la tienda (https://…)")} data-testid="admin-plan-delivery-store" />}
+                  <Input value={delivery.note} onChange={(e) => setDelivery({ ...delivery, note: e.target.value })} placeholder={__t("Nota para el cliente (opcional)")} data-testid="admin-plan-delivery-note" />
+                </div>
+                <Button className="rounded-full bg-emerald-600 hover:bg-emerald-700" disabled={busy || !(delivery.profile_url || delivery.card_url || delivery.store_url)} onClick={() => window.confirm(__t("¿Marcar como ENTREGADA? Se enviará el correo de entrega al cliente.")) && act(() => axios.post(`${API}/plans/orders/${orderId}/stage`, { stage: "delivered", ...delivery }, auth(token)), __t("Orden ENTREGADA · correo al cliente"))} data-testid="admin-plan-stage-delivered"><Send className="w-4 h-4 mr-1.5" />{__t("Marcar ENTREGADO")}</Button>
+              </>}
+            </div>}
+          </Section>}
           <Section title={__t("Producción")} icon={PencilRuler} testId="admin-order-production-actions">
             <div className="text-sm space-y-1 mb-3">
               <Row k="Tarjeta" v={o.card ? `${o.card.title || "(sin título)"} · ${o.card.is_draft ? "borrador privado" : "entregada"}${o.card.is_public ? " · pública" : " · privada"}` : "Aún no creada"} />
@@ -99,7 +118,7 @@ export default function AdminOrderDetailPage() {
               <Row k="Rondas de ajustes" v={`${o.adjustment_rounds || 0} (1 incluida)`} />
             </div>
             {o.change_requests?.length > 0 && <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 mb-3 text-sm" data-testid="admin-order-change-requests">{o.change_requests.map((c, i) => <p key={i}><b>v{c.version}</b> · {c.at.slice(0, 16)}: {c.message}</p>)}</div>}
-            {canEdit && <div className="flex flex-wrap gap-2">
+            {canEdit && o.plan !== "B" && <div className="flex flex-wrap gap-2">
               <Button className="rounded-full" disabled={busy || !["paid", "in_preparation", "changes_requested", "pending_approval", "received", "pending_payment"].includes(ps)} onClick={openEditor} data-testid="admin-order-open-editor"><PencilRuler className="w-4 h-4 mr-1.5" />{o.card_id ? __t("Editar tarjeta") : __t("Crear tarjeta")}</Button>
               {o.card_id && ps !== "approved" && <Button variant="outline" className="rounded-full" disabled={busy} onClick={() => act(() => axios.post(`${API}/orders/${orderId}/send-review`, { note }, auth(token)), (d) => { try { navigator.clipboard?.writeText(d.review_url); } catch { /* ignore */ } return `Enviada para aprobación · v${d.version} · correo ${d.email_status} · enlace copiado`; })} data-testid="admin-order-send-review"><Send className="w-4 h-4 mr-1.5" />{ps === "pending_approval" ? __t("Reenviar invitación") : __t("Enviar para aprobación")}</Button>}
               <Button variant="ghost" className="rounded-full text-destructive" disabled={busy} onClick={() => window.confirm("¿Cancelar este pedido? La tarjeta en preparación se conserva como borrador privado.") && act(() => axios.post(`${API}/orders/${orderId}/status`, { production_status: "cancelled", note }, auth(token)), "Pedido cancelado")} data-testid="admin-order-cancel"><XCircle className="w-4 h-4 mr-1.5" />{__t("Cancelar pedido")}</Button>

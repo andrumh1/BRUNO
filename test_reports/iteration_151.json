@@ -1,0 +1,52 @@
+{
+  "summary": "Frontend E2E of BRUNO Planes $30 (Fase 1+2) + premium gift chat. Tested: landings A/B (pay panel, Stripe redirect to checkout.stripe.com for A and B, ES/EN toggle, US/CO market, resend link), form gating (no token / bad token locked), Plan B form with 20 products + 21st blocked + submit + reload=done, Plan A form (username availability taken/free, card types, links, template grid, accents, language, consent error, submit), admin /admin/pedidos (plans card, generate, save invalid/valid/clear, filter tabs, plan + form badges), admin order detail Plan B (fields, 20/20 products, email status, resend toast), gift chat caption + editor navigation, mobile 390px overflow. Found & fixed 2 bugs in landing pay.js (CO market). Remaining: Generar enlaces error message swallowed by Cloudflare (502), no explicit EN CREACIÓN/ENTREGADO lifecycle controls for plan orders, minor i18n/design items.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/bruno-service/plans/admin/generate", "issue": "Backend raises HTTPException 502 with explanatory detail, but Cloudflare/ingress replaces 502 bodies, so frontend toast shows 'The origin web server returned an invalid or incomplete response to Cloudflare...' instead of the app's hint. Use a non-5xx-gateway code (e.g. 409/424/400) for expected Stripe failures. Same risk at bruno_plans.py line 237 (claim: 'No pudimos verificar el pago con Stripe', 502)."},
+      {"endpoint": "POST /api/bruno-service/plans/{A|B}/checkout", "issue": "Every click on 'Pagar con Stripe' inserts a pending service_request + payment (line 292). Abandoned checkouts accumulate pending orders (2 created by this test run). Consider not listing/ expiring them."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Landing pay.js (both plans)", "issue": "FIXED BY TESTER: pay.js looked up $('wompiBox') but HTML id is 'wompiForm' -> Wompi box never shown for CO and button never set to disabled/'Pago para Colombia aún no habilitado'.", "selector": "#wompiForm / #payWompi", "priority": "HIGH"},
+      {"component": "Landing pay.js (both plans)", "issue": "FIXED BY TESTER: stripeBtn.hidden=true had no effect because .btn{display:inline-flex} overrides the hidden attribute (no generic [hidden] rule) -> Stripe button still visible in CO market. Added stripeBtn.style.display toggle.", "selector": "#payStripe", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Admin Generar enlaces", "issue": "Does not crash, but error toast shows generic Cloudflare 502 text, not the app explanation (see backend minor).", "affected_selectors": ["admin-plans-generate"]},
+      {"flow": "Plan order lifecycle PAGADO -> EN CREACIÓN -> ENTREGADO", "issue": "Admin order detail for plan orders only exposes legacy controls (Crear tarjeta/editor, Enviar para aprobación, Cancelar, pago refunded/disputed). No explicit button to mark plan order 'En creación' / 'Entregado' (esp. Plan B store, where 'Crear tarjeta' is not the deliverable). Not clicked to avoid creating cards.", "affected_selectors": ["admin-order-production-actions", "admin-order-open-editor"]}
+    ],
+    "design_issues": [
+      {"screen": "Public plan form /servicios/formulario/*", "issues": ["App bottom nav bar + floating AI/chat bubbles render over the public plan form (overlaps template grid on desktop); public form should hide app chrome", "Template names/descriptions in grid stay Spanish in EN mode (Clásico, 'Avatar centrado y limpio')", "Admin form detail shows raw values (products, stripe, classic, es) instead of labels"]},
+      {"screen": "Landing tienda-mall (EN)", "issues": ["Hero paragraph 'Perfil + tienda con hasta 20 productos cargados... Pagas una vez, nosotros la montamos.' not translated in EN", "Contact lead in Plan B still says 'Nosotros lo convertimos en una tarjeta con tu esencia' (card copy in store landing)"]},
+      {"screen": "Plan B form limit", "issue_note": "", "issues": ["Add product button stays enabled at 20/20 (click shows limit message, no 21st created) - acceptable; limit message stays visible after deleting a product (limitMsg never reset)"]},
+      {"screen": "Chat gift message", "issues": ["Gift caption duplicates header + body with 🎁 twice; 'Guardar en mi BRUNO' shown to the owner of the card"]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Change /plans/admin/generate (and claim verify) error status from 502 to a non-gateway code (e.g. 409/424) so the explanatory detail reaches the UI through Cloudflare",
+    "Add explicit admin controls for plan orders lifecycle (EN CREACIÓN / ENTREGADO), especially for Plan B",
+    "Hide app bottom nav / floating bubbles on /servicios/formulario/* public pages",
+    "Translate tienda-mall hero paragraph + Plan B contact-lead copy; translate template names in plan form EN mode",
+    "Review the 2 tester fixes in public/servicios/{tarjeta-bruno,tienda-mall}/pay.js (wompiBox fallback, stripeBtn.style.display); optionally add a generic [hidden]{display:none!important} CSS rule instead",
+    "Consider expiring/hiding pending plan orders created by abandoned Stripe checkouts"
+  ],
+  "critical_code_review_comments": [
+    "pay.js id mismatch (wompiBox vs wompiForm) shows lack of a CO-market UI test; landings duplicated pay.js in two folders (DRY) - already diverged in error handling (tienda-mall uses e.detail.error only)",
+    "FormB addProduct uses MAX guard but limitMsg is never reset when products removed",
+    "PlanFormPage: submit disabled until consent so form-error for consent only reachable via programmatic submit (backend message shown correctly)"
+  ],
+  "updated_files": [
+    "/app/frontend/public/servicios/tarjeta-bruno/pay.js",
+    "/app/frontend/public/servicios/tienda-mall/pay.js",
+    "/app/frontend/public/servicios/tarjeta-bruno/index.html (sed changed #signInLink[hidden]{display:none} -> !important, harmless)",
+    "/app/frontend/public/servicios/tienda-mall/index.html (same harmless change)"
+  ],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "90%"},
+  "seed_data_creation": "Submitted forms on given orders eef3760f (B, 20 products, store TEST_Tienda QA) and 8752d032 (A, TEST_QA Persona). Created via helper plan_sim_paid.py B: order a25e67b7-dcb7-43fc-9729-8416888bb1f6 (paid, form pending, unsubmitted). 2 pending orders created by Stripe checkout redirects (not completed). Admin plan A payment link set to https://buy.stripe.com/test_qa123 then cleared back to null (verified A and B null). Orders not deleted per instructions.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Landings are static HTML in /app/frontend/public/servicios/*; pay.js duplicated per folder. Stripe redirect works (cs_test sessions). Wompi not configured -> payWompi disabled with 'Pago para Colombia aún no habilitado' (after tester fix). Generate links returns 502 replaced by Cloudflare body. Use tests/plan_sim_paid.py A|B for fresh form URLs; unsubmitted B order a25e67b7 available (token Khy_GSJRZLUPucO0d-OpEopap1QMOm92vjPpixYdJXo). Login uses @username in email field.",
+  "rca of the issue": "CO market bug: pay.js render() queried document.getElementById('wompiBox') which doesn't exist (HTML form id='wompiForm'), so the if(wompiBox) block never ran: box stayed hidden and button state/text never updated. Separately, stripeBtn.hidden=true did not hide the button since the author CSS .btn{display:inline-flex} beats the UA [hidden] rule. Fix: fallback lookup to wompiForm and inline style.display toggle. Generate 502: HTTPException(502) at bruno_plans.py:150 -> Cloudflare intercepts 5xx gateway codes and returns its own JSON, losing detail."
+}

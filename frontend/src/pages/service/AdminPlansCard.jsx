@@ -24,13 +24,13 @@ export const AdminPlansCard = ({ token, admin }) => {
   const generate = async () => {
     setBusy(true);
     try { const r = await axios.post(`${API}/plans/admin/generate`, {}, auth(token)); setData(r.data); setEdit({ A: r.data.plans.A.payment_link_url || "", B: r.data.plans.B.payment_link_url || "" }); brunoToast.success(__t("Enlaces de pago creados en Stripe")); }
-    catch (e) { const d = e.response?.data?.detail; brunoToast.error(typeof d === "string" ? d : d?.error || __t("No se pudieron generar los enlaces")); }
+    catch (e) { const d = e.response?.data?.detail ?? e.response?.data; brunoToast.error(typeof d === "string" ? d : d?.error || __t("No se pudieron generar los enlaces"), { duration: 9000 }); }
     finally { setBusy(false); }
   };
   const save = async () => {
     setBusy(true);
     try { const r = await axios.put(`${API}/plans/admin`, edit, auth(token)); setData(r.data); brunoToast.success(__t("Enlaces guardados")); }
-    catch (e) { brunoToast.error(e.response?.data?.detail || __t("No se pudieron guardar")); } finally { setBusy(false); }
+    catch (e) { const d = e.response?.data?.detail ?? e.response?.data; brunoToast.error(typeof d === "string" ? d : d?.error || __t("No se pudieron guardar")); } finally { setBusy(false); }
   };
   return (
     <div className="rounded-2xl border border-border bg-card p-4 mb-4" data-testid="admin-plans-card">
