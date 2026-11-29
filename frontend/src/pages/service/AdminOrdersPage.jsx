@@ -24,7 +24,7 @@ export default function AdminOrdersPage() {
   const load = () => axios.get(`${API}/orders`, { ...auth(token), params: status ? { status } : {} }).then((r) => setRows(r.data)).catch((e) => setError(e.response?.status === 403 ? __t("Acceso solo para el equipo autorizado de BRUNO.") : __t("No se pudieron cargar los pedidos.")));
   useEffect(() => { if (token) load(); }, [token, status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const list = (rows || []).filter((o) => (!q || [o.id, o.name, o.email, o.card_name].join(" ").toLowerCase().includes(q.toLowerCase())) && (!plan || (plan === "legacy" ? !o.plan : o.plan === plan)));
+  const list = (rows || []).filter((o) => (!q || [o.id, o.name, o.email, o.card_name].join(" ").toLowerCase().includes(q.toLowerCase())) && (!plan || (plan === "legacy" ? !o.plan && o.flow !== "card_activation" : plan === "activation" ? o.flow === "card_activation" : o.plan === plan)));
   return (
     <div className="min-h-screen bg-background px-4 py-6 pb-28" data-testid="admin-orders-page">
       <div className="max-w-5xl mx-auto">
@@ -44,7 +44,7 @@ export default function AdminOrdersPage() {
         <AdminOperatorsCard token={token} admin={access.admin} />
         {access.staff && !access.admin && <p className="text-xs text-muted-foreground mb-3 rounded-xl bg-muted/50 px-3 py-2" data-testid="admin-operator-notice">{__t("Espacio de operador: aquí ves las órdenes y creas lo que el cliente pagó. La configuración de pagos y las finanzas son solo del administrador.")}</p>}
         <div className="flex gap-1 rounded-full bg-muted p-1 mb-4 w-fit max-w-full overflow-x-auto whitespace-nowrap" role="tablist" data-testid="admin-orders-plan-tabs">
-          {[["", "Todos"], ["A", "Plan A · Tarjeta"], ["B", "Plan B · Tienda MALL"], ["legacy", "Solicitudes anteriores"]].map(([v, l]) => <button key={v} role="tab" aria-selected={plan === v} onClick={() => setPlan(v)} className={`h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${plan === v ? "bg-background shadow" : "text-muted-foreground"}`} data-testid={`admin-orders-plan-${v || "all"}`}>{__t(l)}</button>)}
+          {[["", "Todos"], ["A", "Plan A · Tarjeta"], ["B", "Plan B · Tienda MALL"], ["activation", "Activaciones US$5"], ["legacy", "Solicitudes anteriores"]].map(([v, l]) => <button key={v} role="tab" aria-selected={plan === v} onClick={() => setPlan(v)} className={`h-8 shrink-0 rounded-full px-3 text-xs font-semibold ${plan === v ? "bg-background shadow" : "text-muted-foreground"}`} data-testid={`admin-orders-plan-${v || "all"}`}>{__t(l)}</button>)}
         </div>
         {error && <p className="text-sm text-destructive" data-testid="admin-orders-error">{error}</p>}
         {rows && list.length === 0 && !error && <p className="text-sm text-muted-foreground" data-testid="admin-orders-empty">{__t("No hay pedidos con ese filtro.")}</p>}
@@ -53,7 +53,7 @@ export default function AdminOrdersPage() {
             <button key={o.id} type="button" onClick={() => navigate(`/admin/pedidos/${o.id}`)} className="w-full text-left rounded-2xl border border-border bg-card p-4 hover:bg-muted/40 transition-colors" data-testid={`admin-order-row-${o.id}`}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="font-mono text-xs text-muted-foreground">{o.id.slice(0, 8)}</span>
-                <PlanBadge plan={o.plan} />
+                {o.flow === "card_activation" ? <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-bold" data-testid="activation-badge">US$5 · {o.type_label || o.type}{o.payment_provider === "octo" ? " · Octo Oro" : ""}{o.premium_template ? " · +premium" : ""}</span> : <PlanBadge plan={o.plan} />}
                 <span className="font-semibold">{o.card_name}</span>
                 <span className="text-xs text-muted-foreground">· {o.type} · {o.market} · {o.currency} {o.amount?.toLocaleString("es-CO")}</span>
                 <span className="text-xs text-muted-foreground ml-auto">{(o.created_at || "").slice(0, 10)}</span>

@@ -5,6 +5,7 @@ import { CardBackground } from "./modules/CardBackground";
 import { CardHeader } from "./modules/CardHeader";
 import { ContactBlock, SocialBlock, CtaBlock } from "./modules/ActionBlocks";
 import { GalleryBlock, LocationBlock, QRBlock, TypeFieldsBlock } from "./modules/InfoBlocks";
+import { SubcardsBlock } from "./modules/SubcardsBlock";
 import { LinksBlock, FeaturedBlock, ProBlock, PurposeContactsBlock } from "./modules/ShowcaseBlocks";
 import { SectionTitle } from "./modules/Surface";
 import { bodyFont, spacingPx, depthShadow, rgba } from "@/lib/cardDesign";
@@ -39,6 +40,7 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
     gallery: () => on("gallery") && <GalleryBlock key="gallery" data={data} design={design} />,
     location: () => on("location") && <LocationBlock key="location" data={data} design={design} />,
     typeFields: () => on("typeFields") && <TypeFieldsBlock key="typeFields" data={data} design={design} />,
+    subcards: () => on("subcards") && <SubcardsBlock key="subcards" cardId={cardId} data={data} design={design} />,
     qr: () => on("qr") && <QRBlock key="qr" cardId={cardId} design={design} data={data} />,
     cta: () => on("cta") && <CtaBlock key="cta" design={design} />,
   };

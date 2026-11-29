@@ -32,6 +32,7 @@ const ComponentsPanel = ({ design, updateDesign }) => {
       <Section title={__t("Encabezado")} testId="section-header-components">
         <ToggleRow label={__t("Banner")} checked={design.components.banner !== false && design.banner.enabled} onChange={(v) => updateDesign({ components: { banner: v }, banner: { enabled: v } })} testId="component-toggle-banner" />
         <ToggleRow label={__t("Avatar")} checked={design.components.avatar !== false} onChange={(v) => updateDesign({ components: { avatar: v } })} testId="component-toggle-avatar" />
+        <ToggleRow label={__t("Subtarjetas")} desc={__t("Promociones, reservas, cupones… publicadas en esta tarjeta")} checked={design.components.subcards !== false} onChange={(v) => updateDesign({ components: { subcards: v } })} testId="component-toggle-subcards" />
       </Section>
       <Section title={__t("Cuerpo de la tarjeta")} testId="section-body-components">
         <p className="text-[11px] text-muted-foreground -mt-1">{__t("Activa, desactiva y arrastra para cambiar el orden.")}</p>

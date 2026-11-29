@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, Sparkles } from "lucide-react";
 import CardRenderer from "@/components/cards/CardRenderer";
-import { DEFAULT_DESIGN, PRESETS, SAMPLE_DATA, SHOWCASE_SAMPLE, applyPreset } from "@/lib/cardDesign";
+import { DEFAULT_DESIGN, PRESETS, SAMPLE_DATA, SHOWCASE_SAMPLE, applyPreset, CARD_TYPES } from "@/lib/cardDesign";
 import { PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates";
 import { t as __t } from "@/contexts/LanguageContext";
 
@@ -23,6 +23,17 @@ export const ScaledPreview = ({ data, design, width = 390, className = "" }) => 
   );
 };
 
+/** Compatibilidad de cada plantilla con los tipos de tarjeta (las plantillas son de diseño: todas sirven; las «showcase» se recomiendan para tipos con foto protagonista). */
+export const SHOWCASE_TYPES = ["personal", "curriculum", "servicios", "mascotas", "guardian"];
+export const compatFor = (p) => (p.showcase ? SHOWCASE_TYPES : "all");
+export const CompatChip = ({ preset, cardType, compact }) => {
+  const c = compatFor(preset);
+  const all = c === "all";
+  const ok = all || !cardType || c.includes(cardType);
+  const names = all ? __t("Todos los tipos") : c.map((t) => __t(CARD_TYPES.find((x) => x.value === t)?.label || t)).join(" · ");
+  return <span className={`inline-block max-w-full truncate rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${ok ? "bg-muted text-muted-foreground" : "bg-amber-400/20 text-amber-800 dark:text-amber-200"}`} title={names} data-testid={`preset-compat-${preset.id}`} data-ok={ok ? "1" : "0"}>{compact ? (all ? __t("Todos") : ok ? __t("Compatible") : __t("Otro tipo")) : ok ? `${__t("Compatible")}: ${names}` : `${__t("Recomendada para")}: ${names}`}</span>;
+};
+
 const PresetPicker = ({ value, onPick, data, compact = false, licenses = [], showPremium = true }) => {
   const own = data?.title ? { title: data.title, subtitle: data.subtitle, avatar_url: data.avatar_url || SAMPLE_DATA.avatar_url, banner_url: data.banner_url || undefined } : {};
   const sampleFor = (p) => { const base = p.showcase ? SHOWCASE_SAMPLE : SAMPLE_DATA; return { ...base, ...Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined)), __premiumStatic: true }; };
@@ -40,6 +51,7 @@ const PresetPicker = ({ value, onPick, data, compact = false, licenses = [], sho
         <div className="px-1 pt-1.5 pb-0.5">
           <div className="text-xs font-semibold leading-tight truncate" title={__t(p.name)}>{__t(p.name)}</div>
           {!compact && <div className="text-[10px] text-muted-foreground leading-tight">{__t(p.desc)}</div>}
+          <div className="mt-1"><CompatChip preset={p} cardType={data?.card_type} compact={compact} /></div>
           {p.premium && !compact && <div className="text-[10px] font-semibold mt-0.5 text-amber-700 dark:text-amber-300" data-testid={`preset-premium-price-${p.id}`}>{owned ? __t("Activa en esta tarjeta") : `US$ ${PREMIUM_PRICE_USD} · ${PREMIUM_PRICE_OCTO_A} Oro`}</div>}
         </div>
       </button>

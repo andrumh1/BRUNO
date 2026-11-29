@@ -275,6 +275,9 @@ async def create_card(card_input: CardCreate, current_user: User = Depends(get_c
         card_dict['card_design_version'] = DESIGN_VERSION
     card_dict = await _premium_write_rules(None, None, card_dict)
     card_obj = Card(**card_dict)
+    needs_activation = not card_obj.is_draft and await _activation_gate({"id": card_obj.id, "card_type": card_obj.card_type})
+    if needs_activation:
+        card_obj.is_draft = True  # se conserva como borrador; el cliente abre la activación
 
     card_doc = card_obj.model_dump()
     card_doc['created_at'] = card_doc['created_at'].isoformat()
@@ -285,10 +288,18 @@ async def create_card(card_input: CardCreate, current_user: User = Depends(get_c
         await search_sync.index_card(card_doc); await search_sync.index_user(current_user.id)
     except Exception:
         pass
+    if needs_activation:
+        raise HTTPException(status_code=402, detail={"code": "activation_required", "card_id": card_obj.id, "card_type": card_obj.card_type, "message": "Esta tarjeta necesita su activación única (US$5 o 500 Octo Oro) antes de publicarse. Se guardó como borrador."})
     return card_obj
 
 
 PUBLIC_VISIBLE = {"is_public": True, **NOT_DRAFT, "production_hidden": {"$ne": True}}
+
+
+async def _activation_gate(card: dict) -> bool:
+    """Tipos de pago (Sección 1): publicar exige el derecho de activación de ESA tarjeta; con el interruptor apagado no cambia nada."""
+    from routers.card_activation import requires_activation
+    return await requires_activation(card)
 
 
 async def _cards_of_user(user_id: str, viewer_id: Optional[str], skip: int = 0, limit: int = 50) -> list:
@@ -394,6 +405,11 @@ async def update_card(
         if not existing.get("legacy_template"):
             update_data["legacy_template"] = existing.get("template_id") or "default"
     update_data = await _premium_write_rules(card_id, existing, update_data)
+    will_publish = update_data.get("is_draft") is False or (not existing.get("is_draft") and update_data.get("is_draft") is None)
+    new_type = update_data.get("card_type") or existing.get("card_type")
+    needs_activation = will_publish and (update_data.get("is_draft") is False or new_type != existing.get("card_type")) and await _activation_gate({"id": card_id, "card_type": new_type})
+    if needs_activation:
+        update_data["is_draft"] = True  # los cambios se guardan, pero la tarjeta no se publica hasta activarla
     if "store_id" in update_data:
         sid = update_data["store_id"]
         if sid == "":
@@ -408,6 +424,8 @@ async def update_card(
         await search_sync.index_card(updated)
     except Exception:
         pass
+    if needs_activation:
+        raise HTTPException(status_code=402, detail={"code": "activation_required", "card_id": card_id, "card_type": new_type, "message": "Esta tarjeta necesita su activación única (US$5 o 500 Octo Oro) antes de publicarse. Tus cambios siguen guardados como borrador."})
     updated = await _gate_one(updated, current_user.id, preview=True)
     return Card(**_deserialize(updated))
 

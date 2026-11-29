@@ -1,4 +1,5 @@
 /* Crear / editar una tienda del MALL (primera gratis, adicionales $20 vía Stripe) con colecciones; tipo Restaurante con cocina, horario, domicilios y enlaces. */
+import BusinessSubcardsEntry from "@/components/cards/BusinessSubcardsEntry";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
@@ -215,6 +216,7 @@ export default function StoreEditorPage() {
         <Button type="submit" className="w-full rounded-full" size="lg" disabled={saving} data-testid="store-submit-btn">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : isEdit ? __t("Guardar cambios") : extraFee ? `${__t("Crear tienda")} · $${cat.extra_store_usd}` : __t("Crear tienda gratis")}</Button>
       </form>
       {isEdit && <div className="max-w-2xl mx-auto px-4 pb-6"><Collections storeId={storeId} collections={store.collections} onChanged={loadStore} token={token} isRest={isRest} /></div>}
+      {isEdit && <div className="max-w-2xl mx-auto px-4 pb-6"><BusinessSubcardsEntry /></div>}
       {isEdit && (
         <div className="max-w-2xl mx-auto px-4 pb-10 space-y-6">
           <div className="rounded-2xl border p-4 flex items-center justify-between gap-3" data-testid="store-design-box">

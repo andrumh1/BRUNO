@@ -31,7 +31,7 @@ CURRENCY = {"US": "USD", "CO": "COP"}
 
 # Valores iniciales editables por el administrador (nada se cobra hasta que `activation.payments_enabled` sea true).
 DEFAULT_SETTINGS = {
-    "activation": {"payments_enabled": False, "prices": {"US": 9.99, "CO": 39900}, "label": {"es": "Activación única de tarjeta de evento", "en": "One-time event card activation"}},
+    "activation": {"payments_enabled": False, "prices": {"US": 5.00, "CO": 20000}, "label": {"es": "Activación única de tarjeta de evento (US$5 · COP 20.000)", "en": "One-time event card activation (US$5 · COP 20,000)"}},
     "storage": {"included_bytes": 1 * GB, "max_photos": 500, "max_file_bytes": 15 * MB, "retention_days": 730,
                 "packs": [{"id": "pack_1gb", "label": "+1 GB · +500 fotos", "bytes": 1 * GB, "photos": 500, "prices": {"US": 4.99, "CO": 19900}, "active": True},
                           {"id": "pack_5gb", "label": "+5 GB · +2.500 fotos", "bytes": 5 * GB, "photos": 2500, "prices": {"US": 14.99, "CO": 59900}, "active": True}]},

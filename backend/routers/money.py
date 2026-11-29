@@ -38,7 +38,7 @@ router = APIRouter(prefix="/api/money", tags=["money"])
 stripe.api_key = resolve_stripe_key()
 
 # Kinds whose revenue is BRUNO's own (no creator share, no commission split)
-PLATFORM_KINDS = {"piup", "promotion", "credits", "mall_store", "premium_template"}
+PLATFORM_KINDS = {"piup", "promotion", "credits", "mall_store", "premium_template", "card_activation"}
 CREATOR_KINDS = {"live_ticket": "live_ticket_pct", "gift": "gift_pct", "marketplace": "marketplace_pct"}
 
 # Stripe Connect Express payout eligibility (seller side). Accepting a buyer card from a country ≠ paying a seller there.
@@ -339,6 +339,20 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         body.quantity = 1
         return {"name": f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PT.PREMIUM_TEMPLATES[body.option]['name']} · {target['name'] or 'tarjeta'}", "unit_minor": PT.PRICE_USD_MINOR, "currency": "usd", "seller_id": None,
                 "meta": {"card_id": body.ref_id, "template_id": body.option, "target_kind": target["kind"], "gift": bool(target.get("gift")), "owner_id": target["owner_id"]}}
+    if k == "card_activation":
+        from routers.card_activation import PAID_TYPES, entitlement_of, quote, _own_card as _own_act_card
+        from utils import features as FEAT
+        if not await FEAT.is_on("paid_cards"):
+            raise HTTPException(status_code=404, detail="La activación de tarjetas no está disponible")
+        card = await _own_act_card(body.ref_id, buyer)
+        if card["card_type"] not in PAID_TYPES:
+            raise HTTPException(status_code=400, detail="Este tipo de tarjeta no requiere activación")
+        if await entitlement_of(card["id"]):
+            raise HTTPException(status_code=409, detail="Esta tarjeta ya está activada")
+        q = await quote(card, buyer, "US", body.option == "with_template")
+        body.quantity = 1
+        return {"name": f"Activación de tarjeta {card['card_type']} · {card.get('title') or 'tarjeta'}" + (" + plantilla premium" if q["with_template"] else ""), "unit_minor": q["totals"]["usd_minor"], "currency": "usd", "seller_id": None,
+                "meta": {"card_id": card["id"], "card_type": card["card_type"], "template_id": q["preset"] if q["with_template"] else None, "owner_id": buyer.id}}
     if k == "promotion":
         pk = PROMO_PACKAGES.get(body.option or "")
         post = await db.posts.find_one({"id": body.ref_id, "user_id": buyer.id}, {"_id": 0, "id": 1})
@@ -569,7 +583,7 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
         line_items.append({"price_data": ship_pd, "quantity": 1})
     meta = {"ledger_id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id") or ""}
     kwargs = dict(mode="subscription" if is_sub else "payment", line_items=line_items, client_reference_id=entry_id,
-                  **({"expires_at": int(_time.time()) + CHECKOUT_TTL_MINUTES * 60} if body.kind in ("marketplace", "premium_template") and not is_sub else {}),
+                  **({"expires_at": int(_time.time()) + CHECKOUT_TTL_MINUTES * 60} if body.kind in ("marketplace", "premium_template", "card_activation") and not is_sub else {}),
                   success_url=f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&kind={body.kind}&ref={body.ref_id}",
                   cancel_url=f"{body.origin_url}/payment/cancel?kind={body.kind}&ref={body.ref_id}", metadata=meta)
     if is_sub:
@@ -627,6 +641,13 @@ async def _fulfil(entry: dict):
     elif k == "premium_template":
         from routers.premium_templates import grant_license
         await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), gifted_by=entry["buyer_id"] if m.get("gift") else None)
+    elif k == "card_activation":
+        from routers.card_activation import grant_entitlement
+        await grant_entitlement(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], card_type=m.get("card_type") or "", paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), currency=entry.get("currency") or "usd", template_id=m.get("template_id"))
+        if m.get("template_id"):
+            from routers.premium_templates import grant_license
+            from utils import premium_templates as PT
+            await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=PT.PRICE_USD_MINOR)
     elif k == "promotion":
         from datetime import timedelta
         ends = (datetime.now(timezone.utc) + timedelta(days=int(m.get("days") or 7))).isoformat()
@@ -928,7 +949,7 @@ async def expire_stale_checkouts(max_age_minutes: int = CHECKOUT_TTL_MINUTES) ->
     Primero se cierra la sesión en Stripe (si ya se pagó, Stripe lo rechaza y el webhook completa el pedido); idempotente."""
     from datetime import timedelta
     cutoff = (datetime.now(timezone.utc) - timedelta(minutes=max_age_minutes)).isoformat()
-    rows = await db.ledger_entries.find({"status": "initiated", "kind": {"$in": ["marketplace_order", "marketplace", "premium_template"]}, "parent_id": {"$exists": False}, "created_at": {"$lt": cutoff}, "session_id": {"$ne": None}},
+    rows = await db.ledger_entries.find({"status": "initiated", "kind": {"$in": ["marketplace_order", "marketplace", "premium_template", "card_activation"]}, "parent_id": {"$exists": False}, "created_at": {"$lt": cutoff}, "session_id": {"$ne": None}},
                                         {"_id": 0, "id": 1, "session_id": 1, "kind": 1}).limit(200).to_list(200)
     expired, skipped = 0, 0
     for e in rows:

@@ -20,6 +20,11 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
 import { PremiumPurchaseSheet } from "@/components/cards/PremiumPurchaseSheet";
 import { isPremiumPreset, premiumTemplate, PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates";
+import CardTypeCatalog from "@/components/cards/CardTypeCatalog";
+import { ActivationSheet } from "@/components/cards/ActivationSheet";
+import SubcardsPanel from "@/components/cards/builder/SubcardsPanel";
+import { useFeatures } from "@/hooks/useFeatures";
+import { Layers, BadgeCheck } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -39,7 +44,19 @@ const PremiumBar = ({ preset, licensed, onBuy }) => {
 const TABS = [
   { id: "content", label: __t("Contenido"), Icon: Type }, { id: "media", label: __t("Multimedia"), Icon: ImageIcon }, { id: "social", label: __t("Redes"), Icon: Share2 },
   { id: "design", label: __t("Diseño"), Icon: Palette }, { id: "components", label: __t("Componentes"), Icon: LayoutGrid }, { id: "effects", label: __t("Efectos"), Icon: Sparkles }, { id: "type", label: __t("Campos del tipo"), Icon: ListChecks },
+  { id: "subcards", label: __t("Subtarjetas"), Icon: Layers, feature: "subcards" },
 ];
+
+const PAID_TYPES = ["evento", "invitacion", "empresarial", "oferta_trabajo", "busqueda_personal", "solicitud_servicio", "antesala"];
+
+/** Barra de activación (tipos de pago): estado real del derecho de esta tarjeta y acceso al resumen de pago. */
+const ActivationBar = ({ entitled, onActivate, cardType }) => (
+  <div className={`px-3 sm:px-5 py-2 text-xs flex items-center gap-2 border-b ${entitled ? "bg-emerald-500/10 border-emerald-500/20" : "bg-primary/10 border-primary/20"}`} data-testid="activation-bar" data-entitled={entitled ? "1" : "0"}>
+    <BadgeCheck className={`w-4 h-4 shrink-0 ${entitled ? "text-emerald-600" : "text-primary"}`} />
+    <span className="flex-1 min-w-0 truncate">{entitled ? <><b>{__t("Tarjeta activada")}</b> · {__t("publica, comparte y edita sin cobros adicionales")}</> : <><b>{__t("Activación única")}</b> · {__t("esta tarjeta")} ({__t(cardType)}) {__t("se publica al activarla")} · US$ 5 / 500 {__t("Oro")}</>}</span>
+    {!entitled && <Button size="sm" className="rounded-full h-8" onClick={onActivate} data-testid="activation-bar-activate">{__t("Activar")}</Button>}
+  </div>
+);
 const DEVICES = [{ id: "mobile", w: 390, Icon: Smartphone }, { id: "tablet", w: 720, Icon: Tablet }, { id: "desktop", w: 1080, Icon: Monitor }];
 
 const SaveStatus = ({ status }) => {
@@ -72,7 +89,19 @@ export default function CardBuilderPage() {
     brunoToast.success(__t("Tarjeta del paquete guardada")); navigate(`/asesores/paquete/${packageId}`);
   };
   const b = useCardBuilder({ cardId, token, onCreated: (id) => navigate(`/cards/${id}/edit`, { replace: true }) });
-  const [tab, setTab] = useState(() => (["content", "media", "social", "design", "components", "effects", "type"].includes(new URLSearchParams(window.location.search).get("tab")) ? new URLSearchParams(window.location.search).get("tab") : "content"));
+  const features = useFeatures();
+  const [tab, setTab] = useState(() => (["content", "media", "social", "design", "components", "effects", "type", "subcards"].includes(new URLSearchParams(window.location.search).get("tab")) ? new URLSearchParams(window.location.search).get("tab") : "content"));
+  const [typeStep, setTypeStep] = useState(() => !cardId && !new URLSearchParams(window.location.search).get("type") && !orderId && !packageId && !localStorage.getItem("bruno_pending_template"));
+  const [activate, setActivate] = useState(false);
+  const [entitlement, setEntitlement] = useState(undefined); // undefined = sin consultar
+  const [subcardsPreview, setSubcardsPreview] = useState(null);
+  const loadEntitlement = useCallback((id) => { if (!id || !token) return; axios.get(`${API}/card-activation/cards/${id}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setEntitlement(r.data)).catch(() => {}); }, [token]);
+  useEffect(() => { loadEntitlement(b.id); }, [b.id, loadEntitlement]);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("activated") === "1" && b.id) { loadEntitlement(b.id); brunoToast.success(__t("Pago recibido: tu tarjeta está activada. Ya puedes publicarla.")); }
+  }, [b.id, loadEntitlement]);
+  useEffect(() => { const h = () => setActivate(true); window.addEventListener("bruno:activation-required", h); return () => window.removeEventListener("bruno:activation-required", h); }, []);
   const [device, setDevice] = useState("mobile");
   const [mobilePreview, setMobilePreview] = useState(false);
   const [styleStep, setStyleStep] = useState(!cardId);
@@ -99,6 +128,9 @@ export default function CardBuilderPage() {
   const premiumActive = isPremiumPreset(preset);
   const premiumLicensed = premiumActive && licenses.some((l) => l.template_id === preset);
   const premiumCtx = { active: premiumActive, licensed: premiumLicensed, licenses, onBuy: openBuy };
+  const paidType = features.paid_cards && PAID_TYPES.includes(card.card_type) && !orderId && !packageId;
+  const showActivation = paidType && entitlement?.required;
+  const previewCard = features.subcards && subcardsPreview?.length ? { ...card, __subcards_preview: subcardsPreview.map((s) => ({ id: s.id, kind: s.kind, title: s.config?.title, description: s.config?.description, image: s.config?.image, state: s.state, ends_at: s.config?.ends_at, limit: s.config?.limit, used: s.used, cta_label: s.config?.cta_label, cta_url: s.config?.cta_url === "chat" ? "/chat" : s.config?.cta_url, public_fields: {} })) } : card;
 
   const sendForApproval = async () => {
     if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de enviar")); setTab("content"); return; }
@@ -114,6 +146,7 @@ export default function CardBuilderPage() {
   const publish = async () => {
     if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de publicar")); setTab("content"); return; }
     if (premiumActive && !premiumLicensed) { brunoToast.error(__t("Esta plantilla premium se publica al comprarla para esta tarjeta")); await openBuy(); return; }
+    if (paidType && entitlement && entitlement.required && !entitlement.entitled) { if (!b.id) await b.save(); setActivate(true); return; }
     const id = await b.publish();
     if (id) { brunoToast.success(card.is_draft ? __t("¡Tarjeta publicada!") : __t("Cambios guardados")); navigate(`/c/${id}`); }
   };
@@ -123,7 +156,9 @@ export default function CardBuilderPage() {
     design: <DesignPanel card={card} design={card.card_design} setPreset={b.setPreset} updateDesign={b.updateDesign} resetDesign={b.resetDesign} premium={premiumCtx} />,
     components: <ComponentsPanel design={card.card_design} updateDesign={b.updateDesign} />, effects: <EffectsPanel design={card.card_design} updateDesign={b.updateDesign} />,
     type: <TypeFieldsPanel card={card} update={b.update} />,
+    subcards: <SubcardsPanel cardId={b.id} cardType={card.card_type} token={token} onChange={setSubcardsPreview} saveCard={b.save} />,
   }[tab];
+  const tabs = TABS.filter((t) => !t.feature || features[t.feature]);
 
   return (
     <div className="min-h-screen bg-background pb-28 lg:pb-0" data-testid="card-builder-page">
@@ -147,10 +182,16 @@ export default function CardBuilderPage() {
           )}
         </div>
         {premiumActive && <PremiumBar preset={preset} licensed={premiumLicensed} onBuy={openBuy} />}
+        {showActivation && !typeStep && <ActivationBar entitled={entitlement.entitled} cardType={card.card_type} onActivate={async () => { if (!b.id) await b.save(); setActivate(true); }} />}
       </header>
       <PremiumPurchaseSheet open={!!buy} onOpenChange={(o) => !o && setBuy(null)} templateId={buy} cardId={b.id} cardLabel={card.title || __t("esta tarjeta")} onPurchased={() => loadLicenses(b.id)} />
+      <ActivationSheet open={activate && !!b.id} onOpenChange={(o) => !o && setActivate(false)} cardId={b.id} onActivated={() => { loadEntitlement(b.id); }} />
 
-      {styleStep ? (
+      {typeStep ? (
+        <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10" data-testid="type-step">
+          <CardTypeCatalog onPick={(type) => { b.update({ card_type: type }); setTypeStep(false); }} />
+        </div>
+      ) : styleStep ? (
         <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10 grid lg:grid-cols-[1fr_380px] gap-8 items-start" data-testid="style-step">
           <div>
             <PresetPicker value={card.card_design.preset} onPick={b.setPreset} data={card} licenses={licenses.map((l) => l.template_id)} />
@@ -167,7 +208,7 @@ export default function CardBuilderPage() {
           <div className="lg:overflow-y-auto lg:border-r border-border/60">
             <div className="sticky top-14 lg:top-0 z-20 bg-background/85 backdrop-blur-xl border-b border-border/60">
               <div className="flex gap-1 px-3 py-2 overflow-x-auto no-scrollbar" data-testid="builder-tabs">
-                {TABS.map(({ id, label, Icon }) => (
+                {tabs.map(({ id, label, Icon }) => (
                   <button key={id} type="button" onClick={() => setTab(id)} className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-semibold transition-colors ${tab === id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"}`} data-testid={`tab-${id}`}><Icon className="w-3.5 h-3.5" />{label}</button>
                 ))}
               </div>
@@ -176,13 +217,13 @@ export default function CardBuilderPage() {
           </div>
           {/* Live preview (desktop) */}
           <div className="hidden lg:flex lg:overflow-y-auto p-8 justify-center bg-[radial-gradient(ellipse_at_top,rgba(255,106,0,0.08),transparent_60%)]">
-            <Preview card={card} device={device} setDevice={setDevice} isNew={b.isNew} />
+            <Preview card={previewCard} device={device} setDevice={setDevice} isNew={b.isNew} />
           </div>
         </div>
       )}
 
       {/* Mobile: floating preview + undo/redo */}
-      {!styleStep && (
+      {!styleStep && !typeStep && (
         <div className="lg:hidden fixed bottom-20 inset-x-3 z-40 flex items-center justify-between gap-2 rounded-full border border-border bg-background/90 backdrop-blur p-1.5 shadow-lg" data-testid="builder-mobile-bar">
           <div className="flex gap-1">
             <button type="button" onClick={b.undo} disabled={!b.canUndo} className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-30" data-testid="undo-btn-mobile"><Undo2 className="w-4 h-4" /></button>
@@ -193,7 +234,7 @@ export default function CardBuilderPage() {
       )}
       <Sheet open={mobilePreview} onOpenChange={setMobilePreview}>
         <SheetContent side="bottom" className="h-[92vh] overflow-y-auto rounded-t-3xl p-4 pt-8" data-testid="mobile-preview-sheet">
-          <Preview card={card} device="mobile" setDevice={() => {}} isNew={b.isNew} showDevices={false} />
+          <Preview card={previewCard} device="mobile" setDevice={() => {}} isNew={b.isNew} showDevices={false} />
         </SheetContent>
       </Sheet>
     </div>

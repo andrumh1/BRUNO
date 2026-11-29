@@ -99,7 +99,14 @@ export const useCardBuilder = ({ cardId, token, onCreated }) => {
       if (Object.keys(extra).length) setCardState((p) => ({ ...p, ...extra }));
       setStatus(dirty.current ? "dirty" : "saved");
       return res.data.id;
-    } catch (e) { const d = e.response?.data?.detail; setStatus("error"); setError((typeof d === "string" ? d : d?.message) || "Error al guardar"); if (d?.code === "premium_required") window.dispatchEvent(new CustomEvent("bruno:premium-required", { detail: d })); return null; }
+    } catch (e) {
+      const d = e.response?.data?.detail;
+      if (d?.code === "activation_required") {  // el servidor guardó como borrador: la tarjeta necesita su activación única
+        if (!id && d.card_id) { setId(d.card_id); onCreated?.(d.card_id); }
+        setCardState((p) => ({ ...p, is_draft: true })); setStatus("saved");
+        window.dispatchEvent(new CustomEvent("bruno:activation-required", { detail: d })); return null;
+      }
+      setStatus("error"); setError((typeof d === "string" ? d : d?.message) || "Error al guardar"); if (d?.code === "premium_required") window.dispatchEvent(new CustomEvent("bruno:premium-required", { detail: d })); return null; }
     finally { saving.current = false; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, token]);
