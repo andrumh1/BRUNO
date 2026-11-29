@@ -558,6 +558,10 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
         acct = await db.connected_accounts.find_one({"user_id": item["seller_id"]}, {"_id": 0, "account_id": 1})
         seller_acct = (acct or {}).get("account_id")
 
+    if body.kind == "card_activation":
+        reuse = await _reuse_open_session(body, current_user.id)
+        if reuse:
+            return reuse
     entry_id = str(uuid.uuid4())
     m = item.get("meta") or {}
     is_sub = body.kind == "marketplace" and m.get("sale_type") == "subscription"
@@ -608,6 +612,35 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
     return {"checkout_url": session.url, "session_id": session.id, "ledger_id": entry_id}
 
 
+async def _reuse_open_session(body: CheckoutBody, buyer_id: str) -> Optional[dict]:
+    """Una sola sesión de Stripe abierta por tarjeta: si existe y sigue 'open' se devuelve la misma; si caducó se marca y se crea otra."""
+    q = {"kind": body.kind, "ref_id": body.ref_id, "buyer_id": buyer_id, "status": "initiated", "parent_id": {"$exists": False}}
+    async for e in db.ledger_entries.find(q, {"_id": 0, "id": 1, "session_id": 1}).sort("created_at", -1):
+        try:
+            sess = stripe.checkout.Session.retrieve(e["session_id"])
+        except stripe.error.StripeError:
+            continue
+        if sess.get("status") == "open" and sess.get("url"):
+            return {"checkout_url": sess["url"], "session_id": sess["id"], "ledger_id": e["id"], "reused": True}
+        if sess.get("status") == "expired":
+            await db.ledger_entries.update_one({"id": e["id"]}, {"$set": {"status": "expired", "updated_at": now_iso()}})
+    return None
+
+
+async def _refund_duplicate_activation(entry: dict, existing: dict):
+    """Pago duplicado de una tarjeta ya activada (p. ej. dos pestañas): se reembolsa íntegro y se deja rastro, nunca se cobra dos veces."""
+    pi = entry.get("payment_intent")
+    if not pi:
+        return
+    try:
+        r = stripe.Refund.create(payment_intent=pi, reason="duplicate", idempotency_key=f"dup-activation:{entry['id']}")
+    except stripe.error.StripeError as e:
+        logger.error("refund duplicado de activación falló %s: %s", entry["id"], e)
+        await db.ledger_entries.update_one({"id": entry["id"]}, {"$set": {"meta.duplicate_of": existing.get("ledger_id"), "meta.refund_error": str(e)[:200], "updated_at": now_iso()}})
+        return
+    await db.ledger_entries.update_one({"id": entry["id"]}, {"$set": {"status": "refunded", "refunded_minor": int(entry.get("total_minor") or 0), "meta.duplicate_of": existing.get("ledger_id"), "meta.refund_id": r.id, "updated_at": now_iso()}})
+
+
 # ───────────────────────── fulfilment + webhook ─────────────────────────
 async def _fulfil(entry: dict):
     k, m = entry["kind"], entry.get("meta") or {}
@@ -642,7 +675,11 @@ async def _fulfil(entry: dict):
         from routers.premium_templates import grant_license
         await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), gifted_by=entry["buyer_id"] if m.get("gift") else None)
     elif k == "card_activation":
-        from routers.card_activation import grant_entitlement
+        from routers.card_activation import grant_entitlement, entitlement_of
+        existing = await entitlement_of(m["card_id"])
+        if existing and existing.get("ledger_id") != entry["id"]:
+            await _refund_duplicate_activation(entry, existing)
+            return
         await grant_entitlement(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], card_type=m.get("card_type") or "", paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), currency=entry.get("currency") or "usd", template_id=m.get("template_id"))
         if m.get("template_id"):
             from routers.premium_templates import grant_license

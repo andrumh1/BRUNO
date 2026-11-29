@@ -133,3 +133,7 @@
 ## Planes $30 (Preview)
 - Operador (rol «operador» asignado por admin): @viewer.tres / Test1234! (viewer3@bruno.com) → ve /admin/pedidos sin finanzas
 - Simular pago confirmado de un plan: `cd /app/backend && python3 tests/plan_sim_paid.py A|B [email] [es|en]` → imprime FORM_URL
+
+## Tarjetas v2 (2026-11-29)
+- Tarjetas QA de @viewerdos: b74c7ca6-81f1-4cd0-8adf-1129ad14b129 (solicitud_servicio activada con Octo, 1 subtarjeta presupuesto), 1b1a10c4-c187-493b-bfc6-39840219b92b (evento, borrador sin activar).
+- Pytest: `REACT_APP_BACKEND_URL=<preview> python3 -m pytest backend/tests/test_cards_v2_activation_subcards.py`

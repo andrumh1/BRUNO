@@ -17,7 +17,11 @@ const summaryOf = (pf = {}) => {
   const f = { ...pf };
   const out = [];
   if (f.budget_min || f.budget_max) { out.push(["budget", `${f.currency || "USD"} ${[f.budget_min, f.budget_max].filter(Boolean).join(" – ")}`]); delete f.budget_min; delete f.budget_max; delete f.currency; }
-  for (const [k, v] of Object.entries(f)) { if (out.length >= 3) break; out.push([k, Array.isArray(v) ? v.slice(0, 3).join(" · ") : String(v)]); }
+  for (const [k, v] of Object.entries(f)) {
+    if (out.length >= 3) break;
+    if (typeof v === "boolean" || v == null || v === "") continue;
+    out.push([k, Array.isArray(v) ? v.slice(0, 3).join(" · ") : String(v)]);
+  }
   return out;
 };
 

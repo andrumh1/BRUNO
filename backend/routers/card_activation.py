@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/card-activation", tags=["card-activation"])
 
 PAID_TYPES = ("evento", "invitacion", "empresarial", "oferta_trabajo", "busqueda_personal", "solicitud_servicio", "antesala")
-DEFAULT_PRICING = {"usd_minor": 500, "octo_a": 500, "local": {"CO": {"currency": "COP", "evento": 20000}}}
+DEFAULT_PRICING = {"usd_minor": 500, "octo_a": 500, "local": {"CO": {"currency": "COP", **{t: 20000 for t in PAID_TYPES}}}}
 LEGACY_EVENT_PRICES = ({"US": 9.99, "CO": 39900}, {"US": 3.99, "CO": 15900})
 
 # Catálogo «Crear tarjeta»: qué incluye cada tipo (plantilla base + subtarjetas incluidas), su precio y a dónde lleva
@@ -57,6 +57,10 @@ async def get_pricing() -> dict:
     if not doc:
         doc = {**DEFAULT_PRICING, "updated_at": _now().isoformat(), "history": []}
         await db.commerce_settings.update_one({"_id": "card_pricing"}, {"$setOnInsert": doc}, upsert=True)
+    for mk, defaults in DEFAULT_PRICING["local"].items():  # tipos sin tarifa local configurada heredan la tarifa base (admin puede ajustarla)
+        doc.setdefault("local", {}).setdefault(mk, {"currency": defaults["currency"]})
+        for k, v in defaults.items():
+            doc["local"][mk].setdefault(k, v)
     return doc
 
 

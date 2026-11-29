@@ -1,0 +1,58 @@
+{
+  "summary": "Tarjetas dinámicas v2 (Preview). BACKEND: 15/15 pytest OK (features, catálogo, gate 402, quote US/CO, sesión Stripe, compra Octo 201→409 idempotente con descuento real de 500 Oro, publicar 200, admin pedidos, subtarjetas CRUD/estados/auditoría/permisos). Stripe E2E: redirección a checkout.stripe.com OK desde la UI; el formulario hosted de Stripe NO se pudo rellenar en automatización (los campos no son accesibles en el DOM: 3 intentos). Para comprobar el fulfilment se envió un webhook checkout.session.completed firmado con STRIPE_WEBHOOK_SECRET (simulado, sin pago real): entitled=true, paid_via stripe, repetir webhook → 'duplicate', /money/status x3 → 'paid' sin doble derecho (1 entrada en /mine) ni doble pedido (1 en admin), publicar 200, nuevo checkout → 409. /payment/success muestra 'Tarjeta activada · ya puedes publicarla' + Continuar → /cards/{id}/edit?activated=1 con activation-bar data-entitled=1. FRONTEND: catálogo, chips de compatibilidad, editor+hoja de activación+Escape+Octo+publicar, panel de subtarjetas (10 tipos, publicar, auditoría, pausar/reanudar, vista previa), /c/{id} con bloque, entrada desde tienda MALL, Mis compras, admin Activaciones, regresión personal: funcionan. No hubo pageerror. EN no verificado en vivo (no encontré el toggle; revisión estática: todas las claves __t de los componentes nuevos existen en en.json). Varios bugs menores/medios abajo.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "utils/subcards_catalog.py BY_TYPE / GET /api/subcards/types", "issue": "Requisito: 8 tipos × 10 (80). Implementado: 7 tipos × 10 = 70 definiciones (69 kinds únicos; credencial_empleado compartido). Falta el 8.º tipo (¿antesala?)."},
+      {"endpoint": "card_activation.DEFAULT_PRICING.local.CO", "issue": "Solo 'evento' tiene tarifa COP 20.000; el resto de tipos de pago (oferta_trabajo, invitacion, etc.) no tienen COP → en mercado CO muestran aviso de cobro en US$. El requisito pide US$5 / COP 20.000 para todos los tipos de pago."},
+      {"endpoint": "POST /api/money/checkout kind=card_activation", "issue": "Cada clic en 'Pagar con tarjeta' crea una sesión/ledger nueva; si el usuario paga dos sesiones abiertas (dos pestañas) el segundo pago se marca 'paid' pero grant_entitlement devuelve el derecho existente → cobro doble sin reembolso automático. Reutilizar la sesión abierta o expirar las anteriores / reembolsar el duplicado."},
+      {"endpoint": "POST /api/money/checkout (nombre del producto)", "issue": "Nombre usa el slug crudo: 'Activación de tarjeta invitacion · …' (visible en Stripe Checkout y en Mis compras). Usar type_label ('Invitación', 'Oferta laboral')."},
+      {"endpoint": "GET /api/subcards/public/{card_id}", "issue": "Para visitantes incluye subtarjetas pausadas (state=paused). La UI las muestra como 'Pausada' sin CTA (aceptable), pero el brief decía 'solo activas'. Confirmar la intención."},
+      {"endpoint": "subcards audit", "issue": "Acción inconsistente: /status guarda el verbo ('pause','resume') mientras create/PUT guardan el estado ('published'). UI muestra 'Último cambio: pause'."},
+      {"endpoint": "GET /api/card-activation/admin/orders", "issue": "No existe (el brief lo menciona); los pedidos se listan en GET /api/bruno-service/orders (flow=card_activation). Funciona; solo documentado."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CardBuilderPage ActivationBar", "issue": "Muestra el slug crudo: 'esta tarjeta (oferta_trabajo)' / '(busqueda_personal)'; además el precio 'US$ 5 / 500 Oro' está fijo en el código, no viene del servidor.", "selector": "[data-testid=activation-bar]", "priority": "MEDIUM"},
+      {"component": "SubcardsBlock (público y vista previa)", "issue": "Los campos booleanos de public_fields se pintan como texto 'true' (p.ej. requires_cv en Postulación). summaryOf debe omitir booleanos o traducirlos.", "selector": "[data-testid=card-subcards-block]", "priority": "MEDIUM"},
+      {"component": "SubcardsBlock CTA", "issue": "Una subtarjeta 'Postulación' activa sin cta_label/cta_url no muestra ningún botón (subcard-cta-postulacion no existe) → el visitante no puede postularse. Poner un CTA por defecto según action (form/chat) o exigir el CTA al publicar.", "selector": "[data-testid^=subcard-cta-]", "priority": "MEDIUM"},
+      {"component": "CardTypeCatalog: tile Evento/Invitación", "issue": "type-card-evento lleva a /events (route 'events') y no al paso de estilo; el flujo catálogo→estilo→editor del brief no aplica a Evento/Invitación. Confirmar intención.", "selector": "[data-testid=type-card-evento]", "priority": "LOW"},
+      {"component": "BusinessSubcardsEntry (StoreEditorPage)", "issue": "No existe data-testid business-subcards-add; la sección lista TODAS las tarjetas negocio/empresa del usuario con un contador ('2 subtarjetas'), no la tarjeta vinculada a la tienda ni la lista de subtarjetas. Navega bien a /cards/{id}/edit?tab=subcards y muestra los mismos registros (verificado, sin duplicados).", "selector": "[data-testid=business-subcards-entry]", "priority": "LOW"},
+      {"component": "Barra de navegación inferior global", "issue": "Queda por encima de las hojas (selector de subtarjetas, hoja de activación) y de 'Usar este estilo' en escritorio; tapa contenido y provoca 'element outside viewport' en clics.", "selector": "[data-testid=subcard-picker], [data-testid=use-style-btn]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Mis compras", "issue": "Cada intento de Stripe abandonado queda como fila 'Pendiente' para siempre (4 filas pendientes de una misma tarjeta tras reintentos); el título usa el slug crudo ('Activación de tarjeta oferta_trabajo · …').", "affected_selectors": ["/purchases"]},
+      {"flow": "Crear tarjeta", "issue": "Elegir un tipo en /cards/new crea de inmediato una tarjeta borrador; si se abandona en el paso de estilo quedan borradores con título vacío (eb798b1b, ba93f612 de esta prueba).", "affected_selectors": ["[data-testid=style-step]"]}
+    ],
+    "design_issues": [
+      {"screen": "Selector de estilo", "issues": ["Chips de compatibilidad truncados ('Compatible: Todos lo…', 'Recomendada para: …') sin tooltip", "'Guardian' sin tilde en 'Recomendada para'"]},
+      {"screen": "Textos", "issues": ["Personal muestra 'Gratis' (brief: 'Incluida')", "Resultado de pago: 'Tarjeta activada · ya puedes publicarla' (brief: 'Pago recibido: tu tarjeta está activada')", "Tipo de tarjeta en el editor 'Oferta de trabajo' vs catálogo 'Oferta laboral'", "Fecha de auditoría en formato en-US (11/29/2026, 7:30 PM) con la UI en español", "EN: 'Pagar con tarjeta' → 'Pay by card' (brief: 'Pay with card')", "Admin: el filtro es data-testid admin-orders-plan-activation (no admin-tab-activations) en /admin/pedidos; la insignia dice 'US$5' fija y solo marca el proveedor cuando es Octo (Stripe sin etiqueta)", "Línea de activación truncada en móvil ('Tarjeta Búsqueda de personal · act…')"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_cards_v2_activation_subcards.py", "/app/test_reports/pytest/cards_v2.xml"],
+  "action_items": [
+    "ActivationBar: mostrar el nombre del tipo (TYPE_CATALOG name) en vez del slug y tomar el precio del quote del servidor",
+    "SubcardsBlock: no pintar booleanos como 'true'; dar CTA por defecto (o exigirlo al publicar) para subtarjetas con acción",
+    "Evitar cobro doble Stripe con varias sesiones abiertas para la misma tarjeta (reutilizar/expirar sesiones previas o reembolsar el duplicado)",
+    "Usar type_label en el nombre del checkout/ledger ('Activación de tarjeta Invitación')",
+    "Decidir el 8.º tipo de subtarjetas (hoy 7×10=70) y tarifas COP para todos los tipos de pago (hoy solo evento)",
+    "BusinessSubcardsEntry: mostrar la tarjeta vinculada a la tienda y sus subtarjetas + botón business-subcards-add",
+    "Bajar el z-index de la barra inferior cuando hay una hoja abierta",
+    "Limpiar/ocultar pedidos Stripe pendientes abandonados en Mis compras; evitar borradores vacíos al abandonar /cards/new"
+  ],
+  "critical_code_review_comments": [
+    "money.py fulfil card_activation: si ya existe derecho, el pago queda 'paid' sin reembolso ni alerta (doble cobro posible).",
+    "cards.py update gate: cambiar el tipo de una tarjeta ya activada (p.ej. evento→empresarial) no requiere nuevo pago porque el derecho es por card_id; confirmar que es intencional.",
+    "SubcardsBlock.summaryOf no filtra tipos no-string (boolean/number) → 'true' visible al público.",
+    "ActivationBar hardcodea 'US$ 5 / 500 Oro' y PAID_TYPES duplicado en el frontend; si el admin cambia el precio (PUT /admin/pricing) la barra queda desfasada.",
+    "AdminOrdersPage badge 'US$5' fijo."
+  ],
+  "updated_files": ["/app/backend/tests/test_cards_v2_activation_subcards.py"],
+  "success_rate": {"backend": "100% (15/15) — con 7 hallazgos menores de lógica/requisitos", "frontend": "~85% (flujos principales OK; 3 bugs medios de UI, EN no verificado en vivo, Stripe hosted no completado por automatización)"},
+  "test_credentials": "@viewerdos / Test1234!, @viewer.tres / Test1234!, @testc.admin / Prueba1234! (login por identifier). Funcionan.",
+  "seed_data_creation": "Tarjetas QA de @viewerdos: TEST_QA Evento xxxx (borrador, sin pagar), TEST_QA Personal 2f8c1773 (publicada), TEST_QA Oferta (Octo, publicada), TEST_QA Negocio Sub 9fbc452c (con subtarjetas TEST_2x1 jueves activa y TEST_draft), TEST_QA Stripe Inv 38c7942c (activada vía webhook simulado, publicada), TEST_QA UI Oferta f9f2c896 (Octo desde UI, publicada, subtarjeta TEST_Postúlate ahora), TEST_QA EN Hiring cf5af611 (borrador), borradores vacíos eb798b1b y ba93f612. Se gastaron 1.000 Octo Oro de @viewerdos (2 activaciones). 4 sesiones Stripe pendientes sin pagar. No se modificaron datos ajenos ni precios/flags. El idioma de viewerdos no se cambió (el intento en /settings no encontró la opción).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Rutas reales: pago resultado /payment/success?session_id=…&kind=card_activation&ref={id}; admin pedidos /admin/pedidos (filtro admin-orders-plan-activation, API /api/bruno-service/orders); catálogo subtarjetas /api/subcards/types y /api/subcards/catalog/{type}; crear subtarjeta body {kind, config:{…}, status:'published'}; estados POST /api/subcards/{sid}/status {action: pause|resume|close|publish|reopen}. Stripe hosted checkout no es automatizable aquí; para fulfilment se puede firmar un webhook checkout.session.completed con STRIPE_WEBHOOK_SECRET (ver /tmp/wh.py patrón: HMAC sha256 de 't.payload'). En hojas usar locator.evaluate('el=>el.click()') porque la barra inferior las tapa. Pendiente: verificación EN en vivo (no se encontró toggle accesible; la opción language-option-en no aparece en /settings)."
+}
