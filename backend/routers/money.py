@@ -340,7 +340,7 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         return {"name": f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PT.PREMIUM_TEMPLATES[body.option]['name']} · {target['name'] or 'tarjeta'}", "unit_minor": PT.PRICE_USD_MINOR, "currency": "usd", "seller_id": None,
                 "meta": {"card_id": body.ref_id, "template_id": body.option, "target_kind": target["kind"], "gift": bool(target.get("gift")), "owner_id": target["owner_id"]}}
     if k == "card_activation":
-        from routers.card_activation import PAID_TYPES, entitlement_of, quote, _own_card as _own_act_card
+        from routers.card_activation import PAID_TYPES, TYPE_CATALOG, entitlement_of, quote, _own_card as _own_act_card
         from utils import features as FEAT
         if not await FEAT.is_on("paid_cards"):
             raise HTTPException(status_code=404, detail="La activación de tarjetas no está disponible")
@@ -351,7 +351,8 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
             raise HTTPException(status_code=409, detail="Esta tarjeta ya está activada")
         q = await quote(card, buyer, "US", body.option == "with_template")
         body.quantity = 1
-        return {"name": f"Activación de tarjeta {card['card_type']} · {card.get('title') or 'tarjeta'}" + (" + plantilla premium" if q["with_template"] else ""), "unit_minor": q["totals"]["usd_minor"], "currency": "usd", "seller_id": None,
+        tname = next((t["name"]["es"] for t in TYPE_CATALOG if t["id"] == card["card_type"]), card["card_type"])
+        return {"name": f"Activación de tarjeta {tname} · {card.get('title') or 'tarjeta'}" + (" + plantilla premium" if q["with_template"] else ""), "unit_minor": q["totals"]["usd_minor"], "currency": "usd", "seller_id": None,
                 "meta": {"card_id": card["id"], "card_type": card["card_type"], "template_id": q["preset"] if q["with_template"] else None, "owner_id": buyer.id}}
     if k == "promotion":
         pk = PROMO_PACKAGES.get(body.option or "")

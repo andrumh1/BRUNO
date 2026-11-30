@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { releaseVideo } from "./PremiumBackground";
 import { createPortal } from "react-dom";
 import axios from "axios";
 import { MapPin, QrCode, Briefcase, GraduationCap, Award, Languages, Sparkles, X, ChevronLeft, ChevronRight, Play } from "lucide-react";
@@ -36,9 +37,16 @@ const GalleryVideo = ({ video, radius, onOpen }) => {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "200px" });
     io.observe(el); return () => io.disconnect();
   }, []);
+  useEffect(() => { // otro video de la página empieza → este se pausa (nunca más de uno activo); al desmontar se libera el decodificador
+    const v = ref.current?.querySelector("video");
+    const h = (e) => { if (v && e.detail !== v && !v.paused) { v.pause(); setPlaying(false); } };
+    window.addEventListener("bruno:video-play", h);
+    return () => { window.removeEventListener("bruno:video-play", h); if (v) releaseVideo(v); };
+  }, [near]);
   const toggle = (e) => {
     e.stopPropagation();
     const v = ref.current?.querySelector("video"); if (!v) return;
+    if (v.paused) window.dispatchEvent(new CustomEvent("bruno:video-play", { detail: v }));
     if (v.paused) { v.muted = false; v.play().then(() => setPlaying(true)).catch(() => { v.muted = true; v.play().then(() => setPlaying(true)).catch(() => onOpen?.()); }); }
     else { v.pause(); setPlaying(false); }
   };

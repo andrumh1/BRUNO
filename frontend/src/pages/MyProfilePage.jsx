@@ -83,6 +83,13 @@ import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
+/** Etiqueta «Borrador · fecha» (tarjeta nunca publicada o publicada con cambios sin publicar). */
+const DraftBadge = ({ card, className = "" }) => (card.is_draft || card.has_draft) ? (
+  <span className={`rounded-full bg-amber-500 text-white text-[8px] font-bold px-1.5 py-0.5 shrink-0 ${className}`} data-testid={`card-draft-badge-${card.id}`} title={card.has_draft && !card.is_draft ? __t("Cambios sin publicar") : undefined}>
+    {card.verification_status === "por_verificar" ? __t("Por verificar") : __t("Borrador")} · {new Date(card.draft_updated_at || card.updated_at).toLocaleDateString([], { day: "2-digit", month: "short" })}
+  </span>
+) : null;
+
 const MyProfilePage = () => {
   const navigate = useNavigate();
   const { user, token, logout } = useAuth();
@@ -126,7 +133,7 @@ const MyProfilePage = () => {
   };
   const handleCardRelease = (card) => {
     clearTimeout(longPressRef.current);
-    if (Date.now() - pressStartTime.current < 500 && !previewCard) navigate(card.is_draft ? `/cards/${card.id}/edit` : `/c/${card.id}`);
+    if (Date.now() - pressStartTime.current < 500 && !previewCard) navigate(card.is_draft || card.has_draft ? `/cards/${card.id}/edit` : `/c/${card.id}`);
   };
   const [listLoading, setListLoading] = useState(false);
 
@@ -830,7 +837,7 @@ const MyProfilePage = () => {
                   >
                     <div className="h-16 relative" style={{ background: card.banner_url ? undefined : `linear-gradient(135deg, ${card.background_color || '#f97316'}, ${card.background_color || '#ea580c'}dd)` }}>
                       {card.banner_url && <img src={card.banner_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
-                      {card.is_draft && <span className="absolute top-1 left-1 rounded-full bg-amber-500 text-white text-[8px] font-bold px-1.5 py-0.5" data-testid={`card-draft-badge-${card.id}`}>{card.verification_status === "por_verificar" ? __t("Por verificar") : __t("Borrador")}</span>}
+                      <DraftBadge card={card} className="absolute top-1 left-1 max-w-[92%]" />
                     </div>
                     <div className="p-2">
                       <h4 className="text-[10px] font-bold truncate">{card.title || (card.is_draft ? __t("Sin título") : __t("Tarjeta"))}</h4>
@@ -866,8 +873,9 @@ const MyProfilePage = () => {
                       ) : (
                         <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${card.background_color || '#f97316'}, ${card.background_color || '#ea580c'}dd)` }} />
                       )}
-                      <div className="absolute top-2 left-2">
+                      <div className="absolute top-2 left-2 flex items-center gap-1 max-w-[94%]">
                         <span className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-white bg-black/40 capitalize">{card.card_type}</span>
+                        <DraftBadge card={card} className="truncate" />
                       </div>
                     </div>
                     <div className="p-2.5">
@@ -918,7 +926,7 @@ const MyProfilePage = () => {
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-xs truncate">{card.title}</h3>
+                        <h3 className="font-bold text-xs truncate flex items-center gap-1.5">{card.title}<DraftBadge card={card} /></h3>
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           <span className="capitalize">{card.card_type}</span>
                           <span><Eye className="w-2.5 h-2.5 inline" /> {card.views || 0}</span>
@@ -949,7 +957,7 @@ const MyProfilePage = () => {
                         </div>
                       )}
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-xs truncate">{card.title}</h3>
+                        <h3 className="font-bold text-xs truncate flex items-center gap-1.5">{card.title}<DraftBadge card={card} /></h3>
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           <span className="capitalize">{card.card_type}</span>
                           <span><Eye className="w-2.5 h-2.5 inline" /> {card.views || 0}</span>

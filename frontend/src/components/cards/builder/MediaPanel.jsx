@@ -38,9 +38,38 @@ const PremiumLock = ({ onBuy, text, testId }) => (
   </button>
 );
 
+/** Reduce la foto a ≤ 2048 px antes del editor: una foto de 12 MP como data-URL en memoria tumbaba WKWebView en iPhone. */
+const shrinkForEditor = (file) => new Promise((resolve) => { // sin blob: URLs → funciona también sin red (WebKit)
+  const r = new FileReader();
+  r.onload = (ev) => {
+    const dataUrl = ev.target.result; const img = new Image();
+    img.onload = () => {
+      const max = 2048, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      if (k === 1 && file.size < 2.5 * 1024 * 1024) return resolve(dataUrl);
+      const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      resolve(cv.toDataURL("image/jpeg", 0.92));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  };
+  r.onerror = () => resolve(URL.createObjectURL(file));
+  r.readAsDataURL(file);
+});
+
+/** Subida fallida: aviso en el sitio con «Reintentar»; lo demás del formulario no se toca. */
+const UploadRetry = ({ failed, onRetry, onDismiss }) => failed ? (
+  <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs" data-testid={`upload-failed-${failed.type}`}>
+    <span className="flex-1 min-w-0 truncate">{__t("No se pudo subir")} · {failed.name}</span>
+    <button type="button" onClick={onRetry} className="font-semibold text-primary" data-testid={`upload-retry-${failed.type}`}>{__t("Reintentar")}</button>
+    <button type="button" onClick={onDismiss} className="text-muted-foreground" aria-label={__t("Descartar")}>✕</button>
+  </div>
+) : null;
+
 const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
   const [editing, setEditing] = useState(null); // {type, src}
   const [busy, setBusy] = useState("");
+  const [failed, setFailed] = useState(null); // {type, file, kind, name}
   const [wiki, setWiki] = useState(null);
   const auth = { headers: { Authorization: `Bearer ${token}` } };
   const isPremium = design?.background?.type === "premium";
@@ -51,7 +80,7 @@ const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
     if (!file) return;
     if (!file.type.startsWith("video/")) { brunoToast.error(__t("Elige un archivo de video")); return; }
     if (file.size > 60 * 1024 * 1024) { brunoToast.error(__t("El video debe pesar menos de 60 MB")); return; }
-    setBusy(kind);
+    setBusy(kind); setFailed(null); window.__brunoLastAction = `upload_video:${kind}`;
     try {
       const fd = new FormData(); fd.append("file", file);
       const maxSec = kind === "bgvideo" ? BG_VIDEO_MAX_SECONDS : GALLERY_VIDEO_MAX_SECONDS;
@@ -64,7 +93,7 @@ const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
         update((p) => ({ ...p, gallery_videos: [...(p.gallery_videos || []), { url: data.mp4_url || data.url, poster: data.poster_url || null, duration: dur }] }));
       }
       brunoToast.success(__t("Video listo (comprimido y recortado al límite)"));
-    } catch (e) { brunoToast.error(e?.response?.data?.detail?.message || e?.response?.data?.detail || __t("No se pudo subir el video")); }
+    } catch (e) { setFailed({ type: "video", kind, file, name: file.name }); brunoToast.error(e?.response?.data?.detail?.message || e?.response?.data?.detail || __t("No se pudo subir el video")); }
     finally { setBusy(""); }
   };
   const header = design?.layout?.header || "classic";
@@ -72,12 +101,13 @@ const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
   const sc = card.showcase || {};
   const setSC = (k, v) => update((p) => ({ ...p, showcase: { ...(p.showcase || {}), [k]: v } }));
 
-  const pick = (type) => (e) => {
-    const f = e.target.files?.[0]; if (!f) return;
-    const r = new FileReader(); r.onload = (ev) => setEditing({ type, src: ev.target.result }); r.readAsDataURL(f); e.target.value = "";
+  const pick = (type) => async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+    window.__brunoLastAction = `pick_image:${type}`;
+    setEditing({ type, src: await shrinkForEditor(f) });
   };
-  const upload = async (file) => {
-    const { type } = editing; setEditing(null); setBusy(type);
+  const upload = async (file, forcedType) => {
+    const type = forcedType || editing?.type; setEditing(null); setBusy(type); setFailed(null); window.__brunoLastAction = `upload_image:${type}`;
     try {
       const fd = new FormData(); fd.append("file", file);
       const ep = type === "avatar" ? "/upload/avatar" : type === "banner" ? (showcase ? "/upload/image?aspect=4:5" : "/upload/banner") : type === "featured" ? "/upload/image?aspect=free" : "/upload/image?aspect=1:1";
@@ -85,12 +115,14 @@ const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
       if (type === "gallery") update((p) => ({ ...p, gallery_photos: [...(p.gallery_photos || []), data.url] }));
       else if (type === "featured") setSC("featured_image", data.url);
       else update({ [`${type}_url`]: data.url });
-    } catch { brunoToast.error(__t("No se pudo subir la imagen")); }
+    } catch { setFailed({ type, file, name: file.name || __t("imagen") }); brunoToast.error(__t("No se pudo subir la imagen. Puedes reintentar sin perder lo demás.")); }
     finally { setBusy(""); }
   };
+  const retryFailed = () => { if (!failed) return; if (failed.type === "video") uploadVideo(failed.file, failed.kind); else upload(failed.file, failed.type); };
 
   return (
     <div className="space-y-3" data-testid="panel-media">
+      <UploadRetry failed={failed} onRetry={retryFailed} onDismiss={() => setFailed(null)} />
       <Section title={showcase ? __t("Fotografía principal y avatar") : __t("Avatar y banner")} testId="section-images">
         <div className="flex gap-4 items-start">
           <Drop label={__t("Avatar")} hint="400×400" url={card.avatar_url} onPick={pick("avatar")} onClear={() => update({ avatar_url: "" })} uploading={busy === "avatar"} shape="square" testId="drop-avatar" />
@@ -176,7 +208,7 @@ const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
           </label>
         </div>
       </Section>
-      {editing && <ImageEditor imageUrl={editing.src} onSave={upload} onCancel={() => setEditing(null)} />}
+      {editing && <ImageEditor imageUrl={editing.src} onSave={(file) => upload(file)} onCancel={() => setEditing(null)} />}
     </div>
   );
 };

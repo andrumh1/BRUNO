@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ensureCardFonts } from "@/lib/fonts";
 import axios from "axios";
-import { ArrowLeft, Undo2, Redo2, Smartphone, Tablet, Monitor, Eye, Rocket, Check, Loader2, AlertCircle, Type, Image as ImageIcon, Share2, Palette, LayoutGrid, Sparkles, ListChecks } from "lucide-react";
+import { ArrowLeft, Undo2, Redo2, Smartphone, Tablet, Monitor, Eye, Rocket, Check, Loader2, AlertCircle, Type, Image as ImageIcon, Share2, Palette, LayoutGrid, Sparkles, ListChecks, Save, MoreVertical, Trash2, LogOut, WifiOff, RotateCcw, Layers, BadgeCheck, CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCardBuilder } from "@/hooks/useCardBuilder";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import CardRenderer from "@/components/cards/CardRenderer";
 import PresetPicker from "@/components/cards/builder/PresetPicker";
@@ -16,17 +19,24 @@ import SocialPanel from "@/components/cards/builder/SocialPanel";
 import DesignPanel from "@/components/cards/builder/DesignPanel";
 import ComponentsPanel, { EffectsPanel } from "@/components/cards/builder/ComponentsPanel";
 import TypeFieldsPanel from "@/components/cards/builder/TypeFieldsPanel";
+import { EditorErrorBoundary } from "@/components/cards/builder/EditorErrorBoundary";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, useLanguage } from "@/contexts/LanguageContext";
 import { PremiumPurchaseSheet } from "@/components/cards/PremiumPurchaseSheet";
 import { isPremiumPreset, premiumTemplate, PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates";
 import CardTypeCatalog from "@/components/cards/CardTypeCatalog";
 import { ActivationSheet } from "@/components/cards/ActivationSheet";
 import SubcardsPanel from "@/components/cards/builder/SubcardsPanel";
 import { useFeatures } from "@/hooks/useFeatures";
-import { Layers, BadgeCheck } from "lucide-react";
+import { CARD_TYPES } from "@/lib/cardDesign";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const TAB_IDS = ["content", "media", "social", "design", "components", "effects", "type", "subcards"];
+const posKey = (id) => `bruno_editor_pos:${id || "new"}`;
+const readPos = (id) => { try { return JSON.parse(localStorage.getItem(posKey(id)) || "null"); } catch { return null; } };
+const writePos = (id, pos) => { try { localStorage.setItem(posKey(id), JSON.stringify(pos)); } catch { /* ignore */ } };
+const typeLabel = (type) => __t(CARD_TYPES.find((x) => x.value === type)?.label || type);
+const hhmm = (d) => (d ? new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "");
 
 /** Barra de estado de la plantilla premium elegida: vista previa completa con sello; se publica solo tras comprarla. */
 const PremiumBar = ({ preset, licensed, onBuy }) => {
@@ -49,20 +59,43 @@ const TABS = [
 
 const PAID_TYPES = ["evento", "invitacion", "empresarial", "oferta_trabajo", "busqueda_personal", "solicitud_servicio", "antesala"];
 
-/** Barra de activación (tipos de pago): estado real del derecho de esta tarjeta y acceso al resumen de pago. */
-const ActivationBar = ({ entitled, onActivate, cardType }) => (
-  <div className={`px-3 sm:px-5 py-2 text-xs flex items-center gap-2 border-b ${entitled ? "bg-emerald-500/10 border-emerald-500/20" : "bg-primary/10 border-primary/20"}`} data-testid="activation-bar" data-entitled={entitled ? "1" : "0"}>
-    <BadgeCheck className={`w-4 h-4 shrink-0 ${entitled ? "text-emerald-600" : "text-primary"}`} />
-    <span className="flex-1 min-w-0 truncate">{entitled ? <><b>{__t("Tarjeta activada")}</b> · {__t("publica, comparte y edita sin cobros adicionales")}</> : <><b>{__t("Activación única")}</b> · {__t("esta tarjeta")} ({__t(cardType)}) {__t("se publica al activarla")} · US$ 5 / 500 {__t("Oro")}</>}</span>
-    {!entitled && <Button size="sm" className="rounded-full h-8" onClick={onActivate} data-testid="activation-bar-activate">{__t("Activar")}</Button>}
-  </div>
-);
+/** Barra de activación (tipos de pago): estado real del derecho de esta tarjeta y precio calculado por el servidor. */
+const ActivationBar = ({ entitlement, onActivate, cardType }) => {
+  const { language: lang } = useLanguage();
+  const entitled = entitlement.entitled;
+  const tot = entitlement.totals;
+  const price = tot ? `${tot.local?.label ? `${tot.local.label} · ` : ""}${tot.usd_label} / ${tot.octo_a} ${__t("Oro")}` : "";
+  return (
+    <div className={`px-3 sm:px-5 py-2 text-xs flex items-center gap-2 border-b ${entitled ? "bg-emerald-500/10 border-emerald-500/20" : "bg-primary/10 border-primary/20"}`} data-testid="activation-bar" data-entitled={entitled ? "1" : "0"}>
+      <BadgeCheck className={`w-4 h-4 shrink-0 ${entitled ? "text-emerald-600" : "text-primary"}`} />
+      <span className="flex-1 min-w-0 truncate">{entitled ? <><b>{__t("Tarjeta activada")}</b> · {__t("publica, comparte y edita sin cobros adicionales")}</> : <><b>{__t("Activación única")}</b> · {__t("Tarjeta")} {entitlement.type_name?.[lang] || typeLabel(cardType)} · {__t("se publica al activarla")}{price ? ` · ${price}` : ""}</>}</span>
+      {!entitled && <Button size="sm" className="rounded-full h-8" onClick={onActivate} data-testid="activation-bar-activate">{__t("Activar")}</Button>}
+    </div>
+  );
+};
+/** Gancho de diagnóstico (QA): localStorage.bruno_debug_throw = "<tab>" provoca un fallo controlado en esa pestaña para probar el límite de error. */
+const DebugThrow = ({ tab }) => { if (typeof localStorage !== "undefined" && localStorage.getItem("bruno_debug_throw") === tab) throw new Error(`debug throw · ${tab}`); return null; };
+
 const DEVICES = [{ id: "mobile", w: 390, Icon: Smartphone }, { id: "tablet", w: 720, Icon: Tablet }, { id: "desktop", w: 1080, Icon: Monitor }];
 
-const SaveStatus = ({ status }) => {
-  const map = { saving: ["Guardando…", Loader2, "animate-spin"], saved: ["Guardado", Check, "text-emerald-500"], dirty: ["Cambios sin guardar", null, ""], error: ["Error al guardar", AlertCircle, "text-destructive"], idle: ["Guardado automático", null, ""] };
+/** Indicador real del borrador: Guardando… · Borrador guardado · hh:mm · sin conexión (copia local) · error con reintento. */
+const SaveStatus = ({ status, savedAt, draft, onRetry }) => {
+  const when = savedAt ? ` · ${hhmm(savedAt)}` : "";
+  const map = {
+    saving: [__t("Guardando…"), Loader2, "animate-spin"],
+    saved: [(draft ? __t("Borrador guardado") : __t("Guardado")) + when, Check, "text-emerald-500"],
+    dirty: [__t("Cambios sin guardar"), null, ""],
+    offline: [__t("Sin conexión · copia local guardada"), WifiOff, "text-amber-500"],
+    error: [__t("No se pudo guardar · copia local guardada"), CloudOff, "text-destructive"],
+    idle: [__t("Guardado automático"), null, ""],
+  };
   const [label, Icon, cls] = map[status] || map.idle;
-  return <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="save-status" data-status={status}>{Icon && <Icon className={`w-3.5 h-3.5 ${cls}`} />}{__t(label)}</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground min-w-0" data-testid="save-status" data-status={status}>
+      {Icon && <Icon className={`w-3.5 h-3.5 shrink-0 ${cls}`} />}<span className="truncate">{label}</span>
+      {(status === "error" || status === "offline") && <button type="button" onClick={onRetry} className="inline-flex items-center gap-0.5 font-semibold text-primary underline-offset-2 hover:underline shrink-0" data-testid="save-retry-btn"><RotateCcw className="w-3 h-3" />{__t("Reintentar")}</button>}
+    </span>
+  );
 };
 
 const Preview = ({ card, device, setDevice, isNew, showDevices = true }) => (
@@ -81,39 +114,54 @@ export default function CardBuilderPage() {
   const { cardId } = useParams();
   const navigate = useNavigate();
   const { token } = useAuth();
-  const orderId = new URLSearchParams(window.location.search).get("order");
-  const packageId = new URLSearchParams(window.location.search).get("package");
-  const saveToPackage = async () => {
-    if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título")); setTab("content"); return; }
-    const id = await b.save(); if (!id) return;
-    brunoToast.success(__t("Tarjeta del paquete guardada")); navigate(`/asesores/paquete/${packageId}`);
-  };
-  const b = useCardBuilder({ cardId, token, onCreated: (id) => navigate(`/cards/${id}/edit`, { replace: true }) });
+  const isLg = useMediaQuery("(min-width: 1024px)"); // la vista previa de escritorio NO se monta en móvil (memoria)
+  const q0 = new URLSearchParams(window.location.search);
+  const orderId = q0.get("order");
+  const packageId = q0.get("package");
+  const localPos = readPos(cardId);
+  const [tab, setTab] = useState(() => (TAB_IDS.includes(q0.get("tab")) ? q0.get("tab") : localPos?.tab && TAB_IDS.includes(localPos.tab) ? localPos.tab : "content"));
+  const [typeStep, setTypeStep] = useState(() => (cardId ? localPos?.step === "type" : !q0.get("type") && !orderId && !packageId && !localStorage.getItem("bruno_pending_template")));
+  const [styleStep, setStyleStep] = useState(() => (cardId ? localPos?.step === "style" : true));
+  const posRef = useRef({ tab, step: "edit" });
+  posRef.current = { tab, step: typeStep ? "type" : styleStep ? "style" : "edit" };
+  const getPos = useCallback(() => posRef.current, []);
+  const b = useCardBuilder({ cardId, token, getPos, onCreated: (id) => { writePos(id, posRef.current); navigate(`/cards/${id}/edit`, { replace: true }); } });
   const features = useFeatures();
-  const [tab, setTab] = useState(() => (["content", "media", "social", "design", "components", "effects", "type", "subcards"].includes(new URLSearchParams(window.location.search).get("tab")) ? new URLSearchParams(window.location.search).get("tab") : "content"));
-  const [typeStep, setTypeStep] = useState(() => !cardId && !new URLSearchParams(window.location.search).get("type") && !orderId && !packageId && !localStorage.getItem("bruno_pending_template"));
   const [activate, setActivate] = useState(false);
   const [entitlement, setEntitlement] = useState(undefined); // undefined = sin consultar
   const [subcardsPreview, setSubcardsPreview] = useState(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const restoredPos = useRef(false);
+  useEffect(() => { // posición guardada en el servidor (otro dispositivo) → se restaura una sola vez; en este dispositivo manda la copia local (más reciente)
+    if (restoredPos.current || !cardId || !b.meta.editor_pos || localPos) return;
+    restoredPos.current = true;
+    const p = b.meta.editor_pos;
+    if (!q0.get("tab") && TAB_IDS.includes(p.tab)) setTab(p.tab);
+    if (p.step === "style") setStyleStep(true);
+    if (p.step === "type") setTypeStep(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b.meta.editor_pos, cardId]);
+  useEffect(() => { writePos(b.id, posRef.current); window.__brunoLastAction = `step:${posRef.current.step}/tab:${tab}`; }, [tab, typeStep, styleStep, b.id]);
+  useEffect(() => { if (b.meta.restored) brunoToast.success(__t("Recuperamos lo que habías escrito (copia local)")); }, [b.meta.restored]);
   const loadEntitlement = useCallback((id) => { if (!id || !token) return; axios.get(`${API}/card-activation/cards/${id}`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setEntitlement(r.data)).catch(() => {}); }, [token]);
   useEffect(() => { loadEntitlement(b.id); }, [b.id, loadEntitlement]);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    if (q.get("activated") === "1" && b.id) { loadEntitlement(b.id); brunoToast.success(__t("Pago recibido: tu tarjeta está activada. Ya puedes publicarla.")); }
+    if (q0.get("activated") === "1" && b.id) { loadEntitlement(b.id); brunoToast.success(__t("Pago recibido: tu tarjeta está activada. Ya puedes publicarla.")); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b.id, loadEntitlement]);
   useEffect(() => { const h = () => setActivate(true); window.addEventListener("bruno:activation-required", h); return () => window.removeEventListener("bruno:activation-required", h); }, []);
   const [device, setDevice] = useState("mobile");
   const [mobilePreview, setMobilePreview] = useState(false);
-  const [styleStep, setStyleStep] = useState(!cardId);
   const [licenses, setLicenses] = useState([]);
   const [buy, setBuy] = useState(null); // template id en compra
   const loadLicenses = useCallback((id) => { if (!id || !token) return; axios.get(`${API}/premium-templates/licenses`, { params: { card_id: id }, headers: { Authorization: `Bearer ${token}` } }).then((r) => setLicenses(r.data.licenses || [])).catch(() => {}); }, [token]);
   useEffect(() => { loadLicenses(b.id); }, [b.id, loadLicenses]);
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    if (q.get("premium") === "1" && b.id) { loadLicenses(b.id); brunoToast.success(__t("Pago recibido: tu plantilla premium ya está activa en esta tarjeta")); }
+    if (q0.get("premium") === "1" && b.id) { loadLicenses(b.id); brunoToast.success(__t("Pago recibido: tu plantilla premium ya está activa en esta tarjeta")); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b.id, loadLicenses]);
-  useEffect(() => { const h = () => setBuy(b.card?.card_design?.preset || null); window.addEventListener("bruno:premium-required", h); return () => window.removeEventListener("bruno:premium-required", h); }, [b.card]);
+  const presetRef = useRef(null); presetRef.current = b.card?.card_design?.preset || null;
+  useEffect(() => { const h = () => setBuy(presetRef.current); window.addEventListener("bruno:premium-required", h); return () => window.removeEventListener("bruno:premium-required", h); }, []);
   const openBuy = async () => {
     const tpl = b.card?.card_design?.preset;
     let id = b.id;
@@ -130,25 +178,47 @@ export default function CardBuilderPage() {
   const premiumCtx = { active: premiumActive, licensed: premiumLicensed, licenses, onBuy: openBuy };
   const paidType = features.paid_cards && PAID_TYPES.includes(card.card_type) && !orderId && !packageId;
   const showActivation = paidType && entitlement?.required;
+  const hasDraft = card.is_draft || b.meta.has_draft;
   const previewCard = features.subcards && subcardsPreview?.length ? { ...card, __subcards_preview: subcardsPreview.map((s) => ({ id: s.id, kind: s.kind, title: s.config?.title, description: s.config?.description, image: s.config?.image, state: s.state, ends_at: s.config?.ends_at, limit: s.config?.limit, used: s.used, cta_label: s.config?.cta_label, cta_url: s.config?.cta_url === "chat" ? "/chat" : s.config?.cta_url, public_fields: {} })) } : card;
+  const errCtx = () => ({ cardId: b.id, step: posRef.current.step === "edit" ? `tab:${tab}` : posRef.current.step, action: window.__brunoLastAction });
 
+  const saveToPackage = async () => {
+    if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título")); setTab("content"); return; }
+    const id = await b.save(); if (!id) return;
+    brunoToast.success(__t("Tarjeta del paquete guardada")); navigate(`/asesores/paquete/${packageId}`);
+  };
   const sendForApproval = async () => {
     if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de enviar")); setTab("content"); return; }
     const id = await b.save();
     if (!id) return;
     try {
-      const r = await axios.post(`${process.env.REACT_APP_BACKEND_URL}/api/bruno-service/orders/${orderId}/send-review`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      const r = await axios.post(`${API}/bruno-service/orders/${orderId}/send-review`, {}, { headers: { Authorization: `Bearer ${token}` } });
       brunoToast.success(`Enviada para aprobación (versión ${r.data.version})`);
       navigate(`/admin/pedidos/${orderId}`);
     } catch (e) { brunoToast.error(e.response?.data?.detail || "No se pudo enviar para aprobación"); }
   };
 
   const publish = async () => {
+    window.__brunoLastAction = "publish";
     if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de publicar")); setTab("content"); return; }
     if (premiumActive && !premiumLicensed) { brunoToast.error(__t("Esta plantilla premium se publica al comprarla para esta tarjeta")); await openBuy(); return; }
     if (paidType && entitlement && entitlement.required && !entitlement.entitled) { if (!b.id) await b.save(); setActivate(true); return; }
     const id = await b.publish();
-    if (id) { brunoToast.success(card.is_draft ? __t("¡Tarjeta publicada!") : __t("Cambios guardados")); navigate(`/c/${id}`); }
+    if (id) { brunoToast.success(card.is_draft ? __t("¡Tarjeta publicada!") : __t("Cambios publicados")); navigate(`/c/${id}`); }
+  };
+  const saveDraft = async () => { window.__brunoLastAction = "save_draft"; const id = await b.save(); if (id) brunoToast.success(__t("Borrador guardado")); };
+  const exit = async () => {
+    window.__brunoLastAction = "exit";
+    if (b.isDirty() && (b.id || b.card?.title?.trim())) await b.save(); // sale tranquilo: el borrador queda guardado (sin crear tarjetas vacías)
+    if (orderId) navigate(`/admin/pedidos/${orderId}`); else if (packageId) navigate(`/asesores/paquete/${packageId}`); else navigate("/my-profile");
+  };
+  const discard = async () => {
+    window.__brunoLastAction = "discard_draft";
+    try {
+      const r = await b.discard();
+      setConfirmDiscard(false);
+      if (r.deleted) { brunoToast.success(__t("Borrador eliminado")); navigate("/my-profile"); } else brunoToast.success(__t("Borrador descartado: vuelve la última versión publicada"));
+    } catch (e) { brunoToast.error(e.response?.data?.detail || __t("No se pudo descartar el borrador")); }
   };
 
   const panel = {
@@ -159,48 +229,80 @@ export default function CardBuilderPage() {
     subcards: <SubcardsPanel cardId={b.id} cardType={card.card_type} token={token} onChange={setSubcardsPreview} saveCard={b.save} />,
   }[tab];
   const tabs = TABS.filter((t) => !t.feature || features[t.feature]);
+  const publishLabel = card.is_draft ? __t("Publicar") : b.meta.has_draft ? __t("Actualizar") : __t("Guardar y ver");
 
   return (
+    <EditorErrorBoundary scope="page" getContext={errCtx} className="m-4">
     <div className="min-h-screen bg-background pb-28 lg:pb-0" data-testid="card-builder-page">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-xl">
         <div className="px-3 sm:px-5 h-14 flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => (orderId ? navigate(`/admin/pedidos/${orderId}`) : packageId ? navigate(`/asesores/paquete/${packageId}`) : navigate(-1))} data-testid="builder-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={exit} title={__t("Salir (el borrador queda guardado)")} data-testid="builder-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold leading-tight tracking-tight">{orderId ? "Pedido · tarjeta en preparación" : packageId ? __t("Paquete · tarjeta del cliente") : __t("BRUNO Card Builder")}</div>
-            <SaveStatus status={b.status} />
+            <div className="text-sm font-bold leading-tight tracking-tight truncate">{orderId ? "Pedido · tarjeta en preparación" : packageId ? __t("Paquete · tarjeta del cliente") : __t("BRUNO Card Builder")}</div>
+            <SaveStatus status={b.status} savedAt={b.savedAt} draft={hasDraft} onRetry={() => b.save()} />
           </div>
           <div className="hidden sm:flex items-center gap-1 mr-1">
             <Button variant="ghost" size="icon" onClick={b.undo} disabled={!b.canUndo} title={__t("Deshacer")} data-testid="undo-btn"><Undo2 className="w-4 h-4" /></Button>
             <Button variant="ghost" size="icon" onClick={b.redo} disabled={!b.canRedo} title={__t("Rehacer")} data-testid="redo-btn"><Redo2 className="w-4 h-4" /></Button>
           </div>
+          <Button variant="outline" className="rounded-full h-9 px-3" onClick={saveDraft} disabled={b.status === "saving"} title={__t("Guardar borrador")} data-testid="save-draft-btn"><Save className="w-4 h-4 sm:mr-1.5" /><span className="hidden sm:inline">{__t("Guardar borrador")}</span></Button>
           {packageId ? (
             <Button onClick={saveToPackage} className="rounded-full" disabled={b.status === "saving"} data-testid="save-package-btn"><Rocket className="w-4 h-4 mr-1.5" />{__t("Guardar y volver")}</Button>
           ) : orderId ? (
             <Button onClick={sendForApproval} className="rounded-full" disabled={b.status === "saving"} data-testid="send-approval-btn"><Rocket className="w-4 h-4 mr-1.5" />{__t("Enviar para aprobación")}</Button>
           ) : (
-            <Button onClick={publish} className="rounded-full" disabled={b.status === "saving"} data-testid="publish-btn"><Rocket className="w-4 h-4 mr-1.5" />{card.is_draft ? __t("Publicar") : __t("Guardar y ver")}</Button>
+            <Button onClick={publish} className="rounded-full" disabled={b.status === "saving"} data-testid="publish-btn"><Rocket className="w-4 h-4 mr-1.5" />{publishLabel}</Button>
           )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" data-testid="builder-menu-btn"><MoreVertical className="w-5 h-5" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[220px]">
+              <DropdownMenuItem onClick={saveDraft} data-testid="menu-save-draft"><Save className="w-4 h-4 mr-2" />{__t("Guardar borrador")}</DropdownMenuItem>
+              <DropdownMenuItem onClick={exit} data-testid="menu-exit"><LogOut className="w-4 h-4 mr-2" />{__t("Salir (queda guardado)")}</DropdownMenuItem>
+              <DropdownMenuItem disabled={!hasDraft} onClick={() => setConfirmDiscard(true)} className="text-destructive focus:text-destructive" data-testid="menu-discard-draft"><Trash2 className="w-4 h-4 mr-2" />{card.is_draft ? __t("Eliminar este borrador") : __t("Descartar cambios sin publicar")}</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         {premiumActive && <PremiumBar preset={preset} licensed={premiumLicensed} onBuy={openBuy} />}
-        {showActivation && !typeStep && <ActivationBar entitled={entitlement.entitled} cardType={card.card_type} onActivate={async () => { if (!b.id) await b.save(); setActivate(true); }} />}
+        {showActivation && !typeStep && <ActivationBar entitlement={entitlement} cardType={card.card_type} onActivate={async () => { if (!b.id) await b.save(); setActivate(true); }} />}
+        {!card.is_draft && b.meta.has_draft && (
+          <div className="px-3 sm:px-5 py-1.5 text-xs flex items-center gap-2 border-b bg-amber-400/10 border-amber-400/30" data-testid="draft-bar">
+            <Save className="w-3.5 h-3.5 text-amber-600 shrink-0" /><span className="flex-1 min-w-0 truncate"><b>{__t("Cambios sin publicar")}</b> · {__t("tu enlace y QR siguen mostrando la versión publicada hasta que pulses Actualizar")}{b.meta.draft_updated_at ? ` · ${hhmm(b.meta.draft_updated_at)}` : ""}</span>
+          </div>
+        )}
       </header>
       <PremiumPurchaseSheet open={!!buy} onOpenChange={(o) => !o && setBuy(null)} templateId={buy} cardId={b.id} cardLabel={card.title || __t("esta tarjeta")} onPurchased={() => loadLicenses(b.id)} />
       <ActivationSheet open={activate && !!b.id} onOpenChange={(o) => !o && setActivate(false)} cardId={b.id} onActivated={() => { loadEntitlement(b.id); }} />
+      <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+        <AlertDialogContent data-testid="discard-dialog">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{card.is_draft ? __t("¿Eliminar este borrador?") : __t("¿Descartar los cambios sin publicar?")}</AlertDialogTitle>
+            <AlertDialogDescription>{card.is_draft ? __t("La tarjeta nunca se publicó: se elimina por completo y no se puede recuperar.") : __t("Vuelve la última versión publicada. Lo que escribiste desde entonces se pierde.")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="discard-cancel">{__t("Cancelar")}</AlertDialogCancel>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); discard(); }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" data-testid="discard-confirm">{card.is_draft ? __t("Eliminar") : __t("Descartar")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {typeStep ? (
         <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10" data-testid="type-step">
-          <CardTypeCatalog onPick={(type) => { b.update({ card_type: type }); setTypeStep(false); }} />
+          <EditorErrorBoundary scope="type-step" getContext={errCtx}>
+            <CardTypeCatalog onPick={(type) => { window.__brunoLastAction = `pick_type:${type}`; b.update({ card_type: type }); setTypeStep(false); }} />
+          </EditorErrorBoundary>
         </div>
       ) : styleStep ? (
         <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10 grid lg:grid-cols-[1fr_380px] gap-8 items-start" data-testid="style-step">
           <div>
-            <PresetPicker value={card.card_design.preset} onPick={b.setPreset} data={card} licenses={licenses.map((l) => l.template_id)} />
+            <EditorErrorBoundary scope="style-step" getContext={errCtx}>
+              <PresetPicker value={card.card_design.preset} onPick={(p) => { window.__brunoLastAction = `pick_preset:${p}`; b.setPreset(p); }} data={card} licenses={licenses.map((l) => l.template_id)} />
+            </EditorErrorBoundary>
             <div className="mt-6 flex items-center gap-3">
               <Button size="lg" className="rounded-full" onClick={() => setStyleStep(false)} data-testid="use-style-btn"><Check className="w-4 h-4 mr-1.5" />{__t("Usar este estilo")}</Button>
               <span className="text-xs text-muted-foreground">{__t("Podrás cambiarlo todo después.")}</span>
             </div>
           </div>
-          <div className="hidden lg:block lg:sticky lg:top-20"><CardRenderer data={card} design={card.card_design} /></div>
+          {isLg && <div className="hidden lg:block lg:sticky lg:top-20"><EditorErrorBoundary scope="style-preview" getContext={errCtx}><CardRenderer data={card} design={card.card_design} /></EditorErrorBoundary></div>}
         </div>
       ) : (
         <div className="lg:grid lg:grid-cols-[minmax(380px,460px)_1fr] lg:h-[calc(100vh-56px)]">
@@ -213,12 +315,14 @@ export default function CardBuilderPage() {
                 ))}
               </div>
             </div>
-            <div className="p-3 sm:p-4 pb-32 lg:pb-4">{panel}</div>
+            <div className="p-3 sm:p-4 pb-32 lg:pb-4"><EditorErrorBoundary scope={`panel-${tab}`} getContext={errCtx}><DebugThrow tab={tab} />{panel}</EditorErrorBoundary></div>
           </div>
-          {/* Live preview (desktop) */}
-          <div className="hidden lg:flex lg:overflow-y-auto p-8 justify-center bg-[radial-gradient(ellipse_at_top,rgba(255,106,0,0.08),transparent_60%)]">
-            <Preview card={previewCard} device={device} setDevice={setDevice} isNew={b.isNew} />
-          </div>
+          {/* Live preview (solo escritorio: en móvil se abre bajo demanda para no duplicar la tarjeta en memoria) */}
+          {isLg && (
+            <div className="hidden lg:flex lg:overflow-y-auto p-8 justify-center bg-[radial-gradient(ellipse_at_top,rgba(255,106,0,0.08),transparent_60%)]">
+              <EditorErrorBoundary scope="preview" getContext={errCtx} className="self-start w-full max-w-md"><Preview card={previewCard} device={device} setDevice={setDevice} isNew={b.isNew} /></EditorErrorBoundary>
+            </div>
+          )}
         </div>
       )}
 
@@ -234,9 +338,10 @@ export default function CardBuilderPage() {
       )}
       <Sheet open={mobilePreview} onOpenChange={setMobilePreview}>
         <SheetContent side="bottom" className="h-[92vh] overflow-y-auto rounded-t-3xl p-4 pt-8" data-testid="mobile-preview-sheet">
-          <Preview card={previewCard} device="mobile" setDevice={() => {}} isNew={b.isNew} showDevices={false} />
+          <EditorErrorBoundary scope="mobile-preview" getContext={errCtx}><Preview card={previewCard} device="mobile" setDevice={() => {}} isNew={b.isNew} showDevices={false} /></EditorErrorBoundary>
         </SheetContent>
       </Sheet>
     </div>
+    </EditorErrorBoundary>
   );
 }

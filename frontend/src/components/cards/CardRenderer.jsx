@@ -13,7 +13,7 @@ import { CardLangContext, detectCardLang, translateCardLabel } from "@/lib/cardL
 import { t as __t } from "@/contexts/LanguageContext";
 
 // ONE CARD ENGINE: every card (public, preview, builder, thumbnails) renders through this component.
-const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, className = "", style, lang }) => {
+const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, className = "", style, lang, thumb = false }) => {
   ensureCardFonts();
   const ref = useRef(null);
   const cardLang = lang || (data?.is_example && data.example_lang) || detectCardLang();
@@ -45,7 +45,7 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
     cta: () => on("cta") && <CtaBlock key="cta" design={design} />,
   };
   const order = [...(design.componentOrder || []), ...Object.keys(modules).filter((k) => !(design.componentOrder || []).includes(k))];
-  const body = order.map((k) => modules[k]?.()).filter(Boolean);
+  const body = order.map((k) => modules[k]?.()).filter(Boolean).slice(0, thumb ? 2 : undefined); // miniatura: fondo + cabecera + 2 bloques (memoria)
   const premium = design.background?.type === "premium" ? design.premium || {} : null;
   const [pulse, setPulse] = useState(false);
   const pulseT = useRef(null);

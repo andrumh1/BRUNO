@@ -92,6 +92,9 @@ class Card(BaseModel):
     premium_template: Optional[str] = None
     premium_licensed: bool = False
     store_id: Optional[str] = None  # tienda del MALL vinculada (botón «Ver tienda»); None = todas las tiendas activas del dueño
+    has_draft: bool = False  # tarjeta publicada con cambios sin publicar (copia de trabajo en `draft`)
+    draft_updated_at: Optional[str] = None
+    editor_pos: Optional[dict] = None  # {tab, step}: dónde iba el dueño en el editor
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     views: int = 0
@@ -161,9 +164,31 @@ class ReorderRequest(BaseModel):
     card_ids: List[str]
 
 
+class DraftUpdate(CardUpdate):
+    editor_pos: Optional[dict] = None
+
+
 # ─── Helpers ──────────────────────────────────────────────────────────
 
 NOT_DRAFT = {"is_draft": {"$ne": True}}
+
+
+def _owner_view(card: dict) -> dict:
+    """Vista del dueño en el editor: la copia de trabajo (`draft`) sobre la versión publicada + banderas."""
+    draft = card.pop("draft", None)
+    if isinstance(draft, dict) and draft:
+        card = {**card, **{k: v for k, v in draft.items() if k != "editor_pos"}, "has_draft": True}
+        card["editor_pos"] = draft.get("editor_pos") or card.get("editor_pos")
+    else:
+        card["has_draft"] = False
+    return card
+
+
+def _public_view(card: dict) -> dict:
+    """Vista pública: nunca expone la copia de trabajo."""
+    card.pop("draft", None); card.pop("draft_updated_at", None); card.pop("editor_pos", None)
+    card["has_draft"] = False
+    return card
 
 
 def _deserialize(card: dict) -> dict:
@@ -306,6 +331,7 @@ async def _cards_of_user(user_id: str, viewer_id: Optional[str], skip: int = 0, 
     """Tarjetas de `user_id`: el dueño ve todas las suyas (menos las de producción ocultas); cualquier otro, solo las públicas."""
     q = {"user_id": user_id, "production_hidden": {"$ne": True}} if viewer_id == user_id else {"user_id": user_id, **PUBLIC_VISIBLE}
     cards = await db.cards.find(q, {"_id": 0}).sort([("sort_order", 1), ("created_at", -1)]).skip(skip).limit(limit).to_list(limit)
+    cards = [(_owner_view(c) if viewer_id == user_id else _public_view(c)) for c in cards]
     return [Card(**_deserialize(c)) for c in await _gate_many(cards)]
 
 
@@ -378,8 +404,11 @@ async def get_card(
             "legacy_template": card_dict["legacy_template"],
         }})
 
-    await db.cards.update_one({"id": card_id}, {"$inc": {"views": 1}})
-    card_dict['views'] = card_dict.get('views', 0) + 1
+    is_owner = bool(current_user and card_dict['user_id'] == current_user.id)
+    if not (is_owner and preview):
+        await db.cards.update_one({"id": card_id}, {"$inc": {"views": 1}})
+        card_dict['views'] = card_dict.get('views', 0) + 1
+    card_dict = _owner_view(card_dict) if (is_owner and preview) else _public_view(card_dict)
     card_dict = await _gate_one(card_dict, current_user.id if current_user else None, preview=bool(preview))
     return Card(**_deserialize(card_dict))
 
@@ -426,7 +455,69 @@ async def update_card(
         pass
     if needs_activation:
         raise HTTPException(status_code=402, detail={"code": "activation_required", "card_id": card_id, "card_type": new_type, "message": "Esta tarjeta necesita su activación única (US$5 o 500 Octo Oro) antes de publicarse. Tus cambios siguen guardados como borrador."})
-    updated = await _gate_one(updated, current_user.id, preview=True)
+    updated = await _gate_one(_owner_view(updated), current_user.id, preview=True)
+    return Card(**_deserialize(updated))
+
+
+# ─── Borrador (copia de trabajo) ─────────────────────────────────────
+DRAFT_SKIP = {"is_draft", "is_public", "show_in_feed", "store_id"}
+
+
+@router.put("/{card_id}/draft", response_model=Card)
+async def save_draft(card_id: str, body: DraftUpdate, current_user: User = Depends(get_current_user)):
+    """Autoguardado del editor. Tarjeta nunca publicada → se escribe directo (no es pública). Tarjeta publicada → copia de trabajo
+    en `draft`: el enlace y el QR siguen mostrando la versión publicada hasta «Actualizar». Nunca publica ni cobra."""
+    existing = await db.cards.find_one({"id": card_id, "user_id": current_user.id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Card not found")
+    data = {k: v for k, v in body.model_dump().items() if v is not None and k not in DRAFT_SKIP and k != "editor_pos"}
+    now = datetime.now(timezone.utc).isoformat()
+    if existing.get("is_draft", False):
+        if "card_design" in data:
+            data["card_design_version"] = DESIGN_VERSION
+            if not existing.get("legacy_template"):
+                data["legacy_template"] = existing.get("template_id") or "default"
+        data = await _premium_write_rules(card_id, existing, data)
+        data["is_draft"] = True
+        data["updated_at"] = now
+        if body.editor_pos is not None:
+            data["editor_pos"] = body.editor_pos
+        await db.cards.update_one({"id": card_id}, {"$set": data})
+    else:
+        draft = {**(existing.get("draft") or {}), **data}
+        if body.editor_pos is not None:
+            draft["editor_pos"] = body.editor_pos
+        await db.cards.update_one({"id": card_id}, {"$set": {"draft": draft, "draft_updated_at": now}})
+    updated = await db.cards.find_one({"id": card_id}, {"_id": 0})
+    updated = await _gate_one(_owner_view(updated), current_user.id, preview=True)
+    return Card(**_deserialize(updated))
+
+
+@router.post("/{card_id}/publish", response_model=Card)
+async def publish_card(card_id: str, current_user: User = Depends(get_current_user)):
+    """Publicar / Actualizar: aplica la copia de trabajo a la versión pública con TODAS las reglas del PUT (premium, activación,
+    tienda, índice) y la consume. Si falta la activación (402) el borrador se conserva intacto."""
+    existing = await db.cards.find_one({"id": card_id, "user_id": current_user.id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Card not found")
+    draft = dict(existing.get("draft") or {})
+    draft.pop("editor_pos", None)
+    payload = CardUpdate(**{**{k: v for k, v in draft.items() if k in CardUpdate.model_fields}, "is_draft": False})
+    result = await update_card(card_id, payload, current_user)
+    await db.cards.update_one({"id": card_id}, {"$unset": {"draft": "", "draft_updated_at": "", "editor_pos": ""}})
+    result.has_draft, result.draft_updated_at, result.editor_pos = False, None, None
+    return result
+
+
+@router.delete("/{card_id}/draft", response_model=Card)
+async def discard_draft(card_id: str, current_user: User = Depends(get_current_user)):
+    """Descartar la copia de trabajo: vuelve la última versión publicada (una tarjeta nunca publicada se elimina con DELETE /cards/{id})."""
+    existing = await db.cards.find_one({"id": card_id, "user_id": current_user.id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Card not found")
+    await db.cards.update_one({"id": card_id}, {"$unset": {"draft": "", "draft_updated_at": "", "editor_pos": ""}})
+    updated = await db.cards.find_one({"id": card_id}, {"_id": 0})
+    updated = await _gate_one(_public_view(updated), current_user.id, preview=True)
     return Card(**_deserialize(updated))
 
 

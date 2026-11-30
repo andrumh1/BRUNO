@@ -146,7 +146,7 @@ const PremiumCanvas = ({ kind, palette }) => {
     if (!ctx) return undefined;
     let raf = 0, visible = true, hidden = document.hidden, w = 0, h = 0, S = null;
     const t0 = performance.now();
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const dpr = Math.min(window.innerWidth < 768 ? 1 : 1.5, window.devicePixelRatio || 1); // móvil: DPR 1 (memoria GPU)
     const size = () => { const r = cv.parentElement?.getBoundingClientRect(); w = Math.max(1, Math.round(r?.width || 390)); h = Math.max(1, Math.round(r?.height || 600)); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); S = eng.init(w, h); };
     size();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(size) : null; ro?.observe(cv.parentElement || cv);
@@ -159,23 +159,34 @@ const PremiumCanvas = ({ kind, palette }) => {
       raf = requestAnimationFrame(loop);
     };
     loop();
-    return () => { cancelAnimationFrame(raf); raf = 0; ro?.disconnect(); io?.disconnect(); document.removeEventListener("visibilitychange", onVis); };
+    return () => { cancelAnimationFrame(raf); raf = 0; ro?.disconnect(); io?.disconnect(); document.removeEventListener("visibilitychange", onVis); try { cv.width = 0; cv.height = 0; } catch { /* ignore */ } }; // libera el buffer del canvas de inmediato
   }, [kind, palette]);
   return <canvas ref={ref} aria-hidden className="absolute inset-0 w-full h-full" style={{ display: "block" }} data-testid="premium-canvas" />;
 };
+
+/** Libera el decodificador al desmontar (WebKit/iOS retiene memoria de video si solo se quita el nodo). */
+export const releaseVideo = (v) => { try { v.pause(); v.removeAttribute("src"); v.load(); } catch { /* ignore */ } };
 
 /** Video corto del dueño (≤ 8 s, sin sonido, en bucle). Si no carga en 4 s o falla → se queda la animación/estático sin errores. */
 const PremiumVideo = ({ url, poster, onFail }) => {
   const ref = useRef(null);
   const [ready, setReady] = useState(false);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => { // solo se carga y reproduce cuando la tarjeta está en pantalla; fuera de pantalla se pausa (un único video activo)
+    const v = ref.current; if (!v || typeof IntersectionObserver === "undefined") { setVisible(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.05 }); io.observe(v);
+    return () => { io.disconnect(); releaseVideo(v); };
+  }, []);
   useEffect(() => {
     const v = ref.current; if (!v) return undefined;
-    const timer = setTimeout(() => { if (!ready) onFail?.(); }, 4000);
+    if (!visible) { try { v.pause(); } catch { /* ignore */ } return undefined; }
+    const timer = setTimeout(() => { if (!ready) onFail?.(); }, 6000);
     const play = () => v.play().catch(() => onFail?.());
-    v.addEventListener("canplay", play, { once: true });
-    return () => clearTimeout(timer);
-  }, [url]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <video ref={ref} src={url} poster={poster || undefined} muted loop playsInline autoPlay preload="metadata" aria-hidden onPlaying={() => setReady(true)} onError={() => onFail?.()} className="absolute inset-0 w-full h-full object-cover" style={{ opacity: ready ? 0.85 : 0, transition: "opacity .6s ease" }} data-testid="premium-video" />;
+    if (!v.getAttribute("src")) v.setAttribute("src", url);
+    if (v.readyState >= 3) play(); else v.addEventListener("canplay", play, { once: true });
+    return () => { clearTimeout(timer); v.removeEventListener("canplay", play); };
+  }, [url, visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <video ref={ref} poster={poster || undefined} muted loop playsInline preload="none" aria-hidden onPlaying={() => setReady(true)} onError={() => onFail?.()} className="absolute inset-0 w-full h-full object-cover" style={{ opacity: ready ? 0.85 : 0, transition: "opacity .6s ease" }} data-testid="premium-video" />;
 };
 
 const DECOR = {

@@ -4,6 +4,8 @@ import { DEFAULT_DESIGN, EMPTY_CUSTOM_FIELDS, applyPreset, deepMerge, resolveDes
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const SAVE_FIELDS = ["card_type", "title", "subtitle", "description", "avatar_url", "banner_url", "gallery_photos", "gallery_videos", "social_links", "contact_info", "location", "locations", "custom_fields", "is_public", "show_in_feed", "is_animated", "is_draft", "card_design", "background_color", "text_color", "links", "showcase", "banner_credit", "gallery_credits"];
+const BACKUP_TTL = 30 * 24 * 3600 * 1000; // la copia local del borrador se conserva 30 días
+const RETRY_STEPS = [3000, 6000, 12000, 30000];
 
 export const newCard = (type = "personal") => ({
   card_type: type, title: "", subtitle: "", description: "", avatar_url: "", banner_url: "", gallery_photos: [], gallery_videos: [], social_links: [], links: [], showcase: {},
@@ -20,6 +22,19 @@ const toPayload = (card) => {
   out.text_color = card.card_design.colors.text;
   return out;
 };
+
+/* ── copia local de respaldo (por tarjeta): sobrevive a cierres, recargas y caídas de red ── */
+const backupKey = (id) => `bruno_editor_backup:${id || "new"}`;
+export const readBackup = (id) => {
+  try {
+    const b = JSON.parse(localStorage.getItem(backupKey(id)) || "null");
+    if (!b || Date.now() - b.ts > BACKUP_TTL) { localStorage.removeItem(backupKey(id)); return null; }
+    return b;
+  } catch { return null; }
+};
+const writeBackup = (id, card, pos) => { try { localStorage.setItem(backupKey(id), JSON.stringify({ ts: Date.now(), card, pos })); } catch { /* cuota llena: seguimos con el servidor */ } };
+export const clearBackup = (id) => { try { localStorage.removeItem(backupKey(id)); } catch { /* ignore */ } };
+const sameContent = (a, b) => { try { return JSON.stringify(toPayload(a)) === JSON.stringify(toPayload(b)); } catch { return false; } };
 
 // State + undo/redo + debounced autosave for the BRUNO Card Builder.
 const fromSelection = () => {
@@ -43,26 +58,46 @@ const fromSelection = () => {
   return c;
 };
 
-export const useCardBuilder = ({ cardId, token, onCreated }) => {
+export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
   const [card, setCardState] = useState(cardId ? null : fromSelection());
   const [id, setId] = useState(cardId || null);
-  const [status, setStatus] = useState(cardId ? "loading" : "idle");
+  const [status, setStatus] = useState(cardId ? "loading" : "idle"); // loading | idle | dirty | saving | saved | error | offline
   const [error, setError] = useState("");
+  const [savedAt, setSavedAt] = useState(null);
+  const [meta, setMeta] = useState({ has_draft: false, draft_updated_at: null, editor_pos: null, restored: false });
   const [, bump] = useState(0);
   const hist = useRef({ past: [], future: [], lastPush: 0 });
   const dirty = useRef(false);
   const saving = useRef(false);
+  const failures = useRef(0);
   const latest = useRef(card);
   latest.current = card;
   const auth = { headers: { Authorization: `Bearer ${token}` } };
+
+  const hydrate = useCallback((c) => { c.card_design = resolveDesign(c); c.custom_fields = deepMerge(EMPTY_CUSTOM_FIELDS, c.custom_fields || {}); return c; }, []);
 
   useEffect(() => {
     if (!cardId || cardId === id && card) return;
     setStatus("loading");
     axios.get(`${API}/cards/${cardId}?preview=1`, auth).then((r) => {
-      const c = r.data; c.card_design = resolveDesign(c); c.custom_fields = deepMerge(EMPTY_CUSTOM_FIELDS, c.custom_fields || {});
-      setCardState(c); setId(cardId); setStatus("saved");
-    }).catch((e) => { setError(e.response?.data?.detail || "No se pudo cargar la tarjeta"); setStatus("error"); });
+      const c = hydrate(r.data);
+      const serverTs = Date.parse(c.draft_updated_at || c.updated_at || 0) || 0;
+      const b = readBackup(cardId);
+      let restored = false;
+      if (b?.card && b.ts > serverTs + 1500 && !sameContent(hydrate({ ...b.card }), c)) { // la copia local es más reciente que el servidor: lo escrito no se pierde
+        Object.assign(c, hydrate({ ...b.card }), { has_draft: c.has_draft, editor_pos: b.pos || c.editor_pos });
+        dirty.current = true; restored = true;
+      }
+      setMeta({ has_draft: !!c.has_draft, draft_updated_at: c.draft_updated_at || null, editor_pos: c.editor_pos || b?.pos || null, restored });
+      setCardState(c); setId(cardId); setStatus(restored ? "dirty" : "saved");
+    }).catch((e) => {
+      const b = readBackup(cardId);
+      if (b?.card && !e.response) { // sin red: seguimos con la copia local y sincronizamos al volver
+        setCardState(hydrate({ ...b.card })); setId(cardId); dirty.current = true;
+        setMeta({ has_draft: false, draft_updated_at: null, editor_pos: b.pos || null, restored: true }); setStatus("offline"); return;
+      }
+      setError(e.response?.data?.detail || "No se pudo cargar la tarjeta"); setStatus("error");
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardId]);
 
@@ -80,6 +115,13 @@ export const useCardBuilder = ({ cardId, token, onCreated }) => {
     setStatus((s) => (s === "saved" || s === "idle" ? "dirty" : s));
   }, []);
 
+  // respaldo local inmediato de cada cambio (debounce corto)
+  useEffect(() => {
+    if (!card || !dirty.current) return;
+    const t = setTimeout(() => writeBackup(id, latest.current, getPos?.()), 350);
+    return () => clearTimeout(t);
+  }, [card, id, getPos]);
+
   const updateDesign = useCallback((patch) => update((p) => ({ ...p, card_design: deepMerge(p.card_design, typeof patch === "function" ? patch(p.card_design) : patch) })), [update]);
   const setDesign = useCallback((design) => update((p) => ({ ...p, card_design: design })), [update]);
   const setPreset = useCallback((presetId) => update((p) => ({ ...p, card_design: applyPreset(p.card_design, presetId) })), [update]);
@@ -88,36 +130,80 @@ export const useCardBuilder = ({ cardId, token, onCreated }) => {
   const undo = useCallback(() => { const h = hist.current; if (!h.past.length) return; const prev = h.past.pop(); h.future.push(latest.current); dirty.current = true; setCardState(prev); setStatus("dirty"); bump((n) => n + 1); }, []);
   const redo = useCallback(() => { const h = hist.current; if (!h.future.length) return; const next = h.future.pop(); h.past.push(latest.current); dirty.current = true; setCardState(next); setStatus("dirty"); bump((n) => n + 1); }, []);
 
+  const applyServer = useCallback((data) => {
+    setMeta((m) => ({ ...m, has_draft: !!data.has_draft, draft_updated_at: data.draft_updated_at || null }));
+    setSavedAt(new Date());
+  }, []);
+
+  /** Guarda el borrador (servidor). Nunca publica: la publicación es un paso explícito (publish). */
   const save = useCallback(async (extra = {}) => {
-    const c = latest.current; if (!c || saving.current) return null;
+    const c = latest.current; if (!c || saving.current) return id;
     saving.current = true; dirty.current = false; setStatus("saving");
+    const pos = getPos?.();
     try {
-      const payload = { ...toPayload(c), ...extra };
       let res;
-      if (id) res = await axios.put(`${API}/cards/${id}`, payload, auth);
-      else { res = await axios.post(`${API}/cards`, payload, auth); setId(res.data.id); onCreated?.(res.data.id); }
+      if (id) res = await axios.put(`${API}/cards/${id}/draft`, { ...toPayload(c), ...extra, editor_pos: pos || undefined }, auth);
+      else {
+        res = await axios.post(`${API}/cards`, { ...toPayload(c), ...extra, is_draft: true }, auth);
+        setId(res.data.id); clearBackup(null); writeBackup(res.data.id, c, pos); onCreated?.(res.data.id);
+      }
       if (Object.keys(extra).length) setCardState((p) => ({ ...p, ...extra }));
+      applyServer(res.data); failures.current = 0;
+      if (!dirty.current) clearBackup(res.data.id);
       setStatus(dirty.current ? "dirty" : "saved");
       return res.data.id;
     } catch (e) {
       const d = e.response?.data?.detail;
-      if (d?.code === "activation_required") {  // el servidor guardó como borrador: la tarjeta necesita su activación única
-        if (!id && d.card_id) { setId(d.card_id); onCreated?.(d.card_id); }
-        setCardState((p) => ({ ...p, is_draft: true })); setStatus("saved");
-        window.dispatchEvent(new CustomEvent("bruno:activation-required", { detail: d })); return null;
-      }
-      setStatus("error"); setError((typeof d === "string" ? d : d?.message) || "Error al guardar"); if (d?.code === "premium_required") window.dispatchEvent(new CustomEvent("bruno:premium-required", { detail: d })); return null; }
-    finally { saving.current = false; }
+      dirty.current = true; writeBackup(id, latest.current, pos);
+      if (!e.response) { failures.current += 1; setStatus("offline"); return null; } // sin red: copia local lista, reintento automático
+      failures.current += 1; setStatus("error"); setError((typeof d === "string" ? d : d?.message) || "Error al guardar");
+      if (d?.code === "premium_required") window.dispatchEvent(new CustomEvent("bruno:premium-required", { detail: d }));
+      return null;
+    } finally { saving.current = false; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, token]);
 
+  // autoguardado: 1.2 s tras el último cambio; si falló, reintento con espera creciente (3 s → 30 s) sin perder nada
   useEffect(() => {
-    if (!dirty.current || status === "loading") return;
-    const t = setTimeout(() => { if (dirty.current) save(); }, 1200);
+    if (!dirty.current || status === "loading" || status === "saving") return;
+    const delay = failures.current ? RETRY_STEPS[Math.min(failures.current - 1, RETRY_STEPS.length - 1)] : 1200;
+    const t = setTimeout(() => { if (dirty.current && !saving.current) save(); }, delay);
     return () => clearTimeout(t);
   }, [card, status, save]);
 
-  const publish = useCallback(() => save({ is_draft: false }), [save]);
+  // al volver la conexión, sincroniza enseguida
+  useEffect(() => {
+    const on = () => { failures.current = 0; if (dirty.current) save(); };
+    window.addEventListener("online", on); return () => window.removeEventListener("online", on);
+  }, [save]);
 
-  return { card, id, status, error, update, updateDesign, setDesign, setPreset, resetDesign, undo, redo, canUndo: hist.current.past.length > 0, canRedo: hist.current.future.length > 0, save, publish, isNew: !id };
+  /** Publicar / Actualizar: aplica el borrador a la versión pública. Devuelve el id o null (402 activación, premium…). */
+  const publish = useCallback(async () => {
+    let cid = id;
+    if (dirty.current || !cid) { cid = await save(); if (!cid) return null; }
+    try {
+      const r = await axios.post(`${API}/cards/${cid}/publish`, {}, auth);
+      setCardState((p) => ({ ...p, is_draft: false })); setMeta((m) => ({ ...m, has_draft: false, draft_updated_at: null })); clearBackup(cid); setStatus("saved");
+      return r.data.id;
+    } catch (e) {
+      const d = e.response?.data?.detail;
+      if (d?.code === "activation_required") { window.dispatchEvent(new CustomEvent("bruno:activation-required", { detail: d })); return null; }
+      if (d?.code === "premium_required") { window.dispatchEvent(new CustomEvent("bruno:premium-required", { detail: d })); return null; }
+      setError((typeof d === "string" ? d : d?.message) || "No se pudo publicar"); setStatus("error"); return null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, save, token]);
+
+  /** Descartar el borrador: tarjeta publicada → vuelve la versión pública; nunca publicada → se elimina. */
+  const discard = useCallback(async () => {
+    if (!id) { clearBackup(null); return { deleted: true }; }
+    if (latest.current?.is_draft) { await axios.delete(`${API}/cards/${id}`, auth); clearBackup(id); return { deleted: true }; }
+    const r = await axios.delete(`${API}/cards/${id}/draft`, auth);
+    dirty.current = false; hist.current = { past: [], future: [], lastPush: 0 }; clearBackup(id);
+    setCardState(hydrate(r.data)); setMeta({ has_draft: false, draft_updated_at: null, editor_pos: null, restored: false }); setStatus("saved");
+    return { deleted: false };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, token]);
+
+  return { card, id, status, error, savedAt, meta, update, updateDesign, setDesign, setPreset, resetDesign, undo, redo, canUndo: hist.current.past.length > 0, canRedo: hist.current.future.length > 0, save, publish, discard, isNew: !id, isDirty: () => dirty.current };
 };

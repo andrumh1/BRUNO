@@ -220,14 +220,10 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
     if (!canvasRef.current) return;
     
     const dataUrl = canvasRef.current.toDataURL("image/png");
-    
-    // Convertir a Blob para subir
-    fetch(dataUrl)
-      .then(res => res.blob())
-      .then(blob => {
-        const file = new File([blob], "edited-image.png", { type: "image/png" });
-        onSave(file, dataUrl);
-      });
+    canvasRef.current.toBlob((blob) => { // sin fetch(): funciona también sin conexión
+      if (!blob) return;
+      onSave(new File([blob], "edited-image.png", { type: "image/png" }), dataUrl);
+    }, "image/png");
   };
 
   // Reset
@@ -392,7 +388,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
             <Button variant="outline" className="flex-1" onClick={onCancel}>
               {__t("Cancelar")}
             </Button>
-            <Button className="flex-1" onClick={handleSave}>
+            <Button className="flex-1" onClick={handleSave} data-testid="image-editor-save">
               <Check className="w-4 h-4 mr-2" />
               {__t("Guardar")}
             </Button>

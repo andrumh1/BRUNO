@@ -6,19 +6,29 @@ import { PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates"
 import { t as __t } from "@/contexts/LanguageContext";
 
 // Renders a real card at 390px and scales it to fit its container (true WYSIWYG thumbnails).
-export const ScaledPreview = ({ data, design, width = 390, className = "" }) => {
+// Memoria (iPhone/WKWebView): la miniatura se monta solo cuando está cerca del viewport y en modo «lite» (sin backdrop-filter,
+// sombras, animaciones ni will-change: cada una de esas capas cuesta ~8 MB de GPU a DPR 3; 20 tarjetas × 15 capas tumbaban la página).
+export const ScaledPreview = ({ data, design, width = 390, className = "", lazy = true }) => {
   const ref = useRef(null);
   const [scale, setScale] = useState(0.4);
+  const [near, setNear] = useState(!lazy);
   useEffect(() => {
     const el = ref.current; if (!el) return;
     const ro = new ResizeObserver(([e]) => setScale(e.contentRect.width / width));
-    ro.observe(el); return () => ro.disconnect();
-  }, [width]);
+    ro.observe(el);
+    let io = null;
+    if (lazy && typeof IntersectionObserver !== "undefined") { io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "240px" }); io.observe(el); }
+    else setNear(true);
+    return () => { ro.disconnect(); io?.disconnect(); };
+  }, [width, lazy]);
+  const bg = design?.background || {};
   return (
-    <div ref={ref} className={`relative overflow-hidden ${className}`}>
-      <div style={{ width, transform: `scale(${scale})`, transformOrigin: "top left", pointerEvents: "none" }}>
-        <CardRenderer data={data} design={design} seal={false} />
-      </div>
+    <div ref={ref} className={`relative overflow-hidden card-lite ${className}`} style={!near ? { background: `linear-gradient(${bg.angle || 135}deg, ${bg.color || "#eee"}, ${bg.color2 || bg.color || "#ddd"})` } : undefined} data-thumb-mounted={near ? "1" : "0"}>
+      {near && (
+        <div style={{ width, transform: `scale(${scale})`, transformOrigin: "top left", pointerEvents: "none" }}>
+          <CardRenderer data={data} design={design} seal={false} thumb />
+        </div>
+      )}
     </div>
   );
 };

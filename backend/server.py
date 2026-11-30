@@ -2634,6 +2634,8 @@ from routers.premium_templates import router as premium_templates_router  # noqa
 api_router.include_router(premium_templates_router)
 from routers.features import router as features_router  # noqa: E402
 api_router.include_router(features_router)
+from routers.client_errors import router as client_errors_router  # noqa: E402
+api_router.include_router(client_errors_router)
 from routers.card_activation import router as card_activation_router, startup as _card_activation_startup  # noqa: E402
 api_router.include_router(card_activation_router)
 from routers.subcards import router as subcards_router, ensure_indexes as _subcards_indexes  # noqa: E402

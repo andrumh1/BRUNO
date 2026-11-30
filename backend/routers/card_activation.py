@@ -198,7 +198,7 @@ async def quote(card: dict, user: User, market: str, with_template: bool) -> dic
     bal = await O.balances(user.id)
     total_usd = sum(l["usd_minor"] for l in lines)
     total_octo = sum(l["octo_a"] for l in lines)
-    return {"card_id": card["id"], "card_type": card["card_type"], "title": card.get("title"), "preset": preset, "premium_pending": premium_pending, "with_template": with_template and premium_pending,
+    return {"card_id": card["id"], "type_name": tn, "card_type": card["card_type"], "title": card.get("title"), "preset": preset, "premium_pending": premium_pending, "with_template": with_template and premium_pending,
             "required": p["paid"] and await FEAT.is_on("paid_cards"), "entitled": bool(ent), "entitlement": ent, "lines": lines,
             "totals": {"usd_minor": total_usd, "usd_label": _price_label(total_usd / 100, "USD"), "octo_a": total_octo, "local": p["local"]},
             "octo_a_balance": bal["A"]["amount"], "octo_enough": bal["A"]["amount"] >= total_octo,
