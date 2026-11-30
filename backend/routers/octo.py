@@ -48,6 +48,10 @@ async def wallet(limit: int = 40, current_user: User = Depends(get_current_user)
     lang = await recipient_lang(current_user.id)
     cfg = await O.get_config()
     bal = await O.balances(current_user.id)
+    if lang != "es":
+        for k in O.CURRENCIES:
+            if k in bal:
+                bal[k] = {**bal[k], "name": tr(bal[k].get("name"), lang), "short": tr(bal[k].get("short"), lang), "unit": tr(bal[k].get("unit"), lang)}
     hist = await O.history(current_user.id, limit=limit)
     if lang != "es" and hist:
         m = await translate_cached([h.get("concept") for h in hist], lang)

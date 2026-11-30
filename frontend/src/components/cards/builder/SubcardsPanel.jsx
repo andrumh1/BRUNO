@@ -19,7 +19,7 @@ export const STATE_STYLE = { active: "bg-emerald-500/15 text-emerald-700 dark:te
 export const STATE_LABEL = { active: "Activa", scheduled: "Programada", draft: "Borrador", paused: "Pausada", expired: "Vencida", exhausted: "Agotada", closed: "Cerrada" };
 export const StateBadge = ({ state }) => <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATE_STYLE[state] || STATE_STYLE.draft}`} data-testid="subcard-state" data-state={state}>{__t(STATE_LABEL[state] || state)}</span>;
 
-const FLOW_KINDS = new Set(["promocion", "combos", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "credencial_empleado", "solicitud_inclusion", "avisos_antesala"]);
+const FLOW_KINDS = new Set(["promocion", "combos", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "credencial_empleado", "solicitud_inclusion", "avisos_antesala", "membresia", "afiliados", "afiliaciones"]);
 const inputCls = "flex w-full rounded-xl border border-input bg-background/60 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Campo genérico según el esquema del catálogo */

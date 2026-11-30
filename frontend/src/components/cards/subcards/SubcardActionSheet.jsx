@@ -52,7 +52,7 @@ export const SubcardActionSheet = ({ open, onClose, subcard, cardId, cardTitle, 
         <div className="mt-4">
           {!live && subcard.kind !== "compartir" && subcard.kind !== "credencial_empleado" ? <p className="text-sm text-muted-foreground rounded-2xl border border-border p-3" data-testid="subcard-sheet-unavailable">{subcard.state === "paused" ? __t("Esta opción está pausada por el momento.") : subcard.state === "scheduled" ? __t("Estará disponible en la fecha indicada.") : subcard.state === "exhausted" ? __t("Se agotaron los cupos.") : __t("Esta opción ya finalizó.")}</p>
             : askIdentity ? <GuestForm onDone={flow.identify} />
-              : mine === null && NEEDS_IDENTITY.has(subcard.kind) ? <div className="py-6 grid place-items-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
+              : mine === null && (NEEDS_IDENTITY.has(subcard.kind) || (flow.user && subcard.kind === "afiliados")) ? <div className="py-6 grid place-items-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
                 : <Flow s={s} flow={flow} mine={mine || []} refCode={refCode} cardId={cardId} title={cardTitle} following={following} onChange={onFollowChange} />}
         </div>
         {flow.user && NEEDS_IDENTITY.has(subcard.kind) && <p className="mt-4 text-center text-xs"><Link to="/mis-subtarjetas" className="text-primary font-semibold" data-testid="link-my-subcards">{__t("Ver mis cupones, sellos y reservas")}</Link></p>}

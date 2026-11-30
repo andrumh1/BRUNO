@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
 import { t as __t, numberLocale } from "@/contexts/LanguageContext";
-import { OCTO_SHORT, OCTO_UNIT, OCTO_HINT, OCTO_BRAND, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
+import { OCTO_SHORT, OCTO_UNIT, octoHint, OCTO_BRAND, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
 import { OctoGuideSheet } from "@/components/octo/OctoGuideSheet";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -21,9 +21,9 @@ const BalanceCard = ({ cur, data, accent }) => (
     <p className="text-2xl font-black tabular-nums mt-1" data-testid={`octo-amount-${cur}`}>{fmtOcto(data?.amount, cur)}</p>
     {cur === "A" && <p className="text-xs font-medium" data-testid="octo-usd-A">≈ {usdOfA(data?.amount)}</p>}
     {cur === "A" && data && (data.pending > 0 || data.earned_available !== data.amount) && (
-      <p className="text-[10px] opacity-80 mt-1" data-testid="octo-a-breakdown">Retirable: {usdOfA(data.withdrawable)}{data.pending > 0 ? ` · en espera: ${usdOfA(data.pending)}` : ""}</p>
+      <p className="text-[10px] opacity-80 mt-1" data-testid="octo-a-breakdown">{__t("Retirable")}: {usdOfA(data.withdrawable)}{data.pending > 0 ? ` · ${__t("en espera")}: ${usdOfA(data.pending)}` : ""}</p>
     )}
-    <p className="text-[10px] opacity-70 mt-1 leading-snug">{OCTO_HINT[cur]}</p>
+    <p className="text-[10px] opacity-70 mt-1 leading-snug">{octoHint(cur)}</p>
   </div>
 );
 
@@ -99,13 +99,13 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
           {who?.missing && <p className="text-xs mt-1 text-destructive" data-testid="octo-transfer-missing">{__t("No existe ningún usuario con ese @")}</p>}
         </div>
         <div>
-          <label className="text-xs font-medium">Cantidad {cur === "A" ? "(en USD; 1 USD = 100 Oro)" : `(${OCTO_SHORT[cur]})`}</label>
+          <label className="text-xs font-medium">{__t("Cantidad")} {cur === "A" ? __t("(en USD; 1 USD = 100 Oro)") : `(${__t(OCTO_SHORT[cur])})`}</label>
           <Input type="number" min="0" step={cur === "A" ? "0.01" : "1"} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={cur === "A" ? "5.00" : "100"} data-testid="octo-transfer-amount" />
-          <p className="text-[11px] text-muted-foreground mt-1">Tope diario restante: {fmtOcto(left, cur)}{cur === "A" ? ` (${usdOfA(left)})` : ""}</p>
-          {units > (balances?.[cur]?.amount || 0) && <p className="text-[11px] text-destructive" data-testid="octo-transfer-insufficient">{__t("Supera tu saldo de")} {OCTO_SHORT[cur]}</p>}
+          <p className="text-[11px] text-muted-foreground mt-1">{__t("Tope diario restante")}: {fmtOcto(left, cur)}{cur === "A" ? ` (${usdOfA(left)})` : ""}</p>
+          {units > (balances?.[cur]?.amount || 0) && <p className="text-[11px] text-destructive" data-testid="octo-transfer-insufficient">{__t("Supera tu saldo de")} {__t(OCTO_SHORT[cur])}</p>}
         </div>
         <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder={__t("Nota (opcional)")} data-testid="octo-transfer-note" />
-        <Button className="w-full rounded-full" disabled={!canSend} onClick={send} data-testid="octo-transfer-send">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ArrowLeftRight className="w-4 h-4 mr-2" /> Transferir {units > 0 ? fmtOcto(units, cur) : ""}</>}</Button>
+        <Button className="w-full rounded-full" disabled={!canSend} onClick={send} data-testid="octo-transfer-send">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ArrowLeftRight className="w-4 h-4 mr-2" /> {__t("Transferir")} {units > 0 ? fmtOcto(units, cur) : ""}</>}</Button>
       </div>
     </div>
   );
@@ -159,7 +159,7 @@ export default function OctoWalletPage() {
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {packs.map((p) => <button key={p.id} onClick={() => checkout.pay({ kind: "credits", ref_id: "wallet", option: p.id })} disabled={checkout.busy} className="h-14 rounded-xl bg-muted hover:bg-muted/70 text-sm font-bold leading-tight" data-testid={`octo-pack-${p.id}`}>{fmtOcto(p.octo_a, "A")}<span className="block text-[11px] font-normal text-muted-foreground">{usdOfA(p.usd)}</span></button>)}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">100 Octo Oro = 1 USD. Lo que compras se gasta en regalos, plantillas y transferencias; lo que ganas vendiendo también se puede retirar a banco.</p>
+            <p className="text-[11px] text-muted-foreground mt-2">{__t("100 Octo Oro = 1 USD. Lo que compras se gasta en regalos, plantillas y transferencias; lo que ganas vendiendo también se puede retirar a banco.")}</p>
           </div>
         )}
 

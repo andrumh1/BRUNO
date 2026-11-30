@@ -606,7 +606,11 @@ async def entries(sid: str, status: Optional[str] = None, user: User = Depends(g
     return {"items": [_owner_entry(e) for e in rows], "summary": summary, "state": effective_state(s), "used": s.get("used", 0), "limit": (s.get("config") or {}).get("limit"), "is_owner": user.id == card["user_id"]}
 
 
-def _allowed_actions(e: dict) -> list:
+OWNER_ONLY = {("affiliation", "permissions"), ("affiliation", "revoke"), ("affiliation", "approve"), ("affiliation", "reject"),
+              ("commission", "approve"), ("commission", "reject"), ("commission", "mark_paid"), ("credential", "revoke"), ("inclusion", "approve"), ("inclusion", "reject")}
+
+
+def _allowed_actions(e: dict, is_owner: bool = True) -> list:
     k, st = e["kind"], e["status"]
     table = {
         "interest": {"interested": ["attend", "close"]}, "catalog": {"requested": ["attend", "close"]}, "quote": {"received": ["attend", "close"]},
@@ -618,7 +622,8 @@ def _allowed_actions(e: dict) -> list:
         "commission": {"pending": ["approve", "reject"], "approved": ["mark_paid"]},
         "affiliation": {"invited": ["revoke"], "requested": ["approve", "reject"], "active": ["permissions", "revoke"]},
     }
-    return table.get(k, {}).get(st, [])
+    acts = table.get(k, {}).get(st, [])
+    return acts if is_owner else [a for a in acts if (k, a) not in OWNER_ONLY]
 
 
 @router.post("/validate")
@@ -630,7 +635,7 @@ async def validate_code(body: CodeBody, user: User = Depends(get_current_user)):
     card = await db.cards.find_one({"id": e["card_id"]}, {"_id": 0, "id": 1, "user_id": 1, "title": 1})
     await _require_operator(card, user)
     s = await db.subcards.find_one({"id": e["subcard_id"]}, {"_id": 0})
-    return {"entry": _owner_entry(e), "actions": _allowed_actions(e), "subcard": {"title": (s.get("config") or {}).get("title"), "kind": s["kind"], "state": effective_state(s), "config": {k: v for k, v in (s.get("config") or {}).items() if k in ("discount", "goal", "reward", "min_amount", "interval_hours", "conditions", "eligibility")}} if s else None}
+    return {"entry": _owner_entry(e), "actions": _allowed_actions(e, user.id == card["user_id"]), "subcard": {"title": (s.get("config") or {}).get("title"), "kind": s["kind"], "state": effective_state(s), "config": {k: v for k, v in (s.get("config") or {}).items() if k in ("discount", "goal", "reward", "min_amount", "interval_hours", "conditions", "eligibility")}} if s else None}
 
 
 @router.post("/entries/{eid}/action")
@@ -641,7 +646,10 @@ async def entry_action(eid: str, body: ActionBody, user: User = Depends(get_curr
         raise HTTPException(status_code=404, detail="Registro no encontrado")
     card = await db.cards.find_one({"id": e["card_id"]}, {"_id": 0, "id": 1, "user_id": 1, "title": 1})
     await _require_operator(card, user)
-    if body.action not in _allowed_actions(e):
+    is_owner = user.id == card["user_id"]
+    if not is_owner and (e["kind"], body.action) in OWNER_ONLY:
+        raise HTTPException(status_code=403, detail={"code": "owner_only", "message": "Solo el dueño de la tarjeta puede hacer esto"})
+    if body.action not in _allowed_actions(e, is_owner):
         raise HTTPException(status_code=409, detail={"code": "not_allowed", "message": f"«{body.action}» no aplica a un registro en estado «{e['status']}»"})
     s = await db.subcards.find_one({"id": e["subcard_id"]}, {"_id": 0})
     cfg = (s or {}).get("config") or {}

@@ -90,7 +90,8 @@ const InviteForm = ({ sid, auth, onDone }) => {
   );
 };
 
-const allowed = (e) => ({ membership: { active: ["add_points", "suspend"], suspended: ["reactivate"] }, affiliate: { active: ["register_sale", "suspend"], suspended: ["reactivate"] }, commission: { pending: ["approve", "reject"], approved: ["mark_paid"] }, affiliation: { invited: ["revoke"], requested: ["approve", "reject"], active: ["permissions", "revoke"] }, interest: { interested: ["attend", "close"] }, catalog: { requested: ["attend", "close"] }, quote: { received: ["attend", "close"] }, coupon: { issued: ["redeem", "cancel"] }, stamps: { active: ["stamp"], reward_ready: ["reward"] }, referral_claim: { pending: ["release", "reject"] }, booking: { pending: ["confirm", "cancel"], confirmed: ["complete", "cancel"] }, credential: { active: ["revoke"] }, inclusion: { pending: ["approve", "reject"] } }[e.kind]?.[e.status] || []);
+const OWNER_ONLY = new Set(["affiliation:permissions", "affiliation:revoke", "affiliation:approve", "affiliation:reject", "commission:approve", "commission:reject", "commission:mark_paid", "credential:revoke", "inclusion:approve", "inclusion:reject"]);
+const allowed = (e, isOwner = true) => ({ membership: { active: ["add_points", "suspend"], suspended: ["reactivate"] }, affiliate: { active: ["register_sale", "suspend"], suspended: ["reactivate"] }, commission: { pending: ["approve", "reject"], approved: ["mark_paid"] }, affiliation: { invited: ["revoke"], requested: ["approve", "reject"], active: ["permissions", "revoke"] }, interest: { interested: ["attend", "close"] }, catalog: { requested: ["attend", "close"] }, quote: { received: ["attend", "close"] }, coupon: { issued: ["redeem", "cancel"] }, stamps: { active: ["stamp"], reward_ready: ["reward"] }, referral_claim: { pending: ["release", "reject"] }, booking: { pending: ["confirm", "cancel"], confirmed: ["complete", "cancel"] }, credential: { active: ["revoke"] }, inclusion: { pending: ["approve", "reject"] } }[e.kind]?.[e.status] || []).filter((a) => isOwner || !OWNER_ONLY.has(`${e.kind}:${a}`));
 
 /** Validación por código (punto de venta) */
 export const CodeValidator = ({ token, onDone }) => {
@@ -141,7 +142,7 @@ export default function SubcardActivitySheet({ item, token, onClose, onChanged }
           {!data ? <div className="py-8 grid place-items-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
             : data.error ? <p className="text-sm text-muted-foreground">{typeof data.error === "string" ? data.error : __t("No se pudo cargar")}</p>
               : data.items.length === 0 ? <p className="text-sm text-muted-foreground rounded-2xl border border-dashed border-border p-4 text-center" data-testid="activity-empty">{__t("Aún no hay actividad en esta subtarjeta.")}</p>
-                : <ul className="space-y-2" data-testid="activity-list">{data.items.map((e) => <EntryRow key={e.id} e={e} actions={allowed(e)} onAction={act} busy={busy} />)}</ul>}
+                : <ul className="space-y-2" data-testid="activity-list">{data.items.map((e) => <EntryRow key={e.id} e={e} actions={allowed(e, data.is_owner !== false)} onAction={act} busy={busy} />)}</ul>}
           {item.kind === "reservas" && <p className="text-[11px] text-muted-foreground inline-flex items-center gap-1"><Calendar className="w-3 h-3" />{__t("Confirma o cancela cada reserva; el visitante recibe el aviso.")}</p>}
         </div>
       </SheetContent>

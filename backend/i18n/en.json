@@ -510,5 +510,9 @@
   "¡Empezó el live!": "The Live has started!",
   "¡Escanearon tu QR!": "Your QR was scanned!",
   "Ámbito no válido": "Invalid scope",
-  "Área inválida": "Invalid area"
+  "Área inválida": "Invalid area",
+  "Oro": "Gold",
+  "Plata": "Silver",
+  "Bronce": "Bronze",
+  "Solo el dueño de la tarjeta puede hacer esto": "Only the card owner can do this"
 }
