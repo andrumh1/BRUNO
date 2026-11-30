@@ -7,7 +7,8 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const GUEST_KEY = "bruno_subcard_guest";
 
 export const readGuest = () => { try { return JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); } catch { return null; } };
-export const saveGuest = (g) => { try { localStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch { /* ignore */ } };
+const newKey = () => { const a = new Uint8Array(16); crypto.getRandomValues(a); return Array.from(a, (b) => b.toString(16).padStart(2, "0")).join(""); };
+export const saveGuest = (g) => { const v = { ...g, key: g.key || readGuest()?.key || newKey() }; try { localStorage.setItem(GUEST_KEY, JSON.stringify(v)); } catch { /* ignore */ } return v; };
 
 export const useSubcardFlow = (subcard) => {
   const { user, token } = useAuth();
@@ -28,17 +29,17 @@ export const useSubcardFlow = (subcard) => {
 
   const mine = useCallback(async () => {
     if (!user && !guest?.phone) return [];
-    const { data } = await axios.get(`${API}/subcard-flows/${subcard.id}/me`, { ...auth, params: user ? {} : { phone: guest.phone } });
+    const { data } = await axios.get(`${API}/subcard-flows/${subcard.id}/me`, { ...auth, params: user ? {} : { phone: guest.phone, key: guest.key } });
     return data.items || [];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subcard?.id, token, user, guest]);
 
   const cancel = useCallback(async (entryId) => {
-    const { data } = await axios.post(`${API}/subcard-flows/entries/${entryId}/cancel`, user ? {} : { phone: guest?.phone }, auth);
+    const { data } = await axios.post(`${API}/subcard-flows/entries/${entryId}/cancel`, user ? {} : { phone: guest?.phone, key: guest?.key }, auth);
     return data;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, user, guest]);
 
-  const identify = (g) => { saveGuest(g); setGuest(g); return g; };
+  const identify = (g) => { const v = saveGuest(g); setGuest(v); return v; };
   return { user, token, guest, needsIdentity, identify, act, mine, cancel, busy };
 };

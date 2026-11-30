@@ -317,7 +317,7 @@ async def public_list(card_id: str, current_user: Optional[User] = Depends(get_c
     """Subtarjetas publicadas de una tarjeta pública, con su estado real. Las privadas solo las ve el dueño."""
     if not await FEAT.is_on("subcards"):
         return {"items": [], "enabled": False}
-    card = await db.cards.find_one({"id": card_id}, {"_id": 0, "id": 1, "user_id": 1, "is_public": 1, "is_draft": 1})
+    card = await db.cards.find_one({"id": card_id}, {"_id": 0, "id": 1, "user_id": 1, "is_public": 1, "is_draft": 1, "card_type": 1})
     if not card:
         return {"items": [], "enabled": True}
     owner = bool(current_user and current_user.id == card["user_id"])
@@ -327,5 +327,7 @@ async def public_list(card_id: str, current_user: Optional[User] = Depends(get_c
     q: dict[str, Any] = {"card_id": card_id, "status": {"$in": ["published", "paused"]}}
     if not owner:
         q["config.visibility"] = {"$ne": "private"}
+    if card.get("card_type") == "antesala":
+        q["kind"] = {"$nin": ["tarjetas_incluidas", "destacada", "acceso"]}  # las dibuja el bloque Antesala, no la lista genérica
     rows = await db.subcards.find(q, {"_id": 0}).sort("order", 1).to_list(100)
     return {"items": [_public(s, (u or {}).get("username")) for s in rows], "enabled": True, "owner": owner, "owner_handle": (u or {}).get("username")}

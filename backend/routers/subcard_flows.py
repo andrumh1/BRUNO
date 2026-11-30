@@ -59,6 +59,7 @@ async def ensure_indexes():
 class Guest(BaseModel):
     name: str
     phone: str
+    key: str = ""  # secreto por dispositivo (localStorage): el teléfono solo no sirve como contraseña
 
 
 class ActBody(BaseModel):
@@ -74,6 +75,7 @@ class ActionBody(BaseModel):
 
 class CancelBody(BaseModel):
     phone: Optional[str] = None
+    key: Optional[str] = None
 
 
 class CodeBody(BaseModel):
@@ -91,13 +93,13 @@ class CredentialIn(BaseModel):
 def _ident(user: Optional[User], guest: Optional[Guest]) -> dict:
     if user:
         return {"user_id": user.id, "user_handle": f"@{user.username}" if getattr(user, "username", None) else None, "user_name": user.name}
-    if guest and guest.name.strip() and _phone(guest.phone):
-        return {"guest": {"name": guest.name.strip()[:80], "phone": _phone(guest.phone)}}
+    if guest and guest.name.strip() and _phone(guest.phone) and len(guest.key or "") >= 16:
+        return {"guest": {"name": guest.name.strip()[:80], "phone": _phone(guest.phone), "key": guest.key[:64]}}
     raise HTTPException(status_code=401, detail={"code": "identity_required", "message": "Inicia sesión en BRUNO o indica tu nombre y teléfono para continuar"})
 
 
 def _ident_q(ident: dict) -> dict:
-    return {"user_id": ident["user_id"]} if ident.get("user_id") else {"guest.phone": ident["guest"]["phone"]}
+    return {"user_id": ident["user_id"]} if ident.get("user_id") else {"guest.phone": ident["guest"]["phone"], "guest.key": ident["guest"]["key"]}
 
 
 def _who(ident: dict) -> str:
@@ -161,7 +163,7 @@ def _public_entry(e: dict) -> dict:
 
 def _owner_entry(e: dict) -> dict:
     out = _public_entry(e)
-    out["guest"] = e.get("guest")
+    out["guest"] = {k: v for k, v in (e.get("guest") or {}).items() if k != "key"} or None
     out["user_id"] = e.get("user_id")
     return out
 
@@ -364,12 +366,12 @@ async def act(sid: str, body: ActBody, user: Optional[User] = Depends(get_curren
 
 
 @router.get("/{sid}/me")
-async def my_entries_for(sid: str, phone: Optional[str] = None, user: Optional[User] = Depends(get_current_user_optional)):
+async def my_entries_for(sid: str, phone: Optional[str] = None, key: Optional[str] = None, user: Optional[User] = Depends(get_current_user_optional)):
     """Registros del visitante en esta subtarjeta (cuenta o teléfono de invitado) → la hoja muestra su cupón/sellos/reserva al reabrir."""
     await FEAT.require("subcards")
-    if not user and not _phone(phone or ""):
+    if not user and (not _phone(phone or "") or len(key or "") < 16):
         return {"items": []}
-    q = {"subcard_id": sid, **({"user_id": user.id} if user else {"guest.phone": _phone(phone)})}
+    q = {"subcard_id": sid, **({"user_id": user.id} if user else {"guest.phone": _phone(phone), "guest.key": key})}
     rows = await db.subcard_entries.find(q, {"_id": 0}).sort("created_at", -1).to_list(20)
     return {"items": [_public_entry(e) for e in rows]}
 
@@ -379,7 +381,7 @@ async def cancel_entry(eid: str, body: CancelBody = CancelBody(), user: Optional
     e = await db.subcard_entries.find_one({"id": eid}, {"_id": 0})
     if not e:
         raise HTTPException(status_code=404, detail="Registro no encontrado")
-    mine = (user and e.get("user_id") == user.id) or (e.get("guest") and body.phone and _phone(body.phone) == e["guest"]["phone"])
+    mine = (user and e.get("user_id") == user.id) or (e.get("guest") and body.phone and body.key and _phone(body.phone) == e["guest"]["phone"] and body.key == e["guest"].get("key"))
     if not mine:
         raise HTTPException(status_code=403, detail="Este registro no es tuyo")
     if e["status"] not in OPEN or e["kind"] in ("stamps", "referral_link", "credential"):
@@ -417,7 +419,7 @@ async def mine(user: User = Depends(get_current_user)):
 
 
 async def operator_cards_of(user: User) -> list:
-    own = await db.cards.find({"user_id": user.id, "card_type": {"$in": ["negocio", "empresarial", "antesala"]}}, {"_id": 0, "id": 1, "title": 1, "card_type": 1}).to_list(50)
+    own = await db.cards.find({"user_id": user.id, "card_type": {"$in": ["negocio", "empresarial"]}}, {"_id": 0, "id": 1, "title": 1, "card_type": 1}).to_list(50)
     creds = await db.subcard_entries.find({"kind": "credential", "status": "active", "data.user_id": user.id}, {"_id": 0, "card_id": 1, "card_title": 1, "data.expires_at": 1, "data.role": 1}).to_list(50)
     out = {c["id"]: {**c, "role": "owner"} for c in own}
     for c in creds:

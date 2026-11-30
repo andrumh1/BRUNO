@@ -1,0 +1,54 @@
+{
+  "summary": "Tested Fase 3 subcard flows (Negocio), Fase 4 Antesala, the version history and the 24h activation reminder, on both backend and frontend. Backend: 16/16 pytest pass (new file backend/tests/test_subcard_flows_antesala_versions.py). Covered: coupon claimed by a guest (repeat claim returns the same code) and by a logged-in user; operator validate, redeem, and a second redeem rejected with 409; non-operator gets 403 on validate, action and entries; credential issued (CRED-), duplicate rejected with 409, public verify, employee can validate and appears in operator/cards, revoke removes operator rights; booking book, me, cancel, confirm, by-code, and a past slot rejected with 400; antesala flag on, owner resolve works, anonymous gets 404, a cycle (B includes A) is rejected with 400 code=cycle, self-reference rejected; versions: list newest first, restore loads into the draft while the public card is unchanged, publish applies it, only 5 kept, non-owner gets 404; poll-reminders cron returns 401 without the bearer, and the DB holds no duplicate activation reminders. Frontend: all requested flows work end to end. Visitor coupon as guest gives a CUP- code with QR; visitor booking with datetime-local shows as pending and can be cancelled; owner Subtarjetas panel opens Actividad sheets with the entries list, the code validator (redeem/cancel) and the credential issue form; /validar validates a code and shows a toast for an unknown code; /mis-subtarjetas renders; the versions sheet restores v1 with a toast and the unpublished-changes banner, the public card stays v2 until 'Actualizar', then becomes v1; the Antesala editor preview renders antesala-block with 2 included cards; the subcard picker lists the 10 antesala kinds; the type picker shows Antesala.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/subcards/public/{card_id}", "issue": "Items have no `has_flow` field (the review brief and docs say it exists; grep finds it nowhere in backend or frontend)."},
+      {"endpoint": "DELETE /api/cards/{id}", "issue": "Does not delete db.card_versions, subcards or subcard_entries for the card. DB already has 3 orphan card_id groups in card_versions."},
+      {"endpoint": "GET /api/subcard-flows/operator/cards", "issue": "operator_cards_of includes card_type 'antesala' (and every negocio/empresarial card, even ones without coupons, stamps or bookings). /validar lists 'Antesala QA A/B' as places to validate, but antesalas have nothing to validate."},
+      {"endpoint": "POST /api/subcard-flows/{sid}/act (guest)", "issue": "SECURITY: a guest is identified only by the phone number, with no OTP. Anyone who knows or guesses a guest's phone can (a) claim with that phone and get back the victim's existing CUP code (the idempotent path returns it), (b) GET /{sid}/me?phone= to list the victim's codes and bookings, and (c) POST /entries/{eid}/cancel {phone} to cancel them. Guests can also get past per_user_limit by changing the phone number. Consider an OTP, or a per-device secret stored in localStorage and required for me/cancel."},
+      {"endpoint": "POST /api/subcard-flows/{sid}/act type=book", "issue": "The frontend turns datetime-local into an ISO string in the visitor's browser timezone (new Date(when).toISOString()). The subcard config timezone (e.g. America/Bogota) is ignored, so a visitor in another timezone books the wrong local hour."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SubcardActionSheet / SubcardActivitySheet / VersionsSheet / subcard picker", "issue": "Two close (X) icons overlap at the top-right: shadcn SheetContent renders its own close button and a custom close button is added too (subcard-sheet-close / activity-close / versions-close).", "selector": "[data-testid=subcard-sheet-close]", "priority": "LOW"},
+      {"component": "SubcardActionSheet guest form", "issue": "The 'Iniciar sesión en BRUNO' button (Button asChild + Link) shows the LogIn icon on its own line above the text instead of inline.", "selector": "[data-testid=guest-login-link]", "priority": "LOW"},
+      {"component": "SubcardsPanel", "issue": "Every Actividad button has the same data-testid 'subcard-activity' (the brief expected subcard-activity-{kind}). Items are scoped by subcard-item-{kind}, but two coupon subcards share 'subcard-item-cupon'.", "selector": "[data-testid=subcard-activity]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Antesala preview", "issue": "The antesala's internal config subcards (tarjetas_incluidas 'Nuestras tarjetas', destacada 'Hoy') also appear in the generic 'MÁS DE ESTA TARJETA' block. They show raw URLs/ids (https://brunocard.com/c/b8aefd68-…) and a meaningless 'Escribir' CTA, which duplicates the antesala-block.", "affected_selectors": ["[data-testid=card-subcards-block]", "[data-testid=antesala-block]"]}
+    ],
+    "design_issues": [
+      {"screen": "Subcard sheets (EN locale)", "issues": ["Mixed languages: placeholder 'Name', buttons 'Continue'/'Cancel', field label 'Discount:', 'Note (optional)' next to Spanish text ('¿Cómo te llamas?', 'Teléfono (WhatsApp)', 'Obtener mi cupón'). Some strings are missing from translation."]},
+      {"screen": "Booking flow", "issues": ["Uses the browser's native datetime-local picker instead of the app's shadcn calendar + time selector."]},
+      {"screen": "Card builder preview", "issues": ["The floating bottom nav covers the lower subcard CTAs in the preview and on mobile /c/ pages, so a click near the bottom can land on the '+' Publicar button."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_subcard_flows_antesala_versions.py", "/app/test_reports/pytest/pytest_subcard_flows.xml"],
+  "action_items": [
+    "Decide on guest identity hardening: a phone number alone lets anyone read, steal (idempotent claim returns the existing code) or cancel another guest's coupons and bookings.",
+    "Hide the antesala internal subcards (tarjetas_incluidas, destacada, acceso, etc.) from the generic subcards block, or render them meaningfully. They currently show raw URLs and an 'Escribir' CTA.",
+    "Make DELETE /api/cards/{id} also delete card_versions (and subcards and subcard_entries, or mark them deleted).",
+    "Remove the duplicate close X in the subcard, activity and versions sheets (hide the default SheetContent close or drop the custom one).",
+    "Book in the subcard's configured timezone rather than the browser's.",
+    "Leave antesala (and cards with no validatable subcards) out of operator_cards on /validar.",
+    "Add `has_flow` to the public subcards payload or update the docs; give the Actividad button a per-item data-testid (subcard-activity-{id or kind}).",
+    "Translate the remaining English strings in the subcard flows (Name, Continue, Cancel, Discount, Note (optional))."
+  ],
+  "critical_code_review_comments": [
+    "subcard_flows.py: _ident_q for guests matches on the phone only. /me, /entries/{eid}/cancel and the act() idempotent paths all trust the phone with no proof, so a phone works like a password that anyone can guess.",
+    "subcard_flows.py act(): coupon 'existing' path runs before _require_active, so a paused or expired coupon still returns the existing issued code (acceptable), but redeem then fails with 409. That is fine, just document it.",
+    "cards.py delete_card leaves orphan card_versions (3 found in the DB).",
+    "card_activation.hourly_activation_reminders: idempotency via activation_reminder_at with find_one_and_update {$exists:false} is correct. Verified: 1 reminder in the DB and no duplicates. created_at is stored as an ISO string in all 1077 cards, so the string $lt comparison is valid.",
+    "antesala resolve_public filters included cards to is_public and not draft, even for the owner. The editor preview of Antesala A therefore shows 2 of its 3 refs (draft B is hidden). That may be intended but can confuse owners."
+  ],
+  "updated_files": ["/app/backend/tests/test_subcard_flows_antesala_versions.py"],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "100% of requested flows functional; minor UI/design issues listed"},
+  "test_credentials": "Owner @viewerdos / Test1234!. newtest@bruno.com has NO @username, so every API call returns 403 username_required; it cannot be the second user or the credential employee. Used testa.qa / Prueba1234! as the second user instead. @viewer.tres already holds an active credential (CRED-1ADE9C) and a redeemed coupon on card b8aefd68 from the main agent's smoke test.",
+  "seed_data_creation": "Created and then cleaned up: versions test cards (deleted, but their card_versions rows remain because DELETE does not cascade); booking entries (cancelled); TEST_UI guest coupon CUP-601E89 (cancelled through the UI, cupo released); credential for testa.qa (revoked). DATA SIDE-EFFECT: 2 guest coupons (TEST_Invitado, CUP-0FC0DA and CUP-2D78A3) were REDEEMED permanently by the two pytest runs. Coupon 'Cupón QA' (4c6464bc) is now at used=4 of limit=5, so only 1 slot is left. Raise config.limit or close and recreate the coupon before more coupon testing. Each pytest run uses one slot permanently (the redeem step).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && REACT_APP_BACKEND_URL=<preview> python3 -m pytest tests/test_subcard_flows_antesala_versions.py -v -p no:cacheprovider. It needs a free coupon slot on subcard 4c6464bc (limit 5, used 4), and testa.qa must have no active credential on card b8aefd68 (the test revokes its own). Subcard ids on b8aefd68: promocion 17fe0d5a, cupon 4c6464bc, credencial 90cca108, reservas d2d34400. Antesala A tarjetas_incluidas subcard 02209e4c. Guest localStorage key: bruno_subcard_guest. The sheet slides in with an animation: wait about 1s after it opens before clicking.",
+  "rca of the issue": ""
+}
