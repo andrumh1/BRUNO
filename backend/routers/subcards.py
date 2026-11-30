@@ -137,13 +137,17 @@ def _out(s: dict) -> dict:
     return s
 
 
+FLOW_KINDS = {"promocion", "combos", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "credencial_empleado", "solicitud_inclusion", "avisos_antesala", "compartir"}
+
+
 def _public(s: dict, owner_handle: Optional[str]) -> dict:
     cfg = s.get("config") or {}
     cta = cfg.get("cta_url") or ""
     label = cfg.get("cta_label")
     if (not cta or cta == "chat") and owner_handle:  # sin destino propio, el visitante siempre puede escribir al dueño
         cta = f"/chat?to={owner_handle}"
-        label = label or "Escribir"
+        if not label and s["kind"] not in FLOW_KINDS:  # con flujo propio, la etiqueta la pone el cliente en su idioma
+            label = "Escribir"
     return {"id": s["id"], "kind": s["kind"], "name": s.get("name"), "title": cfg.get("title"), "description": cfg.get("description"), "image": cfg.get("image"), "state": effective_state(s),
             "starts_at": cfg.get("starts_at"), "ends_at": cfg.get("ends_at"), "limit": cfg.get("limit"), "used": s.get("used", 0), "cta_label": label, "cta_url": cta, "action": s.get("action"),
             "public_fields": {k: v for k, v in cfg.items() if k not in ("title", "description", "image", "visibility", "starts_at", "ends_at", "limit", "cta_label", "cta_url", "exact_address", "pin", "card_ids", "card_id", "invited") and v not in (None, "", []) and not isinstance(v, bool)}}

@@ -68,7 +68,7 @@ export const CodeValidator = ({ token, onDone }) => {
   return (
     <div className="space-y-2" data-testid="code-validator">
       <QrScanner onCode={(c) => { setCode(c.toUpperCase()); look(c); }} />
-      <div className="flex gap-2"><Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && look()} placeholder="CUP-… · SEL-… · CRED-…" className="rounded-xl bg-background/60 font-mono" data-testid="validate-code-input" /><Button className="rounded-full" onClick={look} disabled={busy} data-testid="validate-code-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanLine className="w-4 h-4 mr-1" />}{__t("Validar")}</Button></div>
+      <div className="flex gap-2"><Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && look()} placeholder="CUP-… · SEL-… · CRED-…" className="rounded-xl bg-background/60 font-mono" data-testid="validate-code-input" /><Button className="rounded-full" onClick={() => look()} disabled={busy} data-testid="validate-code-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanLine className="w-4 h-4 mr-1" />}{__t("Validar")}</Button></div>
       {res && <div className="space-y-1.5"><p className="text-xs text-muted-foreground">{res.subcard?.title} · {__t(res.subcard?.kind || "")}{res.subcard?.config?.min_amount ? ` · ${__t("compra mínima")} ${res.subcard.config.min_amount}` : ""}{res.subcard?.config?.interval_hours ? ` · ${res.subcard.config.interval_hours} h ${__t("entre visitas")}` : ""}</p><ul><EntryRow e={res.entry} actions={res.actions} onAction={act} busy={busy} /></ul></div>}
     </div>
   );

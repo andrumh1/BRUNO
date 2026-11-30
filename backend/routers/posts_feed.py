@@ -1976,7 +1976,7 @@ async def get_preferences(current_user: User = Depends(get_current_user)):
         prefs = {
             "user_id": current_user.id,
             "feed_mode": "for_you",
-            "language": "es",
+            "language": "auto",
             "theme": "system",
             "notifications": {
                 "likes": True,
@@ -2000,6 +2000,9 @@ async def get_preferences(current_user: User = Depends(get_current_user)):
         await db.user_preferences.insert_one({**prefs})
     
     prefs.pop("_id", None)
+    # Idioma: solo cuenta como elección del usuario si la fijó él (language_set_at); el antiguo valor por defecto "es" equivale a «automático»
+    if prefs.get("language") not in ("auto", "es", "en") or (prefs.get("language") in ("es", "en") and not prefs.get("language_set_at")):
+        prefs["language"] = "auto"
     return prefs
 
 @router.put("/settings/preferences")
@@ -2007,6 +2010,10 @@ async def update_preferences(prefs_data: dict, current_user: User = Depends(get_
     """Update user preferences"""
     allowed_keys = {"feed_mode", "language", "language_resolved", "theme", "accent_color", "notifications", "privacy", "content", "auto_translate", "custom_seal_url"}
     update = {k: v for k, v in prefs_data.items() if k in allowed_keys}
+    if "language" in update:
+        if update["language"] not in ("auto", "es", "en"):
+            raise HTTPException(status_code=400, detail="Idioma no válido")
+        update["language_set_at"] = datetime.now(timezone.utc).isoformat()
     if "custom_seal_url" in update:
         u = await db.users.find_one({"id": current_user.id}, {"_id": 0, "subscription_tier": 1})
         if update["custom_seal_url"] and (u or {}).get("subscription_tier", "free") == "free":

@@ -59,7 +59,7 @@ const RegisterPage = () => {
       const response = await axios.post(`${API}/auth/register`, payload, { withCredentials: true, __skipAuthRetry: true, timeout: 25000 });
       if (!response.data?.access_token || !response.data?.user) throw new Error("Respuesta de registro inválida");
       await login(response.data.user, response.data.access_token, true, response.data.refresh_token || null);
-      brunoToast.success(`@${response.data.user.username} · Te enviamos un correo a ${response.data.user.email} para confirmar tu cuenta`);
+      brunoToast.success(`@${response.data.user.username} · ${__t("Te enviamos un correo a {email} para confirmar tu cuenta", { email: response.data.user.email })}`);
       navigate(redirectTo);
     } catch (err) {
       showError(describeAuthError(err, __t("No se pudo crear la cuenta")));

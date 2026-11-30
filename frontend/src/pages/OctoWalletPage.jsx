@@ -134,7 +134,7 @@ export default function OctoWalletPage() {
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
           <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full hover:bg-muted grid place-items-center" aria-label="Volver" data-testid="octo-back"><ArrowLeft className="w-5 h-5" /></button>
           <h1 className="font-bold text-lg flex items-center gap-2"><Wallet className="w-5 h-5 text-primary" /> {__t("Billetera")} {OCTO_BRAND}</h1>
-          <button onClick={() => setGuide(true)} className="ml-auto w-9 h-9 rounded-full hover:bg-muted grid place-items-center text-primary" aria-label="¿Qué es Octo?" title="¿Qué es Octo?" data-testid="octo-guide-btn"><HelpCircle className="w-5 h-5" /></button>
+          <button onClick={() => setGuide(true)} className="ml-auto w-9 h-9 rounded-full hover:bg-muted grid place-items-center text-primary" aria-label={__t("¿Qué es Octo?")} title={__t("¿Qué es Octo?")} data-testid="octo-guide-btn"><HelpCircle className="w-5 h-5" /></button>
           {data.username && <span className="text-xs text-muted-foreground">@{data.username}</span>}
         </div>
       </div>
@@ -146,7 +146,7 @@ export default function OctoWalletPage() {
         <div className="flex flex-wrap gap-2" data-testid="octo-actions">
           <Button className="rounded-full" onClick={() => setBuy((b) => !b)} data-testid="octo-buy-btn"><Coins className="w-4 h-4 mr-2" /> {__t("Comprar Octo Oro")}</Button>
           <Button variant="outline" className="rounded-full" onClick={() => setTransfer(true)} data-testid="octo-transfer-btn"><ArrowLeftRight className="w-4 h-4 mr-2" /> {__t("Transferir")}</Button>
-          <Button variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="octo-withdraw-btn"><ArrowDownToLine className="w-4 h-4 mr-2" /> {__t("Retirar")} <span className="ml-1 text-[10px] text-muted-foreground">(solo Oro)</span></Button>
+          <Button variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="octo-withdraw-btn"><ArrowDownToLine className="w-4 h-4 mr-2" /> {__t("Retirar")} <span className="ml-1 text-[10px] text-muted-foreground">{__t("(solo Oro)")}</span></Button>
           <Button variant="ghost" className="rounded-full" onClick={() => navigate("/my-gifts")} data-testid="octo-my-gifts-link"><Gift className="w-4 h-4 mr-2" /> {__t("Mis regalos")}</Button>
           <Button variant="ghost" className="rounded-full" onClick={() => navigate("/ranking")} data-testid="octo-ranking-link"><Trophy className="w-4 h-4 mr-2 text-amber-500" /> {__t("Ranking")}</Button>
           <Button variant="ghost" className="rounded-full" onClick={() => setGuide(true)} data-testid="octo-guide-link"><HelpCircle className="w-4 h-4 mr-2 text-primary" /> {__t("¿Qué es Octo?")}</Button>

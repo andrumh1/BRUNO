@@ -54,7 +54,7 @@ export const SubcardsBlock = ({ cardId, data, design }) => {
   return (
     <div data-testid="card-subcards-block">
       {!preview && <SubcardActionSheet open={!!openSub} onClose={() => setOpenSub(null)} subcard={openSub} cardId={cardId} cardTitle={data?.title} ownerHandle={ownerHandle} refCode={refCode} />}
-      <SectionTitle design={design}>{t("Más de esta tarjeta")}</SectionTitle>
+      <SectionTitle design={design}>{__t("Más de esta tarjeta")}</SectionTitle>
       <div className="grid gap-2.5">
         {list.map((s) => {
           const live = s.state === "active";

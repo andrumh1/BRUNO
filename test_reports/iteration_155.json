@@ -1,0 +1,79 @@
+{
+  "summary": "Iteration 155: tested i18n (locale endpoint, error translation, preferences, translated notifications/purchases/octo history), booking business timezone + guest key, language controls (login pill, Settings segmented, Profile pill), public card in EN, sheet X/login button fixes, /validar QR scanner, registration + editor + activation sheet in ES/EN, and a Spanish-text sweep of 23 routes in EN mode (WebKit). Backend 23/24 pass. Frontend core flows work. Found 1 HIGH bug: a new or older account gets switched to Spanish. Also found many leftover Spanish strings, and a Validate-button bug that I fixed.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/settings/preferences (posts_feed.py:1979)", "issue": "For users without a prefs doc, this endpoint saves and returns the default language:'es'. LanguageProfileSync then applies that server value over the device choice. Repro: on /register pick EN, then register → the server pref becomes 'es' and /my-profile renders fully in Spanish ('¡Bienvenido a BRUNO!', 'Siguiente', 'No hay reels aún'). 28 existing user_preferences docs already hold the 'es' default, so 'auto' (country) never applies to those users and US users see Spanish.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/octo/wallet", "issue": "history[].concept is NOT translated for EN users ('Racha de 2 días seguidos · bono +2', 'Activación de tarjeta …'). The /octo page uses this endpoint, so the UI shows Spanish even though /api/octo/history is translated. Earn-rule labels are also Spanish ('Ver un video (view válida)', 'Compartir un producto', 'Premio del ranking semanal (top 3)', 'Tu saldo anterior … ahora es …')."},
+      {"endpoint": "GET /api/octo/history + /api/money/purchases", "issue": "Raw kind slugs leak into the text ('Card activation oferta_trabajo · …', 'job_offer card activation'). Template names stay in Spanish in octo history ('Premium template Océano/Neón/Galaxia'), while purchases say 'Ocean'."},
+      {"endpoint": "GET /api/subcards/public/{card} (subcards.py _public)", "issue": "The backend sets the default cta_label to 'Escribir'. That label overrides the frontend FLOW_LABEL, so in both languages the Reservas/Promoción/Credencial CTAs say 'Escribir' instead of 'Book'/'Get it' (EN visitors see Spanish, and the button opens a booking sheet, not a chat)."},
+      {"endpoint": "GET /api/i18n/locale?device=es (no country)", "issue": "Not a bug: IP geolocation (US) wins over device, so lang is 'en'. Device only applies when geo is unknown. That is consistent with the spec."},
+      {"endpoint": "stripe_payments.py:46 plan features", "issue": "'Sin anuncios', 'Badge verificado' etc. are served raw and shown untranslated on /premium."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "CodeValidator (SubcardActivitySheet.jsx)", "issue": "The Validate button used onClick={look}, so the click event became the code and it posted {code:'[object Object]'}. Typed codes only worked with Enter. FIXED by me: onClick={() => look()}. Verified that the request now sends the typed code.", "selector": "[data-testid=validate-code-btn]", "priority": "HIGH (fixed)"},
+      {"component": "RegisterPage.jsx:62", "issue": "Success toast is hardcoded Spanish: '@user · Te enviamos un correo a … para confirmar tu cuenta' (shown even in EN).", "selector": "sonner toast", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Register with EN → profile", "issue": "UI flips to Spanish after sign-up because of the server default language 'es' (see backend critical).", "affected_selectors": ["[data-testid=language-pill]"]}
+    ],
+    "design_issues": [
+      {"screen": "EN mode leftover Spanish (BRUNO UI, not user content)", "issues": [
+        "SubcardsBlock: 'Más de esta tarjeta' (uses card-language useCardT, not the visitor's language); state 'Agotada' and ENTRY_LABEL values are missing from en.json: Cancelado, Vigente, Canjeado, Interés registrado, Atendido, ¡Recompensa lista!, Completada, Solicitado, Recibida, Premio liberado, No aceptada, Retirada, Vencida; STATE_LABEL: Próximamente, Pausada, Finalizada, Agotada; FLOW_LABEL: Obtener cupón, Recomendar, Ver catálogo, Pedir cotización, Verificar credencial. Root cause: the key extractor only collects __t('literal'), not label maps passed as __t(MAP[x]). Booking list shows 'Cancelado' after a cancel in EN.",
+        "Public card /c/: 'Más del mismo perfil'",
+        "Settings: Apariencia row value 'Oscuro' not wrapped (SettingsPage.jsx:485); accent-current ' (predeterminado)' hardcoded",
+        "/octo: '(solo Oro)' and aria-label/title '¿Qué es Octo?' hardcoded; 'Todos'; 'Hoy ganaste +2 Plata.', 'Mañana (día 3): +3 Plata.', 'Octo Plata · Interacción', '❤️ Corazón BRUNO ×2'; balance shown as '55.903 Gold' (Spanish thousands separator in EN)",
+        "/purchases: 'Activación de tarjeta', 'Regalo en vivo' (filter/type labels)",
+        "/points (PointsSystem.jsx): 'Completar perfil', 'Compartir tarjeta', 'Crear publicación', 'Nuevo seguidor', 'Primera tarjeta', 'Racha 7 días', 'Racha 30 días'",
+        "/map (MapProfilesBar.jsx:404): 'Nada por aqui todavia.' hardcoded; 'Tiendas' still shown",
+        "/mall: categories 'Electrónica', 'Hogar y Jardín', 'Otros', 'Vehículos' (render without __t), 'desde $30 USD', 'mismo día', '· Tienda de productos', '🔵 MEOW desde $15/mes · 🟢 DEAL desde $39/mes'",
+        "/notifications: relative time 'ahora'",
+        "/cards/new type catalog: 'Usa su configuración comercial actual'",
+        "Editor Components tab: module names 'Biografía', 'Galería', 'Ubicación', 'Código QR', 'Enlaces destacados', 'Contacto por finalidad', 'Campos del tipo (CV, oferta…)'; Design tab: 'Enlaces destacados a todo el ancho, uno debajo de otro', 'Franja superior con imagen, color o gradiente' plus Spanish preset sample texts; Effects: 'Halo suave con el color de acento'",
+        "Loader: ProtectedRoute 'Iniciando BRUNO…' and BrunoLoader aria-label 'Cargando'",
+        "Register/editor placeholders 'Juan Pérez', 'juan.perez', 'hola@correo.com', 'tu@email.com' (sample data, low priority)",
+        "Chat system message 'Test User creó el grupo …' stored in Spanish"
+      ]},
+      {"screen": "Subcard action sheet (mobile)", "issues": ["Sheet background is very translucent: CTAs/text behind it ('Escribir', 'Copy link', 'Share') show through the guest form and reduce readability"]}
+    ]
+  },
+  "passed_tests": [
+    "locale endpoint US/MX/CO/ES/DE/DE+device=es, no params → US/en; fields country, lang, source, default_lang",
+    "error translation: by-code default ES, X-Lang en, Accept-Language en-US; /cards/nope-id → 'Card not found'",
+    "PUT/GET preferences auto + language_resolved; notifications EN; purchases EN ('Card activation …'); restored to {language:'en'}",
+    "booking local_time 10:30 → timezone America/Bogota, starts_at 15:30Z; /me without key [] / with key 1; cancel without key 403 / with key 200; guest claim with no key or a short key → 401",
+    "login pill: auto/es/en options, EN immediate, persists after reload (bruno_language_pref=en), AUTO → English (US), ES → Contraseña",
+    "Settings segmented ES → Spanish UI; Profile pill shows ES; EN in profile → Settings shows EN; persists in a new page",
+    "public card in en-US: guest form English (What’s your name?, Name, Phone (WhatsApp), Sign in to BRUNO), exactly one close X, login button icon inline (h=40, one line)",
+    "booking-tz 'Business local time: Bogota'; list '5/29/27, 10:30 AM (Bogota)' with browser TZ Europe/Madrid",
+    "/validar: qr-scan-btn present, qr-scan-error shown without camera, no crash, typed code validates ('Code not found' toast)",
+    "registration in EN: form and username hint English (toast Spanish, see bug)",
+    "editor tabs ES (Contenido…Subtarjetas) and EN (Content…Subcards); oferta_trabajo activation bar + activation sheet fully translated in ES and EN (no Stripe payment made)",
+    "tests_e2e/i18n_country.py 7/7"
+  ],
+  "test_report_links": ["/app/backend/tests/test_i18n_locale_booking_tz.py", "/app/test_reports/pytest/pytest_i18n_155.xml", "/app/tests_e2e/qa155_lang.py", "/app/tests_e2e/qa155_register_editor.py", "/app/tests_e2e/qa155_activation.py"],
+  "action_items": [
+    "HIGH: remove the 'language':'es' default in get_preferences (use 'auto' or omit it). Make LanguageProfileSync not override the device pref when the server value is only the default (e.g. save the device pref at register/first login). Migrate the 28 legacy default 'es' docs to 'auto' (or treat 'es' without language_set_at as unset).",
+    "Translate /api/octo/wallet history and the earn-rule labels (the /octo page uses /wallet, not /history); map card-kind slugs to human labels in purchases/octo concepts; translate template names consistently",
+    "Wrap the RegisterPage success toast, SettingsPage 'Oscuro' / '(predeterminado)', OctoWalletPage '(solo Oro)' / '¿Qué es Octo?', MapProfilesBar 'Nada por aqui todavia.', ProtectedRoute 'Iniciando BRUNO…', BrunoLoader 'Cargando' aria-label in __t()",
+    "Add en.json keys for the ENTRY_LABEL/STATE_LABEL/FLOW_LABEL map values and the PointsSystem actions, and extend the key extractor to map literals passed via variables",
+    "Subcards public CTA: don't let the backend default 'Escribir' override flow labels (only use cta_label when the owner set it); translate 'Más de esta tarjeta'/'Más del mismo perfil' in the visitor's language",
+    "Mall categories/badges, premium plan features (backend list), notifications relative time 'ahora', and number formatting in EN (55,903 not 55.903)",
+    "Make the subcard sheet background more opaque"
+  ],
+  "critical_code_review_comments": [
+    "LanguageProfileSync applies the server language whenever it's in LANGUAGE_PREFS. Because the default doc stores 'es', the server value always beats auto/device. Distinguish user-set from default.",
+    "CodeValidator onClick={look} passed the event as the code argument (fixed). Check for similar `onClick={fnWithOptionalArg}` patterns elsewhere.",
+    "SubcardsBlock mixes useCardT (card language) and __t (visitor language): the section titles follow the card's language, not the visitor's."
+  ],
+  "updated_files": ["/app/frontend/src/components/cards/builder/SubcardActivitySheet.jsx (validate-code-btn onClick fix)", "/app/backend/tests/test_i18n_locale_booking_tz.py", "/app/tests_e2e/qa155_lang.py", "/app/tests_e2e/qa155_register_editor.py", "/app/tests_e2e/qa155_activation.py"],
+  "success_rate": {"backend": "96% (23/24)", "frontend": "~85% of the requested checks pass; the EN sweep found leftover Spanish on 14 of 23 routes"},
+  "seed_data_creation": "Created and cleaned up: 1 API booking + 1 UI booking on the reservas subcard (both cancelled; guest names TEST_tz*). User qa_i18n_84046 (test_qa_i18n_84046@example.com) registered and deleted via /api/profile/delete-account. 2 draft oferta_trabajo cards for @viewerdos deleted (404 verified). @viewerdos preference restored to language 'en' / language_resolved 'en'.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use WebKit only. Settings language switcher is inside the 'Appearance' section (click text Appearance/Apariencia first). The coupon subcard on card b8aefd68 is exhausted (no CTA); use subcard-cta-reservas and scroll it into view before clicking (force click misses). For background audits use setsid + nohup, otherwise the 120 s bash timeout kills the process. /tmp/audit_x.py takes the output path from the AUDIT_OUT env var. Retest: new-user language after register, /octo wallet history translation, subcard label maps.",
+  "rca of the issue": "Language reset to ES after sign-up: GET /settings/preferences inserts a defaults doc with language 'es' → LanguageProfileSync (on token) calls setLanguagePref('es') → reloads in Spanish, overriding the user's pre-registration 'en' (or 'auto'). Repro: fresh context → /register → pick EN → register → /my-profile is Spanish; GET prefs = es/es. Fix: default 'auto' / no language, plus save the device pref on first sync."
+}

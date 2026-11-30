@@ -363,7 +363,7 @@ const SettingsPage = () => {
                 <div className="py-3" data-testid="accent-selector">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm block">{__t("Color de acento")}</span>
-                    <span className="text-[11px] text-muted-foreground" data-testid="accent-current">{ACCENTS.find((a) => a.id === accent)?.label}{accent === "orange" ? " (predeterminado)" : ""}</span>
+                    <span className="text-[11px] text-muted-foreground" data-testid="accent-current">{__t(ACCENTS.find((a) => a.id === accent)?.label || "")}{accent === "orange" ? ` (${__t("predeterminado")})` : ""}</span>
                   </div>
                   <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                     {ACCENTS.map((a) => (
@@ -482,7 +482,7 @@ const SettingsPage = () => {
                   <OptionRow icon={Shield} label={__t("Privacidad")} onClick={() => setActiveSection("privacy")} value={prefs?.privacy?.profile_visibility === "public" ? __t("Publico") : __t("Privado")} />
                   <OptionRow icon={Eye} label={__t("Contenido")} onClick={() => setActiveSection("content")} />
                   <OptionRow icon={Link2} label={__t("Apps conectadas")} onClick={() => setActiveSection("connected_apps")} />
-                <OptionRow icon={Palette} label={__t("Apariencia")} onClick={() => setActiveSection("appearance")} value={theme === "dark" ? "Oscuro" : theme === "light" ? __t("Claro") : __t("Sistema")} />
+                <OptionRow icon={Palette} label={__t("Apariencia")} onClick={() => setActiveSection("appearance")} value={theme === "dark" ? __t("Oscuro") : theme === "light" ? __t("Claro") : __t("Sistema")} />
                 </div>
               </CardContent>
             </Card>

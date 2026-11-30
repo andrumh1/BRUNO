@@ -121,7 +121,7 @@ export default function BrunoLoader({ message, fullScreen = true, className = ""
     <div
       ref={rootRef}
       className={`${fullScreen ? "fixed inset-0 z-[10000]" : "relative w-full h-full min-h-[320px]"} ${shell} flex flex-col items-center justify-center overflow-hidden select-none ${className}`}
-      data-testid="bruno-loader" data-pose={pose.id} data-tone={pose.tone} role="status" aria-live="polite" aria-label={message || "Cargando"}
+      data-testid="bruno-loader" data-pose={pose.id} data-tone={pose.tone} role="status" aria-live="polite" aria-label={message || __t("Cargando")}
     >
       <span className={`absolute w-[70vmin] h-[70vmin] max-w-[420px] max-h-[420px] rounded-full ${glow} blur-3xl`} />
       <div className="relative flex flex-col items-center px-8 w-full max-w-xs">

@@ -1,24 +1,56 @@
 {
- "/welcome": [
+ "/validar": [],
+ "/mis-subtarjetas": [],
+ "/premium": [
+  "Sin anuncios"
+ ],
+ "/octo": [
+  "(solo Oro)",
+  ". Octo Plata y Octo Bronce se usan dentro de BRUNO; solo Octo Oro es dinero.",
+  "Activación de tarjeta oferta_trabajo · Desarrollador Flutter",
+  "Activación de tarjeta oferta_trabajo · TEST_QA Oferta",
+  "Activación de tarjeta oferta_trabajo · TEST_QA UI Oferta",
+  "Activación de tarjeta solicitud_servicio · Plomería urgente",
+  "Compartir un producto",
+  "Guardaron tu video o tarjeta",
+  "Hoy ganaste +2 Plata.",
+  "Mañana (día 3): +3 Plata.",
+  "Octo Plata · Interacción",
+  "Plantilla premium Neón · QA UI Octo",
+  "Plantilla premium Océano · QA Premium Store",
+  "Plantilla premium Oro en partículas · TEST_QA Personal",
+  "Premio del ranking semanal (top 3)",
+  "Racha de 2 días seguidos · bono +2",
+  "Racha diaria (días seguidos con actividad)",
+  "Se gana interactuando: videos, likes, comentarios, guardados, ventas y referidos.",
+  "Todos",
+  "Tu saldo anterior (60000) ahora es 60.000 Oro · 1:1, sin cambios de valor",
+  "Ver un video (view válida)",
+  "View válida en tu video",
+  "¿Qué es Octo?",
+  "❤️ Corazón BRUNO ×2"
+ ],
+ "/purchases": [
+  "Activación de tarjeta",
+  "Regalo en vivo"
+ ],
+ "/points": [
+  "Compartir tarjeta",
+  "Completar perfil",
+  "Crear publicación",
+  "Nuevo seguidor",
+  "Primera tarjeta",
+  "Racha 30 días",
+  "Racha 7 días"
+ ],
+ "/login": [
   "Español"
  ],
  "/register": [
   "Español",
-  "Juan Pérez",
-  "¿Ya tienes una cuenta?"
+  "Juan Pérez"
  ],
- "/forgot-password": [
+ "/welcome": [
   "Español"
- ],
- "/pricing": [
-  "Códigos QR ilimitados",
-  "Códigos QR personalizados",
-  "Edición básica",
-  "Integración SSO",
-  "Panel de administración",
-  "Sin marca de agua",
-  "Tarjetas ilimitadas",
-  "Todo de Business, más:"
- ],
- "/help": []
+ ]
 }

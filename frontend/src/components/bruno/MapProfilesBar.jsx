@@ -401,7 +401,7 @@ export default function MapProfilesBar({
                   {filter === "near" && meState === "asking" && <p className="px-3 pb-1 text-[10px] text-zinc-500" data-testid={`${testId}-near-asking`}>{__t("Obteniendo tu ubicación…")}</p>}
                   {filtered.length === 0 ? (
                     <div className="text-center py-3 text-xs text-zinc-500 dark:text-zinc-400">
-                      Nada por aqui todavia. {filter === "piup" ? __t("Reclama tu primera PIUP en el mapa.") : filter === "stories" ? __t("Publica una historia con ubicacion.") : filter === "near" ? __t("No hay historias con lugar cerca por ahora.") : (emptyText || __t("Activa la ubicacion para aparecer aqui."))}
+                      {__t("Nada por aquí todavía.")} {filter === "piup" ? __t("Reclama tu primera PIUP en el mapa.") : filter === "stories" ? __t("Publica una historia con ubicacion.") : filter === "near" ? __t("No hay historias con lugar cerca por ahora.") : (emptyText || __t("Activa la ubicacion para aparecer aqui."))}
                     </div>
                   ) : (
                     <div className="overflow-x-auto scrollbar-none -mx-1">

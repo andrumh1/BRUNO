@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage, setLanguagePref, reloadForLanguage, LANGUAGE_PREFS } from "@/contexts/LanguageContext";
+import { useLanguage, setLanguagePref, getLanguagePref, reloadForLanguage, LANGUAGE_PREFS } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -24,8 +24,9 @@ export default function LanguageProfileSync() {
       .then((r) => {
         if (cancelled) return;
         const p = r.data?.language;
-        if (LANGUAGE_PREFS.includes(p)) { serverPref.current = p; setLanguagePref(p); }
-        else serverPref.current = "unset";
+        const userSet = !!r.data?.language_set_at; // solo una elección hecha por el usuario manda sobre el dispositivo
+        if (LANGUAGE_PREFS.includes(p) && userSet) { serverPref.current = p; setLanguagePref(p); }
+        else { serverPref.current = "unset"; if (getLanguagePref() !== "auto") axios.put(`${API}/settings/preferences`, { language: getLanguagePref(), language_resolved: language }, auth).catch(() => {}); }
         if (r.data?.language_resolved !== language) axios.put(`${API}/settings/preferences`, { language_resolved: language }, auth).catch(() => {});
       })
       .catch(() => { if (!cancelled) serverPref.current = "unset"; });

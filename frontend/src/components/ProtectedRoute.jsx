@@ -1,4 +1,5 @@
 import React from "react";
+import { t as __t } from "@/contexts/LanguageContext";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,7 +15,7 @@ const ProtectedRoute = ({ children }) => {
   // Pantalla de carga mientras se restaura/renueva la sesión: nunca al login por un arranque lento o sin red
   if (isLoading) {
     return (
-      <BrunoLoader message="Iniciando BRUNO…" />
+      <BrunoLoader message={__t("Iniciando BRUNO…")} />
     );
   }
 
