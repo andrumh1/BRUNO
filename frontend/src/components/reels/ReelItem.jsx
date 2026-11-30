@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChaptersStrip, useResume, getChapters, isLongVideo, fmtClock } from "@/components/reels/LongVideoExtras";
 import { VALID_VIEW_PCT } from "@/components/reels/useReelsFeed";
 import { Clapperboard , MapPin } from "lucide-react";
-import { Heart, MessageCircle, Music2, Play, User, Plus, Minimize2, Maximize2, RotateCcw, Scissors, Columns2, MoreHorizontal, Share2, Bookmark, Volume2, VolumeX } from "lucide-react";
+import { Heart, MessageCircle, Music2, Play, User, Plus, Minimize2, Maximize2, RotateCcw, Scissors, Columns2, MoreHorizontal, Share2, Volume2, VolumeX } from "lucide-react";
 import { onSoundUnlock } from "@/lib/soundPref";
 import ReelTextCard from "@/components/reels/ReelTextCard";
 import ReelCarousel from "@/components/reels/ReelCarousel";
@@ -298,7 +298,7 @@ export default function ReelItem({
       setBurst({ x, y }); setTimeout(() => setBurst(null), 700);
       return;
     }
-    tapTimer.current = setTimeout(() => { tapTimer.current = null; if (src) togglePlay(); }, 260);
+    tapTimer.current = setTimeout(() => { tapTimer.current = null; if (src) togglePlay(); else if (authorId) navigate(`/profile/${authorId}`); }, 260);
   };
 
   const src = reel.video_url;
@@ -436,12 +436,11 @@ export default function ReelItem({
               )}
             </div>
 
-            <Rail icon={<Heart className={`w-6 h-6 ${reel.is_liked ? "text-red-500 fill-red-500 scale-110" : "text-white"} transition-all`} />} label={fmt(reel.likes_count)} testid="reel-like-btn" ariaLabel={reel.is_liked ? __t("Quitar me gusta") : __t("Me gusta")} pressed={!!reel.is_liked} onClick={() => onLike?.(reel, !reel.is_liked)} onLabelClick={() => onOpenLikers?.(reel)} labelTestid="reel-likes-count" />
-            <Rail icon={<MessageCircle className="w-6 h-6 text-white" />} label={fmt(reel.comments_count)} testid="reel-comments-btn" ariaLabel={__t("Comentarios")} onClick={() => onOpenComments?.(reel)} />
-            <Rail icon={<Share2 className="w-6 h-6 text-white" />} label={__t("Compartir")} testid="reel-share-rail-btn" ariaLabel={__t("Compartir")} onClick={() => onShare?.(reel)} />
-            <Rail icon={<Bookmark className={`w-6 h-6 ${reel.is_bookmarked ? "text-primary fill-primary" : "text-white"} transition-all`} />} label={reel.is_bookmarked ? __t("Guardado") : __t("Guardar")} testid="reel-save-rail-btn" ariaLabel={reel.is_bookmarked ? __t("Quitar de guardados") : __t("Guardar")} pressed={!!reel.is_bookmarked} onClick={() => onSave?.(reel)} />
-            <Rail icon={<Minimize2 className="w-5 h-5 text-white" />} label="PiP" testid="reel-minimize-btn" ariaLabel="PiP" onClick={() => setMinOpen(true)} />
-            <Rail icon={<MoreHorizontal className="w-6 h-6 text-white" />} label={__t("Más")} testid="reel-more-btn" ariaLabel={__t("Más opciones")} onClick={() => onOpenOptions?.(reel)} />
+            <Rail icon={<Heart className={`w-5 h-5 ${reel.is_liked ? "text-red-500 fill-red-500 scale-110" : "text-white"} transition-all`} />} label={fmt(reel.likes_count)} testid="reel-like-btn" ariaLabel={reel.is_liked ? __t("Quitar me gusta") : __t("Me gusta")} pressed={!!reel.is_liked} onClick={() => onLike?.(reel, !reel.is_liked)} onLabelClick={() => onOpenLikers?.(reel)} labelTestid="reel-likes-count" />
+            <Rail icon={<MessageCircle className="w-5 h-5 text-white" />} label={fmt(reel.comments_count)} testid="reel-comments-btn" ariaLabel={__t("Comentarios")} onClick={() => onOpenComments?.(reel)} />
+            <Rail icon={<Share2 className="w-5 h-5 text-white" />} label={__t("Compartir")} testid="reel-share-rail-btn" ariaLabel={__t("Compartir")} onClick={() => onShare?.(reel)} />
+            <Rail icon={<Minimize2 className="w-4 h-4 text-white" />} label="PiP" testid="reel-minimize-btn" ariaLabel="PiP" onClick={() => setMinOpen(true)} />
+            <Rail icon={<MoreHorizontal className="w-5 h-5 text-white" />} label={__t("Más")} testid="reel-more-btn" ariaLabel={__t("Más opciones")} onClick={() => onOpenOptions?.(reel)} />
             {src && (
             <button onClick={(e) => { e.stopPropagation(); onOpenSound?.(reel); }} className="mt-1 w-10 h-10 rounded-full bg-zinc-900 border-[3px] border-zinc-700 grid place-items-center overflow-hidden reel-disc active:scale-90" style={{ animationPlayState: isPlaying ? "running" : "paused" }} data-testid="reel-sound-disc" aria-label={__t("Sonido")}>
               {reel.author?.avatar_url ? <img src={reel.author.avatar_url} alt="" className="w-6 h-6 rounded-full object-cover" /> : <Music2 className="w-4 h-4 text-white" />}
@@ -548,15 +547,15 @@ export default function ReelItem({
   );
 }
 
-/* Botón del rail: círculo táctil de 44 px con fondo propio (legible sobre cualquier video, sin depender de filtros CSS). */
+/* Botón del rail: círculo táctil de 36 px con fondo propio (legible sobre cualquier video, sin depender de filtros CSS). */
 function Rail({ icon, label, onClick, testid, onLabelClick, labelTestid, ariaLabel, pressed }) {
   return (
     <div className="flex flex-col items-center">
-      <button type="button" onClick={(e) => { e.stopPropagation(); onClick?.(); }} className="w-11 h-11 rounded-full bg-black/30 border border-white/15 grid place-items-center active:scale-90 transition-transform" data-testid={testid} aria-label={ariaLabel || label} aria-pressed={pressed}>{icon}</button>
+      <button type="button" onClick={(e) => { e.stopPropagation(); onClick?.(); }} className="w-9 h-9 rounded-full bg-black/30 border border-white/15 grid place-items-center active:scale-90 transition-transform" data-testid={testid} aria-label={ariaLabel || label} aria-pressed={pressed}>{icon}</button>
       {onLabelClick ? (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onLabelClick(); }} className="text-white text-[11px] font-semibold mt-0.5 px-2 -mx-2 py-0.5 active:opacity-70 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]" data-testid={labelTestid}>{label}</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onLabelClick(); }} className="text-white text-[10px] font-semibold mt-0.5 px-2 -mx-2 py-0.5 active:opacity-70 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]" data-testid={labelTestid}>{label}</button>
       ) : (
-        <span className="text-white text-[11px] font-semibold mt-0.5 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">{label}</span>
+        <span className="text-white text-[10px] font-semibold mt-0.5 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">{label}</span>
       )}
     </div>
   );
