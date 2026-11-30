@@ -13,7 +13,7 @@ Primero el pago. Después, tu formulario.|Payment first. Then, your form.
 Así nadie trabaja sin confirmación y tu orden queda registrada desde el primer minuto. El formulario se abre solo con el pago confirmado.|This way nobody works without confirmation and your order is registered from the first minute. The form opens only with a confirmed payment.
 Pago único · sin suscripción|One-time payment · no subscription
 Paga de forma segura|Pay securely
-Stripe (tarjeta) para Estados Unidos · Wompi (PSE, Nequi o B-Card) para Colombia. Confirmamos el pago con el proveedor, nunca con una captura.|Stripe (card) for the United States · Wompi (PSE, Nequi or B-Card) for Colombia. We confirm payment with the provider, never with a screenshot.
+Stripe (tarjeta) para Estados Unidos · Wompi (PSE, Nequi o tarjeta) para Colombia. Confirmamos el pago con el proveedor, nunca con una captura.|Stripe (card) for the United States · Wompi (PSE, Nequi or card) for Colombia. We confirm payment with the provider, never with a screenshot.
 Tu nombre|Your name
 Correo para enviarte el formulario *|Email to send you the form *
 Completa tu formulario|Complete your form
@@ -30,6 +30,7 @@ Cómo funciona|How it works
 Contáctanos|Contact us
 Qué incluye|What's included
 Quiero mi paquete|Get my package
+Plan Tienda B-MALL $30 →|B-MALL Store $30 plan →
 Quiero mi paquete ↗|Get my package ↗
 Mejor presentación. Más formas de conectar.|A better introduction. More ways to connect.
 La nueva manera|A new way

@@ -1,0 +1,50 @@
+{
+  "summary": "Batch-5 E2E (WebKit, mobile 390x844 and desktop 1920). Backend pytest 12/12 after one fix. Working: LOGIN with the @ prefix (typing/pasting @ or @@ gives 'viewerdos'; phone/email switch the prefix to contact; wrong password shows the error; login works). Register and forgot-password normalize the same way, and so does the Octo transfer field. /website shows plans A and B side by side with CTAs of identical classes; the static pages cross-link each other; /servicios/tienda-mall redirects. Full Stripe TEST checkout for Plan B with card 4242: the return page shows PAID, 'Open my form' opens /servicios/formulario/<id> with Plan B store fields, and admin GET /orders lists it as plan B. Plan A Stripe checkout opens. In market CO the Wompi button is disabled with 'Colombia payment not enabled yet'. /mall shows title B-MALL and the promo 'We create your store', which goes to the Plan B page with ?from=/mall. Bottom nav reads Reels · B-MALL · B-Map. Profile tab is 'B-Cards', with the 'New B-Card' button and the 'We create your B-Card' promo. Old routes work (/marketplace goes to /mall). Share sheet fallback (navigator.share undefined) works on post, card, store and profile with the right /api/share/p|c|s|u URLs; window.open went to wa.me, facebook sharer, twitter intent, t.me/share and hivemsn; the reel sheet has HIVE. OG pages return 200 with og:title. Manifest share_target and the sw.js /share-target handler are present; /compose?shared=1 loads clean. Link preview: the card appears with the GitHub title, remove works, a post published after the preview loads keeps link_preview, and /post/<id> renders post-link-preview. Group posts: the 11-file pick shows a toast and keeps 10; 3 images + 2 videos give 5/10; /post carousel data-count=5 with indicator 1/5 → 2/5 on scroll; tapping a video opens /reels?id&m=3 with Video 1/2, then Video 2/2, then the normal feed. The profile tile shows '5' and opens /post/<id>. An old single-video /post/<id> goes to /reels and plays. The Feed list shows group 1/5 and single images without an indicator.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/posts", "issue": "FIXED BY TESTER. Every post with a video uploaded from the composer returned 500. Cause: PostMedia.duration was Optional[int], but /upload returns a decimal duration (13.419 seconds), so pydantic rejected it (int_from_float). Changed to Optional[float] in routers/posts_feed.py line 44. The same Optional[int] duration is still at line 177 (message/attachment model); check whether that model also receives decimal durations.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/share/p/{id}", "issue": "og:title falls back to 'Usuario BRUNO en BRUNO' for authors that have only 'name' (for example 'New Test User'). The fallback should also check author.name (share_og.py line 194)."},
+      {"endpoint": "Octo history labels (services/octo.py and card_activation.py)", "issue": "Labels from the server are not passed through brandize. /octo in EN shows 'Purchase completed in Marketplace' and 'Card activation offer…'; they should read B-MALL and B-Card activation."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ReelItem / useReelsFeed.normalizeReel", "issue": "A group post reached through the normal /reels feed (not the deep link) is normalized with mediaIndex 0, which is a photo. normalizeReel sets group_total = number of videos for every post, but group_pos is only set in expandGroup. Result: a photo slide shows the badge 'Video /2 · swipe to see the next one' with the index missing, and the group's videos are not expanded. Fix: set group_total only inside expandGroup, or expand groups in the regular feed too.", "selector": "[data-testid=reel-group-badge]", "priority": "HIGH"},
+      {"component": "ShareSheetHost copy", "issue": "share-copy uses only navigator.clipboard.writeText and has no fallback. In WebKit it showed 'Couldn't copy the link' (also likely in in-app browsers and older iOS). Add a fallback (a textarea plus execCommand('copy')) or show the URL so the user can select it.", "selector": "[data-testid=share-copy]", "priority": "MEDIUM"},
+      {"component": "CreatePost link preview", "issue": "If Publish is pressed while the preview is still loading, the post is saved with link_preview=null (reproduced). Either wait for or attach the pending preview, or have the backend fetch it.", "selector": "[data-testid=create-post-submit]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Rename leftovers", "issue": "1) PlanPaymentReturnPage.jsx line 10 hard-codes PLAN_NAME A 'Tarjeta BRUNO $30' / 'BRUNO Card $30' and B 'Tienda MALL $30' / 'MALL Store $30', and the return page shows 'MALL STORE $30'. 2) StoreCard.jsx lines 59 and 94 and MallCard.jsx line 119 show 'BRUNO · MALL' on every store and product card in /mall (42 hits). 3) MyPurchasesPage.jsx KIND uses 'MALL' and 'Tienda MALL'; AdminOrdersPage tab is 'Plan B · Tienda MALL'; AdminPlansCard PLAN_BADGE has 'Plan A · Tarjeta' and 'Plan B · Tienda MALL'. 4) The rename over-applied in the static pages: public/servicios/*/index.html and locale.js say 'Wompi (PSE, Nequi o B-Card)' / 'Nequi or B-Card'. That is a payment word and must stay 'tarjeta' / 'card'. 5) The Plan A static page in EN still shows the nav link 'Plan Tienda B-MALL $30 →' (not translated to 'B-MALL Store $30').", "affected_selectors": ["[data-testid=plan-link-b]", "#payStripe description"]}
+    ],
+    "design_issues": [
+      {"screen": "/reels deep link", "issues": ["The 'Continue watching' panel (another user's video) covers the top half of the reel just opened from /reels?id=..&m=.."]},
+      {"screen": "/servicios/tienda-mall desktop hero", "issues": ["The heading 'open in the B-MALL' breaks at the hyphen ('B-' / 'MALL'). Use a non-breaking hyphen (U+2011) or white-space:nowrap."]},
+      {"screen": "/octo EN", "issues": ["Mixed languages: 'Racha: 2 days seguidos', 'Hoy ganaste +2 Plata...', '(solo Oro)'"]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_batch5_login_plans_share_groups.py", "/app/test_reports/pytest/iter157.xml"],
+  "action_items": [
+    "Fix the reel group badge in the normal feed: no 'Video /2' on photo slides (group_pos undefined) — useReelsFeed.normalizeReel / ReelItem",
+    "Rename the leftovers: PlanPaymentReturnPage PLAN_NAME, 'BRUNO · MALL' in StoreCard/MallCard, MyPurchasesPage KIND, AdminOrdersPage and AdminPlansCard labels, Octo history labels from the server (Marketplace, Card activation)",
+    "Revert 'Nequi o B-Card' / 'Nequi or B-Card' to 'tarjeta' / 'card' in public/servicios/*/index.html and locale.js; translate the EN Plan A nav link to 'B-MALL Store $30'",
+    "Add a clipboard fallback in ShareSheetHost copy",
+    "Keep the tester's PostMedia.duration float fix and check the duration int at posts_feed.py line 177",
+    "Optional: share_og og:title fallback to author.name; keep the link preview if Publish is pressed while it loads; hide 'Continue watching' on deep-linked reels"
+  ],
+  "critical_code_review_comments": [
+    "brandize() runs only inside t(). Any hard-coded JSX label or server label that does not go through t()/tr() is missed (see the leftovers above). Grep for MALL, Tarjeta and Card literals outside i18n.",
+    "normalizeReel computes group_total even when the item is not a virtual group reel. Group metadata should exist only on expandGroup items.",
+    "In the m=4 deep link the order is 'Video 2/2' then 'Video 1/2' (the tapped video first, labels by position in the group). Acceptable, but confirm this is the intended UX.",
+    "The briefing says @viewerdos is admin, but its role is 'personal' (plans/admin returns 403 'Solo administradores'). Admin checks were done with @testc.admin."
+  ],
+  "updated_files": ["/app/backend/routers/posts_feed.py (PostMedia.duration int→float)", "/app/frontend/src/pages/ProductDetailPage.jsx (added data-testid=product-share-btn)", "/app/backend/tests/test_batch5_login_plans_share_groups.py"],
+  "success_rate": {"backend": "100% (12/12 after fix; 1 critical 500 found and fixed)", "frontend": "~88%"},
+  "test_credentials": "viewerdos / Test1234! (role personal, NOT admin); admin: testc.admin / Prueba1234!",
+  "seed_data_creation": "Created and deleted (verified 404): posts 48531a14 (group), 02d40bd0 and 3a2b0bf8 (link), plus pytest posts. LEFT IN DB: a real Stripe TEST paid Plan B order d4a88761-f563-48a2-9c9d-6bd538ece466 (service_requests, email qa-planb@bruno.test, form pending), because there is no delete endpoint. Unpaid Stripe test checkout sessions for A and B were also created.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "WebKit: Stripe hosted checkout fields only accept mouse.click at coordinates (scale 1.2245 at 1920 viewport) plus keyboard.type; get_by_placeholder times out. The UI language follows the account's language (viewerdos = EN); localStorage bruno_language_pref did not force ES while logged in, so the ES sweep logged in was not achieved — ES was checked only via static pages and source. Product share was not exercised in the UI (I used an invalid product id); the product OG URL /api/share/m/a722d2c8... returns 200. Tiny test media: /tmp/qa (PNG + 2 Cloudinary mp4s). Not tested: /choose-username, employee credential HandleInput in SubcardActivitySheet, PWA share_target with real files.",
+  "rca of the issue": "Video posts 500: CreatePost sends media[].duration = data.duration from /api/upload (a decimal number of seconds from Cloudinary), and the PostMedia pydantic model typed duration as int, so pydantic raised ValidationError int_from_float in create_post line 296. Reproduced by publishing 3 images + 2 videos (500 in backend.out.log); fixed by typing it as float, and re-verified both in the UI and in pytest."
+}

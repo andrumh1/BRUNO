@@ -56,7 +56,7 @@ export const StoreCard = ({ store, size = "grid", className = "", onFollowChange
         <div className="absolute inset-0 [backface-visibility:hidden] rounded-3xl overflow-hidden cursor-pointer group shadow-lg" onClick={() => navigate(storePath(store))} data-testid={`store-card-front-${store.id}`}>
           <StoreHeader store={store} compact className="h-full" radius={24}>
             <div className="flex items-center justify-between gap-2 mt-auto">
-              <span className="text-[10px] tracking-widest opacity-70">BRUNO · MALL</span>
+              <span className="text-[10px] tracking-widest opacity-70">BRUNO · B-MALL</span>
               <div className="flex gap-1">
                 <button onClick={follow} className="p-1.5 rounded-full bg-white/85 hover:bg-white shadow" title={__t("Seguir")} data-testid={`store-card-follow-${store.id}`}><Heart className={`w-3.5 h-3.5 ${following ? "fill-red-500 text-red-500" : "text-gray-700"}`} /></button>
                 <button onClick={share} className="p-1.5 rounded-full bg-white/85 hover:bg-white shadow" title={__t("Compartir")} data-testid={`store-card-share-${store.id}`}><Share2 className="w-3.5 h-3.5 text-gray-700" /></button>
@@ -91,7 +91,7 @@ export const StoreCard = ({ store, size = "grid", className = "", onFollowChange
           <div className="flex items-center justify-between mt-2">
             <button onClick={(e) => { stop(e); setQr(true); }} className="inline-flex items-center gap-1 text-[10px] opacity-80 hover:opacity-100" data-testid={`store-card-qr-${store.id}`}><QrCode className="w-3 h-3" />QR</button>
             <button onClick={share} className="inline-flex items-center gap-1 text-[10px] opacity-80 hover:opacity-100"><Share2 className="w-3 h-3" />{__t("Compartir")}</button>
-            <span className="text-[9px] opacity-60 tracking-widest">BRUNO · MALL</span>
+            <span className="text-[9px] opacity-60 tracking-widest">BRUNO · B-MALL</span>
           </div>
         </div>
       </div>

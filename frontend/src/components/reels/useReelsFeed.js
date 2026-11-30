@@ -37,7 +37,6 @@ export const normalizeReel = (post, mediaIndex = 0) => {
     },
     series: post.series || null,
     media_index: mediaIndex,
-    group_total: allMedia.filter((m) => (m || {}).type === "video").length,
     _key: mediaIndex ? `${post.id}@${mediaIndex}` : undefined,
   };
 };

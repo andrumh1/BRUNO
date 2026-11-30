@@ -2,6 +2,7 @@
 const entries=`BRUNO × OVC — Tu tienda en el B-MALL de BRUNO|BRUNO × OVC — Your store in the BRUNO B-MALL
 Qué es el B-MALL|What is the B-MALL
 Quiero mi tienda|Get my store
+Plan B-Card BRUNO $30 →|BRUNO B-Card $30 plan →
 Quiero mi tienda ↗|Get my store ↗
 Tu tienda, lista para vender.|Your store, ready to sell.
 Tu negocio dentro del B-MALL de BRUNO.|Your business inside the BRUNO B-MALL.
@@ -71,7 +72,7 @@ Primero el pago. Después, tu formulario.|Payment first. Then, your form.
 Así nadie trabaja sin confirmación y tu orden queda registrada desde el primer minuto. El formulario se abre solo con el pago confirmado.|This way nobody works without confirmation and your order is registered from the first minute. The form opens only with a confirmed payment.
 Pago único · sin suscripción|One-time payment · no subscription
 Paga de forma segura|Pay securely
-Stripe (tarjeta) para Estados Unidos · Wompi (PSE, Nequi o B-Card) para Colombia. Confirmamos el pago con el proveedor, nunca con una captura.|Stripe (card) for the United States · Wompi (PSE, Nequi or B-Card) for Colombia. We confirm payment with the provider, never with a screenshot.
+Stripe (tarjeta) para Estados Unidos · Wompi (PSE, Nequi o tarjeta) para Colombia. Confirmamos el pago con el proveedor, nunca con una captura.|Stripe (card) for the United States · Wompi (PSE, Nequi or card) for Colombia. We confirm payment with the provider, never with a screenshot.
 Tu nombre|Your name
 Correo para enviarte el formulario *|Email to send you the form *
 Completa tu formulario|Complete your form

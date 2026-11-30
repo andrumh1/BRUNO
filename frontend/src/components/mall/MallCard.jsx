@@ -116,7 +116,7 @@ export const MallCard = ({ product, saved: savedProp, onToggleSave, size = "grid
             <button onClick={(e) => { stop(e); setQr(true); }} className="rounded-full bg-white/15 text-[11px] font-semibold py-1.5 inline-flex items-center justify-center gap-1" data-testid={`mall-card-qr-${product.id}`}><QrCode className="w-3 h-3" />QR</button>
           </div>
           {product.store && <button onClick={(e) => { stop(e); navigate(`/mall/store/${product.store.id}`); }} className="mt-1.5 text-[10px] underline opacity-80 text-left" data-testid={`mall-card-back-store-${product.id}`}>{__t("Ir a la tienda")} →</button>}
-          <p className="text-[9px] opacity-60 mt-1.5 text-center tracking-widest">BRUNO · MALL</p>
+          <p className="text-[9px] opacity-60 mt-1.5 text-center tracking-widest">BRUNO · B-MALL</p>
         </div>
       </div>
       <CardQrSheet open={qr} onClose={() => setQr(false)} endpoint={`${API}/mall/listings/${product.id}/qr`} title={`QR · ${product.title}`} fileName={`bruno-mall-${product.id}.png`} />

@@ -41,7 +41,7 @@ class PostMedia(BaseModel):
     type: str = "image"
     url: str
     thumbnail_url: Optional[str] = None
-    duration: Optional[int] = None
+    duration: Optional[float] = None  # Cloudinary devuelve segundos con decimales (13.419)
     # Video-specific extras — set by /api/upload/image|chat-file for videos
     mp4_url: Optional[str] = None
     f_auto_url: Optional[str] = None

@@ -7,7 +7,7 @@ import { CheckCircle2, Clock, XCircle, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { API, t, glass, errText } from "./serviceApi";
 
-const PLAN_NAME = { A: ["Tarjeta BRUNO $30", "BRUNO Card $30"], B: ["Tienda MALL $30", "MALL Store $30"] };
+const PLAN_NAME = { A: ["B-Card BRUNO $30", "BRUNO B-Card $30"], B: ["Tienda B-MALL $30", "B-MALL Store $30"] };
 
 export default function PlanPaymentReturnPage() {
   const navigate = useNavigate();
