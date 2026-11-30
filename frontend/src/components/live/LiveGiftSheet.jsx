@@ -31,7 +31,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
   useEffect(() => { if (sel && !accepts(sel)) setSel(null); /* eslint-disable-next-line */ }, [cur]);
   const GiftTile = ({ g }) => (
     <button key={g.id} onClick={() => { setSel(g); setQty(1); }} disabled={!accepts(g)} title={accepts(g) ? g.name : `Solo acepta ${(g.accepted || []).map((c) => OCTO_SHORT[c]).join(", ")}`} className={`relative h-[74px] rounded-2xl flex flex-col items-center justify-center gap-0.5 disabled:opacity-35 ${sel?.id === g.id ? "bg-primary/20 ring-2 ring-primary" : g.featured ? "bg-amber-500/15 ring-1 ring-amber-400/60" : "bg-foreground/[0.05]"}`} data-testid={`gift-${g.id}`} aria-pressed={sel?.id === g.id}>
-      {g.featured && <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[8px] font-black bg-amber-400 text-black rounded-full px-1.5 leading-3" data-testid={`gift-featured-${g.id}`}>★ Destacado</span>}
+      {g.featured && <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[8px] font-black bg-amber-400 text-black rounded-full px-1.5 leading-3" data-testid={`gift-featured-${g.id}`}>{__t("★ Destacado")}</span>}
       {g.image_url ? <img src={g.image_url} alt="" className="w-8 h-8 object-contain" /> : <span className="text-2xl leading-none">{g.emoji}</span>}
       <span className="text-[10px] font-semibold leading-tight truncate max-w-full px-1">{g.name}</span>
       <span className="text-[10px] font-bold text-foreground/90 bg-background/70 rounded-full px-1.5 leading-4" data-testid={`gift-price-${g.id}`}>{accepts(g) ? fmtOcto(priceOf(g), cur) : "—"}</span>
@@ -70,7 +70,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
         <div className="grid grid-cols-3 gap-1.5" data-testid="gift-currency-switch">
           {["A", "B", "C"].map((c) => (
             <button key={c} onClick={() => setCur(c)} className={`h-11 rounded-xl text-left px-2.5 leading-tight ${cur === c ? "bg-primary/15 ring-2 ring-primary" : "bg-foreground/[0.05]"}`} data-testid={`gift-currency-${c}`} aria-pressed={cur === c}>
-              <span className="block text-[10px] font-semibold">{OCTO_SHORT[c]} <span className="font-normal text-muted-foreground">· {c === "A" ? "dinero" : c === "B" ? "interacción" : "views"}</span></span>
+              <span className="block text-[10px] font-semibold">{OCTO_SHORT[c]} <span className="font-normal text-muted-foreground">· {c === "A" ? "dinero" : c === "B" ? __t("interacción") : "views"}</span></span>
               <span className="block text-xs font-bold" data-testid={`gift-balance-${c}`}>{wallet ? fmtOcto(balances[c], c) : "…"}</span>
             </button>
           ))}
@@ -85,7 +85,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
           <div className="overflow-y-auto no-scrollbar space-y-2" data-testid="gift-catalog">
             {catalog.custom?.length > 0 && (
               <div data-testid="gift-custom-section">
-                <p className="text-[10px] font-semibold text-foreground/80 mb-1">★ Regalos de @{catalog.host?.username || "creador"}</p>
+                <p className="text-[10px] font-semibold text-foreground/80 mb-1">{__t("★ Regalos de @")}{catalog.host?.username || "creador"}</p>
                 <div className="grid grid-cols-4 gap-1.5">{catalog.custom.map((g) => <GiftTile key={g.id} g={g} />)}</div>
               </div>
             )}
@@ -101,10 +101,10 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
               <button onClick={() => setQty((q) => Math.min(50, q + 1))} className="w-8 h-8 rounded-full bg-foreground/[0.08] grid place-items-center" aria-label={__t("Más")} data-testid="gift-qty-plus"><Plus className="w-4 h-4" /></button>
             </div>
             <div className="ml-auto text-right leading-tight"><p className="text-[10px] text-muted-foreground">{__t("Total")}</p><p className="text-sm font-bold" data-testid="gift-total">{fmtOcto(total, cur)}</p>{cur === "A" && <p className="text-[9px] text-muted-foreground">{fmtMoney(total / 100)}</p>}</div>
-            <button onClick={send} disabled={busy || !enough} className="h-10 px-4 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50" data-testid="gift-send-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : enough ? "Confirmar y enviar" : `Sin ${OCTO_SHORT[cur]} suficiente`}</button>
+            <button onClick={send} disabled={busy || !enough} className="h-10 px-4 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50" data-testid="gift-send-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : enough ? __t("Confirmar y enviar") : `Sin ${OCTO_SHORT[cur]} suficiente`}</button>
           </div>
         )}
-        {catalog && <p className="text-[10px] text-muted-foreground">El creador recibe el {catalog.creator_pct ?? 100 - catalog.bruno_fee_pct} % en el mismo Octo con el que pagas (Oro, Plata o Bronce); BRUNO retiene el {catalog.bruno_fee_pct} %. Cada regalo guarda el precio y la comisión del momento.</p>}
+        {catalog && <p className="text-[10px] text-muted-foreground">{__t("El creador recibe el")} {catalog.creator_pct ?? 100 - catalog.bruno_fee_pct} % en el mismo Octo con el que pagas (Oro, Plata o Bronce); BRUNO retiene el {catalog.bruno_fee_pct} {__t("%. Cada regalo guarda el precio y la comisión del momento.")}</p>}
       </div>
     </div>
   );

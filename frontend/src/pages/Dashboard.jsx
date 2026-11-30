@@ -451,7 +451,7 @@ const Dashboard = () => {
         description={
           cardToDelete?.title
             ? `Vas a eliminar "${cardToDelete.title}". Esta acción no se puede deshacer.`
-            : "Esta acción no se puede deshacer."
+            : __t("Esta acción no se puede deshacer.")
         }
         primaryAction={{
           label: deleting ? __t("Eliminando...") : __t("Eliminar"),

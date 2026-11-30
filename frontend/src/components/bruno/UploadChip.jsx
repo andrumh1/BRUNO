@@ -5,7 +5,7 @@ import { AlertTriangle, Check, RefreshCw, UploadCloud, X } from "lucide-react";
 import { useUploads, dismissUpload, retryUpload } from "@/lib/uploadQueue";
 import { t as __t } from "@/contexts/LanguageContext";
 
-const LABEL = { uploading: "Subiendo video", processing: "Procesando", publishing: "Publicando", done: "Reel publicado", error: "No se pudo publicar" };
+const LABEL = { uploading: "Subiendo video", processing: "Procesando", publishing: "Publicando", done: "Reel publicado", error: __t("No se pudo publicar") };
 
 function Ring({ pct, status }) {
   const r = 14, c = 2 * Math.PI * r, p = status === "done" ? 100 : Math.max(2, Math.min(100, pct || 0));
@@ -43,7 +43,7 @@ export default function UploadChip() {
           <span className="relative grid place-items-center">{main.poster ? <img src={main.poster} alt="" className="w-9 h-9 rounded-full object-cover absolute inset-0 opacity-60" /> : null}<Ring pct={main.pct} status={main.status} /><span className="absolute inset-0 grid place-items-center">{main.status === "done" ? <Check className="w-4 h-4" /> : main.status === "error" ? <AlertTriangle className="w-4 h-4 text-red-300" /> : <UploadCloud className="w-3.5 h-3.5 opacity-80" />}</span></span>
           <span className="min-w-0">
             <span className="block text-xs font-semibold truncate" data-testid="upload-chip-label">{LABEL[main.status]}{main.status === "uploading" ? ` · ${main.pct}%` : ""}{active > 1 ? ` · ${active} videos` : ""}</span>
-            <span className="block text-[11px] text-white/70 truncate">{main.status === "done" ? "Toca para verlo" : main.status === "error" ? main.error : "Puedes seguir usando BRUNO"}</span>
+            <span className="block text-[11px] text-white/70 truncate">{main.status === "done" ? __t("Toca para verlo") : main.status === "error" ? main.error : __t("Puedes seguir usando BRUNO")}</span>
           </span>
         </button>
         {main.status === "error" && <button type="button" onClick={() => retryUpload(main.id)} className="h-8 px-3 rounded-full bg-[#fa632e] text-xs font-semibold" data-testid="upload-chip-retry">{__t("Reintentar")}</button>}

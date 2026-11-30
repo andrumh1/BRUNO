@@ -65,7 +65,7 @@ const LoginPage = () => {
       navigate(safeRedirect());
     } catch (e) {
       const st = e?.response?.status;
-      setError(st === 401 || e.message === "no-token" ? "La sesión guardada de esta cuenta caducó o fue revocada. Entra con tu contraseña." : e.message === "bio-cancel" ? __t("Biometría cancelada.") : __t("No se pudo restaurar la sesión."));
+      setError(st === 401 || e.message === "no-token" ? __t("La sesión guardada de esta cuenta caducó o fue revocada. Entra con tu contraseña.") : e.message === "bio-cancel" ? __t("Biometría cancelada.") : __t("No se pudo restaurar la sesión."));
       if (st === 401) { const { dropAccountToken } = await import("@/lib/rememberedAccounts"); dropAccountToken(picked.id); }
     } finally { setLoading(false); }
   };

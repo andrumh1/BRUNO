@@ -271,8 +271,11 @@ async def _after_remote_close(user: User, request: Request, fams: list) -> None:
         from utils.email import send_email, session_closed_html  # noqa: PLC0415
         from routers.email_verify import _base_url  # noqa: PLC0415
         when = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
-        await send_email(to=user.email, subject="Se cerró una sesión de tu cuenta BRUNO",
-                         html=session_closed_html(name=user.name or "", when=when, closed_device=", ".join(closed) or "Dispositivo", by_device=by_device, ip=ip or "desconocida", settings_url=f"{_base_url()}/settings/devices"))
+        from utils.email import ACCOUNT_EMAIL_SUBJECTS  # noqa: PLC0415
+        from utils.locale import recipient_lang  # noqa: PLC0415
+        lang = await recipient_lang(user.id)
+        await send_email(to=user.email, subject=ACCOUNT_EMAIL_SUBJECTS[lang]["closed"],
+                         html=session_closed_html(name=user.name or "", when=when, closed_device=", ".join(closed) or ("Device" if lang == "en" else "Dispositivo"), by_device=by_device, ip=ip or ("unknown" if lang == "en" else "desconocida"), settings_url=f"{_base_url()}/settings/devices", lang=lang))
     except Exception as e:  # noqa: BLE001
         logger.warning(f"session closed email failed for {user.email}: {getattr(e, 'detail', e)}")
 

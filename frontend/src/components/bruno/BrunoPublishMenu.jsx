@@ -156,7 +156,7 @@ export default function BrunoPublishMenu({ open, onClose, onPick }) {
 
               <div className="text-center">
                 <h2 className="text-[15px] font-semibold text-foreground tracking-tight">
-                  {step === 1 ? "Publicar" : type?.label}
+                  {step === 1 ? __t("Publicar") : type?.label}
                 </h2>
               </div>
 

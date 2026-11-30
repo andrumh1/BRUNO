@@ -126,7 +126,7 @@ const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
       <Section title={showcase ? __t("Fotografía principal y avatar") : __t("Avatar y banner")} testId="section-images">
         <div className="flex gap-4 items-start">
           <Drop label={__t("Avatar")} hint="400×400" url={card.avatar_url} onPick={pick("avatar")} onClear={() => update({ avatar_url: "" })} uploading={busy === "avatar"} shape="square" testId="drop-avatar" />
-          <div className="flex-1 min-w-0"><Drop label={showcase ? __t("Fotografía principal") : __t("Banner")} hint={showcase ? "Vertical 4:5 · tu foto" : "1200×400"} url={card.banner_url} onPick={pick("banner")} onClear={() => update({ banner_url: "" })} uploading={busy === "banner"} testId="drop-banner" /></div>
+          <div className="flex-1 min-w-0"><Drop label={showcase ? __t("Fotografía principal") : __t("Banner")} hint={showcase ? __t("Vertical 4:5 · tu foto") : "1200×400"} url={card.banner_url} onPick={pick("banner")} onClear={() => update({ banner_url: "" })} uploading={busy === "banner"} testId="drop-banner" /></div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setWiki("banner")} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium border border-border hover:border-primary/50" data-testid="wikimedia-banner-btn"><BadgeCheck className="w-3.5 h-3.5 text-primary" />{__t("Foto verificada (Wikimedia Commons)")}</button>
@@ -147,7 +147,7 @@ const MediaPanel = ({ card, update, token, design, updateDesign, premium }) => {
       )}
       <Section title={__t("Bloque destacado")} defaultOpen={showcase || !!(sc.featured_title || sc.featured_image)} testId="section-featured">
         <p className="text-[11px] text-muted-foreground -mt-1">{__t("Un video, campaña o contenido con imagen, título y enlace. Si no tiene título ni imagen no se muestra.")}</p>
-        <Drop label={__t("Imagen o portada")} hint="16:9 recomendado" url={sc.featured_image} onPick={pick("featured")} onClear={() => setSC("featured_image", "")} uploading={busy === "featured"} testId="drop-featured" />
+        <Drop label={__t("Imagen o portada")} hint={__t("16:9 recomendado")} url={sc.featured_image} onPick={pick("featured")} onClear={() => setSC("featured_image", "")} uploading={busy === "featured"} testId="drop-featured" />
         <div className="grid grid-cols-2 gap-3">
           <TextField label={__t("Título")} value={sc.featured_title} onChange={(v) => setSC("featured_title", v)} placeholder={__t("Nuevo video")} testId="input-featured-title" />
           <TextField label={__t("Enlace")} value={sc.featured_url} onChange={(v) => setSC("featured_url", v)} placeholder="https://" testId="input-featured-url" />

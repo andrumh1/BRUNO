@@ -245,7 +245,7 @@ export const TourOverlay = () => {
           ) : (
           <div className={`flex items-center justify-center gap-4 ${anchorTop ? "mb-4" : "mb-6"}`}>
             {step.mascot && (
-              <img src={step.mascot} alt="BRUNO Mascot" className={`${anchorTop ? "w-14 h-14" : "w-20 h-20"} object-contain rounded-2xl`} />
+              <img src={step.mascot} alt={__t("BRUNO Mascot")} className={`${anchorTop ? "w-14 h-14" : "w-20 h-20"} object-contain rounded-2xl`} />
             )}
             <div className={`${anchorTop ? "w-12 h-12" : "w-16 h-16"} rounded-2xl bg-gradient-to-br ${step.color} flex items-center justify-center shadow-lg`}>
               <Icon className={`${anchorTop ? "w-6 h-6" : "w-8 h-8"} text-white`} />

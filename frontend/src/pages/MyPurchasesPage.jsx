@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { MarketplaceOrderCard, PiupOrderCard } from "@/components/marketplace/OrderCards";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const KIND = { card_activation: "Activación de tarjeta", live_ticket: "Entrada a live", gift: "Regalo en vivo", marketplace: "MALL", marketplace_order: "MALL", piup: "PIUP · OVC", promotion: "Promoción", credits: "Octo Oro", mall_store: "Tienda MALL", premium_template: "Plantilla premium" };
@@ -21,7 +21,7 @@ const PurchaseRow = ({ p, onResend, busy }) => (
       <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary grid place-items-center shrink-0"><Receipt className="w-4 h-4" /></div>
       <div className="min-w-0 flex-1">
         <p className="font-medium truncate">{p.name}</p>
-        <p className="text-[11px] text-muted-foreground">{KIND[p.kind] || p.kind} · {new Date(p.date).toLocaleString("es")} · <span data-testid={`purchase-status-${p.id}`}>{STATUS[p.status] || p.status}</span>{p.paid_via === "octo_a" ? <span className="ml-1 rounded-full bg-emerald-500/10 text-emerald-700 px-1.5 py-0.5 font-semibold" data-testid={`purchase-octo-${p.id}`}>Octo Oro</span> : null}{p.status === "initiated" && p.expires_at ? <span className="ml-1" data-testid={`purchase-expires-${p.id}`}>· {__t("expira")} {new Date(p.expires_at).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}</span> : null}</p>
+        <p className="text-[11px] text-muted-foreground">{KIND[p.kind] || p.kind} · {new Date(p.date).toLocaleString("es")} · <span data-testid={`purchase-status-${p.id}`}>{STATUS[p.status] || p.status}</span>{p.paid_via === "octo_a" ? <span className="ml-1 rounded-full bg-emerald-500/10 text-emerald-700 px-1.5 py-0.5 font-semibold" data-testid={`purchase-octo-${p.id}`}>{__t("Octo Oro")}</span> : null}{p.status === "initiated" && p.expires_at ? <span className="ml-1" data-testid={`purchase-expires-${p.id}`}>· {__t("expira")} {new Date(p.expires_at).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" })}</span> : null}</p>
         {p.receipt_sent_at && <p className="text-[11px] text-emerald-600 flex items-center gap-1" data-testid={`purchase-receipt-${p.id}`}><CheckCircle2 className="w-3 h-3" /> Recibo enviado a {p.receipt_to}</p>}
       </div>
       <p className="font-bold tabular-nums shrink-0" data-testid={`purchase-amount-${p.id}`}>{p.paid_via === "octo_a" && p.octo_a_spent ? `${p.octo_a_spent.toLocaleString("es")} Oro` : fmtMoney(p.total, p.currency)}</p>
@@ -50,8 +50,8 @@ const SubscriptionRow = ({ s, onCancel, busy }) => {
         <div className="min-w-0 flex-1">
           <p className="font-medium truncate">{s.name}{s.variant?.name && <span className="text-muted-foreground font-normal"> · {s.variant.name}</span>}</p>
           <p className="text-[11px] text-muted-foreground">{__t("Vendedor")}: {s.seller?.name}{s.seller?.username ? ` · @${s.seller.username}` : ""}</p>
-          <p className="text-[11px] text-muted-foreground">Desde {new Date(s.started_at).toLocaleDateString("es")} · {s.renewals} {s.renewals === 1 ? "renovación" : "renovaciones"}{s.last_paid_at ? ` · último cobro ${new Date(s.last_paid_at).toLocaleDateString("es")}` : ""}</p>
-          <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`} data-testid={`subscription-status-${s.subscription_id}`}>{label}{s.status === "cancel_at_period_end" && s.cancel_at ? ` (${new Date(s.cancel_at).toLocaleDateString("es")})` : ""}</span>
+          <p className="text-[11px] text-muted-foreground">Desde {new Date(s.started_at).toLocaleDateString(dateLocale())} · {s.renewals} {s.renewals === 1 ? __t("renovación") : "renovaciones"}{s.last_paid_at ? ` · último cobro ${new Date(s.last_paid_at).toLocaleDateString(dateLocale())}` : ""}</p>
+          <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${cls}`} data-testid={`subscription-status-${s.subscription_id}`}>{label}{s.status === "cancel_at_period_end" && s.cancel_at ? ` (${new Date(s.cancel_at).toLocaleDateString(dateLocale())})` : ""}</span>
         </div>
         <div className="text-right shrink-0">
           <p className="font-bold tabular-nums">{fmtMoney(s.amount, s.currency)}</p>
@@ -106,7 +106,7 @@ export default function MyPurchasesPage() {
     try {
       const r = await axios.post(`${API}/money/subscriptions/${s.subscription_id}/cancel`, {}, { headers });
       setSubs((l) => l.map((x) => (x.subscription_id === s.subscription_id ? { ...x, status: r.data.status, cancel_at: r.data.cancel_at } : x)));
-      brunoToast.success(__t("Suscripción cancelada"), { description: r.data.cancel_at ? `Activa hasta ${new Date(r.data.cancel_at).toLocaleDateString("es")}` : undefined });
+      brunoToast.success(__t("Suscripción cancelada"), { description: r.data.cancel_at ? `Activa hasta ${new Date(r.data.cancel_at).toLocaleDateString(dateLocale())}` : undefined });
     } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo cancelar la suscripción"); }
     finally { setBusy(""); }
   };

@@ -19,7 +19,7 @@ const DataRightsPage = () => {
       <main className="max-w-3xl mx-auto px-4 py-8 prose prose-sm dark:prose-invert">
         <p className="text-sm text-muted-foreground">{__t("Ultima actualizacion: Marzo 2026")}</p>
 
-        <h2>1. Tus Derechos</h2>
+        <h2>{__t("1. Tus Derechos")}</h2>
         <p>{__t("Como usuario de BRUNO, tienes los siguientes derechos sobre tus datos personales:")}</p>
 
         <h3>{__t("Derecho de Acceso")}</h3>
@@ -29,7 +29,7 @@ const DataRightsPage = () => {
         <p>{__t("Puedes corregir o actualizar tus datos personales en cualquier momento desde tu perfil o contactandonos directamente.")}</p>
 
         <h3>{__t("Derecho al Olvido")}</h3>
-        <p>Puedes solicitar la eliminacion de todos tus datos personales. Esto incluye tu perfil, tarjetas, publicaciones, mensajes y cualquier otra informacion asociada a tu cuenta.</p>
+        <p>{__t("Puedes solicitar la eliminacion de todos tus datos personales. Esto incluye tu perfil, tarjetas, publicaciones, mensajes y cualquier otra informacion asociada a tu cuenta.")}</p>
 
         <h3>{__t("Derecho a la Portabilidad")}</h3>
         <p>{__t("Puedes solicitar una exportacion de tus datos en un formato legible por maquina (JSON/CSV).")}</p>
@@ -40,17 +40,17 @@ const DataRightsPage = () => {
         <h3>{__t("Derecho a la Limitacion")}</h3>
         <p>{__t("Puedes solicitar que limitemos el procesamiento de tus datos en ciertas circunstancias.")}</p>
 
-        <h2>2. Como Ejercer tus Derechos</h2>
+        <h2>{__t("2. Como Ejercer tus Derechos")}</h2>
         <ul>
           <li><strong>{__t("Desde la app:")}</strong> {__t("Configuracion &gt; Privacidad &gt; Mis Datos")}</li>
           <li><strong>{__t("Por email:")}</strong> gdpr@bruno.social</li>
           <li><strong>{__t("Eliminar cuenta:")}</strong> {__t("Configuracion &gt; Eliminar Cuenta")}</li>
         </ul>
 
-        <h2>3. Tiempo de Respuesta</h2>
-        <p>Procesaremos tu solicitud dentro de los 30 dias habiles siguientes a la recepcion. En casos complejos, este plazo puede extenderse hasta 60 dias.</p>
+        <h2>{__t("3. Tiempo de Respuesta")}</h2>
+        <p>{__t("Procesaremos tu solicitud dentro de los 30 dias habiles siguientes a la recepcion. En casos complejos, este plazo puede extenderse hasta 60 dias.")}</p>
 
-        <h2>4. Datos que Recopilamos</h2>
+        <h2>{__t("4. Datos que Recopilamos")}</h2>
         <ul>
           <li>{__t("Informacion de registro (nombre, email, telefono)")}</li>
           <li>{__t("Datos de perfil y tarjetas profesionales")}</li>
@@ -61,13 +61,13 @@ const DataRightsPage = () => {
           <li>{__t("Datos de dispositivo y conexion")}</li>
         </ul>
 
-        <h2>5. Base Legal</h2>
+        <h2>{__t("5. Base Legal")}</h2>
         <p>{__t("Procesamos tus datos bajo las siguientes bases legales: consentimiento explicito, ejecucion de contrato, intereses legitimos y obligaciones legales.")}</p>
 
-        <h2>6. Transferencias Internacionales</h2>
+        <h2>{__t("6. Transferencias Internacionales")}</h2>
         <p>{__t("Tus datos pueden ser procesados en servidores ubicados fuera de tu pais. Garantizamos que todas las transferencias cumplen con las regulaciones aplicables.")}</p>
 
-        <h2>7. Contacto del DPO</h2>
+        <h2>{__t("7. Contacto del DPO")}</h2>
         <p>Delegado de Proteccion de Datos: dpo@bruno.social</p>
       </main>
     </div>

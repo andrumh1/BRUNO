@@ -23,7 +23,7 @@ const TimelineEvent = ({ e, i }) => {
       <div className={`absolute left-0 top-0 w-8 h-8 rounded-full grid place-items-center ${cls}`}><Icon className="w-4 h-4" /></div>
       <div className="rounded-2xl border border-border/50 bg-card/60 p-3 text-sm">
         <p className="font-semibold">{label}{e.content_type && e.content_type !== "user" ? <span className="text-muted-foreground font-normal"> · sobre {TYPE[e.content_type] || e.content_type}{e.content_label ? ` «${e.content_label}»` : ""}</span> : null}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{e.at ? new Date(e.at).toLocaleString("es") : "fecha desconocida"} · por <b className="text-foreground" data-testid={`mod-event-by-${i}`}>{e.by?.name || "Sistema"}</b></p>
+        <p className="text-xs text-muted-foreground mt-0.5">{e.at ? new Date(e.at).toLocaleString("es") : "fecha desconocida"} {__t("· por")} <b className="text-foreground" data-testid={`mod-event-by-${i}`}>{e.by?.name || "Sistema"}</b></p>
         {e.reason && <p className="text-xs mt-1.5 rounded-lg bg-foreground/[0.05] px-2 py-1"><span className="text-muted-foreground">{__t("Motivo:")}</span> {e.reason}</p>}
         {e.report_ids?.length > 0 && <p className="text-[10px] text-muted-foreground mt-1">Reporte{e.report_ids.length > 1 ? "s" : ""}: {e.report_ids.join(", ")}</p>}
       </div>
@@ -65,7 +65,7 @@ export default function AdminUserModerationPage() {
           <div className="flex items-center gap-2 h-10 rounded-full bg-foreground/[0.05] px-3"><Search className="w-4 h-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={__t("Buscar usuario por nombre, correo o id")} className="flex-1 bg-transparent outline-none text-sm" data-testid="admin-mod-user-search" /></div>
           {found.length > 0 && (
             <div className="mt-2 rounded-2xl border border-border/50 bg-card/80 overflow-hidden" data-testid="admin-mod-user-results">
-              {found.map((u) => <Link key={u.id} to={`/admin/users/${u.id}/moderation`} onClick={() => { setQ(""); setFound([]); }} className="flex items-center gap-2 px-3 py-2 hover:bg-foreground/[0.04]" data-testid={`admin-mod-user-${u.id}`}><div className="w-8 h-8 rounded-full bg-foreground/[0.08] overflow-hidden grid place-items-center">{u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <User className="w-4 h-4 text-muted-foreground" />}</div><div className="min-w-0"><p className="text-sm font-semibold truncate">{u.name}{u.is_active === false ? <span className="text-destructive text-xs"> · suspendido</span> : null}</p><p className="text-[11px] text-muted-foreground truncate">{u.email}</p></div></Link>)}
+              {found.map((u) => <Link key={u.id} to={`/admin/users/${u.id}/moderation`} onClick={() => { setQ(""); setFound([]); }} className="flex items-center gap-2 px-3 py-2 hover:bg-foreground/[0.04]" data-testid={`admin-mod-user-${u.id}`}><div className="w-8 h-8 rounded-full bg-foreground/[0.08] overflow-hidden grid place-items-center">{u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <User className="w-4 h-4 text-muted-foreground" />}</div><div className="min-w-0"><p className="text-sm font-semibold truncate">{u.name}{u.is_active === false ? <span className="text-destructive text-xs"> {__t("· suspendido")}</span> : null}</p><p className="text-[11px] text-muted-foreground truncate">{u.email}</p></div></Link>)}
             </div>
           )}
         </div>

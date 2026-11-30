@@ -1,7 +1,7 @@
 /* Hoja del visitante para una subtarjeta: identidad (cuenta BRUNO o invitado con nombre y teléfono), estado real y flujo por tipo. */
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Loader2, LogIn, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Loader2, LogIn } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,13 +10,14 @@ import { useSubcardFlow } from "./useSubcardFlow";
 import { FLOWS, NEEDS_IDENTITY, InfoFlow } from "./SubcardFlows";
 
 const GuestForm = ({ onDone }) => {
+  const navigate = useNavigate();
   const [name, setName] = useState(""); const [phone, setPhone] = useState("");
   const ok = name.trim().length >= 2 && phone.replace(/\D/g, "").length >= 7;
   return (
     <div className="space-y-3 rounded-2xl border border-border bg-background/70 p-3" data-testid="guest-form">
       <p className="text-sm font-semibold">{__t("¿Cómo te llamas?")}</p>
       <p className="text-xs text-muted-foreground">{__t("Con tu cuenta BRUNO tus cupones y sellos quedan guardados en «Mis subtarjetas». Sin cuenta, conserva el código que recibirás.")}</p>
-      <Button asChild variant="secondary" className="w-full rounded-full"><Link to={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`} data-testid="guest-login-link"><LogIn className="w-4 h-4 mr-1.5" />{__t("Iniciar sesión en BRUNO")}</Link></Button>
+      <Button type="button" variant="secondary" className="w-full rounded-full" onClick={() => navigate(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)} data-testid="guest-login-link"><LogIn className="w-4 h-4 mr-1.5" />{__t("Iniciar sesión en BRUNO")}</Button>
       <div className="flex items-center gap-2 text-[11px] text-muted-foreground"><span className="flex-1 h-px bg-border" />{__t("o continúa como invitado")}<span className="flex-1 h-px bg-border" /></div>
       <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={__t("Nombre")} className="rounded-xl bg-background/60" data-testid="guest-name" />
       <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={__t("Teléfono (WhatsApp)")} inputMode="tel" className="rounded-xl bg-background/60" data-testid="guest-phone" />
@@ -42,8 +43,7 @@ export const SubcardActionSheet = ({ open, onClose, subcard, cardId, cardTitle, 
   const askIdentity = NEEDS_IDENTITY.has(subcard.kind) && flow.needsIdentity;
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-lg mx-auto max-h-[92vh] overflow-y-auto" data-testid={`subcard-sheet-${subcard.kind}`}>
-        <button type="button" onClick={onClose} className="absolute right-4 top-4 w-8 h-8 rounded-full grid place-items-center hover:bg-muted" aria-label={__t("Cerrar")} data-testid="subcard-sheet-close"><X className="w-4 h-4" /></button>
+      <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-lg mx-auto max-h-[92vh] overflow-y-auto" data-testid={`subcard-sheet-${subcard.kind}`} closeTestId="subcard-sheet-close">
         <div className="flex items-start gap-3 pr-8">
           {subcard.image && <img src={subcard.image} alt="" className="w-14 h-14 rounded-xl object-cover" />}
           <div className="min-w-0"><p className="font-bold leading-tight" data-testid="subcard-sheet-title">{subcard.title}</p><p className="text-xs text-muted-foreground">{cardTitle}</p></div>

@@ -29,9 +29,9 @@ export default function LiveWaitingRoom({ live, viewerCount, hostOnline }) {
         </div>
         <p className="text-[11px] uppercase tracking-[0.25em] text-white/60 mb-1">{live?.is_private ? __t("Live privado") : __t("En vivo")}</p>
         <h2 className="text-lg font-bold leading-tight">{live?.title || "El live empieza pronto"}</h2>
-        <p className="text-sm text-white/70 mt-1 flex items-center justify-center gap-1">con @{live?.host_name || "anfitrión"}<OfficialBadge show={live?.host_official} compact /></p>
+        <p className="text-sm text-white/70 mt-1 flex items-center justify-center gap-1">{__t("con @")}{live?.host_name || "anfitrión"}<OfficialBadge show={live?.host_official} compact /></p>
         <p className="mt-5 text-sm text-white/85" data-testid="live-waiting-status">
-          {count > 0 ? "Conectando con la transmisión…" : hostOnline ? __t("El anfitrión está preparando la cámara…") : __t("Esperando a que el anfitrión inicie…")}
+          {count > 0 ? __t("Conectando con la transmisión…") : hostOnline ? __t("El anfitrión está preparando la cámara…") : __t("Esperando a que el anfitrión inicie…")}
         </p>
         <div className="mt-6 flex items-center gap-3 text-[11px] text-white/70">
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10"><Eye className="w-3 h-3" /> {viewerCount} esperando</span>

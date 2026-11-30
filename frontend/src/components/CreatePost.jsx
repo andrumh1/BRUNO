@@ -20,7 +20,7 @@ import {
   Palette,
   CalendarClock
 } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { handleOf } from "@/components/mentions/Mentions";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
@@ -190,7 +190,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
       setSelectedCard(null);
       const { brunoToast } = await import("@/components/bruno/BrunoToast");
       if (response.data?.visibility === "scheduled") {
-        brunoToast.publish("Publicación programada", { description: `Se publicará el ${new Date(response.data.scheduled_at).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}. Solo tú la ves hasta entonces.` });
+        brunoToast.publish("Publicación programada", { description: `Se publicará el ${new Date(response.data.scheduled_at).toLocaleString(dateLocale(), { dateStyle: "medium", timeStyle: "short" })}. Solo tú la ves hasta entonces.` });
         if (onPostCreated) onPostCreated({ ...response.data, _scheduled: true });
         return;
       }
@@ -227,7 +227,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                   ref={textareaRef}
                   value={content}
                   onChange={handleContentChange}
-                  placeholder="¿Qué está pasando? Usa # para hashtags y @ para mencionar"
+                  placeholder={__t("¿Qué está pasando? Usa # para hashtags y @ para mencionar")}
                   className="w-full min-h-[80px] bg-transparent border-none outline-none resize-none text-base placeholder:text-muted-foreground"
                   rows={2}
                   data-testid="create-post-textarea"
@@ -268,7 +268,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                   <div className="flex items-center gap-2 text-sm font-medium"><CalendarClock className="w-4 h-4 text-primary" /> {__t("Programar publicación")}</div>
                   <input type="datetime-local" value={scheduledAt} min={minSchedule} onChange={(e) => setScheduledAt(e.target.value)} className="w-full h-10 rounded-xl bg-background border border-border/60 px-3 text-sm" data-testid="create-post-schedule-input" />
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{scheduledAt ? `Se publicará el ${new Date(scheduledAt).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" })}` : "Elige fecha y hora (mínimo 15 min)"}</span>
+                    <span>{scheduledAt ? `Se publicará el ${new Date(scheduledAt).toLocaleString(dateLocale(), { dateStyle: "medium", timeStyle: "short" })}` : __t("Elige fecha y hora (mínimo 15 min)")}</span>
                     {scheduledAt && <button type="button" onClick={() => setScheduledAt("")} className="text-primary font-medium" data-testid="create-post-schedule-clear">{__t("Quitar")}</button>}
                   </div>
                 </div>

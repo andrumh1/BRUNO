@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2, Phone, PhoneIncoming, PhoneMissed, PhoneOutgoing, Search, Trash2, Users, Video } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -14,11 +14,11 @@ const fmtWhen = (iso) => {
   if (!iso) return "";
   const d = new Date(iso);
   const now = new Date();
-  const time = d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
   if (d.toDateString() === now.toDateString()) return `Hoy · ${time}`;
   const y = new Date(now); y.setDate(now.getDate() - 1);
   if (d.toDateString() === y.toDateString()) return `Ayer · ${time}`;
-  return `${d.toLocaleDateString("es-ES", { day: "2-digit", month: "short" })} · ${time}`;
+  return `${d.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short" })} · ${time}`;
 };
 
 const Avatar = ({ peer, isGroup }) =>

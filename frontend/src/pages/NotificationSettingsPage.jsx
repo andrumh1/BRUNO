@@ -221,7 +221,7 @@ const NotificationSettingsPage = () => {
                 <h2 className="font-bold">{__t("Notificaciones Push")}</h2>
                 <p className="text-sm text-muted-foreground">
                   {isSubscribed 
-                    ? "Activas en este dispositivo" 
+                    ? __t("Activas en este dispositivo") 
                     : permission === 'denied' 
                       ? __t("Bloqueadas en este navegador")
                       : __t("No configuradas")}

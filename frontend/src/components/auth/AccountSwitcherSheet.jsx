@@ -76,7 +76,7 @@ export default function AccountSwitcherSheet({ open, onOpenChange }) {
                     {a.avatar_url ? <img src={a.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover shrink-0" /> : <span className="w-11 h-11 rounded-full bg-primary/15 text-primary font-bold grid place-items-center shrink-0">{initials(a.name)}</span>}
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold truncate">{a.name || "Cuenta BRUNO"}</span>
-                      <span className="block text-[11px] text-muted-foreground truncate">{a.username ? `@${a.username}` : maskEmail(a.email)}{!current && !a.hasToken ? " · requiere contraseña" : ""}</span>
+                      <span className="block text-[11px] text-muted-foreground truncate">{a.username ? `@${a.username}` : maskEmail(a.email)}{!current && !a.hasToken ? __t(" · requiere contraseña") : ""}</span>
                     </span>
                     {busy === a.id ? <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" /> : current ? <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary shrink-0" data-testid="switcher-current-badge"><Check className="w-3.5 h-3.5" /> {__t("Actual")}</span> : null}
                   </button>
@@ -98,7 +98,7 @@ export default function AccountSwitcherSheet({ open, onOpenChange }) {
             <DialogTitle>{__t("¿Quitar esta cuenta?")}</DialogTitle>
             <DialogDescription>
               {__t("Se quitará")} <strong>{toRemove?.name || toRemove?.email}</strong> de este dispositivo y se cerrará su sesión aquí. Las demás cuentas no cambian.
-              {toRemove?.id === user?.id ? " Es la cuenta actual: volverás a la pantalla de acceso." : ""}
+              {toRemove?.id === user?.id ? __t(" Es la cuenta actual: volverás a la pantalla de acceso.") : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-row gap-2 sm:justify-end">

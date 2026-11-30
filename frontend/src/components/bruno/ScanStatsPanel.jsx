@@ -51,7 +51,7 @@ export default function ScanStatsPanel({ token }) {
           <div className="mt-5 space-y-2" data-testid="scan-networks">
             {nets.map(([n, c]) => (
               <div key={n} className="flex items-center gap-2 text-xs">
-                <span className="w-20 shrink-0 font-medium capitalize">{n === "qr" ? "Cámara/QR" : n === "x" ? "X" : n}</span>
+                <span className="w-20 shrink-0 font-medium capitalize">{n === "qr" ? __t("Cámara/QR") : n === "x" ? "X" : n}</span>
                 <div className="flex-1 h-2.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(c / total) * 100}%`, backgroundColor: NETWORK_COLORS[n] || "#ff6a00" }} /></div>
                 <span className="w-12 text-right tabular-nums text-muted-foreground">{c} · {Math.round((c / total) * 100)}%</span>
               </div>

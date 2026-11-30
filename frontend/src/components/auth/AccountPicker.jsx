@@ -9,7 +9,7 @@ export default function AccountPicker({ accounts, onPick, onRemove, onOther, bio
   return (
     <div className="space-y-3" data-testid="account-picker">
       <p className="text-sm font-semibold">{__t("Elige tu cuenta")}</p>
-      <p className="text-xs text-muted-foreground -mt-2">Cuentas usadas en este dispositivo. Te pediremos la contraseña{biometricReady ? " o tu biometría" : ""} para entrar.</p>
+      <p className="text-xs text-muted-foreground -mt-2">{__t("Cuentas usadas en este dispositivo. Te pediremos la contraseña")}{biometricReady ? __t(" o tu biometría") : ""} {__t("para entrar.")}</p>
       <ul className="max-h-[48vh] overflow-y-auto overscroll-contain divide-y divide-border/60 rounded-2xl border border-border/60" data-testid="account-picker-list">
         {accounts.map((a) => (
           <li key={a.id} className="flex items-center gap-3 p-3" data-testid={`account-item-${a.id}`}>

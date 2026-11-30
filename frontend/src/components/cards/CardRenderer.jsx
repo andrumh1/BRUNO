@@ -80,7 +80,7 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
     >
       <CardBackground design={design} data={data} />
       {data?.is_example && <span className="absolute top-3 left-3 z-20 rounded-full bg-black/55 text-white text-[10px] font-semibold px-2 py-0.5 backdrop-blur" data-testid="card-example-badge">{translateCardLabel("Ejemplo ficticio", cardLang)}</span>}
-      {premium && (data?.premium_locked || data?.is_example) && <span className="absolute top-3 right-3 z-20 rounded-full bg-black/55 text-white text-[10px] font-semibold px-2 py-0.5 backdrop-blur inline-flex items-center gap-1" data-testid="card-premium-badge">✦ Premium</span>}
+      {premium && (data?.premium_locked || data?.is_example) && <span className="absolute top-3 right-3 z-20 rounded-full bg-black/55 text-white text-[10px] font-semibold px-2 py-0.5 backdrop-blur inline-flex items-center gap-1" data-testid="card-premium-badge">{__t("✦ Premium")}</span>}
       <div className="relative">
         <CardHeader data={data} design={design} onChat={onChat} pad={pad} narrow={narrow} />
         <div style={{ padding: pad, display: "flex", flexDirection: "column", gap: pad * 0.9 }}>

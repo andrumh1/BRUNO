@@ -13,7 +13,7 @@ const CouponBox = ({ quote, busy, couponError, onApply }) => {
   if (quote.discount_code) {
     return (
       <div className="flex items-center justify-between rounded-xl bg-emerald-500/10 px-3 py-2 text-xs" data-testid="coupon-applied">
-        <span className="flex items-center gap-1.5 font-semibold text-emerald-700"><Ticket className="w-3.5 h-3.5" /> Cupón {quote.discount_code} aplicado</span>
+        <span className="flex items-center gap-1.5 font-semibold text-emerald-700"><Ticket className="w-3.5 h-3.5" /> {__t("Cupón")} {quote.discount_code} aplicado</span>
         <button onClick={() => { setCode(""); onApply(""); }} className="text-muted-foreground hover:text-foreground" aria-label={__t("Quitar cupón")} data-testid="coupon-remove-btn"><X className="w-3.5 h-3.5" /></button>
       </div>
     );
@@ -42,11 +42,11 @@ const OctoBBox = ({ quote, busy, onApply }) => {
   const n = Math.max(0, Math.min(parseInt(val || "0", 10) || 0, ob.max_b));
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5 space-y-1.5" data-testid="quote-octo-b">
-      <div className="flex items-center justify-between text-xs"><span className="font-semibold text-amber-700 dark:text-amber-300">Pagar parte con Octo Plata</span><span className="text-muted-foreground">Tienes {fmtOcto(ob.balance_b, "B")} · máx. {fmtOcto(ob.max_b, "B")} ({ob.pct} %)</span></div>
+      <div className="flex items-center justify-between text-xs"><span className="font-semibold text-amber-700 dark:text-amber-300">{__t("Pagar parte con Octo Plata")}</span><span className="text-muted-foreground">Tienes {fmtOcto(ob.balance_b, "B")} {__t("· máx.")} {fmtOcto(ob.max_b, "B")} ({ob.pct} %)</span></div>
       <div className="flex gap-2">
         <Input type="number" min="0" max={ob.max_b} value={val} onChange={(e) => setVal(e.target.value)} className="h-8 text-xs" placeholder="0" data-testid="quote-octo-b-input" />
         <Button type="button" size="sm" variant="secondary" className="h-8 rounded-full" disabled={busy || n === (ob.applied_b || 0)} onClick={() => onApply(n)} data-testid="quote-octo-b-apply">Aplicar</Button>
-        <Button type="button" size="sm" variant="ghost" className="h-8 rounded-full" disabled={busy || ob.max_b === (ob.applied_b || 0)} onClick={() => onApply(ob.max_b)} data-testid="quote-octo-b-max">Máx.</Button>
+        <Button type="button" size="sm" variant="ghost" className="h-8 rounded-full" disabled={busy || ob.max_b === (ob.applied_b || 0)} onClick={() => onApply(ob.max_b)} data-testid="quote-octo-b-max">{__t("Máx.")}</Button>
       </div>
       {ob.applied_b > 0 && <p className="text-[11px] text-amber-700 dark:text-amber-300" data-testid="quote-octo-b-applied">Aplicados {fmtOcto(ob.applied_b, "B")} = −{fmtMoney(ob.applied, quote.currency)}. El vendedor cobra el valor completo; tu Plata se quema.</p>}
     </div>
@@ -61,21 +61,21 @@ export const QuoteCard = ({ quote, busy, error, couponError, onApplyCoupon, onOc
       <p className="font-semibold leading-tight" data-testid="quote-name">{quote.name}</p>
       {(quote.quantity > 1 || quote.variant) && (
         <p className="text-xs text-muted-foreground" data-testid="quote-selection">
-          {quote.quantity > 1 && <>Cantidad: {quote.quantity}</>}{quote.quantity > 1 && quote.variant && " · "}{quote.variant && <>Opción: {quote.variant.name}</>}
+          {quote.quantity > 1 && <>Cantidad: {quote.quantity}</>}{quote.quantity > 1 && quote.variant && " · "}{quote.variant && <>{__t("Opción:")} {quote.variant.name}</>}
         </p>
       )}
-      {quote.sale_type === "subscription" && <p className="text-xs font-medium text-primary" data-testid="quote-subscription">Suscripción · se cobra cada {SUB_LABEL[quote.subscription_interval] || quote.subscription_interval}. Puedes cancelarla cuando quieras.</p>}
-      {quote.delivery_mode === "prepared" && quote.preparation_days && <p className="text-xs text-muted-foreground" data-testid="quote-preparation">Tiempo de preparación: {quote.preparation_days} día{quote.preparation_days === 1 ? "" : "s"} antes de la entrega/envío.</p>}
-      {quote.collects_shipping_address && <p className="text-xs text-muted-foreground">La dirección de envío se pide en el pago seguro.</p>}
+      {quote.sale_type === "subscription" && <p className="text-xs font-medium text-primary" data-testid="quote-subscription">{__t("Suscripción · se cobra cada")} {SUB_LABEL[quote.subscription_interval] || quote.subscription_interval}. Puedes cancelarla cuando quieras.</p>}
+      {quote.delivery_mode === "prepared" && quote.preparation_days && <p className="text-xs text-muted-foreground" data-testid="quote-preparation">{__t("Tiempo de preparación:")} {quote.preparation_days} {__t("día")}{quote.preparation_days === 1 ? "" : "s"} {__t("antes de la entrega/envío.")}</p>}
+      {quote.collects_shipping_address && <p className="text-xs text-muted-foreground">{__t("La dirección de envío se pide en el pago seguro.")}</p>}
       <div className="flex justify-between"><span className="text-muted-foreground">{__t("Importe")}</span><span>{fmtMoney(quote.subtotal, c)}</span></div>
       {quote.discount > 0 && <div className="flex justify-between text-emerald-600" data-testid="quote-discount"><span>Descuento ({quote.discount_code}) · lo financia el vendedor</span><span>−{fmtMoney(quote.discount, c)}</span></div>}
       {quote.shipping > 0 && <div className="flex justify-between"><span className="text-muted-foreground">{__t("Envío")}</span><span>{fmtMoney(quote.shipping, c)}</span></div>}
       {quote.octo_b?.applied_b > 0 && <div className="flex justify-between text-amber-700 dark:text-amber-300" data-testid="quote-octo-b-line"><span>Octo Plata aplicados ({fmtOcto(quote.octo_b.applied_b, "B")})</span><span>−{fmtMoney(quote.octo_b.applied, c)}</span></div>}
-      <div className="flex justify-between font-bold text-base border-t pt-2"><span>{quote.octo_b?.applied_b > 0 ? "Total con tarjeta" : __t("Total")}</span><span data-testid="quote-total">{fmtMoney(quote.total, c)}</span></div>
+      <div className="flex justify-between font-bold text-base border-t pt-2"><span>{quote.octo_b?.applied_b > 0 ? __t("Total con tarjeta") : __t("Total")}</span><span data-testid="quote-total">{fmtMoney(quote.total, c)}</span></div>
       {quote.octo_b && onOctoB && <OctoBBox quote={quote} busy={busy} onApply={onOctoB} />}
       {quote.accepts_coupons && onApplyCoupon && <CouponBox quote={quote} busy={busy} couponError={couponError} onApply={onApplyCoupon} />}
       {!quote.is_platform_sale && (
-        <p className="text-[11px] text-muted-foreground leading-snug" data-testid="quote-split">Reparto: {fmtMoney(quote.seller_net, c)} para el creador/vendedor · {fmtMoney(quote.bruno_fee, c)} comisión BRUNO ({quote.bruno_fee_pct} %). {quote.processor_fees_paid_by === "seller" ? `La tarifa del procesador de pago (≈ ${fmtMoney(quote.stripe_fee_estimate, c)}) la asume el vendedor.` : "BRUNO asume las comisiones del procesador de pago."} Impuestos y envío no llevan comisión.</p>
+        <p className="text-[11px] text-muted-foreground leading-snug" data-testid="quote-split">Reparto: {fmtMoney(quote.seller_net, c)} {__t("para el creador/vendedor ·")} {fmtMoney(quote.bruno_fee, c)} comisión BRUNO ({quote.bruno_fee_pct} %). {quote.processor_fees_paid_by === "seller" ? `La tarifa del procesador de pago (≈ ${fmtMoney(quote.stripe_fee_estimate, c)}) la asume el vendedor.` : __t("BRUNO asume las comisiones del procesador de pago.")} {__t("Impuestos y envío no llevan comisión.")}</p>
       )}
       {quote.is_platform_sale && <p className="text-[11px] text-muted-foreground">{__t("Venta directa de BRUNO. Pago seguro procesado por Stripe.")}</p>}
       <p className="text-[11px] text-muted-foreground">{__t("Recibirás el recibo por correo al confirmarse el pago.")}</p>

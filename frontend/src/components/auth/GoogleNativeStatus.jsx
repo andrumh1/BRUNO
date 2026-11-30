@@ -34,7 +34,7 @@ export default function GoogleNativeStatus() {
     <div className="rounded-2xl border border-border/60 bg-muted/40 p-3 flex items-center gap-3" data-testid="google-native-waiting">
       <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-medium" data-testid="google-native-waiting-text">{st.status === 'opening' ? 'Abriendo Google…' : 'Completa el inicio de sesión en la ventana de Google y vuelve a BRUNO.'}</p>
+        <p className="text-xs font-medium" data-testid="google-native-waiting-text">{st.status === 'opening' ? 'Abriendo Google…' : __t("Completa el inicio de sesión en la ventana de Google y vuelve a BRUNO.")}</p>
         {st.message ? <p className="text-[11px] text-muted-foreground mt-0.5">{st.message}</p> : null}
       </div>
       <button type="button" onClick={() => cancelNativeHandoff()} className="w-8 h-8 rounded-full grid place-items-center text-muted-foreground hover:bg-muted shrink-0" aria-label={__t("Cancelar")} data-testid="google-native-cancel-btn"><X className="w-4 h-4" /></button>

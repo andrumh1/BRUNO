@@ -31,7 +31,7 @@ const VideoRow = ({ v, i, seriesId, editing, featured, onUp, onDown, onRemove, o
     </Link>
     <Link to={`/video/${v.id}?series=${seriesId}`} className="min-w-0 flex-1">
       <p className="text-sm font-medium line-clamp-2">{v.title || "Video"}{featured && <Star className="w-3 h-3 inline ml-1 -mt-0.5 text-primary fill-primary" />}</p>
-      <p className="text-[11px] text-muted-foreground">{v.progress?.completed ? "Visto" : v.progress?.pct ? `Visto ${v.progress.pct}% · retomar en ${fmtClock(v.progress.position)}` : `${v.views} vistas · ${v.likes} me gusta`}{v.visibility !== "public" ? " · no público" : ""}</p>
+      <p className="text-[11px] text-muted-foreground">{v.progress?.completed ? "Visto" : v.progress?.pct ? `Visto ${v.progress.pct}% · retomar en ${fmtClock(v.progress.position)}` : `${v.views} vistas · ${v.likes} me gusta`}{v.visibility !== "public" ? __t(" · no público") : ""}</p>
     </Link>
     {editing && (
       <div className="flex flex-col gap-0.5">
@@ -111,7 +111,7 @@ export default function SeriesPage() {
     try {
       const r = await axios.post(`${API}/series/${seriesId}/follow`, {}, { headers });
       setS((p) => ({ ...p, is_following: r.data.following, followers_count: r.data.followers_count }));
-      brunoToast.success(r.data.following ? "Siguiendo la serie: te avisaremos con cada capítulo nuevo" : __t("Dejaste de seguir la serie"));
+      brunoToast.success(r.data.following ? __t("Siguiendo la serie: te avisaremos con cada capítulo nuevo") : __t("Dejaste de seguir la serie"));
     } catch (e) { setS((p) => ({ ...p, ...prev })); brunoToast.error(e?.response?.data?.detail || "No se pudo seguir la serie"); }
   };
 
@@ -129,7 +129,7 @@ export default function SeriesPage() {
         {s.is_owner && !editing && (
           <div className="absolute right-3 flex gap-2" style={{ top: "calc(var(--safe-top, 0px) + 10px)" }}>
             <button onClick={() => setEditing(true)} className="h-10 px-3 rounded-full bg-black/40 text-white text-xs font-semibold inline-flex items-center gap-1" data-testid="series-edit"><Pencil className="w-3.5 h-3.5" />{__t("Editar")}</button>
-            <button onClick={remove} className={`h-10 rounded-full text-white grid place-items-center transition-colors ${confirmDel ? "px-3 bg-destructive text-xs font-bold" : "w-10 bg-black/40"}`} aria-label={__t("Eliminar serie")} data-testid="series-delete">{confirmDel ? "¿Eliminar? Confirmar" : <Trash2 className="w-4 h-4" />}</button>
+            <button onClick={remove} className={`h-10 rounded-full text-white grid place-items-center transition-colors ${confirmDel ? "px-3 bg-destructive text-xs font-bold" : "w-10 bg-black/40"}`} aria-label={__t("Eliminar serie")} data-testid="series-delete">{confirmDel ? __t("¿Eliminar? Confirmar") : <Trash2 className="w-4 h-4" />}</button>
           </div>
         )}
         {editing && (
@@ -155,7 +155,7 @@ export default function SeriesPage() {
               <button onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3 h-9 text-xs font-semibold" data-testid="series-add-videos"><Plus className="w-3.5 h-3.5" />{__t("Añadir videos")}</button>
               <div className="flex-1" />
               {!isNew && <button onClick={() => { setEditing(false); axios.get(`${API}/series/${seriesId}`, { headers }).then((r) => setS(r.data)); }} className="h-9 px-3 text-xs font-semibold text-muted-foreground" data-testid="series-cancel">{__t("Cancelar")}</button>}
-              <button onClick={save} disabled={saving} className="h-9 px-4 rounded-full bg-primary text-white text-xs font-semibold inline-flex items-center gap-1" data-testid="series-save">{saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}Guardar</button>
+              <button onClick={save} disabled={saving} className="h-9 px-4 rounded-full bg-primary text-white text-xs font-semibold inline-flex items-center gap-1" data-testid="series-save">{saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{__t("Guardar")}</button>
             </div>
             {s.videos.length > 0 && <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Star className="w-3 h-3 text-primary" />{__t("Toca la estrella para elegir el capítulo destacado (se muestra primero y es el que arranca al reproducir).")}</p>}
           </>
@@ -169,7 +169,7 @@ export default function SeriesPage() {
             )}
             {s.count > 0 && (
               <div className="rounded-2xl border border-border/40 bg-card/60 p-3" data-testid="series-progress">
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5"><span>{__t("Tu progreso")}</span><span data-testid="series-progress-label">{watched}/{s.count} capítulos vistos</span></div>
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-1.5"><span>{__t("Tu progreso")}</span><span data-testid="series-progress-label">{watched}/{s.count} {__t("capítulos vistos")}</span></div>
                 <div className="h-1.5 rounded-full bg-muted overflow-hidden"><div className="h-full bg-primary transition-[width]" style={{ width: `${s.count ? Math.round((watched / s.count) * 100) : 0}%` }} /></div>
               </div>
             )}

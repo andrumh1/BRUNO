@@ -8,7 +8,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { API, auth } from "./serviceApi";
 import { t as __t } from "@/contexts/LanguageContext";
 
-const ROLE_LABEL = { operador: "Operador", produccion: "Producción" };
+const ROLE_LABEL = { operador: "Operador", produccion: __t("Producción") };
 const errMsg = (e, fb) => { const d = e.response?.data?.detail ?? e.response?.data; return typeof d === "string" ? d : d?.error || fb; };
 
 export const AdminOperatorsCard = ({ token, admin }) => {

@@ -112,7 +112,7 @@ function CaptionOverlay({ file, filterId, onPublished, onCancel }) {
         ) : (
           <img
             src={previewUrl}
-            alt="story preview"
+            alt={__t("story preview")}
             className="max-h-full max-w-full object-contain"
           />
         )}

@@ -723,7 +723,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
               <StoryPlacePicker token={token} value={place} onChange={setPlace} onClose={() => { setShowPublish(false); onClose?.(); }} />
               <Button className="w-full" onClick={handlePublish} disabled={loading} data-testid="story-publish-confirm">
                 {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Send className="w-4 h-4 mr-2" />}
-                {extraSlides.length > 0 ? `Publicar ${extraSlides.length + 1} historias` : "Publicar ahora"}
+                {extraSlides.length > 0 ? `Publicar ${extraSlides.length + 1} historias` : __t("Publicar ahora")}
               </Button>
             </motion.div>
           </motion.div>
@@ -759,7 +759,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
                   </div>
                   <p className="text-white font-semibold text-sm">{__t("Publicando…")}</p>
                   {extraSlides.length > 0 && (
-                    <p className="text-white/60 text-xs">{extraSlides.length + 1} slides en cola</p>
+                    <p className="text-white/60 text-xs">{extraSlides.length + 1} {__t("slides en cola")}</p>
                   )}
                 </>
               ) : (

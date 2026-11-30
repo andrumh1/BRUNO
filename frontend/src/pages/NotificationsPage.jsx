@@ -445,7 +445,7 @@ export default function NotificationsPage() {
             </p>
             <p className="text-xs text-muted-foreground mt-1 max-w-xs mx-auto">
               {filter === "all"
-                ? "Cuando ocurra algo importante te avisaremos aquí."
+                ? __t("Cuando ocurra algo importante te avisaremos aquí.")
                 : __t("No hay notificaciones que coincidan con este filtro.")}
             </p>
           </motion.div>

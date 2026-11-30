@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from models.user import User
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
+from utils.locale import current_lang
 from routers.bruno_service import _now
 from routers.bruno_orders import _frontend, _notify_user, _provider_ready, _stripe, _stripe_verify, _wompi_transaction
 from routers.bruno_packages import is_admin
@@ -498,7 +499,7 @@ async def event_checkout(eid: str, body: PurchaseIn, user: User = Depends(get_cu
     base = f"{_frontend()}/events/{eid}/pay"
     if provider == "stripe":
         _stripe()
-        session = await asyncio.to_thread(stripe.checkout.Session.create, mode="payment", line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": cents, "product_data": {"name": f"BRUNO · {label}", "description": f"Evento {e['ref']} · Octopus Vision Company"}}}],
+        session = await asyncio.to_thread(stripe.checkout.Session.create, locale=current_lang(), mode="payment", line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": cents, "product_data": {"name": f"BRUNO · {label}", "description": f"Evento {e['ref']} · Octopus Vision Company"}}}],
                                           customer_email=user.email, client_reference_id=purchase["id"], metadata={"order_id": purchase["id"], "attempt_id": att["id"], "kind": "bruno_event"}, payment_intent_data={"metadata": {"order_id": purchase["id"], "kind": "bruno_event"}},
                                           success_url=f"{base}?session_id={{CHECKOUT_SESSION_ID}}&purchase={purchase['id']}", cancel_url=f"{base}?cancel=1&purchase={purchase['id']}", expires_at=int(_now().timestamp()) + 3600)
         await db.service_payments.update_one({"id": att["id"]}, {"$set": {"provider_ref": session.id, "status": "created"}})

@@ -41,7 +41,7 @@ export const PhotoDialog = ({ eventId, photo, onClose, benefits }) => {
       <div className="bg-background rounded-t-3xl p-4 max-h-[48vh] flex flex-col gap-3" style={{ paddingBottom: "calc(var(--safe-bottom, 0px) + 16px)" }}>
         <div className="flex items-center gap-3">
           <button type="button" onClick={like} className="inline-flex items-center gap-1.5 text-sm font-semibold" data-testid="photo-like-btn"><Heart className={`w-5 h-5 ${data?.liked ? "fill-red-500 text-red-500" : ""}`} /> <span data-testid="photo-like-count">{data?.likes ?? 0}</span></button>
-          <p className="text-xs text-muted-foreground flex-1 truncate">Foto de {photo.uploader_name}{photo.caption ? ` · ${photo.caption}` : ""}</p>
+          <p className="text-xs text-muted-foreground flex-1 truncate">{__t("Foto de")} {photo.uploader_name}{photo.caption ? ` · ${photo.caption}` : ""}</p>
         </div>
         {nudge && !user && <JoinBrunoNudge reason="Inicia sesión para reaccionar y comentar" benefits={benefits} />}
         <ul className="flex-1 min-h-0 overflow-y-auto space-y-2" data-testid="photo-comments">

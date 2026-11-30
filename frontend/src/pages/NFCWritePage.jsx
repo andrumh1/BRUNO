@@ -473,10 +473,10 @@ const NFCWritePage = () => {
 
               {/* Tips */}
               <div className="text-xs text-muted-foreground space-y-1 border-t pt-4">
-                <p><strong>💡 Consejos:</strong></p>
-                <p>• Asegúrate de que tu tarjeta NFC sea escribible (no de solo lectura)</p>
-                <p>• La antena NFC suele estar en la parte superior trasera del teléfono</p>
-                <p>• Retira cualquier funda gruesa que pueda interferir con la señal</p>
+                <p><strong>{__t("💡 Consejos:")}</strong></p>
+                <p>{__t("• Asegúrate de que tu tarjeta NFC sea escribible (no de solo lectura)")}</p>
+                <p>{__t("• La antena NFC suele estar en la parte superior trasera del teléfono")}</p>
+                <p>{__t("• Retira cualquier funda gruesa que pueda interferir con la señal")}</p>
               </div>
             </div>
           </CardContent>

@@ -128,11 +128,11 @@ export default function CardTransferPage() {
             <motion.div animate={{ x: [0, -10, -10, 0] }} transition={{ repeat: Infinity, duration: 3, repeatDelay: 0.6 }}><Phone label={__t("Android · iPhone")} color="#fff" filled /></motion.div>
           </div>
           <div className="relative text-center">
-            <p className="font-bold text-lg leading-tight">{nfcState === "written" ? "¡Transferida!" : nfcState === "waiting" ? "Acerca los teléfonos…" : nfcState === "emitting" ? __t("Emitiendo por NFC · acerca el otro teléfono") : __t("Acerca tu teléfono al otro")}</p>
+            <p className="font-bold text-lg leading-tight">{nfcState === "written" ? __t("¡Transferida!") : nfcState === "waiting" ? __t("Acerca los teléfonos…") : nfcState === "emitting" ? __t("Emitiendo por NFC · acerca el otro teléfono") : __t("Acerca tu teléfono al otro")}</p>
             <p className="text-xs text-white/85 mt-1">
-              {caps.hce ? "Tu teléfono está emitiendo la tarjeta por NFC. Cualquier Android o iPhone la recibe con un toque." :
-               caps.webNfc ? "Pulsa Activar NFC y acerca el otro teléfono o un tag PIUP." :
-               caps.ios ? "iPhone: comparte con AirDrop desde “Compartir” o muestra el QR. Para recibir, basta acercar el iPhone a un Android con BRUNO o a un tag PIUP." :
+              {caps.hce ? __t("Tu teléfono está emitiendo la tarjeta por NFC. Cualquier Android o iPhone la recibe con un toque.") :
+               caps.webNfc ? __t("Pulsa Activar NFC y acerca el otro teléfono o un tag PIUP.") :
+               caps.ios ? __t("iPhone: comparte con AirDrop desde “Compartir” o muestra el QR. Para recibir, basta acercar el iPhone a un Android con BRUNO o a un tag PIUP.") :
                __t("Este navegador no expone NFC: usa el QR o el enlace, funcionan en cualquier teléfono.")}
             </p>
             <div className="mt-4 flex justify-center gap-2">
@@ -142,7 +142,7 @@ export default function CardTransferPage() {
                 </Button>
               )}
               {nfcState === "written" && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-2 text-sm font-semibold"><Check className="w-4 h-4" /> {__t("Listo")}</span>}
-              <Button variant="secondary" className="rounded-full bg-white/20 text-white hover:bg-white/30 border-0" onClick={share} data-testid="transfer-share-btn"><Share2 className="w-4 h-4 mr-2" /> {caps.ios ? "AirDrop / Compartir" : __t("Compartir")}</Button>
+              <Button variant="secondary" className="rounded-full bg-white/20 text-white hover:bg-white/30 border-0" onClick={share} data-testid="transfer-share-btn"><Share2 className="w-4 h-4 mr-2" /> {caps.ios ? __t("AirDrop / Compartir") : __t("Compartir")}</Button>
             </div>
           </div>
         </motion.div>
@@ -168,7 +168,7 @@ export default function CardTransferPage() {
         <AnimatePresence>
           {receivers.length > 0 && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="rounded-3xl border bg-emerald-500/10 border-emerald-500/30 p-4" data-testid="transfer-receivers">
-              <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-2"><Check className="w-4 h-4" /> Guardada por {receivers.length} persona{receivers.length > 1 ? "s" : ""}</p>
+              <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-2"><Check className="w-4 h-4" /> {__t("Guardada por")} {receivers.length} persona{receivers.length > 1 ? "s" : ""}</p>
               <p className="text-xs text-muted-foreground mt-1">{receivers.map((r) => r.name).join(", ")}</p>
             </motion.div>
           )}

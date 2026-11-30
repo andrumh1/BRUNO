@@ -12,7 +12,7 @@ import { PlanBadge, FormBadge } from "./AdminPlansCard";
 import { t as __t } from "@/contexts/LanguageContext";
 
 /** Formulario enviado por el cliente de un plan $30 (A: tarjeta · B: tienda con hasta 20 productos). */
-const L = { personal: "Personal", negocio: "Negocio", mascota: "Mascota", guardian: "Guardián", cv: "CV", products: "Productos", services: "Servicios", restaurant: "Restaurante", rentals: "Arriendos", stripe: "Tarjeta (Stripe)", octo: "Octo", cash: "Efectivo", transfer: "Transferencia", nequi: "Nequi", daviplata: "Daviplata", zelle: "Zelle", paypal: "PayPal", other: "Otro", es: "Español", en: "Inglés" };
+const L = { personal: "Personal", negocio: "Negocio", mascota: "Mascota", guardian: "Guardián", cv: "CV", products: "Productos", services: "Servicios", restaurant: "Restaurante", rentals: "Arriendos", stripe: "Tarjeta (Stripe)", octo: "Octo", cash: "Efectivo", transfer: "Transferencia", nequi: "Nequi", daviplata: "Daviplata", zelle: "Zelle", paypal: "PayPal", other: "Otro", es: "Español", en: __t("Inglés") };
 const lbl = (v) => L[v] || v;
 const PlanFormView = ({ o }) => {
   const f = o.form;
@@ -71,7 +71,7 @@ export default function AdminOrderDetailPage() {
           <PlanBadge plan={o.plan} />{o.plan && <FormBadge status={o.form_status || "pending"} />}<StatusPill kind="production" value={ps} testId="admin-order-production" lang="es" /><StatusPill kind="payment" value={o.payment_status || "unpaid"} testId="admin-order-payment" lang="es" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {o.plan && <div className="md:col-span-2"><Section title={__t(o.plan === "A" ? "Formulario · Plan A (tarjeta)" : "Formulario · Plan B (tienda MALL)")} icon={FileText} testId="admin-plan-form"><PlanFormView o={o} />
+          {o.plan && <div className="md:col-span-2"><Section title={__t(o.plan === "A" ? __t("Formulario · Plan A (tarjeta)") : "Formulario · Plan B (tienda MALL)")} icon={FileText} testId="admin-plan-form"><PlanFormView o={o} />
             {o.form && <div className="mt-3 pt-3 border-t border-border/60 flex flex-wrap items-center gap-2 text-xs">
               <span className="text-muted-foreground" data-testid="admin-plan-form-email-status">{__t("Correo a bruno@brunocard.com")}: <b className={o.form_email_status === "accepted" ? "text-emerald-700" : "text-amber-700"}>{o.form_email_status === "accepted" ? __t("enviado") : o.form_email_status === "retrying" ? __t("reintentando") : o.form_email_status === "pending_configuration" ? __t("correo no configurado") : o.form_email_status || "—"}</b></span>
               <Button size="sm" variant="outline" className="rounded-full h-7" disabled={busy} onClick={() => act(() => axios.post(`${API}/plans/admin/orders/${orderId}/resend-form-email`, {}, auth(token)), (d) => (d.form_email_status === "accepted" ? __t("Formulario reenviado al equipo") : __t("No se pudo enviar ahora: ") + d.form_email_status))} data-testid="admin-plan-form-resend"><Send className="w-3.5 h-3.5 mr-1" />{__t("Reenviar al equipo")}</Button>
@@ -79,7 +79,7 @@ export default function AdminOrderDetailPage() {
           </Section></div>}
           <Section title={__t("Cliente y pedido")} icon={FileText} testId="admin-order-info">
             <Row k="Contacto" v={`${o.name} · ${o.email}${o.phone ? " · " + o.phone : ""}`} />
-            <Row k="Destinatario" v={o.recipient ? `${o.recipient.name} (${o.recipient.email}) · cuenta verificada` : "Sin cuenta vinculada · correo pendiente de verificar"} />
+            <Row k="Destinatario" v={o.recipient ? `${o.recipient.name} (${o.recipient.email}) · cuenta verificada` : __t("Sin cuenta vinculada · correo pendiente de verificar")} />
             <Row k="Tipo / plantilla" v={`${o.type}${o.template ? " · " + o.template : ""}`} />
             <Row k="País / importe" v={`${o.market} · ${o.currency} ${o.amount?.toLocaleString("es-CO")} · ${o.market === "CO" ? __t("Wompi") : __t("Stripe")}`} />
             {access.admin && <Row k="Transacción" v={o.payment_transaction_id ? `${o.payment_provider} · ${o.payment_transaction_id}` : "—"} />}
@@ -98,7 +98,7 @@ export default function AdminOrderDetailPage() {
             <Row k="Estado" v={ps === "paid" ? "PAGADO" : ps === "in_preparation" ? "EN CREACIÓN" : ps === "delivered" ? "ENTREGADO" : ps} />
             {o.provision && <Row k={__t("Creado desde el formulario")} v={`${o.provision.kind === "card" ? __t("Tarjeta") : `${__t("Tienda")} @${o.provision.store_handle} · ${o.provision.products} ${__t("productos")}`} · ${__t("cliente")} ${o.provision.username ? "@" + o.provision.username : __t("sin @usuario aún")}${o.provision.created_account ? " · " + __t("cuenta nueva (fijará su contraseña al entregar)") : " · " + __t("cuenta existente")}`} />}
             {canEdit && o.payment_status === "paid" && o.form && !o.provision && <div className="mt-3 rounded-xl border border-dashed border-primary/40 p-3" data-testid="admin-plan-provision-box">
-              <p className="text-xs text-muted-foreground mb-2">{__t(o.plan === "A" ? "Crea la cuenta del cliente (si no existe) y la tarjeta con los datos del formulario. Podrás ajustarla en el editor antes de entregar." : "Crea la cuenta del cliente (si no existe), su tienda en el MALL y los productos del formulario (hasta 20).")}{o.plan === "A" && o.form?.username ? ` ${__t("El @usuario del formulario solo se usa al crear una cuenta nueva; si el correo ya tiene cuenta, se conserva su @.")}` : ""}</p>
+              <p className="text-xs text-muted-foreground mb-2">{__t(o.plan === "A" ? __t("Crea la cuenta del cliente (si no existe) y la tarjeta con los datos del formulario. Podrás ajustarla en el editor antes de entregar.") : __t("Crea la cuenta del cliente (si no existe), su tienda en el MALL y los productos del formulario (hasta 20)."))}{o.plan === "A" && o.form?.username ? ` ${__t("El @usuario del formulario solo se usa al crear una cuenta nueva; si el correo ya tiene cuenta, se conserva su @.")}` : ""}</p>
               <Button className="rounded-full" disabled={busy} onClick={() => act(() => axios.post(`${API}/plans/orders/${orderId}/provision`, {}, auth(token)), (d) => (d.provision.kind === "card" ? __t("Cuenta y tarjeta creadas desde el formulario") : `${__t("Cuenta, tienda y")} ${d.provision.products} ${__t("productos creados")}`))} data-testid="admin-plan-provision"><Sparkles className="w-4 h-4 mr-1.5" />{__t("Crear desde formulario")}</Button>
             </div>}
             {canEdit && o.provision?.kind === "card" && <Button variant="outline" className="rounded-full mt-3" disabled={busy} onClick={() => navigate(`/cards/${o.provision.card_id}/edit?order=${orderId}`)} data-testid="admin-plan-edit-card"><PencilRuler className="w-4 h-4 mr-1.5" />{__t("Ajustar la tarjeta en el editor")}</Button>}
@@ -120,8 +120,8 @@ export default function AdminOrderDetailPage() {
           </Section>}
           <Section title={__t("Producción")} icon={PencilRuler} testId="admin-order-production-actions">
             <div className="text-sm space-y-1 mb-3">
-              <Row k="Tarjeta" v={o.card ? `${o.card.title || "(sin título)"} · ${o.card.is_draft ? "borrador privado" : "entregada"}${o.card.is_public ? " · pública" : " · privada"}` : "Aún no creada"} />
-              <Row k="Versión enviada" v={o.review_version ? `v${o.review_version} · ${(o.review_sent_at || "").slice(0, 16)}${o.card_changed_since_review ? " · ⚠ modificada después del envío" : ""}` : "—"} />
+              <Row k="Tarjeta" v={o.card ? `${o.card.title || "(sin título)"} · ${o.card.is_draft ? "borrador privado" : "entregada"}${o.card.is_public ? __t(" · pública") : " · privada"}` : __t("Aún no creada")} />
+              <Row k="Versión enviada" v={o.review_version ? `v${o.review_version} · ${(o.review_sent_at || "").slice(0, 16)}${o.card_changed_since_review ? __t(" · ⚠ modificada después del envío") : ""}` : "—"} />
               <Row k="Aprobación" v={o.approval ? `v${o.approval.version} · ${o.approval.at.slice(0, 16)} · publicar: ${o.approval.publish ? "sí" : "no"}` : "—"} />
               <Row k="Rondas de ajustes" v={`${o.adjustment_rounds || 0} (1 incluida)`} />
             </div>
@@ -129,7 +129,7 @@ export default function AdminOrderDetailPage() {
             {canEdit && o.plan !== "B" && !(o.plan === "A" && o.form && !o.card_id) && <div className="flex flex-wrap gap-2">
               <Button className="rounded-full" disabled={busy || !["paid", "in_preparation", "changes_requested", "pending_approval", "received", "pending_payment"].includes(ps)} onClick={openEditor} data-testid="admin-order-open-editor"><PencilRuler className="w-4 h-4 mr-1.5" />{o.card_id ? __t("Editar tarjeta") : __t("Crear tarjeta")}</Button>
               {o.card_id && ps !== "approved" && <Button variant="outline" className="rounded-full" disabled={busy} onClick={() => act(() => axios.post(`${API}/orders/${orderId}/send-review`, { note }, auth(token)), (d) => { try { navigator.clipboard?.writeText(d.review_url); } catch { /* ignore */ } return `Enviada para aprobación · v${d.version} · correo ${d.email_status} · enlace copiado`; })} data-testid="admin-order-send-review"><Send className="w-4 h-4 mr-1.5" />{ps === "pending_approval" ? __t("Reenviar invitación") : __t("Enviar para aprobación")}</Button>}
-              <Button variant="ghost" className="rounded-full text-destructive" disabled={busy} onClick={() => window.confirm("¿Cancelar este pedido? La tarjeta en preparación se conserva como borrador privado.") && act(() => axios.post(`${API}/orders/${orderId}/status`, { production_status: "cancelled", note }, auth(token)), "Pedido cancelado")} data-testid="admin-order-cancel"><XCircle className="w-4 h-4 mr-1.5" />{__t("Cancelar pedido")}</Button>
+              <Button variant="ghost" className="rounded-full text-destructive" disabled={busy} onClick={() => window.confirm(__t("¿Cancelar este pedido? La tarjeta en preparación se conserva como borrador privado.")) && act(() => axios.post(`${API}/orders/${orderId}/status`, { production_status: "cancelled", note }, auth(token)), "Pedido cancelado")} data-testid="admin-order-cancel"><XCircle className="w-4 h-4 mr-1.5" />{__t("Cancelar pedido")}</Button>
             </div>}
             {canEdit && o.card_id && <Textarea className="mt-3" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={__t("Nota para el cliente al enviar (opcional)")} data-testid="admin-order-note" />}
             {!o.payment_status || o.payment_status !== "paid" ? <p className="text-[11px] text-muted-foreground mt-3">{__t("Puedes preparar la tarjeta antes del pago, pero la entrega solo ocurre con pago confirmado y aprobación del cliente.")}</p> : null}
@@ -160,7 +160,7 @@ export default function AdminOrderDetailPage() {
           <Section title={__t("Historial")} icon={Mail} testId="admin-order-history">
             <div className="max-h-72 overflow-y-auto text-xs space-y-1">
               {(o.history || []).slice().reverse().map((h, i) => <p key={i}><span className="text-muted-foreground">{h.at.slice(0, 19).replace("T", " ")}</span> · <b>{h.action}</b>{h.by ? ` · ${h.by.slice(0, 8)}` : ""}{Object.entries(h).filter(([k]) => !["at", "action", "by"].includes(k)).map(([k, v]) => ` · ${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join("")}</p>)}
-              {(o.client_emails || []).map((e, i) => <p key={`e${i}`} className="text-muted-foreground">{e.at.slice(0, 19).replace("T", " ")} · correo cliente «{e.kind}» · {e.status}</p>)}
+              {(o.client_emails || []).map((e, i) => <p key={`e${i}`} className="text-muted-foreground">{e.at.slice(0, 19).replace("T", " ")} {__t("· correo cliente «")}{e.kind}» · {e.status}</p>)}
             </div>
           </Section>
         </div>

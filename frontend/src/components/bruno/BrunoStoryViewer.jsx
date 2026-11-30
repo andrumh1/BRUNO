@@ -499,7 +499,7 @@ export default function BrunoStoryViewer({
                     ? "Insights"
                     : answersCount > 0
                       ? `${answersCount} ${answersCount === 1 ? "respuesta" : "respuestas"} · Ver resultados`
-                      : "Ver resultados"}
+                      : __t("Ver resultados")}
                 </button>
               </div>
             )}

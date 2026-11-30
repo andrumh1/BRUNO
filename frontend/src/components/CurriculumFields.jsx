@@ -1,5 +1,6 @@
 import React from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,7 +58,7 @@ const CurriculumFields = ({ formData, setFormData, addCurriculumItem, updateCurr
             </div>
           ))}
           {formData.custom_fields.experience.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">{t("curriculum.addExperience")} para comenzar</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{t("curriculum.addExperience")} {__t("para comenzar")}</p>
           )}
         </CardContent>
       </Card>
@@ -93,7 +94,7 @@ const CurriculumFields = ({ formData, setFormData, addCurriculumItem, updateCurr
             </div>
           ))}
           {formData.custom_fields.education.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">{t("curriculum.addEducation")} para comenzar</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{t("curriculum.addEducation")} {__t("para comenzar")}</p>
           )}
         </CardContent>
       </Card>
@@ -215,7 +216,7 @@ const CurriculumFields = ({ formData, setFormData, addCurriculumItem, updateCurr
             </div>
           ))}
           {formData.custom_fields.references.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">{t("curriculum.addReference")} para comenzar</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{t("curriculum.addReference")} {__t("para comenzar")}</p>
           )}
         </CardContent>
       </Card>

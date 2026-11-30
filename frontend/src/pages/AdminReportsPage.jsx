@@ -18,12 +18,12 @@ const ReportCard = ({ r, onAction, onStopLive, busy }) => (
       <div className="w-9 h-9 rounded-xl bg-destructive/10 text-destructive grid place-items-center shrink-0"><ShieldAlert className="w-4 h-4" /></div>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="font-semibold">{TYPE[r.content_type] || r.content_type} · <span className="text-destructive">{r.reason}</span></p>
-        <p className="text-[11px] text-muted-foreground">Reportado por {r.reporter_name} · {new Date(r.created_at).toLocaleString("es")} · <span data-testid={`report-status-${r.id}`}>{r.status}</span>{r.action_taken ? ` · acción: ${r.action_taken}` : ""}</p>
+        <p className="text-[11px] text-muted-foreground">{__t("Reportado por")} {r.reporter_name} · {new Date(r.created_at).toLocaleString("es")} · <span data-testid={`report-status-${r.id}`}>{r.status}</span>{r.action_taken ? ` · acción: ${r.action_taken}` : ""}</p>
         {r.additional_info && <p className="text-xs mt-1">{r.additional_info}</p>}
-        {r.target?.kind === "live" && <p className="text-xs mt-1 rounded-lg bg-foreground/[0.05] px-2 py-1"><Radio className="inline w-3 h-3 mr-1 text-red-500" />«{r.target.title}» de {r.target.host_name} · estado <b>{r.target.status}</b>{r.target.is_private ? " · privado" : ""}</p>}
+        {r.target?.kind === "live" && <p className="text-xs mt-1 rounded-lg bg-foreground/[0.05] px-2 py-1"><Radio className="inline w-3 h-3 mr-1 text-red-500" />«{r.target.title}{__t("» de")} {r.target.host_name} · estado <b>{r.target.status}</b>{r.target.is_private ? " · privado" : ""}</p>}
         {r.target?.kind === "post" && <p className="text-xs mt-1 rounded-lg bg-foreground/[0.05] px-2 py-1 truncate">Post: {r.target.preview || "(sin texto)"}</p>}
         {r.target?.kind === "user" && <p className="text-xs mt-1 rounded-lg bg-foreground/[0.05] px-2 py-1">Usuario: {r.target.name} {r.target.is_active === false ? "· suspendido" : ""}</p>}
-        {!r.target && <p className="text-[11px] text-muted-foreground mt-1">Contenido no encontrado (id {r.content_id})</p>}
+        {!r.target && <p className="text-[11px] text-muted-foreground mt-1">{__t("Contenido no encontrado (id")} {r.content_id})</p>}
         {(r.target_user_id || r.target?.host_id || r.target?.user_id || (r.content_type === "user" && r.content_id)) && (
           <Link to={`/admin/users/${r.target_user_id || r.target?.host_id || r.target?.user_id || r.content_id}/moderation`} className="inline-flex items-center gap-1 text-[11px] text-primary font-semibold mt-1" data-testid={`report-user-history-${r.id}`}><History className="w-3 h-3" />{__t("Historial de moderación del usuario")}</Link>
         )}

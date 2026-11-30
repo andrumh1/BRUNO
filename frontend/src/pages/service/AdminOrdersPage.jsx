@@ -30,7 +30,7 @@ export default function AdminOrdersPage() {
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center gap-2 mb-5">
           <Button variant="ghost" size="icon" onClick={() => navigate("/settings")} data-testid="admin-orders-back"><ArrowLeft className="w-5 h-5" /></Button>
-          <Package className="w-5 h-5 text-primary" /><h1 className="text-xl font-bold flex-1">{__t(access.staff && !access.admin ? "Órdenes · espacio de operador" : "Pedidos · Creamos tu tarjeta")}</h1>
+          <Package className="w-5 h-5 text-primary" /><h1 className="text-xl font-bold flex-1">{__t(access.staff && !access.admin ? __t("Órdenes · espacio de operador") : __t("Pedidos · Creamos tu tarjeta"))}</h1>
           <Button variant="outline" size="icon" className="rounded-full" onClick={load} data-testid="admin-orders-refresh"><RefreshCw className="w-4 h-4" /></Button>
         </div>
         <div className="flex flex-wrap gap-2 mb-4">

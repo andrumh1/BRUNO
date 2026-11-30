@@ -44,7 +44,7 @@ export const PiupCommunitySections = ({ subscriptions, piupProducts, piupGroups,
                 <div className="flex-1 min-w-0">
                   <p className="font-bold">{__t("Suscripciones BRUNO")}</p>
                   <p className="text-xs text-muted-foreground truncate" data-testid="plans-section-summary">
-                    {subscriptions.length ? subscriptions.map((b) => `${b.icon} ${b.brand} desde $${Math.min(...b.plans.map((p) => p.monthly)).toLocaleString("en-US")}/mes`).join(" · ") : "Planes mensuales y anuales para tu BRUNO"}
+                    {subscriptions.length ? subscriptions.map((b) => `${b.icon} ${b.brand} desde $${Math.min(...b.plans.map((p) => p.monthly)).toLocaleString("en-US")}/mes`).join(" · ") : __t("Planes mensuales y anuales para tu BRUNO")}
                   </p>
                 </div>
                 <ChevronDown className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform ${plansOpen ? "rotate-180" : ""}`} />
@@ -111,7 +111,7 @@ export const PiupCommunitySections = ({ subscriptions, piupProducts, piupGroups,
                     {__t("Ver todos")} <ChevronRight className="w-4 h-4" />
                   </Link>
                 </div>
-                <p className="text-xs text-muted-foreground mb-3">{__t("Medidas:")} <b>C</b> círculo · <b>U</b> cuadrado · <b>R</b> rectángulo — 1 = 1x1 · 2 = 3x3 · 3 = 5x5 · 4 = 7x7 · 5 = 3x5 · 6 = 4x7 · 7 = tarjeta ID</p>
+                <p className="text-xs text-muted-foreground mb-3">{__t("Medidas:")} <b>C</b> {__t("círculo ·")} <b>U</b> {__t("cuadrado ·")} <b>R</b> rectángulo — 1 = 1x1 · 2 = 3x3 · 3 = 5x5 · 4 = 7x7 · 5 = 3x5 · 6 = 4x7 · 7 = tarjeta ID</p>
                 <div className="space-y-5">
                   {piupGroups.map((g) => {
                     const items = piupProducts.filter((p) => p.group === g.id);
@@ -129,7 +129,7 @@ export const PiupCommunitySections = ({ subscriptions, piupProducts, piupGroups,
                               </div>
                               <div className="flex items-center justify-between mt-2">
                                 <span className="text-primary font-bold text-sm">desde ${product.price}</span>
-                                <span className="text-[10px] bg-orange-500 text-white px-2 py-0.5 rounded-full">{product.options_count} {product.options_count === 1 ? "opción" : "opciones"}</span>
+                                <span className="text-[10px] bg-orange-500 text-white px-2 py-0.5 rounded-full">{product.options_count} {product.options_count === 1 ? __t("opción") : "opciones"}</span>
                               </div>
                             </div>
                           ))}

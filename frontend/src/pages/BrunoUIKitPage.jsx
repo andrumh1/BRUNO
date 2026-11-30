@@ -168,7 +168,7 @@ export default function BrunoUIKitPage() {
               summary={
                 <div>
                   <p className="font-semibold text-zinc-900 dark:text-zinc-50">
-                    Curso Premium DEAL
+                    {__t("Curso Premium DEAL")}
                   </p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     $99 USD · 12 lecciones
@@ -446,8 +446,7 @@ export default function BrunoUIKitPage() {
         {extra && (
           <div className="space-y-2 rounded-xl bg-orange-50 dark:bg-orange-500/5 p-3 border border-orange-200/60 dark:border-orange-500/20">
             <p className="text-sm text-zinc-700 dark:text-zinc-300">
-              <strong>{__t("Tip:")}</strong> usa <code>layout</code> de framer-motion para que el modal
-              se reajuste automáticamente al cambiar su contenido.
+              <strong>{__t("Tip:")}</strong> usa <code>layout</code> {__t("de framer-motion para que el modal se reajuste automáticamente al cambiar su contenido.")}
             </p>
             <ul className="text-xs text-zinc-600 dark:text-zinc-400 list-disc ml-5 space-y-1">
               <li>{__t("Spring animations")}</li>

@@ -30,7 +30,7 @@ export default function CommerceAdminPage() {
   return (
     <div className="min-h-screen bg-background px-4" style={{ paddingTop: "calc(var(--safe-top, 0px) + 12px)", paddingBottom: "calc(var(--content-bottom, 96px) + 24px)" }} data-testid="commerce-admin-page">
       <div className="max-w-2xl mx-auto space-y-5">
-        <div className="flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label={__t("Volver")} data-testid="commerce-back-btn"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-xl font-black flex-1">{__t("Comercio · Tarjetas inteligentes")}</h1><Button onClick={save} disabled={saving} className="rounded-full" data-testid="commerce-save-btn">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />} Guardar</Button></div>
+        <div className="flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label={__t("Volver")} data-testid="commerce-back-btn"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-xl font-black flex-1">{__t("Comercio · Tarjetas inteligentes")}</h1><Button onClick={save} disabled={saving} className="rounded-full" data-testid="commerce-save-btn">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />} {__t("Guardar")}</Button></div>
         <p className="text-xs text-muted-foreground">Precios en USD (EE. UU., Stripe) y COP (Colombia, Wompi); no son conversiones. Ver tarjetas, conexiones e interacciones básicas siguen siendo gratis; las tarjetas gratuitas existentes no cambian.</p>
 
         <section className="rounded-2xl border border-border bg-card p-4 space-y-3" data-testid="admin-activation">
@@ -57,9 +57,9 @@ export default function CommerceAdminPage() {
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-4 space-y-3" data-testid="admin-templates">
-          <h2 className="font-bold text-sm">Plantillas premium (dinámicas)</h2>
+          <h2 className="font-bold text-sm">{__t("Plantillas premium (dinámicas)")}</h2>
           <Row label={__t("Precio por defecto US$ / COP $")}><Prices value={s.templates.default_price} onChange={(v) => upd("templates.default_price", v)} prefix="tpl-default" /></Row>
-          {s.templates.items.length === 0 && <p className="text-xs text-muted-foreground" data-testid="templates-empty">Aún no hay plantillas premium. El área queda lista: añade cada una cuando esté creada.</p>}
+          {s.templates.items.length === 0 && <p className="text-xs text-muted-foreground" data-testid="templates-empty">{__t("Aún no hay plantillas premium. El área queda lista: añade cada una cuando esté creada.")}</p>}
           {s.templates.items.map((t, i) => (
             <div key={t.id} className="rounded-xl border border-border p-2 space-y-2" data-testid={`tpl-${t.id}`}>
               <div className="flex items-center gap-2"><Input value={t.name || ""} placeholder={__t("Nombre")} onChange={(e) => upd(`templates.items.${i}.name`, e.target.value)} className="h-8 text-xs" data-testid={`tpl-name-${t.id}`} /><Switch checked={!!t.active} onCheckedChange={(v) => upd(`templates.items.${i}.active`, v)} data-testid={`tpl-active-${t.id}`} /><Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => upd("templates.items", s.templates.items.filter((_, j) => j !== i))} aria-label={__t("Quitar")} data-testid={`tpl-remove-${t.id}`}><Trash2 className="w-4 h-4" /></Button></div>

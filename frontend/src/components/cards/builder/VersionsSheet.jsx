@@ -1,7 +1,7 @@
 /* Historial de versiones publicadas (últimas 5): «Volver a esta versión» la carga como borrador; el público no cambia hasta «Actualizar». */
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { History, Loader2, RotateCcw, X } from "lucide-react";
+import { History, Loader2, RotateCcw } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -23,8 +23,7 @@ export default function VersionsSheet({ open, onClose, cardId, token, onRestored
   };
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-lg mx-auto max-h-[88vh] overflow-y-auto" data-testid="versions-sheet">
-        <button type="button" onClick={onClose} className="absolute right-4 top-4 w-8 h-8 rounded-full grid place-items-center hover:bg-muted" aria-label={__t("Cerrar")} data-testid="versions-close"><X className="w-4 h-4" /></button>
+      <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-lg mx-auto max-h-[88vh] overflow-y-auto" data-testid="versions-sheet" closeTestId="versions-close">
         <p className="font-bold inline-flex items-center gap-2 pr-8"><History className="w-4 h-4 text-primary" />{__t("Historial de versiones")}</p>
         <p className="text-xs text-muted-foreground mb-3">{__t("Se guardan las últimas 5 versiones publicadas. Al volver a una, se carga como borrador: tu enlace y QR no cambian hasta que pulses «Actualizar».")}</p>
         {items === null ? <div className="py-8 grid place-items-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>

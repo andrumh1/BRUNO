@@ -62,12 +62,12 @@ export default function LiveInteractSheet({ live, token, rtc, canModerate, isHos
 
         {tab === "poll" && (
           <div className="space-y-3">
-            {rtc.poll?.id ? <div className="rounded-2xl bg-foreground/[0.04] p-3 text-sm"><p className="font-semibold">{rtc.poll.question}</p>{rtc.poll.options.map((o) => <div key={o.id} className="flex justify-between text-xs mt-1"><span>{o.text}</span><span>{o.pct}% · {o.votes}</span></div>)}<p className="text-[11px] text-muted-foreground mt-1">{rtc.poll.status === "open" ? "Abierta · vota en la tarjeta sobre el video" : __t("Cerrada")}</p></div> : <p className="text-xs text-muted-foreground">{__t("No hay encuesta activa.")}</p>}
+            {rtc.poll?.id ? <div className="rounded-2xl bg-foreground/[0.04] p-3 text-sm"><p className="font-semibold">{rtc.poll.question}</p>{rtc.poll.options.map((o) => <div key={o.id} className="flex justify-between text-xs mt-1"><span>{o.text}</span><span>{o.pct}% · {o.votes}</span></div>)}<p className="text-[11px] text-muted-foreground mt-1">{rtc.poll.status === "open" ? __t("Abierta · vota en la tarjeta sobre el video") : __t("Cerrada")}</p></div> : <p className="text-xs text-muted-foreground">{__t("No hay encuesta activa.")}</p>}
             {canModerate && (
               <div className="rounded-2xl border border-border p-3 space-y-2" data-testid="live-poll-form">
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={__t("Pregunta")} className="w-full h-10 rounded-xl bg-foreground/[0.06] px-3 text-sm outline-none" data-testid="live-poll-question" />
                 {opts.map((o, i) => <input key={i} value={o} onChange={(e) => setOpts((p) => p.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`Opción ${i + 1}`} className="w-full h-9 rounded-xl bg-foreground/[0.06] px-3 text-sm outline-none" data-testid={`live-poll-opt-${i}`} />)}
-                <div className="flex gap-2">{opts.length < 4 && <button onClick={() => setOpts((p) => [...p, ""])} className="h-9 px-3 rounded-full bg-foreground/[0.06] text-xs">+ opción</button>}
+                <div className="flex gap-2">{opts.length < 4 && <button onClick={() => setOpts((p) => [...p, ""])} className="h-9 px-3 rounded-full bg-foreground/[0.06] text-xs">{__t("+ opción")}</button>}
                   <button onClick={async () => { const d = await post("polls", { question: q, options: opts, duration_s: 120 }, "Encuesta publicada"); if (d) { setQ(""); setOpts(["", ""]); } }} disabled={!!busy} className="flex-1 h-9 rounded-full bg-primary text-white text-xs font-semibold" data-testid="live-poll-create">{busy === "polls" ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Lanzar encuesta (2 min)"}</button></div>
               </div>
             )}

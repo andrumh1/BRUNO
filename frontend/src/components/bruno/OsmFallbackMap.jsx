@@ -130,7 +130,7 @@ export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, n
                   <span className="w-8 h-8 rounded-full grid place-items-center text-sm shrink-0 overflow-hidden" style={{ backgroundColor: p.category_color || p.background_color || "#FF5A00" }}>{p.kind === "card" && p.avatar_url ? <img src={p.avatar_url} alt="" className="w-full h-full object-cover" /> : (p.category_icon || "📍")}</span>
                   <div className="min-w-0">
                     <h3 className="font-semibold text-sm truncate">{p.title || p.name}</h3>
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{p.category_label || (p.kind === "card" ? "Tarjeta BRUNO" : "")}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{p.category_label || (p.kind === "card" ? __t("Tarjeta BRUNO") : "")}</p>
                   </div>
                 </div>
                 {p.subtitle && <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">{p.subtitle}</p>}
@@ -146,7 +146,7 @@ export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, n
           </Marker>
         ))}
       </MapContainer>
-      <div className="absolute bottom-1 left-1 text-[9px] text-foreground/60 bg-background/70 px-1.5 rounded pointer-events-none">© OpenStreetMap contributors</div>
+      <div className="absolute bottom-1 left-1 text-[9px] text-foreground/60 bg-background/70 px-1.5 rounded pointer-events-none">{__t("© OpenStreetMap contributors")}</div>
     </div>
   );
 }

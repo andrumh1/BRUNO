@@ -228,7 +228,7 @@ export default function ActivarPiupTab({ tagsData, auth, onActivated }) {
           <Input
             value={manualId}
             onChange={(e) => setManualId(e.target.value)}
-            placeholder="ej. PIUP-A1B2C3D4"
+            placeholder={__t("ej. PIUP-A1B2C3D4")}
             className="mt-1 font-mono"
             data-testid="piup-manual-input"
             disabled={!!scannedId}

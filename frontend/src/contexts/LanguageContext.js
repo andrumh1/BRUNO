@@ -661,61 +661,130 @@ const translations = {
 const LanguageContext = createContext();
 
 /* ───────── Almacén global único del idioma de interfaz (web, PWA y Capacitor) ─────────
- * Clave única "bruno_language" (es|en). También fija "bruno_lang" (idioma al que se traduce contenido ajeno)
- * para que ambas opciones de Ajustes compartan la misma preferencia. */
+ * Preferencia del usuario "bruno_language_pref": auto | es | en (la misma en Ajustes rápidos y completos, y en la cuenta).
+ *  - auto: lo decide el PAÍS real (servidor: EE. UU. → en · Latinoamérica/España → es · resto → en); sin país → idioma del
+ *    dispositivo (es/en) → idioma global de BRUNO. Se resuelve ANTES del primer render (resolveLanguageBeforeRender) para no parpadear.
+ *  - es/en: manda sobre el país; viajar no cambia el idioma.
+ * "bruno_language" guarda el idioma efectivo (caché para el arranque instantáneo) y "bruno_lang" el idioma al que se traduce contenido ajeno. */
 const STORAGE_KEY = "bruno_language";
+const PREF_KEY = "bruno_language_pref";
+const GEO_KEY = "bruno_geo_lang";
+const GEO_TTL_MS = 12 * 60 * 60 * 1000;
 const SUPPORTED_UI = ["es", "en"];
+const PREFS = ["auto", "es", "en"];
 const listeners = new Set();
+const prefListeners = new Set();
+const API_BASE = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-/** Idioma inicial: preferencia guardada → idiomas del navegador/dispositivo en orden (es-* → es, en-* → en; EE. UU. → en) → es. */
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* ignore */ } };
+
+/** Idioma del dispositivo: solo es/en (null si es otro). */
 export function detectDeviceLanguage() {
-  if (typeof navigator === "undefined") return "es";
+  if (typeof navigator === "undefined") return null;
   const list = [...(navigator.languages || []), navigator.language || navigator.userLanguage].filter(Boolean).map((l) => String(l).toLowerCase());
   for (const l of list) {
     if (l.startsWith("es")) return "es";
     if (l.startsWith("en")) return "en";
   }
-  const region = list.map((l) => l.split("-")[1]).find(Boolean);
-  if (region === "us") return "en";
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Indiana|Kentucky|Juneau|Honolulu)/.test(tz) || tz === "Pacific/Honolulu") return "en";
-  } catch { /* ignore */ }
-  return "es";
+  return null;
 }
 
-let currentLanguage = (() => {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (SUPPORTED_UI.includes(saved)) return saved;
-  } catch { /* ignore */ }
-  return detectDeviceLanguage();
+const readGeo = () => { try { const g = JSON.parse(lsGet(GEO_KEY) || "null"); return g && SUPPORTED_UI.includes(g.lang) ? g : null; } catch { return null; } };
+
+let currentPref = (() => {
+  const p = lsGet(PREF_KEY);
+  if (PREFS.includes(p)) return p;
+  // Usuarios anteriores: si ya habían elegido un idioma a mano, se conserva como preferencia manual
+  const legacy = lsGet(STORAGE_KEY);
+  if (SUPPORTED_UI.includes(legacy) && lsGet("bruno_language_manual") === "1") { lsSet(PREF_KEY, legacy); return legacy; }
+  lsSet(PREF_KEY, "auto");
+  return "auto";
 })();
 
-/** En Capacitor el idioma del sistema puede diferir del WebView: se consulta una vez y, si el usuario no eligió nada, se aplica. */
+const resolveAuto = () => {
+  const geo = readGeo();
+  if (geo) return geo.lang;
+  return detectDeviceLanguage() || lsGet(STORAGE_KEY) || "es";
+};
+
+let currentLanguage = currentPref === "auto" ? resolveAuto() : currentPref;
+lsSet(STORAGE_KEY, currentLanguage);
+if (typeof document !== "undefined") document.documentElement.lang = currentLanguage;
+
+const applyLanguage = (lang) => {
+  if (!SUPPORTED_UI.includes(lang) || lang === currentLanguage) return false;
+  currentLanguage = lang;
+  lsSet(STORAGE_KEY, lang);
+  if (!lsGet("bruno_lang_override")) lsSet("bruno_lang", lang);
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
+  listeners.forEach((fn) => fn(lang));
+  return true;
+};
+
+/** Consulta el país real al servidor (con tope de tiempo) y guarda el idioma automático resultante. */
+async function fetchGeoLang(timeoutMs = 1800) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = setTimeout(() => ctrl?.abort(), timeoutMs);
+  try {
+    const q = new URLSearchParams(); const dev = detectDeviceLanguage(); if (dev) q.set("device", dev);
+    const r = await fetch(`${API_BASE}/i18n/locale?${q}`, { signal: ctrl?.signal, headers: { Accept: "application/json" } });
+    if (!r.ok) return null;
+    const d = await r.json();
+    if (!SUPPORTED_UI.includes(d.lang)) return null;
+    lsSet(GEO_KEY, JSON.stringify({ lang: d.lang, country: d.country || null, ts: Date.now() }));
+    return d;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+/** Antes del primer render: en modo automático sin país reciente, espera (máx. ~1.8 s) la respuesta del servidor para abrir ya en el idioma correcto. */
+export async function resolveLanguageBeforeRender() {
+  if (currentPref !== "auto") return currentLanguage;
+  const geo = readGeo();
+  if (geo && Date.now() - (geo.ts || 0) < GEO_TTL_MS) {
+    fetchGeoLang(4000).then((d) => { if (d && d.lang !== currentLanguage) applyLanguage(d.lang); }); // viaje: refresco silencioso
+    return currentLanguage;
+  }
+  const d = await fetchGeoLang();
+  if (d) applyLanguage(d.lang);
+  return currentLanguage;
+}
+
+/** En Capacitor el idioma del sistema puede diferir del WebView: solo cuenta en modo automático y sin país conocido. */
 export async function applyNativeDeviceLanguage() {
   try {
-    if (localStorage.getItem(STORAGE_KEY)) return;
+    if (currentPref !== "auto" || readGeo()) return;
     const cap = window.Capacitor;
     if (!cap?.isNativePlatform?.()) return;
     const { Device } = await import("@capacitor/device");
     const { value } = await Device.getLanguageCode();
     const lang = String(value || "").toLowerCase().startsWith("en") ? "en" : String(value || "").toLowerCase().startsWith("es") ? "es" : null;
-    if (lang && lang !== currentLanguage) { currentLanguage = lang; document.documentElement.lang = lang; listeners.forEach((fn) => fn(lang)); }
+    if (lang) applyLanguage(lang);
   } catch { /* plugin ausente o no nativo */ }
 }
 
 export const getLanguage = () => currentLanguage;
+/** Locale para fechas/horas según el idioma de la interfaz (en → en-US, es → es-ES). */
+export const dateLocale = () => (currentLanguage === "en" ? "en-US" : "es-ES");
+export const getLanguagePref = () => currentPref;
+export const getGeoCountry = () => readGeo()?.country || null;
 export const SUPPORTED_UI_LANGUAGES = SUPPORTED_UI;
+export const LANGUAGE_PREFS = PREFS;
 
-export function setGlobalLanguage(lang) {
-  if (!SUPPORTED_UI.includes(lang) || lang === currentLanguage) return;
-  currentLanguage = lang;
-  try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* ignore */ }
-  try { if (!localStorage.getItem("bruno_lang_override")) localStorage.setItem("bruno_lang", lang); } catch { /* ignore */ }
-  if (typeof document !== "undefined") document.documentElement.lang = lang;
-  listeners.forEach((fn) => fn(lang));
+/** Cambia la preferencia (auto | es | en) desde cualquiera de los dos controles; la interfaz cambia al instante. */
+export function setLanguagePref(pref) {
+  if (!PREFS.includes(pref)) return;
+  const changed = pref !== currentPref;
+  currentPref = pref; lsSet(PREF_KEY, pref); lsSet("bruno_language_manual", pref === "auto" ? null : "1");
+  if (changed) prefListeners.forEach((fn) => fn(pref));
+  if (pref === "auto") {
+    applyLanguage(resolveAuto());
+    fetchGeoLang(4000).then((d) => { if (d) applyLanguage(d.lang); });
+  } else applyLanguage(pref);
 }
+
+/** Compatibilidad: fijar un idioma concreto equivale a elegirlo manualmente. */
+export function setGlobalLanguage(lang) { if (SUPPORTED_UI.includes(lang)) setLanguagePref(lang); }
 
 /* Las etiquetas definidas como constantes de módulo se evalúan al cargar el bundle: tras guardar la preferencia,
  * LanguageProfileSync hace una recarga corta para que el 100 % de la interfaz (web, PWA y app) quede en el idioma elegido. */
@@ -755,19 +824,21 @@ export const useLanguage = () => {
 
 export const LanguageProvider = ({ children }) => {
   const [language, setLanguageState] = useState(currentLanguage);
+  const [pref, setPrefState] = useState(currentPref);
 
   useEffect(() => {
     document.documentElement.lang = currentLanguage;
     const fn = (lang) => setLanguageState(lang);
-    listeners.add(fn);
-    return () => listeners.delete(fn);
+    const pf = (p) => setPrefState(p);
+    listeners.add(fn); prefListeners.add(pf);
+    return () => { listeners.delete(fn); prefListeners.delete(pf); };
   }, []);
 
-  const setLanguage = (next) => setGlobalLanguage(typeof next === "function" ? next(currentLanguage) : next);
-  const toggleLanguage = () => setGlobalLanguage(currentLanguage === "es" ? "en" : "es");
+  const setLanguage = (next) => setLanguagePref(typeof next === "function" ? next(currentLanguage) : next);
+  const toggleLanguage = () => setLanguagePref(currentLanguage === "es" ? "en" : "es");
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, supported: SUPPORTED_UI }}>
+    <LanguageContext.Provider value={{ language, pref, setLanguage, setPref: setLanguagePref, toggleLanguage, t, supported: SUPPORTED_UI, prefs: PREFS, country: getGeoCountry() }}>
       {children}
     </LanguageContext.Provider>
   );

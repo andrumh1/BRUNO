@@ -2,13 +2,15 @@
    credenciales, inclusiones) con sus acciones, validación por código y emisión de credenciales. */
 import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-import { Loader2, X, ScanLine, UserPlus, Check, Stamp, Gift, Ban, ShieldOff, Calendar } from "lucide-react";
+import { Loader2, ScanLine, UserPlus, Check, Stamp, Gift, Ban, ShieldOff, Calendar } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
 import { t as __t } from "@/contexts/LanguageContext";
+import { QrScanner } from "@/components/cards/subcards/QrScanner";
+import { fmtSlot } from "@/components/cards/subcards/SubcardFlows";
 import { EntryBadge } from "@/components/cards/subcards/SubcardFlows";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -18,7 +20,7 @@ const DANGER = new Set(["cancel", "reject", "revoke", "close"]);
 const who = (e) => e.holder || e.guest?.name || __t("Visitante");
 const sub = (e) => {
   const d = e.data || {};
-  if (e.kind === "booking") return `${new Date(d.starts_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}${d.people > 1 ? ` · ${d.people}` : ""}${d.note ? ` · ${d.note}` : ""}`;
+  if (e.kind === "booking") return `${fmtSlot(d)}${d.people > 1 ? ` · ${d.people}` : ""}${d.note ? ` · ${d.note}` : ""}`;
   if (e.kind === "stamps") return `${d.stamps || 0}/${d.goal} ${__t("sellos")}${d.cycles ? ` · ${d.cycles} ${__t("canjes")}` : ""}`;
   if (e.kind === "coupon") return `${d.discount || ""}${d.redeemed_at ? ` · ${__t("canjeado")} ${new Date(d.redeemed_at).toLocaleString()}` : ""}`;
   if (e.kind === "catalog") return `${d.item?.name || ""} · ${d.mode || ""}${d.note ? ` · ${d.note}` : ""}`;
@@ -61,10 +63,11 @@ const allowed = (e) => ({ interest: { interested: ["attend", "close"] }, catalog
 export const CodeValidator = ({ token, onDone }) => {
   const [code, setCode] = useState(""); const [res, setRes] = useState(null); const [busy, setBusy] = useState(false);
   const auth = { headers: { Authorization: `Bearer ${token}` } };
-  const look = async () => { if (!code.trim()) return; setBusy(true); try { const { data } = await axios.post(`${API}/subcard-flows/validate`, { code: code.trim() }, auth); setRes(data); } catch (e) { setRes(null); brunoToast.error(detailMsg(e) || __t("Código no encontrado")); } finally { setBusy(false); } };
+  const look = async (c = code) => { if (!String(c).trim()) return; setBusy(true); try { const { data } = await axios.post(`${API}/subcard-flows/validate`, { code: String(c).trim() }, auth); setRes(data); } catch (e) { setRes(null); brunoToast.error(detailMsg(e) || __t("Código no encontrado")); } finally { setBusy(false); } };
   const act = async (e, a, payload) => { setBusy(true); try { const { data } = await axios.post(`${API}/subcard-flows/entries/${e.id}/action`, { action: a, payload }, auth); setRes((r) => ({ ...r, entry: data.entry, actions: data.actions })); brunoToast.success(__t("Hecho")); onDone?.(); } catch (er) { brunoToast.error(detailMsg(er) || __t("No se pudo aplicar")); } finally { setBusy(false); } };
   return (
     <div className="space-y-2" data-testid="code-validator">
+      <QrScanner onCode={(c) => { setCode(c.toUpperCase()); look(c); }} />
       <div className="flex gap-2"><Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && look()} placeholder="CUP-… · SEL-… · CRED-…" className="rounded-xl bg-background/60 font-mono" data-testid="validate-code-input" /><Button className="rounded-full" onClick={look} disabled={busy} data-testid="validate-code-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanLine className="w-4 h-4 mr-1" />}{__t("Validar")}</Button></div>
       {res && <div className="space-y-1.5"><p className="text-xs text-muted-foreground">{res.subcard?.title} · {__t(res.subcard?.kind || "")}{res.subcard?.config?.min_amount ? ` · ${__t("compra mínima")} ${res.subcard.config.min_amount}` : ""}{res.subcard?.config?.interval_hours ? ` · ${res.subcard.config.interval_hours} h ${__t("entre visitas")}` : ""}</p><ul><EntryRow e={res.entry} actions={res.actions} onAction={act} busy={busy} /></ul></div>}
     </div>
@@ -84,8 +87,7 @@ export default function SubcardActivitySheet({ item, token, onClose, onChanged }
   const summary = Object.entries(data?.summary || {});
   return (
     <Sheet open={!!item} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-2xl mx-auto max-h-[92vh] overflow-y-auto" data-testid="subcard-activity-sheet">
-        <button type="button" onClick={onClose} className="absolute right-4 top-4 w-8 h-8 rounded-full grid place-items-center hover:bg-muted" aria-label={__t("Cerrar")} data-testid="activity-close"><X className="w-4 h-4" /></button>
+      <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-2xl mx-auto max-h-[92vh] overflow-y-auto" data-testid="subcard-activity-sheet" closeTestId="activity-close">
         <p className="font-bold pr-8">{__t("Actividad")} · {item.config?.title}</p>
         <p className="text-xs text-muted-foreground">{data ? <>{data.items.length} {__t("registros")}{data.limit ? ` · ${data.used}/${data.limit} ${__t("cupos")}` : ""}{summary.map(([k, n]) => <span key={k} className="ml-2">{__t(k)}: {n}</span>)}</> : "…"}</p>
         <div className="mt-3 space-y-4">

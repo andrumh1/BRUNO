@@ -31,6 +31,7 @@ from services import ledger as L
 from services import global_payouts as GP
 from services import stripe_webhooks as SW
 from utils.stripe_env import resolve_stripe_key, stripe_mode, key_source
+from utils.locale import current_lang
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/money", tags=["money"])
@@ -598,7 +599,7 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
     if body.kind == "marketplace" and m.get("shipping_available"):
         kwargs["shipping_address_collection"] = {"allowed_countries": SHIP_COUNTRIES}
     try:
-        session = stripe.checkout.Session.create(**kwargs)
+        session = stripe.checkout.Session.create(locale=current_lang(), **kwargs)
     except stripe.error.StripeError as e:
         if ob["b"] > 0:
             from services import octo as O
@@ -1409,6 +1410,12 @@ async def cancel_subscription(sub_id: str, current_user: User = Depends(get_curr
 @router.get("/purchases")
 async def my_purchases(current_user: User = Depends(get_current_user)):
     entries = await db.ledger_entries.find({"buyer_id": current_user.id, "parent_id": {"$exists": False}, "status": {"$ne": "expired"}}, {"_id": 0}).sort("created_at", -1).to_list(200)
+    from utils.locale import recipient_lang, translate_cached  # noqa: PLC0415
+    lang = await recipient_lang(current_user.id)
+    if lang != "es" and entries:  # nombres generados por BRUNO («Activación de tarjeta …», «Plantilla premium …») en el idioma del comprador
+        m = await translate_cached([e.get("name") for e in entries], lang)
+        for e in entries:
+            e["name"] = m.get(e.get("name"), e.get("name"))
     return [{"id": e["id"], "date": e.get("paid_at") or e["created_at"], "kind": e["kind"], "name": e["name"], "currency": e["currency"], "total": fmt_minor(e["total_minor"], e["currency"]), "status": e["status"], "refunded": fmt_minor(int(e.get("refunded_minor") or 0), e["currency"]), "ref_id": e["ref_id"], "receipt_sent_at": e.get("receipt_sent_at"), "receipt_to": e.get("receipt_to"),
              "paid_via": e.get("paid_via") or "stripe", "expires_at": e.get("expires_at"), "octo_b": int(e.get("octo_b") or 0), "octo_a_spent": int(e.get("octo_a_spent") or 0)} for e in entries]
 

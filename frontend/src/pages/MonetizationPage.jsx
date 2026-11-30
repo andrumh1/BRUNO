@@ -281,7 +281,7 @@ const MonetizationPage = () => {
                               selectedPost === null ? 'border-primary bg-primary/5' : ''
                             }`}
                           >
-                            <p className="text-sm">+ Crear nuevo post patrocinado</p>
+                            <p className="text-sm">{__t("+ Crear nuevo post patrocinado")}</p>
                           </button>
                         </div>
                       </div>
@@ -455,7 +455,7 @@ const MonetizationPage = () => {
                     <span className="text-sm">{__t("Comisión")}</span>
                   </div>
                   <p className="text-2xl font-bold">{earnings?.revenue_share_percentage || 70}%</p>
-                  <p className="text-xs text-muted-foreground">para ti</p>
+                  <p className="text-xs text-muted-foreground">{__t("para ti")}</p>
                 </CardContent>
               </Card>
             </div>
@@ -480,7 +480,7 @@ const MonetizationPage = () => {
                   <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
                     <Sparkles className="w-5 h-5 text-yellow-500 mt-0.5" />
                     <div>
-                      <p className="font-medium">Contenido Premium</p>
+                      <p className="font-medium">{__t("Contenido Premium")}</p>
                       <p className="text-sm text-muted-foreground">
                         {__t("Próximamente: suscripciones de fans y contenido exclusivo")}
                       </p>

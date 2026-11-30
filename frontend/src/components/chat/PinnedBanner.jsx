@@ -11,7 +11,7 @@ const PinnedBanner = ({ pinned, canUnpin, onJump, onUnpin }) => (
         <div className="flex items-center gap-2.5 px-3 py-2">
           <span className="w-1 self-stretch rounded-full bg-primary shrink-0" />
           <button type="button" onClick={() => onJump?.(pinned.id)} className="flex-1 min-w-0 text-left" data-testid="pinned-banner-jump">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-primary flex items-center gap-1"><Pin className="w-3 h-3" /> Mensaje fijado · {pinned.sender_name}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-primary flex items-center gap-1"><Pin className="w-3 h-3" /> {__t("Mensaje fijado ·")} {pinned.sender_name}</p>
             <p className="text-xs truncate" data-testid="pinned-banner-text">{pinned.content}</p>
           </button>
           {canUnpin && (

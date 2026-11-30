@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from models.user import User
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
+from utils.locale import current_lang
 from routers.bruno_service import OFFERS, _clean, _now, _origin_ok
 from services.bruno_common import offer_total
 from routers.bruno_orders import _err, _frontend, _mail, _mask, _notify_user, _provider_ready, _stripe, _stripe_verify, _wompi_transaction
@@ -434,7 +435,7 @@ async def checkout(pkg_id: str, request: Request, user: User = Depends(get_curre
     base = f"{_frontend()}/paquete/{pkg_id}/pago"
     if provider == "stripe":
         _stripe()
-        session = await asyncio.to_thread(stripe.checkout.Session.create, mode="payment", line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": offer["amount"] * 100, "product_data": {"name": f"BRUNO · {PACKAGE_LABEL['es']}" + (f" + {len(p.get('premium_cards') or [])} plantilla(s) premium" if p.get("premium_cards") else ""), "description": f"Paquete {p['ref']} · Octopus Vision Company"}}}],
+        session = await asyncio.to_thread(stripe.checkout.Session.create, locale=current_lang(), mode="payment", line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": offer["amount"] * 100, "product_data": {"name": f"BRUNO · {PACKAGE_LABEL['es']}" + (f" + {len(p.get('premium_cards') or [])} plantilla(s) premium" if p.get("premium_cards") else ""), "description": f"Paquete {p['ref']} · Octopus Vision Company"}}}],
                                           customer_email=user.email, client_reference_id=pkg_id, metadata={"order_id": pkg_id, "attempt_id": att["id"], "kind": "bruno_package"}, payment_intent_data={"metadata": {"order_id": pkg_id, "kind": "bruno_package"}},
                                           success_url=f"{base}?session_id={{CHECKOUT_SESSION_ID}}", cancel_url=f"{base}?cancel=1", expires_at=int(_now().timestamp()) + 3600)
         await db.service_payments.update_one({"id": att["id"]}, {"$set": {"provider_ref": session.id, "status": "created"}})

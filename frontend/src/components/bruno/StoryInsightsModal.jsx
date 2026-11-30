@@ -199,7 +199,7 @@ export default function StoryInsightsModal({ open, onClose, storyId, isOwner }) 
                     <p className="text-center text-white/50 text-xs">
                       {data.answers_count > 0
                         ? `${data.answers_count} ${data.answers_count === 1 ? "respuesta" : "respuestas"}`
-                        : "Ver resultados arriba"}
+                        : __t("Ver resultados arriba")}
                     </p>
                   )}
                 </>

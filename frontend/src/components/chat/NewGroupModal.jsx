@@ -86,7 +86,7 @@ const NewGroupModal = ({ isOpen, onClose, token, onCreated }) => {
           >
             <div className="flex items-center justify-between px-5 pt-5 pb-3">
               <div>
-                <h3 className="font-bold text-lg leading-tight">{step === 1 ? __t("Nuevo grupo") : "Detalles del grupo"}</h3>
+                <h3 className="font-bold text-lg leading-tight">{step === 1 ? __t("Nuevo grupo") : __t("Detalles del grupo")}</h3>
                 <p className="text-xs text-muted-foreground">{step === 1 ? `${selected.length} seleccionado${selected.length === 1 ? "" : "s"}` : `${selected.length + 1} participantes`}</p>
               </div>
               <Button variant="ghost" size="icon" className="rounded-full" onClick={onClose} data-testid="new-group-close"><X className="w-5 h-5" /></Button>
@@ -152,7 +152,7 @@ const NewGroupModal = ({ isOpen, onClose, token, onCreated }) => {
                 <div className="flex gap-3">
                   <Button variant="outline" className="flex-1 rounded-full" onClick={() => setStep(1)} data-testid="new-group-back-btn">{__t("Atrás")}</Button>
                   <Button className="flex-1 rounded-full" onClick={create} disabled={creating || uploading || !name.trim()} data-testid="new-group-create-btn">
-                    {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : "Crear grupo"}
+                    {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Crear grupo")}
                   </Button>
                 </div>
               </div>

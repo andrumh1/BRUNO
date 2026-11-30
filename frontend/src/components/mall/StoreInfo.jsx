@@ -1,7 +1,7 @@
 /* Pestaña «Información» del perfil de tienda: descripción, dirección, horarios, contacto, métodos de pago, domicilios y enlaces externos. */
 import React from "react";
 import { MapPin, Clock, Phone, Mail, Globe, MessageCircle, CreditCard, Bike, ExternalLink, Users, CalendarX, Store } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { DAY_LABELS } from "./RestaurantFields";
 import { PAYMENT_LABELS } from "./mallCatalog";
 
@@ -21,7 +21,7 @@ export const StoreInfo = ({ store }) => {
   const todayIso = `${tzNow.getFullYear()}-${String(tzNow.getMonth() + 1).padStart(2, "0")}-${String(tzNow.getDate()).padStart(2, "0")}`;
   const upcoming = (store.special_hours || []).filter((x) => x.date >= todayIso).slice(0, 6);
   const sp = store.special_today;
-  const fmtDate = (d) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" }); };
+  const fmtDate = (d) => { const [y, m, dd] = d.split("-").map(Number); return new Date(y, m - 1, dd).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short" }); };
   return (
     <div className="rounded-3xl border bg-card/70 backdrop-blur-md px-4" data-testid="store-info">
       {store.description && <Row icon={Users} label={__t("Sobre la tienda")}><p className="whitespace-pre-line">{store.description}</p>{store.owner?.name && <p className="text-xs text-muted-foreground mt-1">{__t("Responsable")}: {store.owner.name}{store.owner.username ? ` · @${store.owner.username}` : ""}</p>}</Row>}

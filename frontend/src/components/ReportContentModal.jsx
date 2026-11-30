@@ -231,8 +231,7 @@ const ReportContentModal = ({
               </div>
               <h3 className="font-bold text-lg mb-2">{__t("Reporte Enviado")}</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Gracias por ayudarnos a mantener BRUNO seguro. Revisaremos tu reporte y tomaremos 
-                las medidas necesarias.
+                {__t("Gracias por ayudarnos a mantener BRUNO seguro. Revisaremos tu reporte y tomaremos las medidas necesarias.")}
               </p>
               <p className="text-xs text-muted-foreground">
                 {__t("Si encontramos que el contenido viola nuestras políticas, será eliminado.")}

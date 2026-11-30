@@ -1,10 +1,11 @@
 import axios from "axios";
 
+import { dateLocale } from "@/contexts/LanguageContext";
 export const SMART_API = `${process.env.REACT_APP_BACKEND_URL}/api/smart`;
 export const auth = (tk) => (tk ? { headers: { Authorization: `Bearer ${tk}` } } : {});
 export const errText = (e, fb) => { const d = e?.response?.data?.detail; if (!d) return fb; return typeof d === "string" ? d : d.message || fb; };
 export const fmtBytes = (b = 0) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(b % 1024 ** 3 ? 1 : 0)} GB` : `${Math.round(b / 1024 ** 2)} MB`);
-export const fmtDate = (d) => { if (!d) return ""; try { return new Date(d).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: d.includes("T") ? "short" : undefined }); } catch { return d; } };
+export const fmtDate = (d) => { if (!d) return ""; try { return new Date(d).toLocaleString(dateLocale(), { dateStyle: "medium", timeStyle: d.includes("T") ? "short" : undefined }); } catch { return d; } };
 
 export const api = {
   settings: () => axios.get(`${SMART_API}/settings`).then((r) => r.data),

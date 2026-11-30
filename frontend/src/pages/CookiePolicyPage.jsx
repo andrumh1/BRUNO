@@ -19,10 +19,10 @@ const CookiePolicyPage = () => {
       <main className="max-w-3xl mx-auto px-4 py-8 prose prose-sm dark:prose-invert">
         <p className="text-sm text-muted-foreground">{__t("Ultima actualizacion: Marzo 2026")}</p>
 
-        <h2>1. Que son las Cookies</h2>
-        <p>Las cookies son pequenos archivos de texto que se almacenan en su dispositivo cuando visita BRUNO. Nos ayudan a mejorar su experiencia, recordar sus preferencias y analizar como se usa la plataforma.</p>
+        <h2>{__t("1. Que son las Cookies")}</h2>
+        <p>{__t("Las cookies son pequenos archivos de texto que se almacenan en su dispositivo cuando visita BRUNO. Nos ayudan a mejorar su experiencia, recordar sus preferencias y analizar como se usa la plataforma.")}</p>
 
-        <h2>2. Tipos de Cookies que Usamos</h2>
+        <h2>{__t("2. Tipos de Cookies que Usamos")}</h2>
         <h3>{__t("Cookies Esenciales")}</h3>
         <p>{__t("Necesarias para el funcionamiento basico de la plataforma: autenticacion, seguridad de sesion, preferencias de idioma.")}</p>
         <h3>{__t("Cookies de Rendimiento")}</h3>
@@ -32,16 +32,16 @@ const CookiePolicyPage = () => {
         <h3>{__t("Cookies de Publicidad")}</h3>
         <p>{__t("Utilizadas para mostrar contenido patrocinado relevante en la plataforma.")}</p>
 
-        <h2>3. Control de Cookies</h2>
-        <p>Puede gestionar sus preferencias de cookies desde la configuracion de su navegador. Tenga en cuenta que deshabilitar cookies esenciales puede afectar el funcionamiento de BRUNO.</p>
+        <h2>{__t("3. Control de Cookies")}</h2>
+        <p>{__t("Puede gestionar sus preferencias de cookies desde la configuracion de su navegador. Tenga en cuenta que deshabilitar cookies esenciales puede afectar el funcionamiento de BRUNO.")}</p>
 
-        <h2>4. Cookies de Terceros</h2>
+        <h2>{__t("4. Cookies de Terceros")}</h2>
         <p>{__t("Algunos servicios integrados (mapas, analytics, redes sociales) pueden establecer sus propias cookies. BRUNO no controla estas cookies de terceros.")}</p>
 
-        <h2>5. Actualizaciones</h2>
-        <p>Podemos actualizar esta politica periodicamente. Le notificaremos sobre cambios significativos.</p>
+        <h2>{__t("5. Actualizaciones")}</h2>
+        <p>{__t("Podemos actualizar esta politica periodicamente. Le notificaremos sobre cambios significativos.")}</p>
 
-        <h2>6. Contacto</h2>
+        <h2>{__t("6. Contacto")}</h2>
         <p>Para preguntas sobre nuestra politica de cookies, contactenos en: cookies@bruno.social</p>
       </main>
     </div>

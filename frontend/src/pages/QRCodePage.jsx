@@ -87,7 +87,7 @@ const QRCodePage = () => {
           <CardContent className="flex flex-col items-center space-y-6">
             {/* QR Code */}
             <div className="p-8 bg-white rounded-2xl shadow-lg">
-              <img src={qrData.qr_code} alt="QR Code" className="w-64 h-64" />
+              <img src={qrData.qr_code} alt={__t("QR Code")} className="w-64 h-64" />
             </div>
 
             {/* URL */}

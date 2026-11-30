@@ -42,7 +42,7 @@ const LocationSelector = ({ location, onChange }) => {
           setShowModal(false);
         } catch (error) {
           // error handled
-          onChange({ lat, lng, address: `${lat}, ${lng}`, place_name: "Ubicación Actual" });
+          onChange({ lat, lng, address: `${lat}, ${lng}`, place_name: __t("Ubicación Actual") });
           setShowModal(false);
         }
         setLoading(false);

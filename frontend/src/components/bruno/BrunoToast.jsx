@@ -222,7 +222,7 @@ export const brunoToast = {
   dismiss: (id) => sonnerToast.dismiss(id),
   /**
    * Promise toast: shows loading, then auto switches to success/error.
-   * brunoToast.promise(uploadFn(), { loading: "Subiendo...", success: "Listo", error: "Falló" })
+   * brunoToast.promise(uploadFn(), { loading: "Subiendo...", success: "Listo", error: __t("Falló") })
    */
   promise: async (promise, { loading, success, error }) => {
     const id = brunoToast.loading(loading || "Procesando...");

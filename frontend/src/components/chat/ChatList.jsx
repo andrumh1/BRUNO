@@ -8,7 +8,7 @@ import BrunoAvatar from "@/components/bruno/BrunoAvatar";
 import CallsHistory from "@/components/chat/CallsHistory";
 import { useStoryActivity } from "@/contexts/StoryActivityContext";
 import { ArrowLeft, Send, Plus, Search, Mic, Image as ImageIcon, Users, BellOff, MessageCircle, Phone, UserPlus } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 export const chatTitle = (chat) => {
   if (chat?.is_group) return chat.name || "Grupo";
@@ -61,9 +61,9 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
     if (!dateString) return "";
     const date = new Date(dateString);
     const diff = Date.now() - date;
-    if (diff < 86400000) return date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
-    if (diff < 604800000) return date.toLocaleDateString("es-ES", { weekday: "short" });
-    return date.toLocaleDateString("es-ES", { day: "2-digit", month: "short" });
+    if (diff < 86400000) return date.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
+    if (diff < 604800000) return date.toLocaleDateString(dateLocale(), { weekday: "short" });
+    return date.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short" });
   };
 
   const filteredChats = searchFilter
@@ -127,7 +127,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
           {filteredChats.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center p-4">
               <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mb-4"><Send className="w-10 h-10 text-primary" /></div>
-              <p className="text-muted-foreground text-sm">{searchFilter ? __t("Sin resultados") : "No tienes conversaciones aun"}</p>
+              <p className="text-muted-foreground text-sm">{searchFilter ? __t("Sin resultados") : __t("No tienes conversaciones aun")}</p>
               {!searchFilter && (
                 <div className="flex gap-2 mt-4">
                   <Button onClick={onNewChat} className="rounded-full" size="sm">{__t("Iniciar chat")}</Button>
@@ -164,7 +164,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
                       ) : (
                         <>
                           {chat.is_group && !lm && <span>{chat.members_count} participantes</span>}
-                          {preview || (!chat.is_group && "Sin mensajes")}
+                          {preview || (!chat.is_group && __t("Sin mensajes"))}
                         </>
                       )}
                     </p>

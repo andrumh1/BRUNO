@@ -22,7 +22,7 @@ import {
   Loader2,
   CheckCheck
 } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -53,7 +53,7 @@ const NotificationItem = ({ notification, onMarkRead, onClick }) => {
     if (diff < 3600) return `${Math.floor(diff / 60)}m`;
     if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
     if (diff < 604800) return `${Math.floor(diff / 86400)}d`;
-    return date.toLocaleDateString("es-ES", { day: "2-digit", month: "short" });
+    return date.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short" });
   };
 
   return (

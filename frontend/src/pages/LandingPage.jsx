@@ -53,7 +53,7 @@ const LandingPage = () => {
         <h1 className="text-6xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
           {__t("Tu identidad")}
           <br />
-          digital única
+          {__t("digital única")}
         </h1>
         
         <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-12">
@@ -91,7 +91,7 @@ const LandingPage = () => {
             </div>
           </div>
           <h3 className="text-2xl font-bold mb-2">{__t("Juan Diseñador")}</h3>
-          <p className="text-muted-foreground mb-4">UX Designer @ Tech Co</p>
+          <p className="text-muted-foreground mb-4">{__t("UX Designer @ Tech Co")}</p>
           <div className="flex gap-3">
             <div className="w-12 h-12 rounded-full bg-primary/30 backdrop-blur-sm"></div>
             <div className="w-12 h-12 rounded-full bg-accent/30 backdrop-blur-sm"></div>
@@ -198,7 +198,7 @@ const LandingPage = () => {
           </div>
 
           <div className="text-center text-sm text-muted-foreground border-t border-border/50 pt-6">
-            <p>© 2025 BRUNO. Tarjetas digitales del futuro.</p>
+            <p>{__t("© 2025 BRUNO. Tarjetas digitales del futuro.")}</p>
           </div>
         </div>
       </footer>

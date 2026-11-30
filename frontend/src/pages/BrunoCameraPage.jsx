@@ -783,7 +783,7 @@ const BrunoCameraPage = () => {
           location: storyPlace,
         }, { headers: { Authorization: `Bearer ${token}` } });
         const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.publish("Historia publicada", { description: storyPlace ? `Con lugar: ${storyPlace.name}. También se verá en la barra del Mapa.` : "Visible 24 horas para quienes te siguen." });
+        brunoToast.publish("Historia publicada", { description: storyPlace ? `Con lugar: ${storyPlace.name}. También se verá en la barra del Mapa.` : __t("Visible 24 horas para quienes te siguen.") });
         navigate("/feed");
       } else {
         const created = await axios.post(`${API}/posts`, {
@@ -1502,7 +1502,7 @@ const BrunoCameraPage = () => {
                         className="w-full border-white/20 text-white"
                         data-testid="interactive-poll-add-option"
                       >
-                        + Agregar opción
+                        {__t("+ Agregar opción")}
                       </Button>
                     )}
                     <Button

@@ -280,70 +280,110 @@ def simple_html(*, title: str, body: str, cta: str, url: str, name: str = "") ->
     )
 
 
-def reset_password_html(*, name: str, reset_url: str, minutes: int = 60) -> str:
-    brand = escape(EMAIL_FROM_NAME)
-    return (
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;padding:24px 0;font-family:Arial,Helvetica,sans-serif;color:#1c1c1c">'
-        '<tr><td align="center"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px;padding:28px">'
-        f'<tr><td><p style="margin:0 0 4px;font-size:12px;letter-spacing:.18em;color:#F26A1B;font-weight:700">{brand}</p>'
-        '<h1 style="margin:0 0 16px;font-size:22px">Restablece tu contraseña</h1>'
-        f'<p style="margin:0 0 10px;font-size:15px">Hola {escape(name)}, recibimos una solicitud para cambiar la contraseña de tu cuenta.</p>'
-        f'<p style="margin:0 0 18px;font-size:14px;color:#6b6b6b">El enlace caduca en {minutes} minutos y solo puede usarse una vez.</p>'
-        f'<p style="margin:0"><a href="{escape(reset_url)}" style="display:inline-block;background:#F26A1B;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">Crear nueva contraseña</a></p>'
-        '<p style="margin:22px 0 0;font-size:12px;color:#888">Si no fuiste tú, ignora este mensaje: tu contraseña seguirá igual. '
-        f'Enviado por {brand}, una aplicación de Octopus Vision Company (OVC). Nunca te pediremos tu contraseña por correo.</p>'
-        '</td></tr></table></td></tr></table>'
-    )
+# Textos de los correos de cuenta en ES/EN (el idioma lo decide la preferencia del destinatario)
+_ACC = {
+    "es": {
+        "footer": "Enviado por {brand}, una aplicación de Octopus Vision Company (OVC). Nunca te pediremos tu contraseña por correo.",
+        "reset_title": "Restablece tu contraseña", "reset_intro": "Hola {name}, recibimos una solicitud para cambiar la contraseña de tu cuenta.",
+        "reset_exp": "El enlace caduca en {minutes} minutos y solo puede usarse una vez.", "reset_cta": "Crear nueva contraseña",
+        "reset_ignore": "Si no fuiste tú, ignora este mensaje: tu contraseña seguirá igual. ",
+        "verify_title": "Confirma tu correo", "verify_intro": "Hola {name}, confirma que este correo es tuyo para proteger tu cuenta BRUNO.",
+        "verify_exp": "El enlace caduca en {hours} horas y solo puede usarse una vez.", "verify_cta": "Confirmar mi correo",
+        "verify_code": "Si prefieres, escribe este código dentro de la app BRUNO:", "verify_ignore": "Si no creaste una cuenta en BRUNO, ignora este mensaje.",
+        "login_title": "Nuevo inicio de sesión", "login_intro": "Hola {name}, se inició sesión en tu cuenta BRUNO desde un dispositivo nuevo.",
+        "date": "Fecha", "device": "Dispositivo", "ip": "Dirección IP", "ok": "Si fuiste tú, no tienes que hacer nada.",
+        "login_warn": "Si no reconoces este acceso, cambia tu contraseña y cierra la sesión en todos los dispositivos desde Configuraciones.", "login_cta": "Revisar mi seguridad",
+        "closed_title": "Sesión cerrada desde otro dispositivo", "closed_intro": "Hola {name}, se cerró una sesión de tu cuenta BRUNO desde otro dispositivo.",
+        "closed_session": "Sesión cerrada", "closed_from": "Cerrada desde",
+        "closed_warn": "Si no reconoces esta acción, cambia tu contraseña y revisa tus dispositivos en Configuraciones.", "closed_cta": "Ver mis dispositivos",
+    },
+    "en": {
+        "footer": "Sent by {brand}, an Octopus Vision Company (OVC) app. We will never ask for your password by email.",
+        "reset_title": "Reset your password", "reset_intro": "Hi {name}, we received a request to change the password of your account.",
+        "reset_exp": "The link expires in {minutes} minutes and can only be used once.", "reset_cta": "Create a new password",
+        "reset_ignore": "If this wasn't you, ignore this message: your password stays the same. ",
+        "verify_title": "Confirm your email", "verify_intro": "Hi {name}, confirm this email is yours to protect your BRUNO account.",
+        "verify_exp": "The link expires in {hours} hours and can only be used once.", "verify_cta": "Confirm my email",
+        "verify_code": "If you prefer, enter this code inside the BRUNO app:", "verify_ignore": "If you didn't create a BRUNO account, ignore this message.",
+        "login_title": "New sign-in", "login_intro": "Hi {name}, someone signed in to your BRUNO account from a new device.",
+        "date": "Date", "device": "Device", "ip": "IP address", "ok": "If this was you, there's nothing to do.",
+        "login_warn": "If you don't recognize this sign-in, change your password and sign out of all devices from Settings.", "login_cta": "Review my security",
+        "closed_title": "Session closed from another device", "closed_intro": "Hi {name}, a session of your BRUNO account was closed from another device.",
+        "closed_session": "Closed session", "closed_from": "Closed from",
+        "closed_warn": "If you don't recognize this action, change your password and review your devices in Settings.", "closed_cta": "See my devices",
+    },
+}
+ACCOUNT_EMAIL_SUBJECTS = {
+    "es": {"verify": "Confirma tu correo de BRUNO", "reset": "Restablece tu contraseña de BRUNO", "login": "Nuevo inicio de sesión en tu cuenta BRUNO", "closed": "Se cerró una sesión de tu cuenta BRUNO"},
+    "en": {"verify": "Confirm your BRUNO email", "reset": "Reset your BRUNO password", "login": "New sign-in to your BRUNO account", "closed": "A session of your BRUNO account was closed"},
+}
 
 
-def _shell(title: str, inner: str) -> str:
+def _acc(lang: str) -> dict:
+    return _ACC["en" if lang == "en" else "es"]
+
+
+def _shell(title: str, inner: str, lang: str = "es") -> str:
     brand = escape(EMAIL_FROM_NAME)
     return (
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f1ec;padding:24px 0;font-family:Arial,Helvetica,sans-serif;color:#1c1c1c">'
         '<tr><td align="center"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px;padding:28px">'
         f'<tr><td><p style="margin:0 0 4px;font-size:12px;letter-spacing:.18em;color:#F26A1B;font-weight:700">{brand}</p>'
         f'<h1 style="margin:0 0 16px;font-size:22px">{escape(title)}</h1>{inner}'
-        f'<p style="margin:22px 0 0;font-size:12px;color:#888">Enviado por {brand}, una aplicación de Octopus Vision Company (OVC). Nunca te pediremos tu contraseña por correo.</p>'
+        f'<p style="margin:22px 0 0;font-size:12px;color:#888">{_acc(lang)["footer"].format(brand=brand)}</p>'
         '</td></tr></table></td></tr></table>'
     )
 
 
-def verify_email_html(*, name: str, verify_url: str, code: str, hours: int = 24) -> str:
+def reset_password_html(*, name: str, reset_url: str, minutes: int = 60, lang: str = "es") -> str:
+    t = _acc(lang)
     inner = (
-        f'<p style="margin:0 0 10px;font-size:15px">Hola {escape(name)}, confirma que este correo es tuyo para proteger tu cuenta BRUNO.</p>'
-        f'<p style="margin:0 0 18px;font-size:14px;color:#6b6b6b">El enlace caduca en {hours} horas y solo puede usarse una vez.</p>'
-        f'<p style="margin:0 0 18px"><a href="{escape(verify_url)}" style="display:inline-block;background:#F26A1B;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">Confirmar mi correo</a></p>'
-        f'<p style="margin:0 0 6px;font-size:14px">Si prefieres, escribe este código dentro de la app BRUNO:</p>'
+        f'<p style="margin:0 0 10px;font-size:15px">{escape(t["reset_intro"].format(name=name))}</p>'
+        f'<p style="margin:0 0 18px;font-size:14px;color:#6b6b6b">{t["reset_exp"].format(minutes=minutes)}</p>'
+        f'<p style="margin:0"><a href="{escape(reset_url)}" style="display:inline-block;background:#F26A1B;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">{t["reset_cta"]}</a></p>'
+        f'<p style="margin:22px 0 0;font-size:12px;color:#888">{t["reset_ignore"]}</p>'
+    )
+    return _shell(t["reset_title"], inner, lang)
+
+
+def verify_email_html(*, name: str, verify_url: str, code: str, hours: int = 24, lang: str = "es") -> str:
+    t = _acc(lang)
+    inner = (
+        f'<p style="margin:0 0 10px;font-size:15px">{escape(t["verify_intro"].format(name=name))}</p>'
+        f'<p style="margin:0 0 18px;font-size:14px;color:#6b6b6b">{t["verify_exp"].format(hours=hours)}</p>'
+        f'<p style="margin:0 0 18px"><a href="{escape(verify_url)}" style="display:inline-block;background:#F26A1B;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">{t["verify_cta"]}</a></p>'
+        f'<p style="margin:0 0 6px;font-size:14px">{t["verify_code"]}</p>'
         f'<p style="margin:0 0 12px;font-size:28px;letter-spacing:.35em;font-weight:700;color:#1c1c1c">{escape(code)}</p>'
-        '<p style="margin:0;font-size:12px;color:#888">Si no creaste una cuenta en BRUNO, ignora este mensaje.</p>'
+        f'<p style="margin:0;font-size:12px;color:#888">{t["verify_ignore"]}</p>'
     )
-    return _shell("Confirma tu correo", inner)
+    return _shell(t["verify_title"], inner, lang)
 
 
-def new_login_html(*, name: str, when: str, device: str, ip: str, settings_url: str) -> str:
+def _row(label: str, value: str) -> str:
+    return f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">{label}</td><td style="padding:4px 0">{escape(value)}</td></tr>'
+
+
+def new_login_html(*, name: str, when: str, device: str, ip: str, settings_url: str, lang: str = "es") -> str:
+    t = _acc(lang)
     inner = (
-        f'<p style="margin:0 0 10px;font-size:15px">Hola {escape(name)}, se inició sesión en tu cuenta BRUNO desde un dispositivo nuevo.</p>'
+        f'<p style="margin:0 0 10px;font-size:15px">{escape(t["login_intro"].format(name=name))}</p>'
         f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;font-size:14px;color:#1c1c1c">'
-        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Fecha</td><td style="padding:4px 0">{escape(when)}</td></tr>'
-        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Dispositivo</td><td style="padding:4px 0">{escape(device)}</td></tr>'
-        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Dirección IP</td><td style="padding:4px 0">{escape(ip)}</td></tr></table>'
-        '<p style="margin:0 0 10px;font-size:14px">Si fuiste tú, no tienes que hacer nada.</p>'
-        '<p style="margin:0 0 18px;font-size:14px">Si no reconoces este acceso, cambia tu contraseña y cierra la sesión en todos los dispositivos desde Configuraciones.</p>'
-        f'<p style="margin:0"><a href="{escape(settings_url)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">Revisar mi seguridad</a></p>'
+        f'{_row(t["date"], when)}{_row(t["device"], device)}{_row(t["ip"], ip)}</table>'
+        f'<p style="margin:0 0 10px;font-size:14px">{t["ok"]}</p>'
+        f'<p style="margin:0 0 18px;font-size:14px">{t["login_warn"]}</p>'
+        f'<p style="margin:0"><a href="{escape(settings_url)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">{t["login_cta"]}</a></p>'
     )
-    return _shell("Nuevo inicio de sesión", inner)
+    return _shell(t["login_title"], inner, lang)
 
 
-def session_closed_html(*, name: str, when: str, closed_device: str, by_device: str, ip: str, settings_url: str) -> str:
+def session_closed_html(*, name: str, when: str, closed_device: str, by_device: str, ip: str, settings_url: str, lang: str = "es") -> str:
+    t = _acc(lang)
     inner = (
-        f'<p style="margin:0 0 10px;font-size:15px">Hola {escape(name)}, se cerró una sesión de tu cuenta BRUNO desde otro dispositivo.</p>'
+        f'<p style="margin:0 0 10px;font-size:15px">{escape(t["closed_intro"].format(name=name))}</p>'
         f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;font-size:14px;color:#1c1c1c">'
-        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Fecha</td><td style="padding:4px 0">{escape(when)}</td></tr>'
-        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Sesión cerrada</td><td style="padding:4px 0">{escape(closed_device)}</td></tr>'
-        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Cerrada desde</td><td style="padding:4px 0">{escape(by_device)}</td></tr>'
-        f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">Dirección IP</td><td style="padding:4px 0">{escape(ip)}</td></tr></table>'
-        '<p style="margin:0 0 10px;font-size:14px">Si fuiste tú, no tienes que hacer nada.</p>'
-        '<p style="margin:0 0 18px;font-size:14px">Si no reconoces esta acción, cambia tu contraseña y revisa tus dispositivos en Configuraciones.</p>'
-        f'<p style="margin:0"><a href="{escape(settings_url)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">Ver mis dispositivos</a></p>'
+        f'{_row(t["date"], when)}{_row(t["closed_session"], closed_device)}{_row(t["closed_from"], by_device)}{_row(t["ip"], ip)}</table>'
+        f'<p style="margin:0 0 10px;font-size:14px">{t["ok"]}</p>'
+        f'<p style="margin:0 0 18px;font-size:14px">{t["closed_warn"]}</p>'
+        f'<p style="margin:0"><a href="{escape(settings_url)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">{t["closed_cta"]}</a></p>'
     )
-    return _shell("Sesión cerrada desde otro dispositivo", inner)
+    return _shell(t["closed_title"], inner, lang)

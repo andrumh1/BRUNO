@@ -12,13 +12,13 @@ import { PREMIUM_TEMPLATES, PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/li
 export function PremiumExamplesSection({ lang = "es", compact = false }) {
   const en = lang === "en";
   const navigate = useNavigate();
-  const sample = { ...SAMPLE_DATA, title: en ? "Your name" : "Tu nombre", subtitle: en ? "Premium card" : "Tarjeta premium" };
+  const sample = { ...SAMPLE_DATA, title: en ? "Your name" : "Tu nombre", subtitle: en ? "Premium card" : __t("Tarjeta premium") };
   return (
     <section className="rounded-3xl border border-amber-400/30 bg-gradient-to-b from-amber-400/10 to-transparent p-4" data-testid="premium-examples-section">
       <div className="flex items-start justify-between gap-2 mb-3">
         <div>
-          <h2 className="text-base md:text-lg font-bold inline-flex items-center gap-2"><Sparkles className="w-4 h-4 text-amber-500" />{en ? "Premium dynamic templates" : "Plantillas Premium dinámicas"}</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{en ? "Animated background or your own short video, gallery with videos, living decoration and animated entrance. One purchase per card." : "Fondo animado o con tu video corto, galería con videos, decoración viva y entrada animada. Una compra por tarjeta."}</p>
+          <h2 className="text-base md:text-lg font-bold inline-flex items-center gap-2"><Sparkles className="w-4 h-4 text-amber-500" />{en ? "Premium dynamic templates" : __t("Plantillas Premium dinámicas")}</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">{en ? "Animated background or your own short video, gallery with videos, living decoration and animated entrance. One purchase per card." : __t("Fondo animado o con tu video corto, galería con videos, decoración viva y entrada animada. Una compra por tarjeta.")}</p>
         </div>
         <span className="shrink-0 rounded-full bg-amber-400 text-black text-[11px] font-bold px-2.5 py-1" data-testid="premium-examples-price">US$ {PREMIUM_PRICE_USD} · {PREMIUM_PRICE_OCTO_A} Oro</span>
       </div>

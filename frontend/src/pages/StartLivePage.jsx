@@ -139,7 +139,7 @@ export default function StartLivePage() {
     try {
       const r = await axios.post(`${API}/lives/${live.id}/recording/${rtc.recording && forceStart !== true ? "stop" : "start"}`, {}, { headers });
       rtc.setRecording(r.data?.status === "recording");
-      brunoToast.success(r.data?.status === "recording" ? __t("Grabación iniciada") : __t("Grabación detenida"), { description: r.data?.status === "recording" ? "Los participantes ven el aviso REC. Al terminar podrás publicarla como video." : __t("Puedes volver a grabar cuando quieras.") });
+      brunoToast.success(r.data?.status === "recording" ? __t("Grabación iniciada") : __t("Grabación detenida"), { description: r.data?.status === "recording" ? __t("Los participantes ven el aviso REC. Al terminar podrás publicarla como video.") : __t("Puedes volver a grabar cuando quieras.") });
     } catch (e) { brunoToast.error(__t("No se pudo grabar"), { description: e?.response?.data?.detail || "Inténtalo de nuevo" }); }
     finally { setRecBusy(false); }
   };
@@ -197,7 +197,7 @@ export default function StartLivePage() {
           <div className="absolute inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" data-testid="live-end-confirm" onClick={() => setEndConfirm(false)}>
             <div className="w-full max-w-sm rounded-3xl bg-card text-foreground p-5 space-y-3" style={{ marginBottom: "var(--safe-bottom)" }} onClick={(e) => e.stopPropagation()}>
               <h3 className="font-bold text-lg">{__t("¿Finalizar la transmisión?")}</h3>
-              <p className="text-sm text-muted-foreground">Se cerrará para todos los espectadores{rtc.recording ? ", se detendrá la grabación" : ""} y se apagarán tu cámara y micrófono. Verás el resumen al terminar.</p>
+              <p className="text-sm text-muted-foreground">{__t("Se cerrará para todos los espectadores")}{rtc.recording ? __t(", se detendrá la grabación") : ""} {__t("y se apagarán tu cámara y micrófono. Verás el resumen al terminar.")}</p>
               <div className="flex gap-2 pt-1">
                 <button onClick={() => setEndConfirm(false)} className="flex-1 h-11 rounded-full bg-foreground/[0.06] text-sm font-semibold" data-testid="live-end-cancel">{__t("Cancelar")}</button>
                 <button onClick={() => { setEndConfirm(false); end(); }} className="flex-1 h-11 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="live-end-confirm-btn">{__t("Finalizar")}</button>

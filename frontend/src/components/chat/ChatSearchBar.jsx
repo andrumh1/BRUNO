@@ -2,14 +2,14 @@ import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, ChevronUp, Loader2, Search, X } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 const fmt = (iso) => {
   const d = new Date(iso);
   const today = d.toDateString() === new Date().toDateString();
-  return today ? d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString("es-ES", { day: "2-digit", month: "short" });
+  return today ? d.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short" });
 };
 
 /** ChatSearchBar — search words inside the conversation and jump to the message */
@@ -67,7 +67,7 @@ const ChatSearchBar = ({ chatId, token, isOpen, onClose, onJump }) => {
           {showList && q.trim().length >= 2 && !loading && (
             <div className="max-h-56 overflow-y-auto px-2 pb-2" data-testid="chat-search-results">
               {results.length === 0 ? (
-                <p className="text-center text-xs text-muted-foreground py-3">Sin resultados para “{q}”</p>
+                <p className="text-center text-xs text-muted-foreground py-3">{__t("Sin resultados para “")}{q}”</p>
               ) : results.map((r, i) => (
                 <button key={r.id} onClick={() => go(i)} className={`w-full text-left px-3 py-2 rounded-xl hover:bg-muted flex items-start gap-2 ${i === idx ? "bg-primary/5" : ""}`} data-testid={`chat-search-result-${r.id}`}>
                   <div className="flex-1 min-w-0">

@@ -100,7 +100,7 @@ export const NotificationToggle = () => {
           <p className="text-sm font-medium">{__t("Notificaciones push")}</p>
           <p className="text-xs text-muted-foreground">
             {isSubscribed 
-              ? "Recibirás alertas de llamadas y mensajes" 
+              ? __t("Recibirás alertas de llamadas y mensajes") 
               : permission === 'denied'
                 ? __t("Bloqueadas en el navegador")
                 : __t("Activa para no perderte nada")

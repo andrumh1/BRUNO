@@ -567,7 +567,7 @@ const MapPage = () => {
         <div className="absolute inset-x-0 bottom-0 z-[1001] max-h-[60vh] bg-card rounded-t-3xl shadow-2xl border-t border-border animate-in slide-in-from-bottom duration-300">
           <div className="p-4">
             <div className="w-12 h-1 bg-muted rounded-full mx-auto mb-4" />
-            <h3 className="font-bold mb-4">{filteredCards.length} tarjetas con ubicación</h3>
+            <h3 className="font-bold mb-4">{filteredCards.length} {__t("tarjetas con ubicación")}</h3>
             <div className="space-y-2 max-h-[40vh] overflow-y-auto">
               {filteredCards.map((card) => (
                 <div

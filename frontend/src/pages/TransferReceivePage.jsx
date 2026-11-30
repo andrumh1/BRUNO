@@ -72,7 +72,7 @@ export default function TransferReceivePage() {
         {[0, 1, 2].map((i) => <motion.span key={i} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30" style={{ width: 140 + i * 110, height: 140 + i * 110 }} animate={{ scale: [0.9, 1.1], opacity: [0.5, 0] }} transition={{ repeat: Infinity, duration: 2.6, delay: i * 0.4 }} />)}
         <div className="absolute inset-x-0 top-6 text-center text-white">
           <p className="text-xs font-semibold uppercase tracking-widest opacity-90 flex items-center justify-center gap-1.5"><Nfc className="w-4 h-4" /> {__t("Tarjeta recibida")}</p>
-          <p className="text-sm mt-1 opacity-90">{sender?.name} te comparte su tarjeta</p>
+          <p className="text-sm mt-1 opacity-90">{sender?.name} {__t("te comparte su tarjeta")}</p>
         </div>
       </div>
 

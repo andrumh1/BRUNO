@@ -63,7 +63,7 @@ const NewProduct = ({ categories, headers, onCreated }) => {
       <Input type="number" step="0.01" placeholder={__t("Precio USD")} value={form.base_price} onChange={(e) => setForm({ ...form, base_price: e.target.value })} className="h-9" data-testid="piup-new-price" />
       <Input placeholder={__t("Estilos (R7 C2 …)")} value={form.styles} onChange={(e) => setForm({ ...form, styles: e.target.value })} className="h-9" data-testid="piup-new-styles" />
       <Input type="number" placeholder={__t("Stock (vacío = ilimitado)")} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="h-9 col-span-2" data-testid="piup-new-stock" />
-      <div className="col-span-2 md:col-span-3 flex gap-2 justify-end"><Button variant="ghost" className="rounded-full" onClick={() => setOpen(false)}>{__t("Cancelar")}</Button><Button className="rounded-full" onClick={create} disabled={busy || !form.name} data-testid="piup-new-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Crear"}</Button></div>
+      <div className="col-span-2 md:col-span-3 flex gap-2 justify-end"><Button variant="ghost" className="rounded-full" onClick={() => setOpen(false)}>{__t("Cancelar")}</Button><Button className="rounded-full" onClick={create} disabled={busy || !form.name} data-testid="piup-new-save">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Crear")}</Button></div>
     </div>
   );
 };
@@ -86,7 +86,7 @@ const OrderRow = ({ o, statuses, headers, onChange }) => {
           <p className="font-semibold truncate">{o.product_name} <span className="text-muted-foreground font-normal">· {o.shape_label} {o.size_label} · {o.color_name} · ×{o.quantity}</span></p>
           <p className="text-[11px] text-muted-foreground">Pedido {o.id.slice(0, 8).toUpperCase()} · {new Date(o.created_at).toLocaleString("es")} · {o.buyer?.name} {o.buyer?.email ? `· ${o.buyer.email}` : ""}</p>
           {addr.line1 && <p className="text-[11px] text-muted-foreground">{addr.name || ""} · {addr.line1}{addr.line2 ? `, ${addr.line2}` : ""}, {addr.city || ""} {addr.state || ""} {addr.postal_code || ""} · {addr.country || ""} {addr.phone ? `· ${addr.phone}` : ""}</p>}
-          {o.card_id && <p className="text-[11px] text-muted-foreground">Tarjeta BRUNO a grabar: {o.card_id}</p>}
+          {o.card_id && <p className="text-[11px] text-muted-foreground">{__t("Tarjeta BRUNO a grabar:")} {o.card_id}</p>}
         </div>
         <div className="text-right shrink-0"><StatusChip status={o.status} label={o.status_label} /><p className="font-bold tabular-nums mt-1">{fmtMoney(o.total_price, o.currency)}</p></div>
       </div>
@@ -127,7 +127,7 @@ export default function AdminPiupPage() {
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           <Button variant="ghost" size="icon" className="rounded-full" onClick={() => navigate(-1)} data-testid="admin-piup-back"><ArrowLeft className="w-5 h-5" /></Button>
           <OvcMark size={32} />
-          <div className="flex-1 min-w-0"><h1 className="text-lg font-bold">{__t("PIUP · Administración OVC")}</h1><p className="text-[11px] text-muted-foreground">Catálogo, inventario y pedidos de Octopus Vision Company. {user?.name}</p></div>
+          <div className="flex-1 min-w-0"><h1 className="text-lg font-bold">{__t("PIUP · Administración OVC")}</h1><p className="text-[11px] text-muted-foreground">{__t("Catálogo, inventario y pedidos de Octopus Vision Company.")} {user?.name}</p></div>
           <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate("/admin/rendimiento")} data-testid="admin-piup-perf">{__t("Rendimiento")}</Button>
           <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate("/admin/money")} data-testid="admin-piup-money">{__t("Finanzas")}</Button>
         </div>

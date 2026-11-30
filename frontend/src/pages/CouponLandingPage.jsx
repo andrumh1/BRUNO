@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Loader2, Ticket, CheckCircle2, Store, Radio, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fmtMoney } from "@/hooks/useBrunoCheckout";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 export const COUPON_KEY = "bruno_coupon";
@@ -36,8 +36,8 @@ export default function CouponLandingPage() {
           <span>{__t("Cupón de")} <b className="text-foreground">{c.seller.name}</b></span>
         </div>
         <p className="font-mono text-3xl font-black tracking-[0.2em] text-primary" data-testid="coupon-landing-code">{c.code}</p>
-        <p className="text-lg font-bold">−{value} de descuento</p>
-        <p className="text-xs text-muted-foreground">Válido en: {c.applies_label}{c.expires_at ? ` · hasta el ${new Date(c.expires_at).toLocaleDateString("es")}` : ""}</p>
+        <p className="text-lg font-bold">−{value} {__t("de descuento")}</p>
+        <p className="text-xs text-muted-foreground">{__t("Válido en:")} {c.applies_label}{c.expires_at ? ` · hasta el ${new Date(c.expires_at).toLocaleDateString(dateLocale())}` : ""}</p>
         {c.valid ? (
           <p className="text-xs text-emerald-600 flex items-center justify-center gap-1" data-testid="coupon-landing-saved"><CheckCircle2 className="w-4 h-4" /> {__t("Guardado: se aplicará solo al pagar a este creador.")}</p>
         ) : (

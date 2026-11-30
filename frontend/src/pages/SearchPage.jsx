@@ -11,7 +11,7 @@ import { SearchHome, AskBrunoCard } from "@/components/search/SearchHome";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
-const GROUP_LABEL = { user: "Personas", business: "Empresas", hashtag: "Hashtags", video: "Videos", series: "Series", post: "Publicaciones", card: "Tarjetas", product: "Tienda", comment: "Comentarios", ai_public: "Respuestas públicas de BRUNO IA", ai_private: "Mis conversaciones con BRUNO IA" };
+const GROUP_LABEL = { user: "Personas", business: "Empresas", hashtag: "Hashtags", video: "Videos", series: "Series", post: "Publicaciones", card: "Tarjetas", product: "Tienda", comment: "Comentarios", ai_public: "Respuestas públicas de BRUNO IA", ai_private: __t("Mis conversaciones con BRUNO IA") };
 const GROUP_FILTER = { user: "people", business: "businesses", hashtag: "hashtags", video: "videos", series: "videos", post: "posts", card: "cards", product: "store", comment: "comments", ai_public: "ai", ai_private: "ai" };
 const SORTS = [["relevance", __t("Relevancia")], ["newest", __t("Más recientes")], ["oldest", __t("Más antiguos")]];
 
@@ -56,7 +56,7 @@ export default function SearchPage() {
   const onOpen = () => saveScroll(window.scrollY);
   const follow = async (item) => {
     if (!token) { navigate(`/login?next=/search`); return; }
-    try { await axios.post(`${API}/users/${item.id}/follow`, {}, { headers }); brunoToast.success(item.is_following ? "Dejaste de seguir" : `Ahora sigues a ${item.name}`); s.retry(); }
+    try { await axios.post(`${API}/users/${item.id}/follow`, {}, { headers }); brunoToast.success(item.is_following ? __t("Dejaste de seguir") : `Ahora sigues a ${item.name}`); s.retry(); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo seguir"); }
   };
   const ask = async () => {
@@ -124,8 +124,8 @@ export default function SearchPage() {
         {s.status === "empty" && (
           <div className="text-center py-12 space-y-3" data-testid="search-empty">
             <SearchX className="w-12 h-12 mx-auto text-muted-foreground/60" />
-            <h2 className="text-base font-semibold">Sin resultados para “{s.q}”</h2>
-            <p className="text-sm text-muted-foreground">Revisa la ortografía, prueba con menos palabras{s.type !== "all" ? " o cambia el filtro a “Todo”" : ""}.</p>
+            <h2 className="text-base font-semibold">{__t("Sin resultados para “")}{s.q}”</h2>
+            <p className="text-sm text-muted-foreground">{__t("Revisa la ortografía, prueba con menos palabras")}{s.type !== "all" ? __t(" o cambia el filtro a “Todo”") : ""}.</p>
             {s.type !== "all" && <button onClick={() => s.changeType("all")} className="text-sm text-primary font-semibold" data-testid="search-empty-all">{__t("Buscar en todo")}</button>}
             {s.trending.length > 0 && <div className="flex flex-wrap justify-center gap-2 pt-2">{s.trending.slice(0, 5).map((t) => <button key={t.tag} onClick={() => s.submit(`#${t.tag}`)} className="rounded-full bg-card/60 border border-border/40 px-3 py-1 text-xs">#{t.tag}</button>)}</div>}
           </div>

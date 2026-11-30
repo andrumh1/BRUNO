@@ -240,7 +240,7 @@ export default function CardBuilderPage() {
         <div className="px-3 sm:px-5 h-14 flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={exit} title={__t("Salir (el borrador queda guardado)")} data-testid="builder-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
           <div className="min-w-0 flex-1">
-            <div className="text-sm font-bold leading-tight tracking-tight truncate">{orderId ? "Pedido · tarjeta en preparación" : packageId ? __t("Paquete · tarjeta del cliente") : __t("BRUNO Card Builder")}</div>
+            <div className="text-sm font-bold leading-tight tracking-tight truncate">{orderId ? __t("Pedido · tarjeta en preparación") : packageId ? __t("Paquete · tarjeta del cliente") : __t("BRUNO Card Builder")}</div>
             <SaveStatus status={b.status} savedAt={b.savedAt} draft={hasDraft} onRetry={() => b.save()} />
           </div>
           <div className="hidden sm:flex items-center gap-1 mr-1">

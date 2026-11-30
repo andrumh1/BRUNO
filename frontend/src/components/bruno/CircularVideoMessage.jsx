@@ -146,7 +146,7 @@ export default function CircularVideoMessage({
           left: stroke * 1.5,
         }}
         data-testid={`${testId}-toggle`}
-        aria-label={muted ? "Activar sonido" : playing ? __t("Pausar") : __t("Reproducir")}
+        aria-label={muted ? __t("Activar sonido") : playing ? __t("Pausar") : __t("Reproducir")}
       >
         <video
           ref={videoRef}

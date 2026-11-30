@@ -90,16 +90,16 @@ export default function LiveSetupCard({ form, setForm, categories, videoRef, onS
               </div>
             )}
             {paid && <p className="text-[11px] text-muted-foreground">El comprador ve precio y total antes de pagar. BRUNO retiene su comisión sobre el importe base; el resto queda en tu saldo de creador. Si el live se cancela o no llega a empezar, las entradas se reembolsan.</p>}
-            <Toggle icon={ShieldCheck} label={__t("Protección anti-captura")} hint="marca de agua · bloqueo de capturas (app nativa)" value={form.anti_capture} onChange={set("anti_capture")} testid="live-anticapture-toggle" />
+            <Toggle icon={ShieldCheck} label={__t("Protección anti-captura")} hint={__t("marca de agua · bloqueo de capturas (app nativa)")} value={form.anti_capture} onChange={set("anti_capture")} testid="live-anticapture-toggle" />
           </div>
         )}
         <div className="grid grid-cols-1 gap-1.5">
           <Toggle icon={MessageCircle} label={__t("Comentarios")} value={form.allow_comments} onChange={set("allow_comments")} testid="live-toggle-comments" />
           <Toggle icon={Heart} label={__t("Likes (corazones gratis)")} value={form.allow_likes} onChange={set("allow_likes")} testid="live-toggle-likes" />
-          <Toggle icon={Gift} label={__t("Regalos")} hint="los espectadores pueden enviarte regalos de pago" value={form.allow_gifts} onChange={set("allow_gifts")} testid="live-toggle-gifts" />
-          {form.allow_gifts && <a href="/my-gifts" target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-primary underline px-3 -mt-0.5" data-testid="live-my-gifts-link">Diseña tus regalos personalizados (Oro, Plata o Bronce) → <span className="text-muted-foreground font-normal">(se abre aparte, no pierdes este formulario)</span></a>}
+          <Toggle icon={Gift} label={__t("Regalos")} hint={__t("los espectadores pueden enviarte regalos de pago")} value={form.allow_gifts} onChange={set("allow_gifts")} testid="live-toggle-gifts" />
+          {form.allow_gifts && <a href="/my-gifts" target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-primary underline px-3 -mt-0.5" data-testid="live-my-gifts-link">{__t("Diseña tus regalos personalizados (Oro, Plata o Bronce) →")} <span className="text-muted-foreground font-normal">(se abre aparte, no pierdes este formulario)</span></a>}
           <Toggle icon={Share2} label={__t("Permitir compartir")} hint={form.is_private ? "comparte la invitación; nunca salta PIN, edad ni pago" : undefined} value={form.allow_share} onChange={set("allow_share")} testid="live-toggle-share" />
-          <Toggle icon={Disc3} label={__t("Grabar el live")} hint="se avisa a los espectadores · tú decides al final si lo publicas" value={form.record} onChange={set("record")} testid="live-toggle-record" />
+          <Toggle icon={Disc3} label={__t("Grabar el live")} hint={__t("se avisa a los espectadores · tú decides al final si lo publicas")} value={form.record} onChange={set("record")} testid="live-toggle-record" />
         </div>
         {cards.length > 0 && (
           <div className="flex items-center gap-2 rounded-2xl bg-foreground/[0.05] px-3 py-2" data-testid="live-card-row">

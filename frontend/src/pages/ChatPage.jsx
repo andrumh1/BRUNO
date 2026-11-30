@@ -74,7 +74,7 @@ import { PollMessage, CreatePollSheet } from "@/components/chat/Poll";
 import { AiVoiceNoteSheet } from "@/components/tts/AiVoiceNoteSheet";
 import { useChatOutbox } from "@/hooks/useChatOutbox";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -97,7 +97,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const toggleAutoTranslate = (v) => {
     setAutoTranslate(v);
     try { if (v) localStorage.setItem(`bruno_autotranslate_${chat.id}`, "1"); else localStorage.removeItem(`bruno_autotranslate_${chat.id}`); } catch { /* ignore */ }
-    import("@/components/bruno/BrunoToast").then(({ brunoToast }) => brunoToast.success(v ? __t("Traducción automática activada") : __t("Traducción automática desactivada"), { description: v ? "Los mensajes en otro idioma se traducen solos al llegar." : undefined }));
+    import("@/components/bruno/BrunoToast").then(({ brunoToast }) => brunoToast.success(v ? __t("Traducción automática activada") : __t("Traducción automática desactivada"), { description: v ? __t("Los mensajes en otro idioma se traducen solos al llegar.") : undefined }));
   };
   const initialUnreadRef = useRef(chat?.unread_count || 0);
   const [pinned, setPinned] = useState(chat?.pinned_message || null);
@@ -601,7 +601,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   };
 
   const formatTime = (dateString) => {
-    return new Date(dateString).toLocaleTimeString("es-ES", { 
+    return new Date(dateString).toLocaleTimeString(dateLocale(), { 
       hour: "2-digit", 
       minute: "2-digit" 
     });
@@ -617,7 +617,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const groupMessagesByDate = (msgs) => {
     const groups = {};
     msgs.forEach(msg => {
-      const date = new Date(msg.created_at).toLocaleDateString("es-ES", {
+      const date = new Date(msg.created_at).toLocaleDateString(dateLocale(), {
         weekday: 'long',
         day: 'numeric',
         month: 'long'
@@ -672,7 +672,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           <p className="text-[10px] text-muted-foreground">
             {isTyping ? (
               <TypingDots label="escribiendo" />
-            ) : muted ? formatMutedUntil(muteState.until) : "En linea"}
+            ) : muted ? formatMutedUntil(muteState.until) : __t("En linea")}
           </p>
         </Link>
         )}
@@ -757,7 +757,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                       <button onClick={() => startVideoCall(a.call_type === "video" ? "video" : "audio")} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium backdrop-blur-sm active:scale-95 transition-transform ${missed ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-muted/70 text-foreground/80"}`} data-testid="chat-call-redial">
                         <CallIcon className={`w-3.5 h-3.5 ${missed ? "" : "text-emerald-500"}`} />
                         <span>{message.content}</span>
-                        <span className="text-[10px] text-muted-foreground">· Volver a llamar</span>
+                        <span className="text-[10px] text-muted-foreground">{__t("· Volver a llamar")}</span>
                       </button>
                     </div>
                   );

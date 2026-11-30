@@ -2005,7 +2005,7 @@ async def get_preferences(current_user: User = Depends(get_current_user)):
 @router.put("/settings/preferences")
 async def update_preferences(prefs_data: dict, current_user: User = Depends(get_current_user)):
     """Update user preferences"""
-    allowed_keys = {"feed_mode", "language", "theme", "accent_color", "notifications", "privacy", "content", "auto_translate", "custom_seal_url"}
+    allowed_keys = {"feed_mode", "language", "language_resolved", "theme", "accent_color", "notifications", "privacy", "content", "auto_translate", "custom_seal_url"}
     update = {k: v for k, v in prefs_data.items() if k in allowed_keys}
     if "custom_seal_url" in update:
         u = await db.users.find_one({"id": current_user.id}, {"_id": 0, "subscription_tier": 1})
@@ -2300,8 +2300,19 @@ async def get_notifications(
             await enrich_notification(notif)
         except Exception:
             notif.setdefault("url", "/notifications")
-    
-    return _group_notifications(notifications) if group else notifications
+
+    items = _group_notifications(notifications) if group else notifications
+    # Textos de BRUNO en el idioma del destinatario (el contenido de otros usuarios no se traduce aquí)
+    from utils.locale import recipient_lang, translate_cached  # noqa: PLC0415
+    lang = await recipient_lang(current_user.id)
+    if lang != "es" and items:
+        keys = ("title", "body", "message")
+        m = await translate_cached([n[k] for n in items for k in keys if isinstance(n.get(k), str)], lang)
+        for n in items:
+            for k in keys:
+                if isinstance(n.get(k), str):
+                    n[k] = m.get(n[k], n[k])
+    return items
 
 
 GROUPABLE = {"like", "comment", "reply", "repost", "remix", "follow", "live_started"}

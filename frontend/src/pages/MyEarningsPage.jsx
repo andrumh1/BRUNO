@@ -60,7 +60,7 @@ const GoalRing = ({ goal, cur, onSave }) => {
   );
 };
 
-const SRC_LABEL = { marketplace: "Ventas MALL", gift: "Regalos en vivo", live_ticket: "Entradas a lives privados", views: "Views de video" };
+const SRC_LABEL = { marketplace: "Ventas MALL", gift: "Regalos en vivo", live_ticket: "Entradas a lives privados", views: __t("Views de video") };
 
 const StatementCard = ({ st, open, onToggle, onPdf, busy }) => (
   <div className="rounded-2xl border border-border/60 p-3 text-sm" data-testid={`statement-${st.id}`} data-period={st.period}>
@@ -209,7 +209,7 @@ export default function MyEarningsPage() {
               <div key={l}><p className="text-[11px] text-muted-foreground">{l} · {__t("recibes")} {v}</p><p className="tabular-nums font-semibold">{s ? fmtMoney(s.net, cur) : "—"}</p></div>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2">{sum.fees.stripe_fee_paid_by === "seller" ? __t("La tarifa de procesamiento de Stripe se descuenta de tu parte.") : __t("BRUNO absorbe la tarifa de procesamiento de Stripe.")} Lo ya ganado por views sigue aquí como Octo Oro; las views nuevas acreditan Octo Bronce en tu <Link to="/octo" className="underline">Billetera Octo</Link>.</p>
+          <p className="text-[11px] text-muted-foreground mt-2">{sum.fees.stripe_fee_paid_by === "seller" ? __t("La tarifa de procesamiento de Stripe se descuenta de tu parte.") : __t("BRUNO absorbe la tarifa de procesamiento de Stripe.")} Lo ya ganado por views sigue aquí como Octo Oro; las views nuevas acreditan Octo Bronce en tu <Link to="/octo" className="underline">{__t("Billetera Octo")}</Link>.</p>
         </section>
 
         <section data-testid="earnings-rows">

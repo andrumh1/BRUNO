@@ -43,7 +43,7 @@ export default function InvitationPage() {
             </div>
           </div>
           <div className="p-5 space-y-3">
-            <p className="text-lg font-semibold" data-testid="invitation-guest">Para {inv.guest_name}{inv.seats > 1 ? ` · ${inv.seats} lugares` : ""}</p>
+            <p className="text-lg font-semibold" data-testid="invitation-guest">{__t("Para")} {inv.guest_name}{inv.seats > 1 ? ` · ${inv.seats} lugares` : ""}</p>
             {inv.message && <p className="text-sm text-muted-foreground whitespace-pre-line" data-testid="invitation-message">{inv.message}</p>}
             <div className="text-sm space-y-1">
               {event.date && <p className="flex items-center gap-2"><CalendarDays className="w-4 h-4 text-primary" />{fmtDate(event.date)}</p>}

@@ -69,7 +69,7 @@ export const PollMessage = ({ pollId, isOwn, token, currentUserId, isAdmin }) =>
         })}
       </div>
       <div className="mt-1.5 flex items-center justify-between text-[10px] opacity-75">
-        <span className="flex items-center gap-1" data-testid="poll-total"><Users className="w-3 h-3" /> {poll.total_voters} voto{poll.total_voters === 1 ? "" : "s"}{poll.anonymous ? " · anónima" : ""}{!poll.closed && poll.closes_at ? ` · cierra ${closesIn(poll.closes_at)}` : ""}</span>
+        <span className="flex items-center gap-1" data-testid="poll-total"><Users className="w-3 h-3" /> {poll.total_voters} voto{poll.total_voters === 1 ? "" : "s"}{poll.anonymous ? __t(" · anónima") : ""}{!poll.closed && poll.closes_at ? ` · cierra ${closesIn(poll.closes_at)}` : ""}</span>
         {canClose && <button type="button" onClick={close} className="underline flex items-center gap-1" data-testid="poll-close-btn"><Lock className="w-3 h-3" /> {__t("Cerrar")}</button>}
       </div>
     </div>
@@ -124,7 +124,7 @@ export const CreatePollSheet = ({ chatId, token, isOpen, onClose, onCreated }) =
               <p className="text-[11px] text-muted-foreground mt-1">{__t("Quienes no hayan votado recibirán un aviso antes del cierre.")}</p>
             </div>
             <label className="flex items-center justify-between text-sm"><span>{__t("Votación anónima")}</span><input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="accent-primary w-4 h-4" data-testid="poll-anonymous-toggle" /></label>
-            <button onClick={create} disabled={!valid || busy} className="h-11 rounded-full bg-primary text-white font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2" data-testid="poll-create-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Publicar encuesta"}</button>
+            <button onClick={create} disabled={!valid || busy} className="h-11 rounded-full bg-primary text-white font-semibold text-sm disabled:opacity-50 flex items-center justify-center gap-2" data-testid="poll-create-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Publicar encuesta")}</button>
           </motion.div>
         </motion.div>
       )}

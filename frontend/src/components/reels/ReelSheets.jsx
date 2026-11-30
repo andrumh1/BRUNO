@@ -181,7 +181,7 @@ export function ReelOptionsSheet({ reel, token, currentUserId, onClose, onDelete
   const quickActions = (
     <div className={`grid ${hasVideo ? "grid-cols-3" : "grid-cols-2"} gap-2 mb-1`} data-testid="reel-quick-actions">
       <button onClick={() => { onSave?.(reel); onClose(); }} className={`h-16 rounded-2xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold px-1 text-center leading-tight ${reel.is_bookmarked ? "bg-primary/15 text-primary" : "bg-foreground/[0.05]"}`} data-testid="reel-save-btn" aria-pressed={!!reel.is_bookmarked}>
-        <Bookmark className={`w-5 h-5 ${reel.is_bookmarked ? "fill-primary" : ""}`} /> {reel.is_bookmarked ? "Quitar de guardados" : __t("Guardar")}
+        <Bookmark className={`w-5 h-5 ${reel.is_bookmarked ? "fill-primary" : ""}`} /> {reel.is_bookmarked ? __t("Quitar de guardados") : __t("Guardar")}
       </button>
       <button onClick={() => { onClose(); onShare?.(reel); }} className="h-16 rounded-2xl bg-foreground/[0.05] flex flex-col items-center justify-center gap-1 text-[11px] font-semibold" data-testid="reel-share-btn">
         <Share2 className="w-5 h-5" /> {__t("Enviar")}
@@ -227,7 +227,7 @@ export function ReelOptionsSheet({ reel, token, currentUserId, onClose, onDelete
               <p className="text-sm font-medium mb-2">{__t("¿Eliminar esta publicación? Esta acción no se puede deshacer.")}</p>
               <div className="flex gap-2">
                 <button onClick={() => setConfirm(false)} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm">{__t("Cancelar")}</button>
-                <button onClick={del} disabled={busy} className="flex-1 h-10 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="reel-delete-confirm-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Eliminar"}</button>
+                <button onClick={del} disabled={busy} className="flex-1 h-10 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="reel-delete-confirm-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : __t("Eliminar")}</button>
               </div>
             </div>
           ) : (
@@ -246,7 +246,7 @@ export function ReelOptionsSheet({ reel, token, currentUserId, onClose, onDelete
               </div>
             ) : blocking ? (
               <div className="rounded-2xl bg-destructive/10 p-3" data-testid="reel-block-confirm">
-                <p className="text-sm font-medium mb-2">¿Bloquear a @{reel.author?.username || "usuario"}? Dejarán de verse mutuamente y no podrá contactarte.</p>
+                <p className="text-sm font-medium mb-2">{__t("¿Bloquear a @")}{reel.author?.username || "usuario"}{__t("? Dejarán de verse mutuamente y no podrá contactarte.")}</p>
                 <div className="flex gap-2"><button onClick={() => setBlocking(false)} className="flex-1 h-10 rounded-full bg-foreground/[0.06] text-sm">{__t("Cancelar")}</button><button onClick={block} disabled={busy} className="flex-1 h-10 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="reel-block-confirm-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Bloquear"}</button></div>
               </div>
             ) : (
@@ -461,7 +461,7 @@ export function ReelEditSheet({ reel, token, onClose, onSaved }) {
       </div>
       <div className="px-4 pb-5 pt-2 border-t border-border/40 flex gap-2">
         <button onClick={onClose} className="flex-1 h-11 rounded-full bg-foreground/[0.06] text-sm">{__t("Cancelar")}</button>
-        <button onClick={save} disabled={saving || (!content.trim() && isText)} className="flex-1 h-11 rounded-full bg-primary text-white text-sm font-semibold disabled:opacity-50" data-testid="reel-edit-save">{saving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : "Guardar"}</button>
+        <button onClick={save} disabled={saving || (!content.trim() && isText)} className="flex-1 h-11 rounded-full bg-primary text-white text-sm font-semibold disabled:opacity-50" data-testid="reel-edit-save">{saving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : __t("Guardar")}</button>
       </div>
     </BottomSheet>
   );
@@ -483,7 +483,7 @@ export function ReelRemixSheet({ reel, onClose, onPick }) {
           </button>
         ))}
         {reel.remix_count > 0 && (
-          <button onClick={() => onPick("list")} className="w-full flex items-center justify-center gap-2 h-10 rounded-full bg-foreground/[0.05] text-xs font-medium" data-testid="reel-remix-list-btn"><Layers className="w-4 h-4" /> Ver {reel.remix_count} remix{reel.remix_count === 1 ? "" : "es"} de este reel</button>
+          <button onClick={() => onPick("list")} className="w-full flex items-center justify-center gap-2 h-10 rounded-full bg-foreground/[0.05] text-xs font-medium" data-testid="reel-remix-list-btn"><Layers className="w-4 h-4" /> {__t("Ver")} {reel.remix_count} remix{reel.remix_count === 1 ? "" : "es"} {__t("de este reel")}</button>
         )}
       </div>
     </BottomSheet>

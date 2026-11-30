@@ -129,7 +129,7 @@ export default function PWAInstallPrompt() {
               <p className="text-[13px] font-bold text-stone-900 leading-tight">{__t("Instala BRUNO")}</p>
               <p className="text-[11px] text-stone-600 leading-tight truncate">
                 {deferredPrompt
-                  ? "Acceso directo al inicio · sin barra del navegador"
+                  ? __t("Acceso directo al inicio · sin barra del navegador")
                   : showInstructions === "ios"
                     ? __t("Toca para ver cómo añadir al inicio")
                     : __t("Toca para ver cómo instalar")}
@@ -152,7 +152,7 @@ export default function PWAInstallPrompt() {
                 className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold shadow-md shadow-orange-500/30"
                 data-testid="pwa-install-show-instructions"
               >
-                {expanded ? __t("Ocultar") : "Cómo"}
+                {expanded ? __t("Ocultar") : __t("Cómo")}
               </button>
             )}
 
@@ -180,7 +180,7 @@ export default function PWAInstallPrompt() {
                   <ol className="space-y-2 text-[12px] text-stone-800 leading-snug">
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">1</span>
-                      <span>{__t("Toca el ícono")} <IOSShareIcon className="inline w-4 h-4 mx-0.5 text-blue-600" /> <b>{__t("Compartir")}</b> de Safari (abajo, en el centro)</span>
+                      <span>{__t("Toca el ícono")} <IOSShareIcon className="inline w-4 h-4 mx-0.5 text-blue-600" /> <b>{__t("Compartir")}</b> {__t("de Safari (abajo, en el centro)")}</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">2</span>
@@ -188,7 +188,7 @@ export default function PWAInstallPrompt() {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">3</span>
-                      <span>{__t("Toca")} <b>{__t("Añadir")}</b> arriba a la derecha. ¡Listo!</span>
+                      <span>{__t("Toca")} <b>{__t("Añadir")}</b> {__t("arriba a la derecha. ¡Listo!")}</span>
                     </li>
                     {!isSafari() && (
                       <li className="mt-1 px-2 py-1.5 rounded-md bg-amber-100/80 text-[11px] text-amber-900">
@@ -209,7 +209,7 @@ export default function PWAInstallPrompt() {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">3</span>
-                      <span>{__t("Confirma con")} <b>&quot;Instalar&quot;</b>. La app quedará en tu inicio.</span>
+                      <span>{__t("Confirma con")} <b>&quot;Instalar&quot;</b>{__t(". La app quedará en tu inicio.")}</span>
                     </li>
                   </ol>
                 )}

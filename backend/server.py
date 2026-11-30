@@ -2778,12 +2778,25 @@ from starlette.exceptions import HTTPException as StarletteHTTPException  # noqa
 from fastapi.responses import JSONResponse as _JSONResponse  # noqa: E402
 
 
+from utils.locale import request_lang as _request_lang, tr_detail as _tr_detail, LANG_CTX as _LANG_CTX  # noqa: E402
+
+
+@app.middleware("http")
+async def _lang_middleware(request, call_next):
+    token = _LANG_CTX.set(_request_lang(request))
+    try:
+        return await call_next(request)
+    finally:
+        _LANG_CTX.reset(token)
+
+
 @app.exception_handler(StarletteHTTPException)
 async def _http_exc_handler(request, exc):
     # El formulario «Creamos tu tarjeta» espera {error, errorEn} planos; el resto de la API conserva {"detail": ...}
     if isinstance(exc.detail, dict) and "errorEn" in exc.detail:
         return _JSONResponse(exc.detail, status_code=exc.status_code, headers=getattr(exc, "headers", None))
-    return _JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+    # Mensajes del servidor en el idioma de la interfaz del cliente (cabecera X-Lang / Accept-Language)
+    return _JSONResponse({"detail": _tr_detail(exc.detail, _request_lang(request))}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
 app.include_router(api_router)
 
 # Rendimiento: timing por ruta + Cache-Control, y gzip (el último add_middleware queda más externo)

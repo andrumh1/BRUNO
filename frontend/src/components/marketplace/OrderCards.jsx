@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { OvcMark } from "@/components/brand/OvcAttribution";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -33,7 +33,7 @@ export const StatusChip = ({ status, label }) => (
 
 const Timeline = ({ history = [], statuses = {} }) => (
   <ol className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground" data-testid="order-timeline">
-    {history.map((h, i) => <li key={i}>{statuses[h.status] || h.status} · {new Date(h.at).toLocaleString("es", { dateStyle: "short", timeStyle: "short" })}</li>)}
+    {history.map((h, i) => <li key={i}>{statuses[h.status] || h.status} · {new Date(h.at).toLocaleString(dateLocale(), { dateStyle: "short", timeStyle: "short" })}</li>)}
   </ol>
 );
 
@@ -150,7 +150,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
       {order.status === "processing" && order.delivery_mode === "pickup" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("ready")} data-testid={`order-ready-pickup-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {__t("Listo para recoger")}</Button>}
       {order.status === "processing" && order.delivery_mode === "delivery" && <Button size="sm" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("shipped")} data-testid={`order-on-the-way-${order.id}`}><Bike className="w-3.5 h-3.5 mr-1" /> {__t("En camino")}</Button>}
       {["ready", "shipped"].includes(order.status) && <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-delivered-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {__t("Entregado")}</Button>}
-      {["paid", "processing"].includes(order.status) && <Button size="sm" variant="ghost" className="rounded-full h-8 text-destructive" disabled={busy} onClick={() => { if (window.confirm(`Cancelar y reembolsar al cliente por ${refundVia}?`)) setStatus("cancelled", { note: "Cancelado por el restaurante" }); }} data-testid={`order-cancel-${order.id}`}><XCircle className="w-3.5 h-3.5 mr-1" /> {__t("Cancelar y reembolsar")}</Button>}
+      {["paid", "processing"].includes(order.status) && <Button size="sm" variant="ghost" className="rounded-full h-8 text-destructive" disabled={busy} onClick={() => { if (window.confirm(`Cancelar y reembolsar al cliente por ${refundVia}?`)) setStatus("cancelled", { note: __t("Cancelado por el restaurante") }); }} data-testid={`order-cancel-${order.id}`}><XCircle className="w-3.5 h-3.5 mr-1" /> {__t("Cancelar y reembolsar")}</Button>}
     </div>
   ) : role === "seller" && (
     <div className="flex flex-wrap gap-2">
@@ -162,7 +162,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
         </div>
       )}
       {order.status === "shipped" && <Button size="sm" variant="outline" className="rounded-full h-8" disabled={busy} onClick={() => setStatus("delivered")} data-testid={`order-delivered-${order.id}`}><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> {__t("Entregado")}</Button>}
-      {["paid", "processing"].includes(order.status) && <Button size="sm" variant="ghost" className="rounded-full h-8 text-destructive" disabled={busy} onClick={() => { if (window.confirm(`Cancelar y reembolsar al comprador por ${refundVia}?`)) setStatus("cancelled", { note: "Cancelado por el vendedor" }); }} data-testid={`order-cancel-${order.id}`}><XCircle className="w-3.5 h-3.5 mr-1" /> {__t("Cancelar y reembolsar")}</Button>}
+      {["paid", "processing"].includes(order.status) && <Button size="sm" variant="ghost" className="rounded-full h-8 text-destructive" disabled={busy} onClick={() => { if (window.confirm(`Cancelar y reembolsar al comprador por ${refundVia}?`)) setStatus("cancelled", { note: __t("Cancelado por el vendedor") }); }} data-testid={`order-cancel-${order.id}`}><XCircle className="w-3.5 h-3.5 mr-1" /> {__t("Cancelar y reembolsar")}</Button>}
     </div>
   );
   const buyerActions = role === "buyer" && ["shipped", "ready", "processing", "paid"].includes(order.status) && (
@@ -176,7 +176,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
           <p className="font-semibold truncate">{isRest ? <span className="inline-flex items-center gap-1"><UtensilsCrossed className="w-3.5 h-3.5 text-primary" />{order.store_name || __t("Restaurante")}</span> : "Pedido"} {order.id.slice(0, 8).toUpperCase()}</p>
           <p className="text-[11px] text-muted-foreground flex items-center gap-1"><Store className="w-3 h-3" /> {role === "buyer" ? (isRest ? __t("Restaurante") : __t("Vendedor")) : (isRest ? __t("Cliente") : "Comprador")}: {role === "buyer" && isRest && order.store_name ? order.store_name : other?.name}{role === "buyer" && isRest && order.store_name ? "" : other?.username ? ` · @${other.username}` : ""}</p>
         </div>
-        <div className="flex flex-col items-end gap-1"><StatusChip status={order.status} label={order.status_label} />{order.paid_via === "octo_a" && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-semibold" data-testid={`order-paid-octo-${order.id}`}><Coins className="w-3 h-3" /> Octo Oro</span>}</div>
+        <div className="flex flex-col items-end gap-1"><StatusChip status={order.status} label={order.status_label} />{order.paid_via === "octo_a" && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-semibold" data-testid={`order-paid-octo-${order.id}`}><Coins className="w-3 h-3" /> {__t("Octo Oro")}</span>}</div>
       </div>
       <ul className="space-y-1">
         {order.items.map((it) => (
@@ -188,16 +188,16 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
         ))}
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{isRest ? (order.delivery_mode === "pickup" ? <><Store className="inline w-3.5 h-3.5 mr-1" />{__t("Recoger en el local")}{order.fulfillment?.pickup_address ? ` · ${order.fulfillment.pickup_address}` : ""}</> : <><Bike className="inline w-3.5 h-3.5 mr-1" />{__t("Domicilio")}{order.fulfillment?.zone?.name ? ` · ${order.fulfillment.zone.name}` : ""} {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : __t("sin costo")}</>) : order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />Envío {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />{__t("Entrega coordinada por chat")}</>}</span>
+        <span>{isRest ? (order.delivery_mode === "pickup" ? <><Store className="inline w-3.5 h-3.5 mr-1" />{__t("Recoger en el local")}{order.fulfillment?.pickup_address ? ` · ${order.fulfillment.pickup_address}` : ""}</> : <><Bike className="inline w-3.5 h-3.5 mr-1" />{__t("Domicilio")}{order.fulfillment?.zone?.name ? ` · ${order.fulfillment.zone.name}` : ""} {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : __t("sin costo")}</>) : order.delivery_mode === "ship" ? <><Truck className="inline w-3.5 h-3.5 mr-1" />{__t("Envío")} {order.shipping > 0 ? fmtMoney(order.shipping, order.currency) : "incluido"}{order.carrier ? ` · ${order.carrier}` : ""}{order.tracking_number ? ` · guía ${order.tracking_number}` : ""}</> : <><MessageCircle className="inline w-3.5 h-3.5 mr-1" />{__t("Entrega coordinada por chat")}</>}</span>
         <span className="font-bold text-foreground tabular-nums">Total {fmtMoney(order.total, order.currency)}</span>
       </div>
       {order.courier && (
         <p className="text-[11px] font-medium text-sky-700 dark:text-sky-300 flex flex-wrap items-center gap-1" data-testid={`order-courier-${order.id}`}><Bike className="w-3 h-3" /> {__t("Lo lleva")} <b>{order.courier.name}</b>{order.courier.phone && <a href={`tel:${order.courier.phone.replace(/[^0-9+]/g, "")}`} className="inline-flex items-center gap-0.5 underline" data-testid={`order-courier-phone-link-${order.id}`}><Phone className="w-3 h-3" />{order.courier.phone}</a>}{order.courier.note ? <span className="text-muted-foreground font-normal">· {order.courier.note}</span> : null}</p>
       )}
       {order.ready_at && <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-1" data-testid={`order-ready-at-${order.id}`}><CalendarCheck className="w-3 h-3" /> {role === "buyer" ? __t("El vendedor avisó: listo") : __t("Avisaste: listo")} {readyLabel(order)}</p>}
-      {order.fulfillment?.mode === "prepared" && <p className="text-[11px] text-muted-foreground" data-testid={`order-fulfillment-${order.id}`}>Preparación: {order.fulfillment.preparation_days} día{order.fulfillment.preparation_days === 1 ? "" : "s"}{order.fulfillment.ready_by ? ` · listo aprox. ${new Date(order.fulfillment.ready_by).toLocaleDateString("es")}` : ""}</p>}
-      {order.sale_type === "subscription" && <p className="text-[11px] text-primary font-medium" data-testid={`order-subscription-${order.id}`}>Suscripción{order.billing_reason === "subscription_cycle" ? " · renovación" : ""}{order.subscription_status === "canceled" ? " · cancelada" : ""}</p>}
-      {role === "seller" && <p className="text-[11px] text-muted-foreground">Comisión BRUNO {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}{order.paid_via === "octo_a" ? ` · ${__t("en Octo Oro, sin tarifa de tarjeta")}` : ""}</p>}
+      {order.fulfillment?.mode === "prepared" && <p className="text-[11px] text-muted-foreground" data-testid={`order-fulfillment-${order.id}`}>{__t("Preparación:")} {order.fulfillment.preparation_days} {__t("día")}{order.fulfillment.preparation_days === 1 ? "" : "s"}{order.fulfillment.ready_by ? ` · listo aprox. ${new Date(order.fulfillment.ready_by).toLocaleDateString(dateLocale())}` : ""}</p>}
+      {order.sale_type === "subscription" && <p className="text-[11px] text-primary font-medium" data-testid={`order-subscription-${order.id}`}>{__t("Suscripción")}{order.billing_reason === "subscription_cycle" ? __t(" · renovación") : ""}{order.subscription_status === "canceled" ? " · cancelada" : ""}</p>}
+      {role === "seller" && <p className="text-[11px] text-muted-foreground">{__t("Comisión BRUNO")} {fmtMoney(order.bruno_fee, order.currency)} · recibes {fmtMoney(order.seller_net, order.currency)}{order.paid_via === "octo_a" ? ` · ${__t("en Octo Oro, sin tarifa de tarjeta")}` : ""}</p>}
       {role === "buyer" && (order.payment_octo_b_minor > 0 || order.paid_via === "octo_a") && (
         <p className="text-[11px] text-emerald-700 dark:text-emerald-300" data-testid={`order-payment-note-${order.id}`}>
           {order.payment_octo_b_minor > 0 ? `${__t("Descuento Octo Plata en este pago")}: −${fmtMoney(order.payment_octo_b_minor / 100, order.currency)} (${order.payment_octo_b} Plata) · ` : ""}

@@ -190,6 +190,13 @@ async def send_push_notification(user_id: str, notification: NotificationPayload
     from utils.dnd import is_dnd_active
     if is_dnd_active(await _db.users.find_one({"id": user_id}, {"_id": 0, "dnd": 1})):
         return
+
+    # Push (web + nativo) en el idioma del destinatario
+    from utils.locale import recipient_lang, translate_cached
+    lang = await recipient_lang(user_id)
+    if lang != "es":
+        m = await translate_cached([notification.title, notification.body], lang)
+        notification = notification.model_copy(update={"title": m.get(notification.title, notification.title), "body": m.get(notification.body, notification.body)})
     
     subscriptions = await _db.push_subscriptions.find({"user_id": user_id}).to_list(10) if VAPID_PRIVATE_KEY and VAPID_PUBLIC_KEY else []
     

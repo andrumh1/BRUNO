@@ -16,6 +16,7 @@ from routers.stripe_payments import PREMIUM_PACKAGES
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/billing", tags=["billing"])
 from utils.stripe_env import resolve_stripe_key, stripe_mode
+from utils.locale import current_lang
 stripe.api_key = resolve_stripe_key()
 
 # Los precios mostrados hoy en la pantalla Premium → precios recurrentes en Stripe (lookup_key estable, nunca ids fijos)
@@ -76,7 +77,7 @@ async def subscribe(body: SubscribeBody, current_user: User = Depends(get_curren
         price_id = _price_for(body.plan)
         customer = await _customer_for(current_user)
         origin = body.origin_url.rstrip("/")
-        session = stripe.checkout.Session.create(mode="subscription", customer=customer, line_items=[{"price": price_id, "quantity": 1}],
+        session = stripe.checkout.Session.create(locale=current_lang(), mode="subscription", customer=customer, line_items=[{"price": price_id, "quantity": 1}],
                                                  success_url=f"{origin}/premium?session_id={{CHECKOUT_SESSION_ID}}", cancel_url=f"{origin}/premium?cancelled=1",
                                                  metadata={"bruno_user_id": current_user.id, "plan": body.plan, "kind": "subscription"},
                                                  subscription_data={"metadata": {"bruno_user_id": current_user.id, "plan": body.plan}})

@@ -19,7 +19,7 @@ import {
   XCircle,
   ExternalLink
 } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -151,7 +151,7 @@ const PremiumPage = () => {
           </Button>
           <div className="flex items-center gap-2">
             <Crown className="w-5 h-5 text-amber-500" />
-            <h1 className="font-bold text-lg">Bruno Premium</h1>
+            <h1 className="font-bold text-lg">{__t("Bruno Premium")}</h1>
           </div>
         </div>
       </div>
@@ -167,7 +167,7 @@ const PremiumPage = () => {
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{__t("Plan activo")}: {subscription.plan?.name || sub.plan}</p>
                   <p className="text-xs text-muted-foreground">
-                    {sub.cancel_at_period_end ? __t("Se cancela el") : __t("Se renueva el")} {sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }) : "—"}{sub.status === "past_due" ? ` · ${__t("pago pendiente")}` : ""}
+                    {sub.cancel_at_period_end ? __t("Se cancela el") : __t("Se renueva el")} {sub.current_period_end ? new Date(sub.current_period_end).toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" }) : "—"}{sub.status === "past_due" ? ` · ${__t("pago pendiente")}` : ""}
                   </p>
                 </div>
                 <Button variant="outline" size="sm" className="rounded-full" onClick={openPortal} disabled={portalBusy} data-testid="billing-portal-btn">{portalBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Gestionar suscripción")}</Button>
@@ -284,7 +284,7 @@ const PremiumPage = () => {
                       <div>
                         <p className="text-sm font-medium">{__t("Factura")} {txn.invoice_id ? txn.invoice_id.slice(-8) : ""}</p>
                         <p className="text-[10px] text-muted-foreground">
-                          {new Date(txn.date).toLocaleDateString("es-ES")}
+                          {new Date(txn.date).toLocaleDateString(dateLocale())}
                         </p>
                       </div>
                       <div className="text-right">

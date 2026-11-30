@@ -26,7 +26,7 @@ import {
   Minimize2
 , MapPin } from "lucide-react";
 import { useNavScroll } from "@/contexts/NavScrollContext";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -262,7 +262,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
     if (h < 24) return `${h}h`;
     const d = Math.floor(diff / 86400000);
     if (d < 7) return `${d}d`;
-    return new Date(dateString).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+    return new Date(dateString).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" });
   };
 
   const onLongPressStart = () => {};
@@ -278,7 +278,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
         {isRepost && (
           <div className="px-4 pt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <Repeat2 className="w-3.5 h-3.5" />
-            <span>Compartido por {post.user?.display_name || post.user?.username}</span>
+            <span>{__t("Compartido por")} {post.user?.display_name || post.user?.username}</span>
           </div>
         )}
 
@@ -489,7 +489,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
             {token && (
               <form onSubmit={(e) => { if (mention.results.length) { e.preventDefault(); mention.insert(mention.results[0], setNewComment); return; } handleComment(e); }} className="relative flex gap-2">
                 {mention.results.length > 0 && <div className="absolute left-0 right-0 bottom-full mb-1 z-20"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setNewComment)} testid="post-comment-mention-picker" /></div>}
-                <Input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Escribe un comentario... usa @usuario para mencionar" className="flex-1 h-9 text-sm" autoComplete="off" data-testid="comment-input" />
+                <Input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder={__t("Escribe un comentario... usa @usuario para mencionar")} className="flex-1 h-9 text-sm" autoComplete="off" data-testid="comment-input" />
                 <Button type="submit" size="sm" disabled={!newComment.trim()} data-testid="comment-submit"><Send className="w-4 h-4" /></Button>
               </form>
             )}

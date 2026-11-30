@@ -493,10 +493,10 @@ const ActivateNFCPage = () => {
 
               <div className="p-3 bg-muted/50 rounded-xl text-xs text-muted-foreground space-y-1">
                 <p className="font-medium text-foreground">{__t("Instrucciones:")}</p>
-                <p>1. Selecciona la tarjeta que quieres grabar</p>
-                <p>2. Haz clic en "Grabar en NFC"</p>
-                <p>3. Acerca el tag NFC a la parte trasera del celular</p>
-                <p>4. Espera al mensaje de confirmacion</p>
+                <p>{__t("1. Selecciona la tarjeta que quieres grabar")}</p>
+                <p>{__t("2. Haz clic en \"Grabar en NFC\"")}</p>
+                <p>{__t("3. Acerca el tag NFC a la parte trasera del celular")}</p>
+                <p>{__t("4. Espera al mensaje de confirmacion")}</p>
               </div>
             </CardContent>
           </Card>
@@ -553,11 +553,11 @@ const ActivateNFCPage = () => {
 
               <div className="p-3 bg-muted/50 rounded-xl text-xs text-muted-foreground space-y-1">
                 <p className="font-medium text-foreground">{__t("Como usar:")}</p>
-                <p>1. Selecciona tu tarjeta y genera el link</p>
-                <p>2. Copia el link generado</p>
-                <p>3. Abre una app de escritura NFC (NFC Tools, etc.)</p>
-                <p>4. Escribe el link como registro URL en tu tag NFC</p>
-                <p>5. Al escanear el tag, se abrira tu tarjeta BRUNO</p>
+                <p>{__t("1. Selecciona tu tarjeta y genera el link")}</p>
+                <p>{__t("2. Copia el link generado")}</p>
+                <p>{__t("3. Abre una app de escritura NFC (NFC Tools, etc.)")}</p>
+                <p>{__t("4. Escribe el link como registro URL en tu tag NFC")}</p>
+                <p>{__t("5. Al escanear el tag, se abrira tu tarjeta BRUNO")}</p>
               </div>
             </CardContent>
           </Card>

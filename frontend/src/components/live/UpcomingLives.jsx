@@ -15,7 +15,7 @@ export default function UpcomingLives({ token }) {
   if (!items.length) return null;
   const toggle = async (l) => {
     if (!token) return brunoToast.error(__t("Inicia sesión para recibir avisos"));
-    try { const r = await axios.post(`${API}/lives/${l.id}/remind`, {}, { headers }); setItems((p) => p.map((x) => (x.id === l.id ? { ...x, reminded: r.data.reminded, reminder_count: (x.reminder_count || 0) + (r.data.reminded ? 1 : -1) } : x))); brunoToast.success(r.data.reminded ? "Te avisaremos 10 minutos antes y al empezar" : __t("Aviso cancelado")); }
+    try { const r = await axios.post(`${API}/lives/${l.id}/remind`, {}, { headers }); setItems((p) => p.map((x) => (x.id === l.id ? { ...x, reminded: r.data.reminded, reminder_count: (x.reminder_count || 0) + (r.data.reminded ? 1 : -1) } : x))); brunoToast.success(r.data.reminded ? __t("Te avisaremos 10 minutos antes y al empezar") : __t("Aviso cancelado")); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo guardar"); }
   };
   return (

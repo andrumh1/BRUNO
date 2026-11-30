@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Bell, BellOff, Check, Loader2, Languages } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -20,9 +20,9 @@ export const formatMutedUntil = (iso) => {
   const d = new Date(iso);
   const now = new Date();
   const sameDay = d.toDateString() === now.toDateString();
-  const time = d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
   if (sameDay) return `Silenciado hasta las ${time}`;
-  return `Silenciado hasta el ${d.toLocaleDateString("es-ES", { weekday: "short", day: "2-digit", month: "short" })} ${time}`;
+  return `Silenciado hasta el ${d.toLocaleDateString(dateLocale(), { weekday: "short", day: "2-digit", month: "short" })} ${time}`;
 };
 
 /** MuteMenu — bell button + popover with 1h / 8h / 1w / forever, auto-unmutes when expired */
@@ -53,7 +53,7 @@ const MuteMenu = ({ chatId, token, muted, mutedUntil, onChange, autoTranslate = 
             <div className="fixed inset-0 z-[10590]" onClick={() => setOpen(false)} />
             <motion.div initial={{ opacity: 0, y: -6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.96 }} transition={{ duration: 0.16 }}
               className="no-glass absolute right-0 top-11 z-[10600] w-60 rounded-2xl border shadow-2xl p-1.5" style={{ background: "hsl(var(--card))" }} data-testid="mute-menu">
-              <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{muted ? formatMutedUntil(mutedUntil) : "Silenciar por"}</p>
+              <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{muted ? formatMutedUntil(mutedUntil) : __t("Silenciar por")}</p>
               {OPTIONS.map((o) => (
                 <button key={o.id} onClick={() => apply(o.id)} disabled={!!busy} className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm hover:bg-muted text-left" data-testid={`mute-option-${o.id}`}>
                   {o.label}

@@ -80,7 +80,7 @@ const ShareCardToChatSheet = ({ card, message, isOpen, onClose, token, excludeCh
             </div>
             <div className="p-4 border-t">
               <button onClick={send} disabled={!picked.length || sending} className="w-full h-11 rounded-full bg-primary text-white font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50" data-testid="share-card-send-btn">
-                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4" /> Enviar{picked.length ? ` (${picked.length})` : ""}</>}
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Send className="w-4 h-4" /> {__t("Enviar")}{picked.length ? ` (${picked.length})` : ""}</>}
               </button>
             </div>
           </motion.div>

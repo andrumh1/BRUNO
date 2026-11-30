@@ -33,7 +33,7 @@ const SECTION_PHRASES = [
 ];
 const phrasesFor = (path) => { for (const [re, list] of SECTION_PHRASES) if (re.test(path)) return list; return PHRASES; };
 const PKEY = "bruno_loader_phrase";
-export const greetingByHour = (h = new Date().getHours()) => (h >= 5 && h < 12 ? "¡Buenos días!" : h >= 12 && h < 19 ? __t("¡Buenas tardes!") : __t("¡Buenas noches!"));
+export const greetingByHour = (h = new Date().getHours()) => __t(h >= 5 && h < 12 ? __t("¡Buenos días!") : h >= 12 && h < 19 ? __t("¡Buenas tardes!") : __t("¡Buenas noches!"));
 function nextPhrase() {
   const list = phrasesFor(typeof window !== "undefined" ? window.location.pathname : "/");
   let last = ""; try { last = sessionStorage.getItem(PKEY) || ""; } catch { /* ignore */ }
@@ -45,7 +45,7 @@ function nextPhrase() {
 
 const KEY = "bruno_loader_pose";
 export const POSE_PREF_KEY = "bruno_loader_pose_pref";
-export const POSE_OPTIONS = [{ id: "auto", label: __t("Alternar") }, ...POSES.map((p) => ({ id: p.id, label: p.id === "wave" ? "Saludo" : p.id === "laptop" ? "Laptop" : __t("Caminando"), src: p.src }))];
+export const POSE_OPTIONS = [{ id: "auto", label: "Alternar" }, ...POSES.map((p) => ({ id: p.id, label: p.id === "wave" ? "Saludo" : p.id === "laptop" ? "Laptop" : "Caminando", src: p.src }))];
 /* Encadenado: una misma entrada a pantalla pasa por varios loaders seguidos (sesión → chunk → datos). Si uno aparece
  * mientras otro sigue visible o menos de CHAIN_MS tras el anterior, conserva pose, fondo, frase y progreso: se ve UNA sola carga. */
 const CHAIN_MS = 1500;
@@ -129,7 +129,7 @@ export default function BrunoLoader({ message, fullScreen = true, className = ""
         <div className={`relative mt-3 max-w-[260px] rounded-2xl px-4 py-2 text-center text-[13px] font-semibold leading-snug ${orange ? "bg-white/15 text-white" : "bg-card text-foreground border border-border/60"} shadow-sm`} data-testid="bruno-loader-phrase">
           <span className={`absolute -top-1.5 left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 ${orange ? "bg-white/15" : "bg-card border-l border-t border-border/60"}`} />
           <span className="block text-[11px] uppercase tracking-[0.14em] opacity-80 mb-0.5" data-testid="bruno-loader-greeting">{greetingByHour()}</span>
-          {phrase}
+          {__t(phrase)}
         </div>
         <img src={orange ? "/brand/logo-h-white.png" : "/brand/logo-h-orange.png"} alt="BRUNO" draggable={false} className="h-5 mt-4 opacity-90" />
         <div className="w-full mt-6" data-testid="bruno-loader-progress">

@@ -132,7 +132,7 @@ const ProductDetailPage = () => {
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      brunoToast.success('Agregado al carrito', { action: { label: 'Ver carrito', onClick: () => navigate('/mall/cart') } });
+      brunoToast.success(__t("Agregado al carrito"), { action: { label: 'Ver carrito', onClick: () => navigate('/mall/cart') } });
     } catch (error) {
       brunoToast.error(detailMsg(error) || 'Error al agregar al carrito');
     } finally {
@@ -144,7 +144,7 @@ const ProductDetailPage = () => {
   const selectedVariant = hasVariants ? (product.variants || []).find(v => v.id === variantId) : null;
   const ensureVariant = () => {
     if (hasVariants && !variantId) {
-      brunoToast.error(product.colors?.length && product.sizes?.length ? 'Elige color y talla' : 'Elige una opción');
+      brunoToast.error(product.colors?.length && product.sizes?.length ? __t("Elige color y talla") : __t("Elige una opción"));
       return false;
     }
     return true;
@@ -193,9 +193,9 @@ const ProductDetailPage = () => {
     const status = product.status === 'paused' ? 'active' : 'paused';
     await axios.put(`${API}/marketplace/products/${productId}`, { status }, { headers: { Authorization: `Bearer ${token}` } });
     setProduct(p => ({ ...p, status }));
-  }, product.status === 'paused' ? 'Publicación reactivada' : 'Publicación pausada');
+  }, product.status === 'paused' ? __t("Publicación reactivada") : __t("Publicación pausada"));
   const deleteProduct = () => {
-    if (!window.confirm('¿Eliminar esta publicación? Esta acción no se puede deshacer.')) return;
+    if (!window.confirm(__t("¿Eliminar esta publicación? Esta acción no se puede deshacer."))) return;
     ownerAction(async () => {
       await axios.delete(`${API}/marketplace/products/${productId}`, { headers: { Authorization: `Bearer ${token}` } });
       navigate('/mall/my-products');
@@ -264,7 +264,7 @@ const ProductDetailPage = () => {
     } catch (error) {
       // Fallback: copy to clipboard
       navigator.clipboard.writeText(shareLink(product));
-      brunoToast.success('Enlace copiado al portapapeles');
+      brunoToast.success(__t("Enlace copiado al portapapeles"));
       rewardShare();
     }
   };
@@ -365,7 +365,7 @@ const ProductDetailPage = () => {
           </div>
           {product.is_owner && (
             <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 px-3 py-1 text-xs font-semibold" data-testid="product-owner-badge">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Esta publicación es tuya{product.status === 'paused' ? ' · pausada' : ''}{product.status === 'sold' ? ' · vendida' : ''}
+              <CheckCircle2 className="w-3.5 h-3.5" /> {__t("Esta publicación es tuya")}{product.status === 'paused' ? ' · pausada' : ''}{product.status === 'sold' ? ' · vendida' : ''}
             </div>
           )}
           <h1 className="text-xl font-semibold">{product.title}</h1>
@@ -489,7 +489,7 @@ const ProductDetailPage = () => {
             )}
             {!product.colors?.length && !product.sizes?.length && (
               <div>
-                <p className="text-sm font-semibold mb-2">Opción</p>
+                <p className="text-sm font-semibold mb-2">{__t("Opción")}</p>
                 <div className="flex flex-wrap gap-2">
                   {product.variants.filter(v => v.active !== false).map(v => {
                     const dead = v.stock != null && v.stock <= 0;
@@ -510,7 +510,7 @@ const ProductDetailPage = () => {
         )}
         {hasVariants && product.is_owner && (
           <div className="rounded-xl border p-4 text-sm" data-testid="owner-variants">
-            <p className="font-semibold mb-2">Opciones y disponibilidad</p>
+            <p className="font-semibold mb-2">{__t("Opciones y disponibilidad")}</p>
             <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1 text-muted-foreground">
               {product.variants.map(v => <li key={v.id} className="flex justify-between gap-2"><span>{v.name}</span><span className="tabular-nums">{v.stock == null ? '∞' : v.stock}</span></li>)}
             </ul>
@@ -543,7 +543,7 @@ const ProductDetailPage = () => {
             <Truck className="w-5 h-5 text-primary" />
             <div>
               <p className="font-medium">
-                {product.shipping_available ? 'Envío disponible' : 'Sin envío - Solo retiro'}
+                {product.shipping_available ? __t("Envío disponible") : __t("Sin envío - Solo retiro")}
               </p>
               {product.shipping_cost && (
                 <p className="text-sm text-muted-foreground">
@@ -556,15 +556,15 @@ const ProductDetailPage = () => {
             <Timer className="w-5 h-5 text-primary" />
             <div>
               <p className="font-medium">{product.delivery_mode === 'prepared' ? `Se prepara en ${product.preparation_days} día${product.preparation_days === 1 ? '' : 's'}` : 'Entrega inmediata'}</p>
-              <p className="text-sm text-muted-foreground">{product.delivery_mode === 'prepared' ? 'El vendedor necesita este tiempo antes de entregar o enviar.' : 'Disponible para entregar o enviar en cuanto se confirme el pago.'}</p>
+              <p className="text-sm text-muted-foreground">{product.delivery_mode === 'prepared' ? __t("El vendedor necesita este tiempo antes de entregar o enviar.") : __t("Disponible para entregar o enviar en cuanto se confirme el pago.")}</p>
             </div>
           </div>
           {isSubscription && (
             <div className="flex items-center gap-3" data-testid="product-subscription-info">
               <Repeat className="w-5 h-5 text-primary" />
               <div>
-                <p className="font-medium">Venta por suscripción</p>
-                <p className="text-sm text-muted-foreground">Se cobra cada {SUB_LABEL[product.subscription_interval] || product.subscription_interval} hasta que canceles.</p>
+                <p className="font-medium">{__t("Venta por suscripción")}</p>
+                <p className="text-sm text-muted-foreground">{__t("Se cobra cada")} {SUB_LABEL[product.subscription_interval] || product.subscription_interval} {__t("hasta que canceles.")}</p>
               </div>
             </div>
           )}
@@ -616,14 +616,14 @@ const ProductDetailPage = () => {
         <div className="max-w-4xl mx-auto flex flex-wrap gap-3">
           {product.is_owner ? (
             <div className="w-full space-y-2" data-testid="owner-controls">
-              <p className="text-xs text-muted-foreground">Gestiona tu publicación. No puedes comprar tu propio producto.</p>
+              <p className="text-xs text-muted-foreground">{__t("Gestiona tu publicación. No puedes comprar tu propio producto.")}</p>
               <div className="flex gap-2">
-                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate(`/mall/p/${product.id}/edit`)} data-testid="owner-edit-btn"><Pencil className="w-4 h-4 mr-1.5" />Editar</Button>
+                <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate(`/mall/p/${product.id}/edit`)} data-testid="owner-edit-btn"><Pencil className="w-4 h-4 mr-1.5" />{__t("Editar")}</Button>
                 <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={toggleStatus} disabled={ownerBusy || product.status === 'sold'} data-testid="owner-toggle-status-btn">
                   {product.status === 'paused' ? <><Play className="w-4 h-4 mr-1.5" />Reactivar</> : <><Pause className="w-4 h-4 mr-1.5" />Pausar</>}
                 </Button>
                 <Button variant="outline" className="flex-1 min-w-0 px-2" onClick={() => navigate('/mall/my-products?tab=orders')} data-testid="owner-sales-btn"><Receipt className="w-4 h-4 mr-1.5" />Ventas</Button>
-                <Button variant="ghost" size="icon" className="shrink-0 text-destructive hover:text-destructive" onClick={deleteProduct} disabled={ownerBusy} title="Eliminar publicación" data-testid="owner-delete-btn"><Trash2 className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" className="shrink-0 text-destructive hover:text-destructive" onClick={deleteProduct} disabled={ownerBusy} title={__t("Eliminar publicación")} data-testid="owner-delete-btn"><Trash2 className="w-4 h-4" /></Button>
               </div>
             </div>
           ) : (
@@ -670,19 +670,19 @@ const ProductDetailPage = () => {
               ) : (
                 <>
                   {!isSubscription && (
-                    <Button variant="outline" size="icon" onClick={handleAddToCart} disabled={addingToCart || product.status !== 'active' || (availableStock != null && availableStock <= 0)} title="Agregar al carrito" data-testid="add-to-cart-btn">
+                    <Button variant="outline" size="icon" onClick={handleAddToCart} disabled={addingToCart || product.status !== 'active' || (availableStock != null && availableStock <= 0)} title={__t("Agregar al carrito")} data-testid="add-to-cart-btn">
                       {addingToCart ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingCart className="w-4 h-4" />}
                     </Button>
                   )}
                   {Number(product.price) > 0 && (
                     <Button className="flex-1 min-w-[10rem]" onClick={handleBuy} disabled={checkout.busy || product.status !== 'active' || (availableStock != null && availableStock <= 0) || dishBlocked} data-testid="product-buy-btn">
                       {checkout.busy ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : (isSubscription ? <Repeat className="w-4 h-4 mr-2" /> : <Shield className="w-4 h-4 mr-2" />)}
-                      {product.status !== 'active' ? 'No disponible' : (availableStock != null && availableStock <= 0) ? 'Agotado' : product.listing_type === "dish" && product.available_today === false ? __t("Agotado hoy") : product.listing_type === "dish" && product.store?.is_open === false ? __t("Restaurante cerrado") : isSubscription ? 'Suscribirme' : product.listing_type === "dish" ? __t("Pedir") : __t("Comprar")}
+                      {product.status !== 'active' ? __t("No disponible") : (availableStock != null && availableStock <= 0) ? 'Agotado' : product.listing_type === "dish" && product.available_today === false ? __t("Agotado hoy") : product.listing_type === "dish" && product.store?.is_open === false ? __t("Restaurante cerrado") : isSubscription ? 'Suscribirme' : product.listing_type === "dish" ? __t("Pedir") : __t("Comprar")}
                     </Button>
                   )}
                 </>
               )}
-              {checkout.quote && <div className="basis-full"><QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} onOctoB={applyOctoB} onPay={() => checkout.pay({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null, octo_b: octoB })} onCancel={() => window.location.reload()} cta={isSubscription ? "Suscribirme y pagar" : "Pagar con tarjeta"} /></div>}
+              {checkout.quote && <div className="basis-full"><QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} onOctoB={applyOctoB} onPay={() => checkout.pay({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null, octo_b: octoB })} onCancel={() => window.location.reload()} cta={isSubscription ? __t("Suscribirme y pagar") : __t("Pagar con tarjeta")} /></div>}
             </>
           )}
         </div>

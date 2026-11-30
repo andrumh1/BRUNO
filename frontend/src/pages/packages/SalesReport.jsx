@@ -42,7 +42,7 @@ export const SalesReport = () => {
           <div className="rounded-xl bg-muted p-2" data-testid="sales-total-pending"><div className="text-muted-foreground">{__t("Activados / pendientes")}</div><div className="text-lg font-bold">{t.activated} / {t.pending}</div></div>
         </div>
       )}
-      {rep && rep.rows.length === 0 && <p className="text-xs text-muted-foreground" data-testid="sales-empty">Sin ventas ni paquetes en {rep.month}.</p>}
+      {rep && rep.rows.length === 0 && <p className="text-xs text-muted-foreground" data-testid="sales-empty">{__t("Sin ventas ni paquetes en")} {rep.month}.</p>}
       {rep && rep.rows.length > 0 && (
         <div className="overflow-x-auto -mx-2">
           <table className="text-xs min-w-full" data-testid="sales-table">

@@ -12,7 +12,7 @@ import { SubcardActionSheet } from "@/components/cards/subcards/SubcardActionShe
 import { FLOWS } from "@/components/cards/subcards/SubcardFlows";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const FLOW_LABEL = { promocion: "Me interesa", combos: "Me interesa", cupon: "Obtener cupón", sellos_compra: "Mi tarjeta de sellos", sellos_visita: "Mi tarjeta de sellos", referidos: "Recomendar", catalogo: "Ver catálogo", reservas: "Reservar", cotizacion: "Pedir cotización", credencial_empleado: "Verificar credencial", solicitud_inclusion: "Pedir ser incluido", avisos_antesala: "Seguir avisos", compartir: "Compartir" };
+const FLOW_LABEL = { promocion: "Me interesa", combos: "Me interesa", cupon: "Obtener cupón", sellos_compra: "Mi tarjeta de sellos", sellos_visita: "Mi tarjeta de sellos", referidos: "Recomendar", catalogo: "Ver catálogo", reservas: "Reservar", cotizacion: "Pedir cotización", credencial_empleado: "Verificar credencial", solicitud_inclusion: "Pedir ser incluido", avisos_antesala: "Seguir avisos", compartir: __t("Compartir") };
 const STATE_LABEL = { active: "Disponible", scheduled: "Próximamente", paused: "Pausada", expired: "Finalizada", exhausted: "Agotada", draft: "Borrador", closed: "Cerrada" };
 const cache = new Map();
 

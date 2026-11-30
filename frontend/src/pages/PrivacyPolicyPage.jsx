@@ -26,7 +26,7 @@ const PrivacyPolicyPage = () => {
           <Shield className="w-5 h-5 text-primary" />
           <h1 className="text-xl font-bold leading-tight" data-testid="privacy-title">
             Privacy Policy
-            {isEs && <span className="block text-xs font-normal text-muted-foreground">Política de Privacidad</span>}
+            {isEs && <span className="block text-xs font-normal text-muted-foreground">{__t("Política de Privacidad")}</span>}
           </h1>
         </div>
       </div>
@@ -53,7 +53,7 @@ const PrivacyPolicyPage = () => {
 
           {/* Data Collection */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">1. Información que Recopilamos</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("1. Información que Recopilamos")}</h2>
             
             <h3 className="text-lg font-semibold mb-2">1.1 Información que nos proporcionas:</h3>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2 mb-4">
@@ -76,7 +76,7 @@ const PrivacyPolicyPage = () => {
 
           {/* Data Usage */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">2. Cómo Usamos tu Información</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("2. Cómo Usamos tu Información")}</h2>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
               <li>{__t("Proporcionar y mejorar nuestros servicios")}</li>
               <li>{__t("Personalizar tu experiencia")}</li>
@@ -90,7 +90,7 @@ const PrivacyPolicyPage = () => {
 
           {/* Data Sharing */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">3. Compartir Información</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("3. Compartir Información")}</h2>
             <p className="text-muted-foreground mb-4">
               {__t("No vendemos tu información personal. Podemos compartir datos con:")}
             </p>
@@ -104,7 +104,7 @@ const PrivacyPolicyPage = () => {
 
           {/* User Rights */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">4. Tus Derechos</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("4. Tus Derechos")}</h2>
             <p className="text-muted-foreground mb-4">
               {__t("Tienes derecho a:")}
             </p>
@@ -120,7 +120,7 @@ const PrivacyPolicyPage = () => {
 
           {/* Data Retention */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">5. Retención de Datos</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("5. Retención de Datos")}</h2>
             <p className="text-muted-foreground">
               Conservamos tu información mientras tu cuenta esté activa o sea necesario para proporcionarte servicios. 
               Puedes solicitar la eliminación de tu cuenta en cualquier momento desde la configuración de tu perfil.
@@ -131,7 +131,7 @@ const PrivacyPolicyPage = () => {
 
           {/* Security */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">6. Seguridad</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("6. Seguridad")}</h2>
             <p className="text-muted-foreground">
               {__t("Implementamos medidas de seguridad técnicas y organizativas para proteger tus datos, incluyendo:")}
             </p>
@@ -145,26 +145,23 @@ const PrivacyPolicyPage = () => {
 
           {/* Children */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">7. Menores de Edad</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("7. Menores de Edad")}</h2>
             <p className="text-muted-foreground">
-              BRUNO no está dirigido a menores de 13 años. No recopilamos conscientemente información de menores. 
-              Si eres padre/tutor y crees que tu hijo ha proporcionado información, contáctanos para eliminarla.
+              {__t("BRUNO no está dirigido a menores de 13 años. No recopilamos conscientemente información de menores. Si eres padre/tutor y crees que tu hijo ha proporcionado información, contáctanos para eliminarla.")}
             </p>
           </section>
 
           {/* International */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">8. Transferencias Internacionales</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("8. Transferencias Internacionales")}</h2>
             <p className="text-muted-foreground">
-              Tus datos pueden ser procesados en servidores ubicados fuera de tu país. 
-              Garantizamos que todas las transferencias cumplan con las leyes de protección de datos aplicables 
-              y se realicen con las salvaguardas adecuadas.
+              {__t("Tus datos pueden ser procesados en servidores ubicados fuera de tu país. Garantizamos que todas las transferencias cumplan con las leyes de protección de datos aplicables y se realicen con las salvaguardas adecuadas.")}
             </p>
           </section>
 
           {/* Changes */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">9. Cambios en esta Política</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("9. Cambios en esta Política")}</h2>
             <p className="text-muted-foreground">
               Podemos actualizar esta política ocasionalmente. Te notificaremos sobre cambios significativos 
               a través de la aplicación o por email. El uso continuado de BRUNO después de los cambios 
@@ -176,7 +173,7 @@ const PrivacyPolicyPage = () => {
           <section className="mb-8 p-6 bg-card rounded-2xl border" data-testid="privacy-sms-section" lang="en">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <MessageSquare className="w-5 h-5 text-primary" />
-              SMS / Text Messaging
+              {__t("SMS / Text Messaging")}
             </h2>
             <p className="text-muted-foreground mb-4">
               When you register, sign in or verify your account with a mobile phone number, Octopus Vision Company LLC
@@ -184,30 +181,28 @@ const PrivacyPolicyPage = () => {
               of that consent, and the delivery status of the messages we send you.
             </p>
             <p className="text-muted-foreground mb-4">
-              We use this information solely to send one-time verification codes (OTP), to confirm that you own the
-              number, and to protect your account. We do not send marketing or promotional text messages.
+              {__t("We use this information solely to send one-time verification codes (OTP), to confirm that you own the number, and to protect your account. We do not send marketing or promotional text messages.")}
             </p>
             <p className="text-foreground font-semibold mb-4" data-testid="privacy-sms-no-sharing">
-              We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.
+              {__t("We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.")}
             </p>
             <p className="text-muted-foreground mb-4">
-              Phone numbers are disclosed only to the telecommunications provider that delivers the messages on our behalf,
-              acting as our service provider and bound by confidentiality obligations, or when required by law.
+              {__t("Phone numbers are disclosed only to the telecommunications provider that delivers the messages on our behalf, acting as our service provider and bound by confidentiality obligations, or when required by law.")}
             </p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
-              <li><strong>Frequency:</strong> messages are sent only when you request a verification code.</li>
-              <li><strong>Opt-out:</strong> reply <strong>STOP</strong> to cancel at any time; reply <strong>HELP</strong> for help.</li>
-              <li><strong>Cost:</strong> Message and data rates may apply.</li>
-              <li><strong>Retention:</strong> your phone number and consent record are kept while your account is active and removed with your account, unless the law requires otherwise.</li>
+              <li><strong>Frequency:</strong> {__t("messages are sent only when you request a verification code.")}</li>
+              <li><strong>Opt-out:</strong> reply <strong>STOP</strong> to cancel at any time; reply <strong>HELP</strong> {__t("for help.")}</li>
+              <li><strong>Cost:</strong> {__t("Message and data rates may apply.")}</li>
+              <li><strong>Retention:</strong> {__t("your phone number and consent record are kept while your account is active and removed with your account, unless the law requires otherwise.")}</li>
             </ul>
             <p className="text-sm text-muted-foreground mt-4">
-              See also our <a href="/terms#sms-terms" className="text-primary hover:underline" data-testid="privacy-sms-terms-link">SMS Terms</a>.
+              {__t("See also our")} <a href="/terms#sms-terms" className="text-primary hover:underline" data-testid="privacy-sms-terms-link">{__t("SMS Terms")}</a>.
             </p>
           </section>
 
           {/* Contact */}
           <section className="mb-8 p-6 bg-card rounded-2xl border">
-            <h2 className="text-xl font-bold mb-4">10. Contacto</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("10. Contacto")}</h2>
             <p className="text-muted-foreground mb-4">
               {__t("Para preguntas sobre esta política o ejercer tus derechos:")}
             </p>
@@ -224,9 +219,7 @@ const PrivacyPolicyPage = () => {
               {__t("Cumplimiento Legal")}
             </h3>
             <p className="text-sm text-muted-foreground">
-              Esta política cumple con el Reglamento General de Protección de Datos (GDPR), 
-              la Ley de Privacidad del Consumidor de California (CCPA), y otras leyes de protección 
-              de datos aplicables a nivel mundial.
+              {__t("Esta política cumple con el Reglamento General de Protección de Datos (GDPR), la Ley de Privacidad del Consumidor de California (CCPA), y otras leyes de protección de datos aplicables a nivel mundial.")}
             </p>
           </section>
           <OvcAttribution variant="legal" className="pt-8 pb-6" />

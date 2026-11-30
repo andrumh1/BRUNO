@@ -6,6 +6,7 @@ import re
 import secrets
 import uuid
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -90,6 +91,18 @@ class CredentialIn(BaseModel):
 
 
 # ───────────────────────── helpers ─────────────────────────
+def _tz(name: Optional[str]):
+    try:
+        return ZoneInfo(str(name or "America/Bogota"))
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo("America/Bogota")
+
+
+def _slot_label(e: dict) -> str:
+    d = e.get("data") or {}
+    return str(d.get("local_time") or d.get("starts_at") or "")[:16].replace("T", " ")
+
+
 def _ident(user: Optional[User], guest: Optional[Guest]) -> dict:
     if user:
         return {"user_id": user.id, "user_handle": f"@{user.username}" if getattr(user, "username", None) else None, "user_name": user.name}
@@ -305,7 +318,14 @@ async def act(sid: str, body: ActBody, user: Optional[User] = Depends(get_curren
         return {"entry": _public_entry(e), "chat_url": chat_url}
 
     if flow == "booking" and body.type == "book":
-        start = _dt(p.get("starts_at"))
+        tz = _tz(cfg.get("timezone"))
+        if p.get("local_time"):  # hora de pared en la zona del negocio ("YYYY-MM-DDTHH:mm"), no la del visitante
+            try:
+                start = datetime.fromisoformat(str(p["local_time"])[:16]).replace(tzinfo=tz).astimezone(timezone.utc)
+            except ValueError:
+                start = None
+        else:
+            start = _dt(p.get("starts_at"))
         if not start or start < _now():
             raise HTTPException(status_code=400, detail={"code": "bad_slot", "message": "Elige una fecha y hora futuras"})
         _require_active(s)
@@ -315,12 +335,12 @@ async def act(sid: str, body: ActBody, user: Optional[User] = Depends(get_curren
         if dup:
             return {"entry": _public_entry(dup), "existing": True}
         await _consume(sid)
-        e = await _new_entry(s, card, "booking", ident, "pending", {"starts_at": key, "duration_min": cfg.get("duration_min") or 30, "location": cfg.get("location"), "note": str(p.get("note") or "")[:300], "people": int(p.get("people") or 1)})
+        e = await _new_entry(s, card, "booking", ident, "pending", {"starts_at": key, "timezone": str(tz), "local_time": start.astimezone(tz).strftime("%Y-%m-%dT%H:%M"), "duration_min": cfg.get("duration_min") or 30, "location": cfg.get("location"), "note": str(p.get("note") or "")[:300], "people": int(p.get("people") or 1)})
         taken = await db.subcard_entries.count_documents({"subcard_id": sid, "kind": "booking", "data.starts_at": key, "status": {"$in": ["pending", "confirmed"]}})
         if taken > cap:  # el último cupo se protege: si dos piden a la vez, solo entra el primero
             await db.subcard_entries.update_one({"id": e["id"]}, {"$set": {"status": "cancelled", "updated_at": _iso()}, "$push": {"history": _hist("sistema", "slot_full")}}); await _release(sid)
             raise HTTPException(status_code=409, detail={"code": "slot_full", "message": "Ese horario ya no tiene cupo. Elige otro."})
-        await _notify(card["user_id"], "subcard_activity", "Nueva reserva por confirmar", f"{_who(ident)} · {start.strftime('%d/%m %H:%M')} · «{title}»", edit_url, {"card_id": card["id"], "subcard_id": sid, "entry_id": e["id"]})
+        await _notify(card["user_id"], "subcard_activity", "Nueva reserva por confirmar", f"{_who(ident)} · {start.astimezone(tz).strftime('%d/%m %H:%M')} · «{title}»", edit_url, {"card_id": card["id"], "subcard_id": sid, "entry_id": e["id"]})
         return {"entry": _public_entry(e)}
 
     if flow == "quote" and body.type == "submit":
@@ -390,7 +410,7 @@ async def cancel_entry(eid: str, body: CancelBody = CancelBody(), user: Optional
     if e["kind"] in ("booking", "interest", "coupon", "catalog"):
         await _release(e["subcard_id"])
     if e["kind"] == "booking":
-        await _notify(e["owner_id"], "subcard_activity", "Reserva cancelada", f"{_who(e)} canceló su reserva del {str(e['data'].get('starts_at', ''))[:16].replace('T', ' ')}", f"/cards/{e['card_id']}/edit?tab=subcards", {"entry_id": eid})
+        await _notify(e["owner_id"], "subcard_activity", "Reserva cancelada", f"{_who(e)} canceló su reserva del {_slot_label(e)}", f"/cards/{e['card_id']}/edit?tab=subcards", {"entry_id": eid})
     return _public_entry(await db.subcard_entries.find_one({"id": eid}, {"_id": 0}))
 
 
@@ -567,7 +587,7 @@ async def entry_action(eid: str, body: ActionBody, user: User = Depends(get_curr
         await _notify(e.get("user_id"), "subcard_activity", "¡Tu tarjeta entró a la antesala!", f"«{e['data'].get('card_title')}» ya aparece en «{card.get('title')}».", f"/c/{card['id']}", {"entry_id": eid})
     elif a == "confirm":
         upd = {"status": "confirmed", "data.confirmed_at": _iso()}
-        await _notify(e.get("user_id"), "subcard_activity", "Reserva confirmada", f"{card.get('title')} confirmó tu reserva del {str(e['data'].get('starts_at', ''))[:16].replace('T', ' ')}.", "/mis-subtarjetas", {"entry_id": eid})
+        await _notify(e.get("user_id"), "subcard_activity", "Reserva confirmada", f"{card.get('title')} confirmó tu reserva del {_slot_label(e)}.", "/mis-subtarjetas", {"entry_id": eid})
     elif a == "complete":
         upd = {"status": "completed", "data.completed_at": _iso()}
     elif a == "cancel":
@@ -575,7 +595,7 @@ async def entry_action(eid: str, body: ActionBody, user: User = Depends(get_curr
         if e["kind"] in ("booking", "coupon"):
             await _release(e["subcard_id"])
         if e["kind"] == "booking":
-            await _notify(e.get("user_id"), "subcard_activity", "Reserva cancelada", f"{card.get('title')} canceló tu reserva del {str(e['data'].get('starts_at', ''))[:16].replace('T', ' ')}." + (f" {note}" if note else ""), "/mis-subtarjetas", {"entry_id": eid})
+            await _notify(e.get("user_id"), "subcard_activity", "Reserva cancelada", f"{card.get('title')} canceló tu reserva del {_slot_label(e)}." + (f" {note}" if note else ""), "/mis-subtarjetas", {"entry_id": eid})
     elif a == "revoke":
         upd = {"status": "revoked", "data.revoked_at": _iso()}
         await _notify(e["data"].get("user_id"), "subcard_activity", "Credencial retirada", f"Tu credencial en «{card.get('title')}» fue retirada.", "/mis-subtarjetas", {"entry_id": eid})

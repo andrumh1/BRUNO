@@ -60,7 +60,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
             "3. Toca 'Agregar' en la esquina superior derecha"
           ],
           storeLink: null, // Próximamente en App Store
-          storeLabel: "Próximamente en App Store"
+          storeLabel: __t("Próximamente en App Store")
         };
       case "android":
         return {
@@ -73,7 +73,7 @@ const DownloadAppButton = ({ variant = "default", size = "default", className = 
                 "3. Sigue las instrucciones en pantalla"
               ],
           storeLink: null, // Próximamente en Play Store
-          storeLabel: "Próximamente en Play Store"
+          storeLabel: __t("Próximamente en Play Store")
         };
       default:
         return {

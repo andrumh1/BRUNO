@@ -129,7 +129,7 @@ export default function LocationShareSheet({ open, onClose, toUserId, chatId, pe
             <div className="flex items-center justify-between px-5 py-3 border-b border-white/10">
               <div className="flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-purple-400" />
-                <h3 className="font-bold text-base">Compartir ubicación{peerName ? ` con ${peerName}` : ""}</h3>
+                <h3 className="font-bold text-base">{__t("Compartir ubicación")}{peerName ? ` con ${peerName}` : ""}</h3>
               </div>
               <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/10 grid place-items-center" data-testid="location-share-close"><X className="w-4 h-4" /></button>
             </div>

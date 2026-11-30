@@ -29,7 +29,7 @@ const TermsOfServicePage = () => {
           <FileText className="w-5 h-5 text-primary" />
           <h1 className="text-xl font-bold leading-tight" data-testid="terms-title">
             Terms &amp; Conditions
-            {isEs && <span className="block text-xs font-normal text-muted-foreground">Términos y Condiciones</span>}
+            {isEs && <span className="block text-xs font-normal text-muted-foreground">{__t("Términos y Condiciones")}</span>}
           </h1>
         </div>
       </div>
@@ -43,16 +43,15 @@ const TermsOfServicePage = () => {
 
           {/* Introduction */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">1. Aceptación de los Términos</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("1. Aceptación de los Términos")}</h2>
             <p className="text-muted-foreground leading-relaxed">
-              Al acceder o utilizar BRUNO ("la Plataforma"), aceptas estar sujeto a estos Términos de Servicio. 
-              Si no estás de acuerdo con alguna parte de estos términos, no podrás acceder a la Plataforma.
+              {__t("Al acceder o utilizar BRUNO (\"la Plataforma\"), aceptas estar sujeto a estos Términos de Servicio. Si no estás de acuerdo con alguna parte de estos términos, no podrás acceder a la Plataforma.")}
             </p>
           </section>
 
           {/* Service Description */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">2. Descripción del Servicio</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("2. Descripción del Servicio")}</h2>
             <p className="text-muted-foreground mb-4">
               {__t("BRUNO es una red social profesional que permite a los usuarios:")}
             </p>
@@ -67,7 +66,7 @@ const TermsOfServicePage = () => {
 
           {/* User Accounts */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">3. Cuentas de Usuario</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("3. Cuentas de Usuario")}</h2>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
               <li>{__t("Debes tener al menos 13 años para crear una cuenta")}</li>
               <li>{__t("Debes proporcionar información precisa y actualizada")}</li>
@@ -81,7 +80,7 @@ const TermsOfServicePage = () => {
           <section className="mb-8 p-6 bg-destructive/5 rounded-2xl border border-destructive/20">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <Ban className="w-5 h-5 text-destructive" />
-              4. Política de Contenido Prohibido
+              {__t("4. Política de Contenido Prohibido")}
             </h2>
             <p className="text-muted-foreground mb-4">
               {__t("Está estrictamente prohibido publicar contenido que:")}
@@ -89,7 +88,7 @@ const TermsOfServicePage = () => {
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
               <li><strong>{__t("Violencia:")}</strong> {__t("Promueva, glorifique o incite a la violencia")}</li>
               <li><strong>{__t("Odio:")}</strong> {__t("Contenga discurso de odio basado en raza, etnia, religión, género, orientación sexual o discapacidad")}</li>
-              <li><strong>{__t("Acoso:")}</strong> Acose, intimide o amenace a otros usuarios</li>
+              <li><strong>{__t("Acoso:")}</strong> {__t("Acose, intimide o amenace a otros usuarios")}</li>
               <li><strong>{__t("Contenido sexual:")}</strong> {__t("Material sexualmente explícito, pornografía o explotación")}</li>
               <li><strong>{__t("Menores:")}</strong> {__t("Cualquier contenido que involucre o explote a menores")}</li>
               <li><strong>{__t("Desinformación:")}</strong> {__t("Información falsa que pueda causar daño")}</li>
@@ -104,7 +103,7 @@ const TermsOfServicePage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <Shield className="w-5 h-5 text-primary" />
-              5. Moderación y Consecuencias
+              {__t("5. Moderación y Consecuencias")}
             </h2>
             <p className="text-muted-foreground mb-4">
               {__t("BRUNO se reserva el derecho de:")}
@@ -120,11 +119,9 @@ const TermsOfServicePage = () => {
 
           {/* Intellectual Property */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">6. Propiedad Intelectual</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("6. Propiedad Intelectual")}</h2>
             <p className="text-muted-foreground mb-4">
-              <strong>{__t("Tu contenido:")}</strong> Mantienes la propiedad de todo el contenido que publicas. 
-              Al publicar, nos otorgas una licencia mundial, no exclusiva, libre de regalías para usar, 
-              mostrar y distribuir tu contenido en la Plataforma.
+              <strong>{__t("Tu contenido:")}</strong> {__t("Mantienes la propiedad de todo el contenido que publicas. Al publicar, nos otorgas una licencia mundial, no exclusiva, libre de regalías para usar, mostrar y distribuir tu contenido en la Plataforma.")}
             </p>
             <p className="text-muted-foreground">
               <strong>{__t("Nuestra propiedad:")}</strong> {__t("BRUNO, su logo, diseño y tecnología son propiedad de Octopus Vision Company (OVC) y están protegidos por leyes de propiedad intelectual.")}
@@ -133,7 +130,7 @@ const TermsOfServicePage = () => {
 
           {/* Subscriptions */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">7. Suscripciones y Pagos</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("7. Suscripciones y Pagos")}</h2>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
               <li>{__t("Las suscripciones se renuevan automáticamente")}</li>
               <li>{__t("Puedes cancelar en cualquier momento desde tu perfil")}</li>
@@ -144,7 +141,7 @@ const TermsOfServicePage = () => {
 
           {/* Disclaimer */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">8. Exención de Responsabilidad</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("8. Exención de Responsabilidad")}</h2>
             <p className="text-muted-foreground">
               La Plataforma se proporciona "tal cual". No garantizamos que el servicio esté libre de errores 
               o interrupciones. No somos responsables del contenido publicado por los usuarios ni de las 
@@ -154,16 +151,15 @@ const TermsOfServicePage = () => {
 
           {/* Limitation of Liability */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">9. Limitación de Responsabilidad</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("9. Limitación de Responsabilidad")}</h2>
             <p className="text-muted-foreground">
-              En la máxima medida permitida por la ley, BRUNO no será responsable de daños indirectos, 
-              incidentales, especiales o consecuentes que surjan del uso de la Plataforma.
+              {__t("En la máxima medida permitida por la ley, BRUNO no será responsable de daños indirectos, incidentales, especiales o consecuentes que surjan del uso de la Plataforma.")}
             </p>
           </section>
 
           {/* Termination */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">10. Terminación</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("10. Terminación")}</h2>
             <p className="text-muted-foreground mb-4">
               {__t("Puedes eliminar tu cuenta en cualquier momento desde la configuración de tu perfil.")}
             </p>
@@ -174,17 +170,15 @@ const TermsOfServicePage = () => {
 
           {/* Changes */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">11. Modificaciones</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("11. Modificaciones")}</h2>
             <p className="text-muted-foreground">
-              Podemos modificar estos términos en cualquier momento. Te notificaremos sobre cambios 
-              significativos. El uso continuado de la Plataforma después de las modificaciones 
-              constituye tu aceptación de los nuevos términos.
+              {__t("Podemos modificar estos términos en cualquier momento. Te notificaremos sobre cambios significativos. El uso continuado de la Plataforma después de las modificaciones constituye tu aceptación de los nuevos términos.")}
             </p>
           </section>
 
           {/* Governing Law */}
           <section className="mb-8">
-            <h2 className="text-xl font-bold mb-4">12. Ley Aplicable</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("12. Ley Aplicable")}</h2>
             <p className="text-muted-foreground">
               {__t("Estos términos se rigen por las leyes aplicables en tu jurisdicción. Cualquier disputa se resolverá en los tribunales competentes.")}
             </p>
@@ -194,7 +188,7 @@ const TermsOfServicePage = () => {
           <section id="sms-terms" className="mb-8 p-6 bg-card rounded-2xl border scroll-mt-20" data-testid="terms-sms-section" lang="en">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <MessageSquare className="w-5 h-5 text-primary" />
-              SMS Terms
+              {__t("SMS Terms")}
             </h2>
             <p className="text-muted-foreground mb-4" data-testid="terms-sms-consent">
               By providing your mobile phone number and registering (or signing in) with it, you agree to receive
@@ -203,21 +197,21 @@ const TermsOfServicePage = () => {
               marketing messages.
             </p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2 mb-4">
-              <li><strong>Frequency:</strong> messages are sent only when you request a code (sign-up, sign-in, phone verification or account recovery). No recurring messages.</li>
-              <li><strong>Cost:</strong> <span data-testid="terms-sms-rates">Message and data rates may apply.</span></li>
-              <li><strong>Opt-out:</strong> reply <strong>STOP</strong> to cancel at any time. After you opt out you will not receive further messages unless you request a new code.</li>
+              <li><strong>Frequency:</strong> {__t("messages are sent only when you request a code (sign-up, sign-in, phone verification or account recovery). No recurring messages.")}</li>
+              <li><strong>Cost:</strong> <span data-testid="terms-sms-rates">{__t("Message and data rates may apply.")}</span></li>
+              <li><strong>Opt-out:</strong> reply <strong>STOP</strong> {__t("to cancel at any time. After you opt out you will not receive further messages unless you request a new code.")}</li>
               <li><strong>Help:</strong> reply <strong>HELP</strong> for help, or contact us at legal@bruno.app.</li>
-              <li><strong>Carriers:</strong> mobile carriers are not liable for delayed or undelivered messages.</li>
+              <li><strong>Carriers:</strong> {__t("mobile carriers are not liable for delayed or undelivered messages.")}</li>
             </ul>
             <p className="text-sm text-muted-foreground">
               Opting out of SMS may prevent you from signing in with your phone number; you can still sign in with your @username or Google.
-              How we handle your phone number is described in our <a href="/privacy" className="text-primary hover:underline" data-testid="terms-sms-privacy-link">Privacy Policy</a>.
+              How we handle your phone number is described in our <a href="/privacy" className="text-primary hover:underline" data-testid="terms-sms-privacy-link">{__t("Privacy Policy")}</a>.
             </p>
           </section>
 
           {/* Contact */}
           <section className="p-6 bg-card rounded-2xl border">
-            <h2 className="text-xl font-bold mb-4">13. Contacto</h2>
+            <h2 className="text-xl font-bold mb-4">{__t("13. Contacto")}</h2>
             <p className="text-muted-foreground mb-4">
               {__t("Para preguntas sobre estos términos:")}
             </p>

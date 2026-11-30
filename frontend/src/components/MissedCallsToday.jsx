@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { PhoneMissed, Phone, Video, User } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -16,7 +16,7 @@ export default function MissedCallsToday({ token }) {
       .then((r) => setCalls(r.data?.calls || [])).catch(() => setCalls([]));
   }, [token]);
   if (!calls.length) return null;
-  const fmt = (iso) => new Date(iso).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+  const fmt = (iso) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: "2-digit", minute: "2-digit" });
   return (
     <section className="max-w-2xl mx-auto px-4 pt-4" data-testid="missed-calls-today">
       <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-3">

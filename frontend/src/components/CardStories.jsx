@@ -152,7 +152,7 @@ export const CardStoriesGallery = ({ cardId, isOwner = false }) => {
       {(stories.length > 0 || isOwner) && (
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold text-sm">
-            {stories.length > 0 ? 'Catálogo' : 'Agrega tu catálogo'}
+            {stories.length > 0 ? __t("Catálogo") : __t("Agrega tu catálogo")}
           </h3>
           {isOwner && (
             <div className="flex gap-2">
@@ -162,7 +162,7 @@ export const CardStoriesGallery = ({ cardId, isOwner = false }) => {
                   size="sm"
                   onClick={() => setIsEditing(!isEditing)}
                 >
-                  {isEditing ? 'Listo' : 'Editar'}
+                  {isEditing ? 'Listo' : __t("Editar")}
                 </Button>
               )}
               <Button 

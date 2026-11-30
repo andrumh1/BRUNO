@@ -53,7 +53,7 @@ const GalleryVideo = ({ video, radius, onOpen }) => {
   return (
     <div ref={ref} className="relative aspect-square overflow-hidden w-full bg-black/40" style={{ borderRadius: radius }} data-testid="card-gallery-video">
       {near ? <video src={video.url} poster={video.poster || undefined} preload="none" playsInline loop className="w-full h-full object-cover" onClick={toggle} onEnded={() => setPlaying(false)} /> : <div className="w-full h-full" style={video.poster ? { backgroundImage: `url(${video.poster})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined} />}
-      {!playing && <button type="button" onClick={toggle} className="absolute inset-0 grid place-items-center" aria-label="Reproducir video" data-testid="card-gallery-video-play"><span className="w-11 h-11 rounded-full bg-white/85 text-black grid place-items-center shadow-lg"><Play className="w-5 h-5 ml-0.5" /></span></button>}
+      {!playing && <button type="button" onClick={toggle} className="absolute inset-0 grid place-items-center" aria-label={__t("Reproducir video")} data-testid="card-gallery-video-play"><span className="w-11 h-11 rounded-full bg-white/85 text-black grid place-items-center shadow-lg"><Play className="w-5 h-5 ml-0.5" /></span></button>}
       {video.duration ? <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 text-white text-[10px] px-1.5 py-0.5 tabular-nums">{Math.round(video.duration)} s</span> : null}
     </div>
   );

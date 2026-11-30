@@ -13,7 +13,7 @@ import {
   Zap,
   Medal
 } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -235,7 +235,7 @@ export const PointsPage = () => {
             <div className="flex items-center gap-4 mt-4 pt-4 border-t border-white/20">
               <div className="flex items-center gap-2">
                 <Flame className="w-5 h-5 text-orange-300" />
-                <span className="font-medium">{points.streak_days} días</span>
+                <span className="font-medium">{points.streak_days} {__t("días")}</span>
               </div>
               {leaderboard?.my_rank && (
                 <div className="flex items-center gap-2">
@@ -267,7 +267,7 @@ export const PointsPage = () => {
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
-            {tab === "overview" && "Cómo ganar"}
+            {tab === "overview" && __t("Cómo ganar")}
             {tab === "leaderboard" && "Ranking"}
             {tab === "history" && "Historial"}
           </button>
@@ -357,7 +357,7 @@ export const PointsPage = () => {
                 <div>
                   <p className="text-sm font-medium">{tx.description}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(tx.created_at).toLocaleDateString('es-ES', {
+                    {new Date(tx.created_at).toLocaleDateString(dateLocale(), {
                       day: 'numeric',
                       month: 'short',
                       hour: '2-digit',

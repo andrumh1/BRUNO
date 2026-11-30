@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { t as __t } from "@/contexts/LanguageContext";
 import axios from "axios";
 import { ImagePlus, Loader2, Trash2, Film } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -22,7 +23,7 @@ export const WelcomeMediaPicker = ({ media, onChange, token }) => {
     const file = e.target.files?.[0]; e.target.value = "";
     if (!file) return;
     const isVideo = file.type.startsWith("video"), isImage = file.type.startsWith("image");
-    if (!isVideo && !isImage) return brunoToast.error("Solo imagen o video");
+    if (!isVideo && !isImage) return brunoToast.error(__t("Solo imagen o video"));
     if (file.size > MAX_MB * 1024 * 1024) return brunoToast.error(`Máximo ${MAX_MB} MB`);
     let duration = null;
     if (isVideo) {
@@ -35,7 +36,7 @@ export const WelcomeMediaPicker = ({ media, onChange, token }) => {
       const r = await axios.post(`${API}/upload/chat-file`, fd, { headers: { Authorization: `Bearer ${token}` } });
       const d = r.data;
       onChange({ type: isVideo ? "video" : "image", url: d.url, poster_url: d.poster_url || null, filename: file.name, size: file.size, duration: isVideo ? Math.round((d.duration ?? duration ?? 0) * 10) / 10 : null });
-      brunoToast.success("Adjunto listo · guarda los cambios para activarlo");
+      brunoToast.success(__t("Adjunto listo · guarda los cambios para activarlo"));
     } catch (err) {
       brunoToast.error(err?.response?.data?.detail || "No se pudo subir el archivo");
     } finally { setBusy(false); }
@@ -43,7 +44,7 @@ export const WelcomeMediaPicker = ({ media, onChange, token }) => {
   return (
     <div className="space-y-2" data-testid="admin-welcome-media">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] text-muted-foreground">Adjunto del mensaje (imagen o video de hasta {WELCOME_VIDEO_MAX_S} s)</span>
+        <span className="text-[11px] text-muted-foreground">{__t("Adjunto del mensaje (imagen o video de hasta")} {WELCOME_VIDEO_MAX_S} s)</span>
         <div className="flex gap-1.5">
           <button type="button" onClick={() => input.current?.click()} disabled={busy} className="inline-flex items-center gap-1 rounded-full border px-2.5 h-7 text-[11px] font-semibold hover:bg-muted disabled:opacity-60" data-testid="admin-welcome-media-pick">
             {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImagePlus className="w-3 h-3" />}{media ? "Cambiar" : "Adjuntar"}
@@ -58,7 +59,7 @@ export const WelcomeMediaPicker = ({ media, onChange, token }) => {
           <div className="min-w-0 text-xs">
             <p className="font-semibold truncate flex items-center gap-1">{media.type === "video" ? <Film className="w-3 h-3" /> : <ImagePlus className="w-3 h-3" />}{media.filename || media.type}</p>
             <p className="text-muted-foreground">{media.type === "video" ? `Video · ${media.duration ?? "?"} s` : "Imagen"}{media.size ? ` · ${(media.size / 1024 / 1024).toFixed(1)} MB` : ""}</p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">Llega en el chat junto al texto a cada usuario nuevo.</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{__t("Llega en el chat junto al texto a cada usuario nuevo.")}</p>
           </div>
         </div>
       )}

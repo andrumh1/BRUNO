@@ -35,7 +35,7 @@ const GroupSummaryCard = ({ chatId, unreadCount, token }) => {
           <span className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center shrink-0"><Sparkles className="w-4 h-4" /></span>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold leading-tight">{__t("Lo que te perdiste")}</p>
-            <p className="text-[11px] text-muted-foreground">{state === "loading" ? "Resumiendo mensajes nuevos…" : `${data?.count} mensajes nuevos · resumen con IA`}</p>
+            <p className="text-[11px] text-muted-foreground">{state === "loading" ? __t("Resumiendo mensajes nuevos…") : `${data?.count} mensajes nuevos · resumen con IA`}</p>
           </div>
           {state === "shown" && <button onClick={dismiss} className="p-1 rounded-full hover:bg-muted text-muted-foreground" aria-label={__t("Cerrar resumen")} data-testid="group-summary-close"><X className="w-4 h-4" /></button>}
         </div>

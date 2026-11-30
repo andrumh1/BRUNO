@@ -39,7 +39,7 @@ const JobFields = ({ jd, setJD }) => (
     <Choice label={__t("Contrato")} value={jd.contract_type} onChange={(v) => setJD({ contract_type: v })} testId="job-contract" options={[{ value: "full-time", label: __t("Tiempo completo") }, { value: "part-time", label: __t("Medio tiempo") }, { value: "freelance", label: __t("Freelance") }, { value: "temporary", label: __t("Temporal") }]} />
     <Choice label={__t("Modalidad")} value={jd.remote_option} onChange={(v) => setJD({ remote_option: v })} testId="job-remote" options={[{ value: "remote", label: __t("Remoto") }, { value: "hybrid", label: __t("Híbrido") }, { value: "on-site", label: __t("Presencial") }]} />
     <div className="grid grid-cols-3 gap-3">
-      <TextField label={__t("Experiencia")} value={jd.experience_required} onChange={(v) => setJD({ experience_required: v })} placeholder="2 años" testId="job-exp" />
+      <TextField label={__t("Experiencia")} value={jd.experience_required} onChange={(v) => setJD({ experience_required: v })} placeholder={__t("2 años")} testId="job-exp" />
       <TextField label={__t("Vacantes")} type="number" value={jd.vacancies} onChange={(v) => setJD({ vacancies: Number(v) || 1 })} testId="job-vacancies" />
       <TextField label={__t("Fecha límite")} type="date" value={jd.application_deadline} onChange={(v) => setJD({ application_deadline: v })} testId="job-deadline" />
     </div>

@@ -4,12 +4,13 @@
 import React, { useContext } from "react";
 import { Link } from "react-router-dom";
 import LanguageContext from "@/contexts/LanguageContext";
+import { t as __t } from "@/contexts/LanguageContext";
 
 const TEXT = {
   es: { by: "una aplicación de", company: "OCTOPUS VISION COMPANY", rights: "Todos los derechos reservados.", legal: "Legal" },
   en: { by: "an application by", company: "OCTOPUS VISION COMPANY", rights: "All rights reserved.", legal: "Legal" },
   pt: { by: "um aplicativo de", company: "OCTOPUS VISION COMPANY", rights: "Todos os direitos reservados.", legal: "Legal" },
-  fr: { by: "une application de", company: "OCTOPUS VISION COMPANY", rights: "Tous droits réservés.", legal: "Mentions légales" },
+  fr: { by: "une application de", company: "OCTOPUS VISION COMPANY", rights: "Tous droits réservés.", legal: __t("Mentions légales") },
   it: { by: "un'applicazione di", company: "OCTOPUS VISION COMPANY", rights: "Tutti i diritti riservati.", legal: "Note legali" },
 };
 

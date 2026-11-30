@@ -111,6 +111,75 @@ def _request_country(request: Request) -> Optional[str]:
     return None
 
 
+# ─── Idioma de interfaz por país (IP real, no el idioma del dispositivo) ───
+_GEO_MEM: dict = {}
+_GEO_TTL = 60 * 60 * 24 * 30
+_PRIVATE = ("10.", "192.168.", "127.", "0.", "::1", "fc", "fd", "169.254.") + tuple(f"172.{i}." for i in range(16, 32))
+
+
+def _client_ip(request: Request) -> Optional[str]:
+    xff = request.headers.get("x-forwarded-for") or ""
+    for part in [p.strip() for p in xff.split(",") if p.strip()] + [request.headers.get("x-real-ip") or "", (request.client.host if request.client else "") or ""]:
+        if part and not part.startswith(_PRIVATE):
+            return part
+    return None
+
+
+def _header_country(request: Request) -> Optional[str]:
+    for h in ("cf-ipcountry", "x-country-code", "x-vercel-ip-country", "x-appengine-country", "fly-client-country"):
+        v = (request.headers.get(h) or "").upper()
+        if len(v) == 2 and v not in ("XX", "T1"):
+            return v
+    return None
+
+
+async def _geo_country(ip: Optional[str]) -> Optional[str]:
+    if not ip:
+        return None
+    now = datetime.now(timezone.utc).timestamp()
+    hit = _GEO_MEM.get(ip)
+    if hit and hit[1] > now:
+        return hit[0]
+    cached = await db.geo_ip_cache.find_one({"_id": ip})
+    if cached and cached.get("expires_at", 0) > now:
+        _GEO_MEM[ip] = (cached.get("country"), cached["expires_at"])
+        return cached.get("country")
+    cc = None
+    async with httpx.AsyncClient(timeout=2.5) as client:
+        for url, pick in ((f"https://ipwho.is/{ip}?fields=success,country_code", lambda j: j.get("country_code") if j.get("success", True) else None),
+                          (f"https://ipapi.co/{ip}/json/", lambda j: j.get("country_code"))):
+            try:
+                r = await client.get(url)
+                if r.status_code == 200:
+                    v = pick(r.json())
+                    if isinstance(v, str) and len(v) == 2:
+                        cc = v.upper()
+                        break
+            except Exception:  # noqa: BLE001 — proveedor caído: probamos el siguiente
+                continue
+    exp = now + (_GEO_TTL if cc else 600)
+    _GEO_MEM[ip] = (cc, exp)
+    await db.geo_ip_cache.update_one({"_id": ip}, {"$set": {"country": cc, "expires_at": exp, "updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+    return cc
+
+
+@router.get("/locale")
+async def ui_locale(request: Request, country: Optional[str] = None, device: Optional[str] = None):
+    """Idioma de interfaz recomendado: país real (cabecera del proxy o IP) → EE. UU. en · Latinoamérica/España es · resto en;
+    sin país → idioma del dispositivo (`device`, es|en) → idioma global de BRUNO. `country` permite forzar un país (pruebas)."""
+    from utils.locale import DEFAULT_LANG, lang_for_country  # noqa: PLC0415
+
+    source = "override"
+    cc = country.upper() if country and len(country) == 2 and country.isalpha() else None
+    if not cc:
+        cc = _header_country(request); source = "header"
+    if not cc:
+        cc = await _geo_country(_client_ip(request)); source = "ip"
+    if not cc:
+        source = "device" if device else "default"
+    return {"country": cc, "lang": lang_for_country(cc, device, DEFAULT_LANG), "source": source, "default_lang": DEFAULT_LANG}
+
+
 # ─── Models ──────────────────────────────────────────────────────────────────
 
 class CurrencyPreferenceInput(BaseModel):

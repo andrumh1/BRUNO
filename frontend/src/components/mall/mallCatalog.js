@@ -1,3 +1,4 @@
+import { t as __t } from "@/contexts/LanguageContext";
 /* MALL · constantes visibles compartidas (tipos de publicación, períodos, etiquetas). */
 export const MALL_TYPES = [
   { id: "product", name: "Productos", icon: "🛍️" },
@@ -7,9 +8,9 @@ export const MALL_TYPES = [
 export const TYPE_LABEL = { product: "Producto", service: "Servicio", rental: "Arriendo", dish: "Plato" };
 export const PERIOD_LABEL = { day: "día", month: "mes" };
 export const STORE_KINDS = [
-  { id: "products", name: "Tienda de productos" },
-  { id: "services", name: "Oficina de servicios" },
-  { id: "rentals", name: "Arriendos y alquileres" },
+  { id: "products", name: __t("Tienda de productos") },
+  { id: "services", name: __t("Oficina de servicios") },
+  { id: "rentals", name: __t("Arriendos y alquileres") },
   { id: "mixed", name: "Tienda mixta" },
 ];
 export const CATEGORY_ICONS = { electronics: "💻", clothing: "👕", home: "🏠", services: "🔧", vehicles: "🚗", sports: "⚽", beauty: "💄", food: "🍔", art: "🎨", other: "📦" };

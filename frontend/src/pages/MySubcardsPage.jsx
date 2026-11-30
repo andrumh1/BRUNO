@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
-import { CodeCard, EntryBadge } from "@/components/cards/subcards/SubcardFlows";
+import { CodeCard, EntryBadge, fmtSlot } from "@/components/cards/subcards/SubcardFlows";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const ICON = { coupon: Ticket, stamps: Stamp, booking: Calendar, referral_link: Link2, referral_claim: Link2, credential: ShieldCheck };
-const KIND_LABEL = { coupon: "Cupón", stamps: "Sellos", booking: "Reserva", referral_link: "Mi enlace de referido", referral_claim: "Referido", credential: "Credencial", interest: "Interés", catalog: "Pedido", quote: "Cotización", inclusion: "Inclusión" };
+const KIND_LABEL = { coupon: "Cupón", stamps: "Sellos", booking: "Reserva", referral_link: "Mi enlace de referido", referral_claim: "Referido", credential: "Credencial", interest: "Interés", catalog: "Pedido", quote: "Cotización", inclusion: __t("Inclusión") };
 
 const Entry = ({ e, onCancel }) => {
   const Icon = ICON[e.kind] || Ticket;
@@ -30,7 +30,7 @@ const Entry = ({ e, onCancel }) => {
           <p className="text-[11px] text-muted-foreground mt-0.5">
             {e.kind === "stamps" && `${d.stamps || 0}/${d.goal} ${__t("sellos")} · ${d.reward || ""}`}
             {e.kind === "coupon" && `${d.discount || ""}${d.ends_at ? ` · ${__t("hasta")} ${new Date(d.ends_at).toLocaleDateString()}` : ""}`}
-            {e.kind === "booking" && new Date(d.starts_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+            {e.kind === "booking" && fmtSlot(d, { dateStyle: "medium", timeStyle: "short" })}
             {e.kind === "referral_link" && `${d.referred || 0} ${__t("referidos")} · ${d.released || 0} ${__t("premios liberados")}`}
             {e.kind === "referral_claim" && `${__t("recomendado por")} ${d.referrer || ""}`}
             {e.kind === "credential" && `${d.role || ""}${d.location ? ` · ${d.location}` : ""} · ${__t("hasta")} ${new Date(d.expires_at).toLocaleDateString()}`}

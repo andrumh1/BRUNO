@@ -21,7 +21,7 @@ export const OctoPayBox = ({ octo, payWith, onPayWith, octoB, onOctoB, bMax, bAp
           <span className="text-muted-foreground">{__t("Pago seguro con Stripe")}</span>
         </button>
         <button type="button" disabled={!octo.a_enabled} onClick={() => onPayWith("octo_a")} className={`rounded-xl border p-2.5 text-left text-xs transition-colors disabled:opacity-40 ${payWith === "octo_a" ? "border-emerald-500 bg-emerald-500/5" : "border-border"}`} data-testid="pay-with-octo-a">
-          <span className="flex items-center gap-1.5 font-semibold"><Coins className="w-3.5 h-3.5 text-emerald-600" /> Octo Oro</span>
+          <span className="flex items-center gap-1.5 font-semibold"><Coins className="w-3.5 h-3.5 text-emerald-600" /> {__t("Octo Oro")}</span>
           <span className="text-muted-foreground block" data-testid="octo-a-balance">{__t("Tienes")} {fmtOcto(octo.a_balance, "A")} ≈ {usdOfA(octo.a_balance)}</span>
         </button>
       </div>

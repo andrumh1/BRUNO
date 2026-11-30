@@ -2,6 +2,7 @@ import axios from "axios";
 import { recordApiCall } from "@/lib/perfTelemetry";
 import { compressFormDataImages } from "@/lib/uploadOptim";
 import { refreshSession, clearSession, hasSession } from "@/lib/session";
+import { getLanguage } from "@/contexts/LanguageContext";
 
 const AUTH_ENDPOINT = /\/api\/auth\/(login|register|refresh|logout|google|native-handoff|forgot-password|reset-password)/;
 
@@ -20,6 +21,9 @@ export function setupHttp() {
 
   axios.interceptors.request.use(async (config) => {
     config.metadata = { start: performance.now() };
+    if (String(config.url || "").startsWith(API_BASE)) { // mensajes del servidor en el idioma de la interfaz
+      if (config.headers?.set) config.headers.set("X-Lang", getLanguage()); else config.headers = { ...(config.headers || {}), "X-Lang": getLanguage() };
+    }
     const method = String(config.method || "get").toLowerCase();
     if (method === "get" && !config.responseType) config.transformResponse = [optimizeCloudinary, ...defaults];
     if (typeof FormData !== "undefined" && config.data instanceof FormData) {

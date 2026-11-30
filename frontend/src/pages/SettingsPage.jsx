@@ -37,6 +37,7 @@ import {
   Smartphone,
   Languages, Sun, Monitor, Sparkles, Upload, Fingerprint, Package, CalendarDays, Store, Users, Coins, Landmark } from "lucide-react";
 import AccountSwitcherSheet from "@/components/auth/AccountSwitcherSheet";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { isNative } from "@/native/capacitor";
 import { biometricInfo, authenticateBiometric, getBiometricLock, setBiometricLock } from "@/native/biometric";
@@ -394,7 +395,7 @@ const SettingsPage = () => {
                       </button>
                     ))}
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-2">“Alternar” muestra una pose distinta en cada carga.</p>
+                  <p className="text-[11px] text-muted-foreground mt-2">{__t("“Alternar” muestra una pose distinta en cada carga.")}</p>
                 </div>
                 <div className="py-3" data-testid="custom-seal">
                   <div className="flex items-center justify-between mb-2">
@@ -414,26 +415,14 @@ const SettingsPage = () => {
                         </label>
                         {seal && <button onClick={removeSeal} className="h-9 px-3 rounded-full text-xs font-semibold bg-muted text-foreground" data-testid="custom-seal-remove">{__t("Quitar")}</button>}
                       </div>
-                      {!isPremium && <button onClick={() => navigate("/premium")} className="text-[11px] text-primary font-semibold mt-2 underline-offset-2 hover:underline" data-testid="custom-seal-upgrade">Hazte Premium para activarlo →</button>}
+                      {!isPremium && <button onClick={() => navigate("/premium")} className="text-[11px] text-primary font-semibold mt-2 underline-offset-2 hover:underline" data-testid="custom-seal-upgrade">{__t("Hazte Premium para activarlo →")}</button>}
                     </div>
                   </div>
                 </div>
                 <div className="py-3" data-testid="setting-language">
                   <span className="text-sm block mb-2">{__t("Idioma")}</span>
-                  <div className="flex gap-2">
-                    {[["es", __t("Español")], ["en", __t("English")]].map(([opt, name]) => (
-                      <button
-                        key={opt}
-                        onClick={() => setLanguage(opt)}
-                        className={`flex-1 py-2.5 rounded-xl text-xs font-medium transition-all ${language === opt ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
-                        data-testid={`language-option-${opt}`}
-                        aria-pressed={language === opt}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground mt-2">{__t("Cambia toda la interfaz de BRUNO al instante y se guarda en tu perfil. Los mensajes y posts de otros se traducen a este mismo idioma.")}</p>
+                  <LanguageSwitcher variant="segmented" />
+                  <p className="text-[11px] text-muted-foreground mt-2">{__t("«Automático» elige el idioma por tu país (EE. UU. en inglés, Latinoamérica en español). Si eliges uno, manda sobre el país y se guarda en tu cuenta y en este dispositivo.")}</p>
                 </div>
                 <div className="py-3" data-testid="settings-region-row">
                   <span className="text-sm block mb-2">{__t("Región y moneda")}</span>

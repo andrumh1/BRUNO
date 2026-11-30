@@ -34,10 +34,10 @@ const StreakCard = ({ streak }) => {
     <div className="rounded-2xl border p-4 flex items-center gap-4 bg-orange-500/5 border-orange-500/30" data-testid="octo-streak">
       <div className="w-12 h-12 rounded-full grid place-items-center bg-orange-500/15 text-orange-600 shrink-0"><Flame className="w-6 h-6" /></div>
       <div className="min-w-0 flex-1">
-        <p className="font-bold text-sm">Racha: <span data-testid="octo-streak-days">{streak.current}</span> {streak.current === 1 ? "día" : "días"} seguidos {streak.today_counted ? <span className="text-[10px] font-semibold text-emerald-600 ml-1" data-testid="octo-streak-today">· hoy ya cuenta</span> : <span className="text-[10px] font-semibold text-orange-600 ml-1" data-testid="octo-streak-pending">· interactúa hoy para no perderla</span>}</p>
+        <p className="font-bold text-sm">Racha: <span data-testid="octo-streak-days">{streak.current}</span> {streak.current === 1 ? "día" : __t("días")} seguidos {streak.today_counted ? <span className="text-[10px] font-semibold text-emerald-600 ml-1" data-testid="octo-streak-today">{__t("· hoy ya cuenta")}</span> : <span className="text-[10px] font-semibold text-orange-600 ml-1" data-testid="octo-streak-pending">{__t("· interactúa hoy para no perderla")}</span>}</p>
         <p className="text-[11px] text-muted-foreground" data-testid="octo-streak-next">
           {streak.today_counted && streak.today_bonus > 0 ? `Hoy ganaste +${streak.today_bonus} ${unit}. ` : ""}
-          {streak.next_bonus > 0 ? `Mañana (día ${streak.next_days}): +${streak.next_bonus} ${unit}.` : `Desde el día ${st.start_day}: +${st.base} ${unit}, sube +${st.step} por día hasta +${st.max}.`} Un día sin actividad la reinicia. Mejor racha: {streak.best}.
+          {streak.next_bonus > 0 ? `Mañana (día ${streak.next_days}): +${streak.next_bonus} ${unit}.` : `Desde el día ${st.start_day}: +${st.base} ${unit}, sube +${st.step} por día hasta +${st.max}.`} {__t("Un día sin actividad la reinicia. Mejor racha:")} {streak.best}.
         </p>
       </div>
     </div>
@@ -76,8 +76,8 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
     if (!idemRef.current) idemRef.current = crypto.randomUUID();
     try {
       const r = await axios.post(`${API}/octo/transfer`, { to_username: who.username, currency: cur, amount: units, note: note || null, idem: idemRef.current }, { headers: { Authorization: `Bearer ${token}` } });
-      if (r.data?.status === "pending") brunoToast.info("Transferencia en proceso", { description: "Se completará en unos segundos; revisa tu historial." });
-      else if (r.data?.status === "duplicate") brunoToast.info("Esa transferencia ya se había enviado", { description: "No se descontó dos veces." });
+      if (r.data?.status === "pending") brunoToast.info(__t("Transferencia en proceso"), { description: "Se completará en unos segundos; revisa tu historial." });
+      else if (r.data?.status === "duplicate") brunoToast.info(__t("Esa transferencia ya se había enviado"), { description: __t("No se descontó dos veces.") });
       else brunoToast.success(`Transferiste ${fmtOcto(units, cur)} a @${who.username}`);
       onDone?.(r.data); onClose();
     } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo transferir"); onDone?.(); }
@@ -88,23 +88,23 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
       <div className="absolute inset-0 bg-black/50" />
       <div className="relative w-full sm:max-w-md bg-background rounded-t-[28px] sm:rounded-3xl border p-5 space-y-4 max-h-[92vh] overflow-y-auto" style={{ paddingBottom: "calc(var(--content-bottom, 0px) + 24px)" }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between"><p className="font-bold">{__t("Transferir Octo")}</p><button onClick={onClose} className="w-8 h-8 rounded-full bg-muted grid place-items-center" data-testid="octo-transfer-close"><X className="w-4 h-4" /></button></div>
-        <p className="text-xs text-muted-foreground">Privada y sin corte: llega el mismo tipo de Octo que envías (Plata llega como Plata, Bronce como Bronce). No puedes transferirte a ti mismo.</p>
+        <p className="text-xs text-muted-foreground">{__t("Privada y sin corte: llega el mismo tipo de Octo que envías (Plata llega como Plata, Bronce como Bronce). No puedes transferirte a ti mismo.")}</p>
         <div className="grid grid-cols-3 gap-2">
           {["A", "B", "C"].map((c) => <button key={c} onClick={() => setCur(c)} className={`rounded-xl border p-2 text-left ${cur === c ? "border-primary bg-primary/5" : ""}`} data-testid={`octo-transfer-cur-${c}`}><span className="block text-[11px] font-semibold">{OCTO_SHORT[c]}</span><span className="block text-xs text-muted-foreground">{fmtOcto(balances?.[c]?.amount, c)}</span></button>)}
         </div>
         <div>
           <label className="text-xs font-medium">@usuario exacto</label>
           <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="@usuario" data-testid="octo-transfer-to" />
-          {who && !who.missing && <p className={`text-xs mt-1 flex items-center gap-1 ${who.is_self ? "text-destructive" : "text-emerald-600"}`} data-testid="octo-transfer-resolved">{who.is_self ? <><X className="w-3 h-3" /> Ese eres tú: no puedes transferirte a ti mismo</> : <><Check className="w-3 h-3" /> {who.name} · @{who.username}</>}</p>}
-          {who?.missing && <p className="text-xs mt-1 text-destructive" data-testid="octo-transfer-missing">No existe ningún usuario con ese @</p>}
+          {who && !who.missing && <p className={`text-xs mt-1 flex items-center gap-1 ${who.is_self ? "text-destructive" : "text-emerald-600"}`} data-testid="octo-transfer-resolved">{who.is_self ? <><X className="w-3 h-3" /> {__t("Ese eres tú: no puedes transferirte a ti mismo")}</> : <><Check className="w-3 h-3" /> {who.name} · @{who.username}</>}</p>}
+          {who?.missing && <p className="text-xs mt-1 text-destructive" data-testid="octo-transfer-missing">{__t("No existe ningún usuario con ese @")}</p>}
         </div>
         <div>
           <label className="text-xs font-medium">Cantidad {cur === "A" ? "(en USD; 1 USD = 100 Oro)" : `(${OCTO_SHORT[cur]})`}</label>
           <Input type="number" min="0" step={cur === "A" ? "0.01" : "1"} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={cur === "A" ? "5.00" : "100"} data-testid="octo-transfer-amount" />
           <p className="text-[11px] text-muted-foreground mt-1">Tope diario restante: {fmtOcto(left, cur)}{cur === "A" ? ` (${usdOfA(left)})` : ""}</p>
-          {units > (balances?.[cur]?.amount || 0) && <p className="text-[11px] text-destructive" data-testid="octo-transfer-insufficient">Supera tu saldo de {OCTO_SHORT[cur]}</p>}
+          {units > (balances?.[cur]?.amount || 0) && <p className="text-[11px] text-destructive" data-testid="octo-transfer-insufficient">{__t("Supera tu saldo de")} {OCTO_SHORT[cur]}</p>}
         </div>
-        <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder="Nota (opcional)" data-testid="octo-transfer-note" />
+        <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={140} placeholder={__t("Nota (opcional)")} data-testid="octo-transfer-note" />
         <Button className="w-full rounded-full" disabled={!canSend} onClick={send} data-testid="octo-transfer-send">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><ArrowLeftRight className="w-4 h-4 mr-2" /> Transferir {units > 0 ? fmtOcto(units, cur) : ""}</>}</Button>
       </div>
     </div>
@@ -121,7 +121,7 @@ export default function OctoWalletPage() {
   const [buy, setBuy] = useState(false);
   const [guide, setGuide] = useState(false);
   const headers = useMemo(() => ({ Authorization: `Bearer ${token}` }), [token]);
-  const load = () => axios.get(`${API}/octo/wallet?limit=80`, { headers }).then((r) => setData(r.data)).catch(() => brunoToast.error("No se pudo cargar la billetera"));
+  const load = () => axios.get(`${API}/octo/wallet?limit=80`, { headers }).then((r) => setData(r.data)).catch(() => brunoToast.error(__t("No se pudo cargar la billetera")));
   useEffect(() => { load(); /* eslint-disable-next-line */ }, []);
 
   if (!data) return <div className="grid place-items-center py-24"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
@@ -155,7 +155,7 @@ export default function OctoWalletPage() {
         {streak && <StreakCard streak={streak} />}
         {buy && (
           <div className="rounded-2xl border p-4" data-testid="octo-packs">
-            <p className="text-sm font-semibold mb-2">Comprar Octo Oro con tarjeta (Stripe)</p>
+            <p className="text-sm font-semibold mb-2">{__t("Comprar Octo Oro con tarjeta (Stripe)")}</p>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
               {packs.map((p) => <button key={p.id} onClick={() => checkout.pay({ kind: "credits", ref_id: "wallet", option: p.id })} disabled={checkout.busy} className="h-14 rounded-xl bg-muted hover:bg-muted/70 text-sm font-bold leading-tight" data-testid={`octo-pack-${p.id}`}>{fmtOcto(p.octo_a, "A")}<span className="block text-[11px] font-normal text-muted-foreground">{usdOfA(p.usd)}</span></button>)}
             </div>
@@ -164,17 +164,17 @@ export default function OctoWalletPage() {
         )}
 
         <section className="rounded-2xl border p-4 space-y-3" data-testid="octo-earn-table">
-          <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /><p className="font-semibold text-sm">Cómo ganar {OCTO_BRAND}</p></div>
+          <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-primary" /><p className="font-semibold text-sm">{__t("Cómo ganar")} {OCTO_BRAND}</p></div>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm">
             {Object.entries(config.earn).map(([ev, r]) => { const Icon = EVENT_ICON[ev] || TrendingUp; const got = today?.[ev] || 0; return (
               <li key={ev} className="flex items-center gap-2 min-w-0" data-testid={`octo-earn-${ev}`}>
                 <Icon className="w-4 h-4 text-muted-foreground shrink-0" />
                 <span className="flex-1 min-w-0 truncate" title={r.label}>{r.label}</span>
                 <span className={`text-xs font-semibold rounded-full border px-2 py-0.5 shrink-0 whitespace-nowrap ${CUR_STYLE[r.currency]}`}>+{fmtOcto(r.amount, r.currency)}</span>
-                {r.max_per_day != null && <span className="text-[10px] text-muted-foreground tabular-nums w-14 text-right" title="veces hoy / tope diario" data-testid={`octo-earn-today-${ev}`}>{got}/{r.max_per_day}</span>}
+                {r.max_per_day != null && <span className="text-[10px] text-muted-foreground tabular-nums w-14 text-right" title={__t("veces hoy / tope diario")} data-testid={`octo-earn-today-${ev}`}>{got}/{r.max_per_day}</span>}
               </li>); })}
           </ul>
-          <p className="text-[11px] text-muted-foreground">Las views válidas son las de siempre: ≥50 % reproducido y una por persona cada 30 min. Los topes diarios se reinician a las {config.day_reset || "00:00 UTC"}. Octo Plata y Octo Bronce se usan dentro de BRUNO; solo Octo Oro es dinero.</p>
+          <p className="text-[11px] text-muted-foreground">{__t("Las views válidas son las de siempre: ≥50 % reproducido y una por persona cada 30 min. Los topes diarios se reinician a las")} {config.day_reset || "00:00 UTC"}. Octo Plata y Octo Bronce se usan dentro de BRUNO; solo Octo Oro es dinero.</p>
         </section>
 
         <section className="space-y-3">
@@ -184,7 +184,7 @@ export default function OctoWalletPage() {
               {["all", "A", "B", "C"].map((f) => <button key={f} onClick={() => setFilter(f)} className={`h-7 px-2.5 rounded-full text-xs font-semibold ${filter === f ? "bg-primary text-primary-foreground" : "bg-muted"}`} data-testid={`octo-filter-${f}`}>{f === "all" ? "Todos" : OCTO_UNIT[f]}</button>)}
             </div>
           </div>
-          {items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="octo-history-empty">Aún no hay movimientos.</p> : (
+          {items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="octo-history-empty">{__t("Aún no hay movimientos.")}</p> : (
             <ul className="divide-y rounded-2xl border" data-testid="octo-history">
               {items.map((h) => (
                 <li key={`${h.source}-${h.id}`} className="flex items-center gap-3 px-3 py-2.5 text-sm" data-testid={`octo-move-${h.id}`}>

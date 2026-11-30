@@ -115,8 +115,7 @@ const StepFeatures = () => (
         }
         details={
           <p className="text-sm text-zinc-700 dark:text-zinc-300 mt-3 leading-relaxed">
-            Crea tarjetas digitales con QR y NFC. Drag-to-reorder, plantillas premium,
-            analytics integrado y compartibles en un toque.
+            {__t("Crea tarjetas digitales con QR y NFC. Drag-to-reorder, plantillas premium, analytics integrado y compartibles en un toque.")}
           </p>
         }
       />

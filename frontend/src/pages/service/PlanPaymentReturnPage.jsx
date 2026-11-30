@@ -1,5 +1,6 @@
 /* /servicios/pago — retorno del pago de un plan $30 (Stripe Payment Link / Checkout · Wompi). Solo con pago confirmado se abre el formulario. */
 import React, { useEffect, useRef, useState } from "react";
+import { t as __t } from "@/contexts/LanguageContext";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Clock, XCircle, FileText } from "lucide-react";
@@ -52,7 +53,7 @@ export default function PlanPaymentReturnPage() {
           {paid ? t("Pago confirmado", "Payment confirmed") : error ? t("No pudimos confirmar el pago", "We could not confirm the payment") : t("Estamos verificando tu pago", "We are verifying your payment")}
         </h1>
         <p className="text-sm text-gray-600 mb-5" data-testid="plan-return-text">
-          {paid ? t("Gracias. Tu orden quedó registrada como PAGADA. El siguiente paso es completar el formulario con la información para crear tu " + (res.plan === "B" ? "tienda." : "tarjeta."), "Thank you. Your order is registered as PAID. Next, complete the form with the information to create your " + (res.plan === "B" ? "store." : "card."))
+          {paid ? t("Gracias. Tu orden quedó registrada como PAGADA. El siguiente paso es completar el formulario con la información para crear tu " + (res.plan === "B" ? "tienda." : __t("tarjeta.")), "Thank you. Your order is registered as PAID. Next, complete the form with the information to create your " + (res.plan === "B" ? "store." : "card."))
             : error ? error
             : t("Esperamos la confirmación del proveedor. El formulario se abre solo cuando el pago esté confirmado.", "Waiting for the provider's confirmation. The form opens only once the payment is confirmed.")}
         </p>

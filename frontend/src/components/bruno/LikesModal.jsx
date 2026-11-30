@@ -74,7 +74,7 @@ function AuthorGroup({ group, defaultOpen }) {
         <BrunoAvatar userId={u.id} src={u.avatar_url} name={u.display_name || u.username} size={40} />
         <div className="flex-1 min-w-0 text-left">
           <p className="text-sm font-bold text-stone-900 truncate">{u.display_name || u.username || "Usuario"}</p>
-          <p className="text-[11px] text-stone-500">{group.count} publicación{group.count === 1 ? "" : "es"}</p>
+          <p className="text-[11px] text-stone-500">{group.count} {__t("publicación")}{group.count === 1 ? "" : "es"}</p>
         </div>
         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-orange-600 bg-orange-100 px-2 py-1 rounded-full">
           <Heart className="w-3 h-3 fill-current" /> {group.count}
@@ -143,7 +143,7 @@ export default function LikesModal({ open, onClose }) {
             <div>
               <h3 className="font-bold text-stone-900">{__t("Te dieron Like")}</h3>
               <p className="text-[11px] text-stone-500">
-                {loading ? "Cargando..." : `${data.total_likes} like${data.total_likes === 1 ? "" : "s"} · ${data.groups.length} perfil${data.groups.length === 1 ? "" : "es"}`}
+                {loading ? __t("Cargando...") : `${data.total_likes} like${data.total_likes === 1 ? "" : "s"} · ${data.groups.length} perfil${data.groups.length === 1 ? "" : "es"}`}
               </p>
             </div>
           </div>

@@ -50,7 +50,7 @@ const ContactPage = () => {
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold mb-4">{__t("Contáctanos")}</h1>
           <p className="text-xl text-muted-foreground">
-            Estamos aquí para ayudarte. Envíanos un mensaje y te responderemos pronto.
+            {__t("Estamos aquí para ayudarte. Envíanos un mensaje y te responderemos pronto.")}
           </p>
         </div>
 
@@ -60,7 +60,7 @@ const ContactPage = () => {
             <CardHeader>
               <CardTitle>{__t("Envíanos un mensaje")}</CardTitle>
               <CardDescription>
-                Completa el formulario y nos pondremos en contacto contigo lo antes posible
+                {__t("Completa el formulario y nos pondremos en contacto contigo lo antes posible")}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -71,7 +71,7 @@ const ContactPage = () => {
                   </div>
                   <h3 className="text-xl font-bold mb-2">{__t("¡Mensaje enviado!")}</h3>
                   <p className="text-muted-foreground">
-                    Gracias por contactarnos. Te responderemos pronto.
+                    {__t("Gracias por contactarnos. Te responderemos pronto.")}
                   </p>
                 </div>
               ) : (

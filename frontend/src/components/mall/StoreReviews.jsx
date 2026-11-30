@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const detail = (e) => { const d = e?.response?.data?.detail; return (d && (d.message || (typeof d === "string" ? d : null))) || null; };
@@ -34,7 +34,7 @@ export const PhotoLightbox = ({ url, onClose }) => {
   return (
     <div className="fixed inset-0 z-[10003] bg-black/90 grid place-items-center p-4" onClick={onClose} data-testid="review-lightbox">
       <img src={url} alt="" className="max-w-full max-h-full rounded-2xl object-contain" />
-      <button type="button" onClick={onClose} className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white grid place-items-center" aria-label="Cerrar" data-testid="review-lightbox-close"><X className="w-5 h-5" /></button>
+      <button type="button" onClick={onClose} className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white grid place-items-center" aria-label={__t("Cerrar")} data-testid="review-lightbox-close"><X className="w-5 h-5" /></button>
     </div>
   );
 };
@@ -105,7 +105,7 @@ const ReviewItem = ({ r, isOwner, isAdmin, mine, H, onChanged, onOpenPhoto }) =>
         <div className="w-9 h-9 rounded-full bg-muted overflow-hidden shrink-0">{r.user.avatar_url && <img src={r.user.avatar_url} alt="" className="w-full h-full object-cover" />}</div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold truncate">{r.user.name}{r.user.username ? <span className="text-muted-foreground font-normal"> · @{r.user.username}</span> : ""}</p><Stars value={r.rating} /></div>
-          <p className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString("es", { dateStyle: "medium" })} · {__t("compra verificada")} · {r.order_code}</p>
+          <p className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString(dateLocale(), { dateStyle: "medium" })} · {__t("compra verificada")} · {r.order_code}</p>
           {r.comment && <p className="text-sm mt-1 whitespace-pre-line break-words">{r.comment}</p>}
           {r.photos?.length > 0 && <div className="flex gap-1.5 mt-2" data-testid={`review-photos-${r.id}`}>{r.photos.map((u, i) => <button key={u} type="button" onClick={() => onOpenPhoto(u)} className="w-20 h-20 rounded-xl overflow-hidden border hover:opacity-90" data-testid={`review-photo-${r.id}-${i}`}><img src={u} alt="" className="w-full h-full object-cover" loading="lazy" /></button>)}</div>}
           {r.photos_hidden && <p className="text-[11px] text-muted-foreground mt-1 inline-flex items-center gap-1" data-testid={`review-photos-hidden-${r.id}`}><ImageOff className="w-3 h-3" />{__t("Fotos ocultadas por la tienda")}</p>}

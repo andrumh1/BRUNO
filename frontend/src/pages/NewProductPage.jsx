@@ -290,7 +290,7 @@ const NewProductPage = () => {
       }
     } catch (error) {
       const d = error.response?.data?.detail;
-      alert((typeof d === 'string' ? d : d?.message) || (isEdit ? 'Error al guardar los cambios' : 'Error al publicar producto'));
+      alert((typeof d === 'string' ? d : d?.message) || (isEdit ? __t("Error al guardar los cambios") : __t("Error al publicar producto")));
     } finally {
       setLoading(false);
     }

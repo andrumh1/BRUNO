@@ -1,10 +1,10 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Play, Hash, Store, MessageSquare, Sparkles, Building2, BadgeCheck, Lock, CreditCard, Clock } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const fmtDuration = (s) => { if (!s) return null; const m = Math.floor(s / 60); const r = Math.round(s % 60); return `${m}:${String(r).padStart(2, "0")}`; };
-const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
+const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
 const Avatar = ({ src, size = "w-10 h-10", fallback }) => (
   <div className={`${size} rounded-full bg-foreground/[0.08] overflow-hidden shrink-0 grid place-items-center text-xs font-bold text-muted-foreground`}>{src ? <img src={src} alt="" className="w-full h-full object-cover" loading="lazy" /> : (fallback || "").slice(0, 1).toUpperCase()}</div>
 );
@@ -83,14 +83,14 @@ export function SearchResultItem({ item, onOpen, onFollow }) {
       return (
         <Row onClick={open} testid={tid}>
           <Avatar src={item.author?.avatar} fallback={item.author?.name} size="w-9 h-9" />
-          <div className="min-w-0 flex-1"><p className="text-sm line-clamp-2">“{item.snippet}”</p><p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1"><MessageSquare className="w-3 h-3" />{item.author?.name} en {item.post?.is_video ? "un reel" : "una publicación"}: {item.post?.preview || "(sin texto)"}</p></div>
+          <div className="min-w-0 flex-1"><p className="text-sm line-clamp-2">“{item.snippet}”</p><p className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1"><MessageSquare className="w-3 h-3" />{item.author?.name} en {item.post?.is_video ? __t("un reel") : __t("una publicación")}: {item.post?.preview || "(sin texto)"}</p></div>
         </Row>
       );
     case "ai_private":
       return (
         <Row onClick={open} testid={tid}>
           <div className="w-10 h-10 rounded-full bg-primary/10 grid place-items-center shrink-0"><Sparkles className="w-5 h-5 text-primary" /></div>
-          <div className="min-w-0 flex-1"><p className="text-sm font-medium truncate">{item.question}</p><p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{item.snippet}</p><p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1"><Clock className="w-3 h-3" />{fmtDate(item.created_at)} · solo tú lo ves</p></div>
+          <div className="min-w-0 flex-1"><p className="text-sm font-medium truncate">{item.question}</p><p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{item.snippet}</p><p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1"><Clock className="w-3 h-3" />{fmtDate(item.created_at)} {__t("· solo tú lo ves")}</p></div>
         </Row>
       );
     default:

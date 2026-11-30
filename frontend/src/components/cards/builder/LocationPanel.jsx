@@ -5,7 +5,7 @@ import { MapPin, Search, Loader2, AlertTriangle, Check } from "lucide-react";
 import { APIProvider, Map, AdvancedMarker } from "@vis.gl/react-google-maps";
 import { Section } from "./controls";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const KEY = process.env.REACT_APP_GOOGLE_MAPS_API_KEY;
@@ -72,7 +72,7 @@ export default function LocationPanel({ card, update, token }) {
       <button type="button" onClick={() => setShowMap((v) => !v)} className="text-xs text-primary font-semibold" data-testid="location-toggle-map">{showMap ? __t("Ocultar mapa") : __t("Elegir tocando el mapa")}</button>
       {showMap && KEY && (
         <div className="h-56 rounded-xl overflow-hidden border border-border" data-testid="location-map">
-          <APIProvider apiKey={KEY}>
+          <APIProvider apiKey={KEY} language={getLanguage()}>
             <Map defaultCenter={center} defaultZoom={hasCoords ? 15 : 11} mapId={MAP_ID} gestureHandling="greedy" disableDefaultUI onClick={(e) => { const ll = e.detail?.latLng; if (ll) setCoords(ll.lat, ll.lng); }} style={{ width: "100%", height: "100%" }}>
               {hasCoords && <AdvancedMarker position={{ lat: loc.lat, lng: loc.lng }} />}
             </Map>

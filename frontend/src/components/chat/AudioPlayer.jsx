@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { t as __t } from "@/contexts/LanguageContext";
 import { Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -127,7 +128,7 @@ const AudioPlayer = ({ url, mp3Url, isOwn }) => {
           />
         </div>
         <span className={`text-xs ${isOwn ? "text-white/70" : "text-muted-foreground"}`}>
-          {error ? "No se pudo reproducir" : fmt(duration)}
+          {error ? __t("No se pudo reproducir") : fmt(duration)}
         </span>
       </div>
     </div>

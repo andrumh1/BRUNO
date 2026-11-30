@@ -75,7 +75,7 @@ export default function SeriesGrid({ token }) {
         <h2 className="text-base font-bold mb-2">{__t("Series publicadas")}</h2>
         {pub === null ? <div className="grid place-items-center py-16" data-testid="series-loading"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
           : error ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="series-error">{__t("No pudimos cargar las series. Inténtalo de nuevo.")}</p>
-          : pub.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="series-empty">Aún no hay series publicadas. {token ? __t("¡Crea la primera!") : __t("Inicia sesión para crear la tuya.")}</p>
+          : pub.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="series-empty">{__t("Aún no hay series publicadas.")} {token ? __t("¡Crea la primera!") : __t("Inicia sesión para crear la tuya.")}</p>
           : <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{pub.map((s) => <SeriesCard key={s.id} s={s} onOpen={open} />)}</div>}
       </section>
     </div>

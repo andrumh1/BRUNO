@@ -135,7 +135,7 @@ export default function VideoCallModal({ isOpen, onClose, roomUrl, remoteUserNam
             {[0, 1, 2].map((i) => <span key={i} className="absolute inset-0 rounded-full bg-orange-500/20" style={{ animation: "pulse 1.6s ease-out infinite", animationDelay: `${i * 0.5}s`, transform: `scale(${1.4 + i * 0.3})` }} />)}
             <Avatar url={remoteAvatarUrl} />
           </div>
-          <p className="mt-8 text-[11px] uppercase tracking-[0.3em] text-white/55">Llamada {callType === "audio" ? "de voz" : "de video"} entrante</p>
+          <p className="mt-8 text-[11px] uppercase tracking-[0.3em] text-white/55">Llamada {callType === "audio" ? __t("de voz") : __t("de video")} entrante</p>
           <h2 className="mt-2 text-2xl font-bold" data-testid="incoming-caller-name">{remoteUserName}</h2>
         </motion.div>
         <div className="mt-14 flex items-end justify-center gap-14 w-full px-8">

@@ -16,7 +16,7 @@ import {
   Mail,
   Globe
 } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const BeaconsStyleCard = ({ 
   card, 
@@ -44,7 +44,7 @@ const BeaconsStyleCard = ({
       personal: "Personal", empresarial: "Empresa", negocio: "Negocio",
       servicios: "Servicios", lugares: "Lugar", guardian: "Guardian",
       curriculum: "CV", mascotas: "Mascota", oferta_trabajo: "Oferta de Trabajo",
-      busqueda_personal: "Busqueda de Personal", solicitud_servicio: "Solicitud de Servicio"
+      busqueda_personal: "Busqueda de Personal", solicitud_servicio: __t("Solicitud de Servicio")
     };
     return labels[type] || type;
   };
@@ -208,7 +208,7 @@ const BeaconsStyleCard = ({
               )}
               {jobDetails.experience_required && (
                 <span className="px-2.5 py-1 rounded-full text-[11px] font-medium" style={{ backgroundColor: `${fg}12` }}>
-                  {jobDetails.experience_required === "entry" ? "Sin experiencia" :
+                  {jobDetails.experience_required === "entry" ? __t("Sin experiencia") :
                    jobDetails.experience_required === "junior" ? "1-2 anos" :
                    jobDetails.experience_required === "mid" ? "3-5 anos" :
                    jobDetails.experience_required === "senior" ? "5+ anos" : "10+ anos"}
@@ -225,7 +225,7 @@ const BeaconsStyleCard = ({
               )}
               {jobDetails.application_deadline && (
                 <div className="flex items-center gap-1 text-[10px] opacity-60 px-2.5 py-1 rounded-full" style={{ backgroundColor: `${fg}08` }}>
-                  <Clock className="w-3 h-3" /> Hasta: {new Date(jobDetails.application_deadline).toLocaleDateString("es-ES")}
+                  <Clock className="w-3 h-3" /> Hasta: {new Date(jobDetails.application_deadline).toLocaleDateString(dateLocale())}
                 </div>
               )}
             </div>

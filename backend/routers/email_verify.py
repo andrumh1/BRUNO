@@ -60,8 +60,10 @@ async def send_verification(user: dict, ip: str = "") -> bool:
     await db.email_verifications.insert_one({"id": str(uuid.uuid4()), "user_id": user["id"], "email": user["email"], "token_hash": _h(raw), "code_hash": _h(code),
                                              "attempts": 0, "used": False, "ip": ip, "created_at": now.isoformat(), "expires_at": now + timedelta(hours=VERIFY_TTL_HOURS)})
     try:
-        from utils.email import send_email, verify_email_html
-        await send_email(to=user["email"], subject="Confirma tu correo de BRUNO", html=verify_email_html(name=user.get("name") or "", verify_url=f"{_base_url()}/verify-email?token={raw}", code=code, hours=VERIFY_TTL_HOURS))
+        from utils.email import send_email, verify_email_html, ACCOUNT_EMAIL_SUBJECTS
+        from utils.locale import recipient_lang
+        lang = await recipient_lang(user["id"])
+        await send_email(to=user["email"], subject=ACCOUNT_EMAIL_SUBJECTS[lang]["verify"], html=verify_email_html(name=user.get("name") or "", verify_url=f"{_base_url()}/verify-email?token={raw}", code=code, hours=VERIFY_TTL_HOURS, lang=lang))
         return True
     except Exception as e:
         logger.warning(f"verification email failed for {user['email']}: {getattr(e, 'detail', e)}")
@@ -173,7 +175,10 @@ async def _alert_new_login(user: dict, device: str, ip: str) -> None:
         logger.warning(f"login alert notification failed: {e}")
     try:
         from utils.email import send_email, new_login_html
-        await send_email(to=user["email"], subject="Nuevo inicio de sesión en tu cuenta BRUNO", html=new_login_html(name=user.get("name") or "", when=when, device=device, ip=ip or "desconocida", settings_url=f"{_base_url()}/settings"))
+        from utils.email import ACCOUNT_EMAIL_SUBJECTS
+        from utils.locale import recipient_lang
+        lang = await recipient_lang(user["id"])
+        await send_email(to=user["email"], subject=ACCOUNT_EMAIL_SUBJECTS[lang]["login"], html=new_login_html(name=user.get("name") or "", when=when, device=device, ip=ip or ("unknown" if lang == "en" else "desconocida"), settings_url=f"{_base_url()}/settings", lang=lang))
         await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user["id"], "action": "login_alert_sent", "device": device, "ip": ip, "created_at": _now().isoformat()})
     except Exception as e:
         logger.warning(f"login alert email failed for {user['email']}: {getattr(e, 'detail', e)}")

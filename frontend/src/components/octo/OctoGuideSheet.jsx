@@ -63,7 +63,7 @@ export const OctoGuideSheet = ({ open, onClose, config }) => {
       <div className="relative w-full sm:max-w-lg bg-background rounded-t-[28px] sm:rounded-3xl border p-5 space-y-4 max-h-[92vh] overflow-y-auto" style={{ paddingBottom: "calc(var(--content-bottom, 0px) + 1.25rem)" }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <p className="font-bold text-base flex items-center gap-2"><Info className="w-4 h-4 text-primary" />{__t("¿Qué es Octo?")}</p>
-          <button onClick={onClose} className="w-8 h-8 rounded-full bg-muted grid place-items-center" aria-label="Cerrar" data-testid="octo-guide-close"><X className="w-4 h-4" /></button>
+          <button onClick={onClose} className="w-8 h-8 rounded-full bg-muted grid place-items-center" aria-label={__t("Cerrar")} data-testid="octo-guide-close"><X className="w-4 h-4" /></button>
         </div>
         <p className="text-sm text-muted-foreground">{__t("Octo es el sistema de monedas de BRUNO. Son tres y cada una tiene un origen y un uso distinto:")}</p>
         {guide.map((g) => { const s = STYLE[g.cur]; return (

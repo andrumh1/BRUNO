@@ -1,0 +1,153 @@
+"""Idioma de interfaz por país y por destinatario + traducción de textos del servidor (ES → EN).
+
+- lang_for_country(): EE. UU. → en · Latinoamérica y España → es · resto → en · desconocido → idioma del dispositivo → idioma global.
+- recipient_lang(): idioma del destinatario (preferencia explícita > idioma resuelto en su último arranque > global).
+- tr(): diccionario estático backend/i18n/en.json (mensajes de error, títulos de notificación, correos).
+- translate_cached(): textos dinámicos (cuerpos de notificación) con caché en db.translations; nunca lanza.
+"""
+import hashlib
+import json
+import logging
+import os
+import re
+from contextvars import ContextVar
+from typing import Iterable, Optional
+
+from fastapi import Request
+
+from utils.database import db
+
+logger = logging.getLogger(__name__)
+
+SUPPORTED = ("es", "en")
+DEFAULT_LANG = "es"
+LATAM = {"MX", "GT", "BZ", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY", "BR", "CU", "DO", "PR", "HT", "GY", "SR", "GF"}
+SPANISH_COUNTRIES = LATAM | {"ES", "GQ"}
+
+_DICT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "i18n", "en.json")
+try:
+    with open(_DICT_PATH, encoding="utf-8") as fh:
+        _EN: dict = json.load(fh)
+except (OSError, ValueError):
+    _EN = {}
+
+
+def norm_lang(v: Optional[str]) -> Optional[str]:
+    v = str(v or "").lower()[:2]
+    return v if v in SUPPORTED else None
+
+
+def lang_for_country(country: Optional[str], device_lang: Optional[str] = None, default: str = DEFAULT_LANG) -> str:
+    cc = str(country or "").upper()
+    if cc == "US":
+        return "en"
+    if cc in SPANISH_COUNTRIES:
+        return "es"
+    if len(cc) == 2:
+        return "en"
+    return norm_lang(device_lang) or default
+
+
+LANG_CTX: ContextVar[str] = ContextVar("bruno_lang", default=DEFAULT_LANG)
+
+
+def current_lang() -> str:
+    """Idioma de la petición en curso (lo fija el middleware); sirve para pasar `locale` a Stripe y otros proveedores."""
+    return LANG_CTX.get()
+
+
+def request_lang(request: Optional[Request]) -> str:
+    """Idioma de la interfaz que envía el cliente (X-Lang) o, si no, Accept-Language."""
+    if request is None:
+        return DEFAULT_LANG
+    h = request.headers.get("x-lang") or (request.headers.get("accept-language") or "").split(",")[0]
+    return norm_lang(h) or DEFAULT_LANG
+
+
+async def recipient_lang(user_id: Optional[str]) -> str:
+    if not user_id:
+        return DEFAULT_LANG
+    pref = await db.user_preferences.find_one({"user_id": user_id}, {"_id": 0, "language": 1, "language_resolved": 1}) or {}
+    return norm_lang(pref.get("language")) or norm_lang(pref.get("language_resolved")) or DEFAULT_LANG
+
+
+def tr(text: Optional[str], lang: str) -> Optional[str]:
+    """Traducción estática; devuelve el texto original si no hay entrada."""
+    if not text or lang == "es":
+        return text
+    return _EN.get(text, text)
+
+
+def tr_detail(detail, lang: str):
+    """Traduce el `detail` de un HTTPException (str o dict con message)."""
+    if lang == "es" or detail is None:
+        return detail
+    if isinstance(detail, str):
+        return tr(detail, lang)
+    if isinstance(detail, dict):
+        out = dict(detail)
+        for k in ("message", "detail", "hint"):
+            if isinstance(out.get(k), str):
+                out[k] = tr(out[k], lang)
+        return out
+    return detail
+
+
+_HASHTAG = re.compile(r"#[\w\u00C0-\u024F]+")
+
+
+async def translate_cached(texts: Iterable[Optional[str]], lang: str) -> dict:
+    """Traduce en lote textos dinámicos (ES → lang) con caché por hash. Devuelve {original: traducción}; ante cualquier fallo deja el original."""
+    todo = [t for t in dict.fromkeys(x for x in texts if isinstance(x, str) and x.strip()) if t]
+    if lang == "es" or not todo:
+        return {t: t for t in todo}
+    out = {t: _EN[t] for t in todo if t in _EN}
+    rest = [t for t in todo if t not in out]
+    keys = {t: hashlib.sha1(f"{lang}:{t}".encode()).hexdigest() for t in rest}
+    if keys:
+        async for c in db.translations.find({"key": {"$in": list(keys.values())}}, {"_id": 0, "key": 1, "translated": 1}):
+            for t, k in keys.items():
+                if c["key"] == k and c.get("translated"):
+                    out[t] = c["translated"]
+    missing = [t for t in rest if t not in out]
+    if missing:
+        try:
+            from emergentintegrations.llm.chat import LlmChat, UserMessage  # noqa: PLC0415
+
+            api_key = os.environ.get("EMERGENT_LLM_KEY")
+            if not api_key:
+                raise RuntimeError("no llm key")
+            chat = LlmChat(api_key=api_key, session_id="notif-i18n", system_message=(
+                "You translate short Spanish app notifications into natural, concise US English. Return ONLY a JSON object mapping each original "
+                "string to its translation. Keep names, @mentions, #hashtags, numbers, emojis, «quoted titles» and placeholders unchanged. "
+                "Any segment after a ' · ' separator or inside «» / “” quotes is a user-written name or title: copy it verbatim, never translate it.")).with_model("openai", "gpt-5.4-mini")
+            raw = (await chat.send_message(UserMessage(text=json.dumps(missing[:60], ensure_ascii=False)))).strip()
+            if raw.startswith("```"):
+                raw = raw.split("\n", 1)[1].rsplit("```", 1)[0]
+            data = json.loads(raw)
+            docs = []
+            for t in missing:
+                v = data.get(t)
+                if isinstance(v, str) and v.strip():
+                    out[t] = v.strip()
+                    docs.append({"key": keys[t], "target": lang, "text": t, "translated": v.strip(), "detected": "es", "source": "notif"})
+            if docs:
+                await db.translations.insert_many(docs, ordered=False)
+        except Exception as e:  # noqa: BLE001 — la notificación sale en español antes que no salir
+            logger.warning(f"translate_cached failed: {str(e)[:120]}")
+    for t in todo:
+        out.setdefault(t, t)
+    return out
+
+
+async def localize_notification(doc: dict, lang: str) -> dict:
+    """Traduce los campos visibles de una notificación (title/body/message/preview) al idioma del destinatario."""
+    if lang == "es":
+        return doc
+    fields = [k for k in ("title", "body", "message") if isinstance(doc.get(k), str)]
+    if not fields:
+        return doc
+    m = await translate_cached([doc[k] for k in fields], lang)
+    for k in fields:
+        doc[k] = m.get(doc[k], doc[k])
+    return doc

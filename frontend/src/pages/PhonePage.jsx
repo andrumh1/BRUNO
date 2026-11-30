@@ -90,9 +90,9 @@ export default function PhonePage() {
                   {__t("Al solicitar el código aceptas recibir mensajes SMS de Octopus Vision Company LLC (BRUNO).")}{" "}
                   Message and data rates may apply.{" "}
                   {__t("Revisa nuestros")}{" "}
-                  <Link to="/terms" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="phone-terms-link">Terms of Service</Link>
+                  <Link to="/terms" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="phone-terms-link">{__t("Terms of Service")}</Link>
                   {" "}{__t("y nuestra")}{" "}
-                  <Link to="/privacy" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="phone-privacy-link">Privacy Policy</Link>.
+                  <Link to="/privacy" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="phone-privacy-link">{__t("Privacy Policy")}</Link>.
                 </p>
               </form>
             ) : (

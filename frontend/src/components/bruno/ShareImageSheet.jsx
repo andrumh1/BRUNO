@@ -21,7 +21,7 @@ const PRESETS = [["#FF6A00", "Naranja"], ["#F9F1EA", "Crema"], ["#474747", "Gris
 async function publishStory(blob, { token, caption, link, music, scheduledAt }) {
   const fd = new FormData(); fd.append("file", new File([blob], "bruno-story.png", { type: "image/png" }));
   const up = await axios.post(`${API}/upload/image?folder=bruno/stories&aspect=story`, fd, { headers: { Authorization: `Bearer ${token}` } });
-  const body = { media_url: up.data.url, media_type: "image", caption: (caption || "").slice(0, 200), link_url: link || null, link_text: link ? "Ver en BRUNO" : null, duration: music ? 15 : 7 };
+  const body = { media_url: up.data.url, media_type: "image", caption: (caption || "").slice(0, 200), link_url: link || null, link_text: link ? __t("Ver en BRUNO") : null, duration: music ? 15 : 7 };
   if (music) body.music = { trackId: music.track.id, title: music.track.title, artist: music.track.artist, url: music.track.url || music.track.preview_url || music.track.audio_url, volume: music.volume, start: music.start, end: music.end };
   if (scheduledAt) body.scheduled_at = new Date(scheduledAt).toISOString();
   const r = await axios.post(`${API}/stories/`, body, { headers: { Authorization: `Bearer ${token}` } });
@@ -71,7 +71,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
     if (scheduledAt && new Date(scheduledAt).getTime() < Date.now() + 60000) { brunoToast.error(__t("Elige una hora futura para programar")); throw new Error("hora"); }
     const res = await publishStory(out.blob, { token, caption: out.text, link: out.link, music, scheduledAt });
     if (res?.scheduled) brunoToast.success(__t("Historia programada"), { description: `Se publicará el ${new Date(res.scheduled_at).toLocaleString()}` });
-    else brunoToast.publish("¡Historia publicada en BRUNO!", { description: music ? `Con “${music.track.title}” de fondo.` : "Ya la pueden ver tus seguidores." });
+    else brunoToast.publish("¡Historia publicada en BRUNO!", { description: music ? `Con “${music.track.title}” de fondo.` : __t("Ya la pueden ver tus seguidores.") });
   };
   const run = async (mode) => {
     if (busy) return; setBusy(mode);
@@ -138,7 +138,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
               <div className="flex items-center justify-between gap-2">
                 <button onClick={() => setMusicOpen(true)} className="flex items-center gap-2 text-sm font-medium" data-testid="story-music-btn">
                   <span className="w-8 h-8 rounded-full bg-primary/10 text-primary grid place-items-center"><Music2 className="w-4 h-4" /></span>
-                  <span className="text-left"><span className="block">{__t("Música de fondo")}</span><span className="block text-[11px] text-muted-foreground truncate max-w-[180px]" data-testid="story-music-label">{music ? `${music.track.title}${music.track.artist ? ` · ${music.track.artist}` : ""}` : "Elige una canción del catálogo"}</span></span>
+                  <span className="text-left"><span className="block">{__t("Música de fondo")}</span><span className="block text-[11px] text-muted-foreground truncate max-w-[180px]" data-testid="story-music-label">{music ? `${music.track.title}${music.track.artist ? ` · ${music.track.artist}` : ""}` : __t("Elige una canción del catálogo")}</span></span>
                 </button>
                 {music && <button onClick={() => setMusic(null)} className="text-[11px] text-muted-foreground underline" data-testid="story-music-remove">{__t("Quitar")}</button>}
               </div>
@@ -154,7 +154,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
           )}
           {stats && stats.totals.scans > 0 && (
             <div className="rounded-2xl border border-border/60 p-3" data-testid="share-stats">
-              <div className="flex items-center gap-2 text-sm font-medium mb-2"><BarChart3 className="w-4 h-4 text-primary" /> {stats.totals.scans} escaneo{stats.totals.scans === 1 ? "" : "s"} de tus imágenes</div>
+              <div className="flex items-center gap-2 text-sm font-medium mb-2"><BarChart3 className="w-4 h-4 text-primary" /> {stats.totals.scans} escaneo{stats.totals.scans === 1 ? "" : "s"} {__t("de tus imágenes")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {Object.entries(stats.totals.networks).sort((a, b) => b[1] - a[1]).map(([n, c]) => (
                   <span key={n} className="text-[11px] px-2 py-0.5 rounded-full bg-muted text-foreground" data-testid={`share-stats-${n}`}>{NETWORK_LABELS[n] || n} · {c}</span>
@@ -165,7 +165,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
           <MusicPicker open={musicOpen} onClose={() => setMusicOpen(false)} onApply={setMusic} current={music} />
           {history.length > 0 && (
             <div data-testid="share-history">
-              <p className="text-sm font-medium mb-2">{__t("Recientes")} <span className="text-muted-foreground font-normal text-xs">· vuelve a compartir sin regenerar</span></p>
+              <p className="text-sm font-medium mb-2">{__t("Recientes")} <span className="text-muted-foreground font-normal text-xs">{__t("· vuelve a compartir sin regenerar")}</span></p>
               <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1">
                 {history.map((h) => (
                   <HistoryThumb key={h.id} item={h} busy={busy} stat={scansFor(h.id)} onShare={() => reuse(h, "share")} onStory={() => reuse(h, "story")} onRemove={async () => { await removeFromHistory(h.id); setHistory((l) => l.filter((x) => x.id !== h.id)); }} />

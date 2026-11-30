@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const SCOPE = { all: "Todo", live_ticket: "Entradas a lives", gift: "Regalos", marketplace: "MALL" };
@@ -36,7 +36,7 @@ const CouponRow = ({ c, st, onToggle, onDelete, onStory, storyBusy }) => {
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
         <p className="font-mono font-bold tracking-wider">{c.code} <span className="font-sans font-semibold text-primary ml-1">−{value}</span></p>
-        <p className="text-[11px] text-muted-foreground">{SCOPE[c.applies_to] || c.applies_to} · usos {c.uses_count}{c.max_uses ? `/${c.max_uses}` : ""}{c.expires_at ? ` · caduca ${new Date(c.expires_at).toLocaleDateString("es")}` : ""}</p>
+        <p className="text-[11px] text-muted-foreground">{SCOPE[c.applies_to] || c.applies_to} · usos {c.uses_count}{c.max_uses ? `/${c.max_uses}` : ""}{c.expires_at ? ` · caduca ${new Date(c.expires_at).toLocaleDateString(dateLocale())}` : ""}</p>
         <p className="text-[11px] font-semibold" data-testid={`coupon-status-${c.code}`}>{c.expired ? "Caducado" : c.exhausted ? "Agotado" : c.active ? __t("Activo") : "Desactivado"}</p>
       </div>
       {c.active && !dead && <button onClick={() => shareCoupon(c)} className="w-9 h-9 rounded-full bg-primary/10 text-primary grid place-items-center" aria-label={__t("Compartir cupón")} data-testid={`coupon-share-${c.code}`}><Share2 className="w-4 h-4" /></button>}
@@ -102,7 +102,7 @@ export const CouponsPanel = ({ token }) => {
           <input type="number" min="1" value={form.max_uses} onChange={set("max_uses")} placeholder={__t("Límite de usos (opcional)")} className="h-10 rounded-xl border bg-background px-3" data-testid="coupon-form-max-uses" />
           <label className="col-span-2 text-[11px] text-muted-foreground">{__t("Caducidad (opcional)")}<input type="date" value={form.expires_at} onChange={set("expires_at")} className="mt-1 w-full h-10 rounded-xl border bg-background px-3 text-sm text-foreground" data-testid="coupon-form-expires" /></label>
           <Button variant="outline" className="rounded-full" onClick={() => { setOpen(false); setForm(EMPTY); }} data-testid="coupon-form-cancel">{__t("Cancelar")}</Button>
-          <Button className="rounded-full" onClick={create} disabled={busy || form.code.trim().length < 3 || (form.mode === "pct" ? !form.pct : !form.amount)} data-testid="coupon-form-submit">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Crear cupón"}</Button>
+          <Button className="rounded-full" onClick={create} disabled={busy || form.code.trim().length < 3 || (form.mode === "pct" ? !form.pct : !form.amount)} data-testid="coupon-form-submit">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Crear cupón")}</Button>
         </div>
       )}
       {list === null ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : list.length === 0 ? <p className="text-xs text-muted-foreground" data-testid="coupons-empty">{__t("Aún no tienes cupones.")}</p> : <div className="space-y-2" data-testid="coupons-list">{list.map((c) => <CouponRow key={c.id} c={c} st={stats[c.id]} onToggle={toggle} onDelete={remove} storyBusy={storyBusy === c.id} onStory={async (cp) => {

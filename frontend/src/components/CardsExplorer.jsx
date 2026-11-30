@@ -130,7 +130,7 @@ export default function CardsExplorer({ compact = false }) {
       {!loading && isSuggestions && filtered.length > 0 && <p className="text-[11px] text-muted-foreground px-1" data-testid="cards-suggestions-hint">{__t("Sugerencias para ti. Busca o elige una categoría para ver más.")}</p>}
       {loading && <div className="py-12 text-center"><div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" /></div>}
       {!loading && filtered.length === 0 && (
-        <div className="text-center py-12 text-sm text-muted-foreground" data-testid="cards-empty">{nearby ? "Ninguna tarjeta cercana tiene ubicación todavía" : query ? `No hay resultados para "${query}"` : __t("feed.noResults")}</div>
+        <div className="text-center py-12 text-sm text-muted-foreground" data-testid="cards-empty">{nearby ? __t("Ninguna tarjeta cercana tiene ubicación todavía") : query ? `No hay resultados para "${query}"` : __t("feed.noResults")}</div>
       )}
       {!loading && filtered.length > 0 && (
         view === "compact" ? (

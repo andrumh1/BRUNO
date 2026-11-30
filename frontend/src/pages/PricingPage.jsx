@@ -81,11 +81,11 @@ const PricingPage = () => {
       period: __t("pricing.forever"),
       description: __t("Perfecto para individuos"),
       features: [
-        "1 tarjeta digital",
-        "Códigos QR ilimitados",
-        "Compartir sin límites",
-        "Edición básica",
-        "Soporte por email"
+        __t("1 tarjeta digital"),
+        __t("Códigos QR ilimitados"),
+        __t("Compartir sin límites"),
+        __t("Edición básica"),
+        __t("Soporte por email")
       ],
       cta: __t("pricing.startFree"),
       highlighted: false,
@@ -99,12 +99,12 @@ const PricingPage = () => {
       period: __t("pricing.month"),
       description: __t("Para profesionales"),
       features: [
-        "5 tarjetas digitales",
-        "Códigos QR personalizados",
-        "Plantillas premium",
-        "Sin marca de agua",
-        "Analytics básico",
-        "Soporte prioritario"
+        __t("5 tarjetas digitales"),
+        __t("Códigos QR personalizados"),
+        __t("Plantillas premium"),
+        __t("Sin marca de agua"),
+        __t("Analytics básico"),
+        __t("Soporte prioritario")
       ],
       cta: __t("pricing.startTrial"),
       highlighted: false,
@@ -118,13 +118,13 @@ const PricingPage = () => {
       period: __t("pricing.month"),
       description: __t("Para pequeños equipos"),
       features: [
-        "Hasta 10 usuarios",
-        "Tarjetas ilimitadas",
-        "5 tarjetas NFC incluidas",
-        "Panel de administración",
-        "Diseños personalizados",
-        "Analytics avanzado",
-        "API access"
+        __t("Hasta 10 usuarios"),
+        __t("Tarjetas ilimitadas"),
+        __t("5 tarjetas NFC incluidas"),
+        __t("Panel de administración"),
+        __t("Diseños personalizados"),
+        __t("Analytics avanzado"),
+        __t("API access")
       ],
       cta: __t("pricing.startTrial"),
       highlighted: true,
@@ -138,14 +138,14 @@ const PricingPage = () => {
       period: __t("pricing.month"),
       description: __t("Para grandes empresas"),
       features: [
-        "Usuarios ilimitados",
-        "Todo de Business, más:",
-        "20 tarjetas NFC incluidas",
-        "Branding personalizado",
-        "Gerente de cuenta",
-        "Integración SSO",
-        "SLA garantizado",
-        "Soporte 24/7"
+        __t("Usuarios ilimitados"),
+        __t("Todo de Business, más:"),
+        __t("20 tarjetas NFC incluidas"),
+        __t("Branding personalizado"),
+        __t("Gerente de cuenta"),
+        __t("Integración SSO"),
+        __t("SLA garantizado"),
+        __t("Soporte 24/7")
       ],
       cta: __t("pricing.startTrial"),
       highlighted: false,
@@ -169,7 +169,7 @@ const PricingPage = () => {
                 </div>
                 <h2 className="text-2xl font-bold mb-2">{__t("¡Pago Exitoso!")}</h2>
                 <p className="text-muted-foreground mb-6">
-                  Tu suscripción ha sido activada correctamente. Ya puedes disfrutar de todas las funciones premium.
+                  {__t("Tu suscripción ha sido activada correctamente. Ya puedes disfrutar de todas las funciones premium.")}
                 </p>
               </>
             ) : (
@@ -313,14 +313,14 @@ const PricingPage = () => {
                 <CardDescription>{__t("Ideal para empezar")}</CardDescription>
                 <div className="mt-2">
                   <span className="text-3xl font-bold">$9.99</span>
-                  <span className="text-muted-foreground"> único</span>
+                  <span className="text-muted-foreground"> {__t("único")}</span>
                 </div>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-2 mb-4">
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
-                    1 tarjeta NFC física
+                    {__t("1 tarjeta NFC física")}
                   </li>
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
@@ -351,14 +351,14 @@ const PricingPage = () => {
                 <CardDescription>{__t("Mejor valor")}</CardDescription>
                 <div className="mt-2">
                   <span className="text-3xl font-bold">$24.99</span>
-                  <span className="text-muted-foreground"> único</span>
+                  <span className="text-muted-foreground"> {__t("único")}</span>
                 </div>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-2 mb-4">
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
-                    3 tarjetas NFC físicas
+                    {__t("3 tarjetas NFC físicas")}
                   </li>
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
@@ -370,7 +370,7 @@ const PricingPage = () => {
                   </li>
                   <li className="flex items-center gap-2 text-sm">
                     <Check className="w-4 h-4 text-primary" />
-                    1 mes Bruno Personal gratis
+                    {__t("1 mes Bruno Personal gratis")}
                   </li>
                 </ul>
                 <Button
@@ -445,7 +445,7 @@ const PricingPage = () => {
                       <td className="text-center p-4">{__t("Email")}</td>
                       <td className="text-center p-4">{__t("Prioritario")}</td>
                       <td className="text-center p-4">{__t("Chat")}</td>
-                      <td className="text-center p-4">24/7 Dedicado</td>
+                      <td className="text-center p-4">{__t("24/7 Dedicado")}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -486,8 +486,7 @@ const PricingPage = () => {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Aceptamos todas las tarjetas de crédito y débito principales (Visa, Mastercard, American Express).
-                  También PSE para Colombia y otros métodos locales según tu país.
+                  {__t("Aceptamos todas las tarjetas de crédito y débito principales (Visa, Mastercard, American Express). También PSE para Colombia y otros métodos locales según tu país.")}
                 </p>
               </CardContent>
             </Card>

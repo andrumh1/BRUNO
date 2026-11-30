@@ -40,7 +40,7 @@ export default function DeliveryCard({ pkg, url }) {
           <p className="text-[11px] text-[#6c6d64] mt-3 break-all" data-testid="delivery-card-url">{url}</p>
           <p className="text-[11px] text-[#6c6d64]">{__t("Abrir o escanear no activa nada; el cliente confirma dentro de BRUNO. Enlace de un solo uso, vence en 30 días.")}</p>
         </div>
-        {qr && <img src={qr} alt="QR del paquete" className="w-40 h-40 rounded-2xl border border-orange-100 bg-white p-1" data-testid="delivery-card-qr" />}
+        {qr && <img src={qr} alt={__t("QR del paquete")} className="w-40 h-40 rounded-2xl border border-orange-100 bg-white p-1" data-testid="delivery-card-qr" />}
       </div>
       <div className="flex flex-wrap gap-2 mt-4">
         <Button variant="outline" className="rounded-full" onClick={copy} data-testid="delivery-card-copy"><Copy className="w-4 h-4 mr-1.5" />{__t("Copiar enlace")}</Button>

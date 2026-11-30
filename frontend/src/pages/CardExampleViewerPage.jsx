@@ -1,17 +1,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Share2, Copy, Check, QrCode, Loader2, Wand2, X, Languages } from "lucide-react";
+import { ArrowLeft, Share2, Copy, Check, QrCode, Loader2, Wand2, X } from "lucide-react";
 import CardRenderer from "@/components/cards/CardRenderer";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { PRESETS } from "@/lib/cardDesign";
 import { t as __t } from "@/contexts/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const T = {
-  es: { use: "Usar esta plantilla", share: "Compartir", copied: "Enlace copiado", qr: "Código QR", qrHint: "Escanéalo desde otro dispositivo: abre esta tarjeta de ejemplo sin iniciar sesión.", demo: "Esta es una tarjeta de ejemplo", demoBody: "En una tarjeta real, esta acción", close: "Cerrar", create: "Crear mi tarjeta", back: "Volver", loadErr: "No se pudo cargar el ejemplo", retry: "Reintentar", templates: "Plantillas", acts: { "tel:": "llamaría al número del titular.", "mailto:": "abriría tu correo para escribirle.", "sms:": "enviaría un SMS al titular.", "wa.me": "abriría un chat de WhatsApp con el titular.", maps: "abriría la ubicación en el mapa.", default: "abriría el enlace o perfil real del titular." } },
+  es: { use: "Usar esta plantilla", share: "Compartir", copied: "Enlace copiado", qr: "Código QR", qrHint: "Escanéalo desde otro dispositivo: abre esta tarjeta de ejemplo sin iniciar sesión.", demo: "Esta es una tarjeta de ejemplo", demoBody: "En una tarjeta real, esta acción", close: "Cerrar", create: "Crear mi tarjeta", back: "Volver", loadErr: "No se pudo cargar el ejemplo", retry: "Reintentar", templates: "Plantillas", acts: { "tel:": "llamaría al número del titular.", "mailto:": "abriría tu correo para escribirle.", "sms:": "enviaría un SMS al titular.", "wa.me": "abriría un chat de WhatsApp con el titular.", maps: "abriría la ubicación en el mapa.", default: __t("abriría el enlace o perfil real del titular.") } },
   en: { use: "Use this template", share: "Share", copied: "Link copied", qr: "QR code", qrHint: "Scan it from another device: it opens this sample card without signing in.", demo: "This is a sample card", demoBody: "On a real card, this action", close: "Close", create: "Create my card", back: "Back", loadErr: "The example could not be loaded", retry: "Retry", templates: "Templates", acts: { "tel:": "would call the owner's number.", "mailto:": "would open your email to write to them.", "sms:": "would send an SMS to the owner.", "wa.me": "would open a WhatsApp chat with the owner.", maps: "would open the location on the map.", default: "would open the owner's real link or profile." } },
 };
 
@@ -21,7 +22,7 @@ export default function CardExampleViewerPage() {
   const { type } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { language, setLanguage } = useLanguage();
+  const { language } = useLanguage();
   const { token } = useAuth();
   const t = T[language] || T.es;
   const template = params.get("template");
@@ -72,7 +73,7 @@ export default function CardExampleViewerPage() {
         <div className="max-w-3xl mx-auto h-14 px-3 flex items-center gap-2">
           <button onClick={() => navigate("/cards/examples")} className="w-10 h-10 rounded-full grid place-items-center hover:bg-foreground/[0.06]" aria-label={t.back} data-testid="example-back"><ArrowLeft className="w-5 h-5" /></button>
           <div className="min-w-0 flex-1"><p className="text-sm font-bold truncate" data-testid="example-type-name">{card?.type_name || "…"}</p><p className="text-[11px] text-muted-foreground truncate" data-testid="example-preset-name">{card?.preset_name}</p></div>
-          <button onClick={() => setLanguage(language === "es" ? "en" : "es")} className="h-9 px-2.5 rounded-full bg-foreground/[0.06] text-xs font-semibold inline-flex items-center gap-1" aria-label={__t("Idioma / Language")} data-testid="example-lang-toggle"><Languages className="w-3.5 h-3.5" />{language.toUpperCase()}</button>
+          <LanguageSwitcher variant="minimal" className="h-9 px-2.5 rounded-full" />
           <button onClick={showQr} className="w-9 h-9 rounded-full bg-foreground/[0.06] grid place-items-center" aria-label={t.qr} data-testid="example-qr-btn"><QrCode className="w-4 h-4" /></button>
           <button onClick={share} className="w-9 h-9 rounded-full bg-foreground/[0.06] grid place-items-center" aria-label={t.share} data-testid="example-share-btn">{copied ? <Check className="w-4 h-4 text-emerald-500" /> : navigator.share ? <Share2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}</button>
           <button onClick={() => navigate("/cards/examples")} className="w-9 h-9 rounded-full bg-foreground/[0.06] grid place-items-center" aria-label={t.close} data-testid="example-close"><X className="w-4 h-4" /></button>
@@ -109,7 +110,7 @@ export default function CardExampleViewerPage() {
               );
             })}
           </div>
-          {card?.is_premium_preview && <p className="text-[11px] text-center text-amber-700 dark:text-amber-300 font-semibold" data-testid="example-premium-note">✦ Premium · US$ {card.premium_price_usd} · {card.premium_price_octo_a} Octo Oro {language === "en" ? "per card · pay inside the builder" : "por tarjeta · se paga dentro del editor"}</p>}
+          {card?.is_premium_preview && <p className="text-[11px] text-center text-amber-700 dark:text-amber-300 font-semibold" data-testid="example-premium-note">✦ Premium · US$ {card.premium_price_usd} · {card.premium_price_octo_a} Octo Oro {language === "en" ? "per card · pay inside the builder" : __t("por tarjeta · se paga dentro del editor")}</p>}
           <button onClick={applyTemplate} className="w-full h-11 rounded-full bg-primary text-white font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-transform" data-testid="example-use-template"><Wand2 className="w-4 h-4" />{t.use}</button>
         </div>
       </div>

@@ -1,0 +1,24 @@
+{
+ "/welcome": [
+  "Español"
+ ],
+ "/register": [
+  "Español",
+  "Juan Pérez",
+  "¿Ya tienes una cuenta?"
+ ],
+ "/forgot-password": [
+  "Español"
+ ],
+ "/pricing": [
+  "Códigos QR ilimitados",
+  "Códigos QR personalizados",
+  "Edición básica",
+  "Integración SSO",
+  "Panel de administración",
+  "Sin marca de agua",
+  "Tarjetas ilimitadas",
+  "Todo de Business, más:"
+ ],
+ "/help": []
+}

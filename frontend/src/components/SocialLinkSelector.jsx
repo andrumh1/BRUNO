@@ -135,7 +135,7 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
             <div className="space-y-2">
               <label className="text-sm font-medium">
                 {newLink.type === "email" ? "Email" :
-                 newLink.type === "phone" ? "Teléfono" :
+                 newLink.type === "phone" ? __t("Teléfono") :
                  newLink.type === "whatsapp" ? __t("Número de WhatsApp") :
                  __t("Usuario o Enlace")}
               </label>
@@ -143,8 +143,8 @@ const SocialLinkSelector = ({ links = [], onChange }) => {
                 className="h-12 rounded-xl border-2"
                 placeholder={
                   newLink.type === "instagram" ? "@usuario o https://instagram.com/usuario" :
-                  newLink.type === "facebook" ? "URL de Facebook" :
-                  newLink.type === "linkedin" ? "URL de LinkedIn" :
+                  newLink.type === "facebook" ? __t("URL de Facebook") :
+                  newLink.type === "linkedin" ? __t("URL de LinkedIn") :
                   newLink.type === "twitter" ? "@usuario o URL" :
                   newLink.type === "email" ? "tu@email.com" :
                   newLink.type === "phone" ? "+1234567890" :

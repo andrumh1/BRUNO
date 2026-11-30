@@ -19,6 +19,7 @@ from models.user import User
 from services.bruno_common import OFFERS, RECIPIENT, _clean, _now, _origin_ok, is_staff
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
+from utils.locale import current_lang
 
 logger = logging.getLogger("bruno.plans")
 router = APIRouter(prefix="/bruno-service/plans", tags=["bruno-plans"])
@@ -262,7 +263,7 @@ async def plan_checkout(plan_id: str, body: CheckoutBody, request: Request):
         raise _err("El pago requiere una URL pública segura.", "Payment requires a secure public URL.", 503)
     p = PLANS[plan_id]
     email = _clean(body.email, 120).lower() or None
-    session = await asyncio.to_thread(stripe.checkout.Session.create, mode="payment",
+    session = await asyncio.to_thread(stripe.checkout.Session.create, locale=current_lang(), mode="payment",
                                       line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": PRICE_USD_CENTS, "product_data": {"name": p["stripe_name"], "description": "Pago único · Octopus Vision Company"}}}],
                                       metadata={"kind": "bruno_plan", "plan": plan_id, "language": "en" if body.language == "en" else "es"}, payment_intent_data={"metadata": {"kind": "bruno_plan", "plan": plan_id}},
                                       success_url=_redirect_url(plan_id), cancel_url=f"{_frontend()}{p['landing']}?cancel=1", expires_at=int(_now().timestamp()) + 3600, **({"customer_email": email} if email else {}))

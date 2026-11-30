@@ -223,7 +223,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 to-transparent px-5 pb-6 pt-10" style={{ paddingBottom: "calc(var(--safe-bottom) + 20px)" }}>
         {step === "trim" && (
           <div className="space-y-3" data-testid="remix-trim">
-            <p className="text-white text-xs text-center">Elige hasta {MAX_CLIP}s del original · <b>{clipLen.toFixed(1)}s</b> seleccionados</p>
+            <p className="text-white text-xs text-center">Elige hasta {MAX_CLIP}{__t("s del original ·")} <b>{clipLen.toFixed(1)}s</b> seleccionados</p>
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-white/80 text-[11px]">Inicio {fmt(range.start)}
                 <input type="range" min={0} max={Math.max(0, duration - 1)} step={0.1} value={range.start} onChange={(e) => { const s = Number(e.target.value); setRange({ start: s, end: Math.min(duration || MAX_CLIP, Math.max(s + 1, Math.min(range.end, s + MAX_CLIP))) }); }} className="flex-1 accent-orange-500" data-testid="remix-trim-start" /></label>
@@ -239,7 +239,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
             <motion.button whileTap={{ scale: 0.9 }} onClick={recording ? stop : armCountdown} disabled={!!countdown || !!error} className={`relative grid place-items-center h-20 w-20 rounded-full ${recording ? "bg-red-500" : "bg-white"} disabled:opacity-50`} data-testid="remix-shutter">
               {recording ? <Square className="w-7 h-7 text-white fill-white" /> : <span className="h-16 w-16 rounded-full border-[3px] border-zinc-800" />}
             </motion.button>
-            {!isDuet && !recording && <span className="text-white/60 text-xs w-16 text-center">{clipLen.toFixed(1)}s + tú</span>}
+            {!isDuet && !recording && <span className="text-white/60 text-xs w-16 text-center">{clipLen.toFixed(1)}{__t("s + tú")}</span>}
           </div>
         )}
         {step === "preview" && (
@@ -248,7 +248,7 @@ export default function RemixStudio({ reel, mode, token, onClose, onPublished })
             <div className="flex items-center gap-3">
               <button onClick={retake} className="h-12 w-12 rounded-full bg-white/15 text-white grid place-items-center" data-testid="remix-retake"><RotateCcw className="w-5 h-5" /></button>
               <button onClick={publish} disabled={publishing} className="flex-1 h-12 rounded-full bg-primary text-white font-bold text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50" data-testid="remix-publish-btn">
-                {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Publicar {isDuet ? __t("Dúo") : __t("Stitch")}
+                {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} {__t("Publicar")} {isDuet ? __t("Dúo") : __t("Stitch")}
               </button>
             </div>
           </div>

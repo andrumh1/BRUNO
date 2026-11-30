@@ -60,8 +60,8 @@ export function LiveEvents({ events, hearts }) {
       <div ref={ref} className="absolute left-3 right-20 z-20 max-h-56 overflow-y-auto scrollbar-none space-y-1.5 pointer-events-none" style={{ bottom: "calc(var(--safe-bottom) + 76px)", maskImage: "linear-gradient(to bottom, transparent, black 18%)" }} data-testid="live-events">
         {events.map((e) => (
           <div key={e.id} className="inline-flex max-w-full items-start gap-2 rounded-2xl bg-black/35 backdrop-blur-sm px-3 py-1.5 text-white text-[12px]">
-            {e.kind === "join" && <span className="text-white/70">{e.user_name || "Alguien"} se unió 👋</span>}
-            {e.kind === "gift" && <span><b className="text-amber-300">{e.user_name}</b> envió <GiftIcon e={e} className="w-4 h-4 mx-0.5" /> {e.name || ""} ×{e.amount}</span>}
+            {e.kind === "join" && <span className="text-white/70">{e.user_name || "Alguien"} {__t("se unió 👋")}</span>}
+            {e.kind === "gift" && <span><b className="text-amber-300">{e.user_name}</b> {__t("envió")} <GiftIcon e={e} className="w-4 h-4 mx-0.5" /> {e.name || ""} ×{e.amount}</span>}
             {e.kind === "comment" && <span className="break-words pointer-events-auto"><b className="text-white/80 mr-1">{e.user_name}</b><MentionText text={e.text} resolve={resolverFor(e.mentions_map, [])} linkClass="font-semibold text-amber-300 underline decoration-1 underline-offset-2" /></span>}
           </div>
         ))}

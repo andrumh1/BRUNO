@@ -366,6 +366,11 @@ async def notify_user(
             url="/chat/xxx"
         )
     """
+    from utils.locale import recipient_lang, translate_cached  # noqa: PLC0415
+    lang = await recipient_lang(user_id)
+    if lang != "es":  # título y cuerpo en el idioma del destinatario (nombres y «títulos» se conservan)
+        m = await translate_cached([title, body], lang)
+        title, body = m.get(title, title), m.get(body, body)
     payload = {
         "title": title,
         "body": body,

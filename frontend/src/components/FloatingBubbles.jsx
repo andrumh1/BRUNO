@@ -229,7 +229,7 @@ const AIChatWindow = ({
       {/* Attachment Preview */}
       {attachment?.type?.startsWith("image") && (
         <div className="px-2 pt-1.5 flex gap-1.5 flex-wrap">
-          <button type="button" onClick={() => setAiInput("Convierte esta foto en una publicación con caption y hashtags")} className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/20" data-testid="ai-quick-publish">✨ Convertir en publicación</button>
+          <button type="button" onClick={() => setAiInput("Convierte esta foto en una publicación con caption y hashtags")} className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-primary/10 text-primary border border-primary/20" data-testid="ai-quick-publish">{__t("✨ Convertir en publicación")}</button>
           <button type="button" onClick={() => setAiInput("Describe esta imagen en detalle")} className="px-2.5 py-1 rounded-full text-[10px] font-medium bg-muted border" data-testid="ai-quick-describe">{__t("Describir imagen")}</button>
         </div>
       )}
@@ -523,8 +523,8 @@ const FloatingBubbles = () => {
     } catch {
       setAiMessages(prev => {
         const last = prev[prev.length - 1];
-        if (last?.role === "assistant" && last.streaming) return [...prev.slice(0, -1), { role: "assistant", content: "Error de conexion. Intenta de nuevo." }];
-        return [...prev, { role: "assistant", content: "Error de conexion. Intenta de nuevo." }];
+        if (last?.role === "assistant" && last.streaming) return [...prev.slice(0, -1), { role: "assistant", content: __t("Error de conexion. Intenta de nuevo.") }];
+        return [...prev, { role: "assistant", content: __t("Error de conexion. Intenta de nuevo.") }];
       });
     } finally { setAiLoading(false); }
   };
@@ -669,7 +669,7 @@ const FloatingBubbles = () => {
             <div className={`relative w-10 h-10 rounded-full overflow-hidden shadow-md transition-all duration-300 shadow-[#FF6A00]/25 hover:shadow-[#FF6A00]/40 hover:scale-110 active:scale-90 ${
               showAIChat ? 'ring-2 ring-[#FF6A00] ring-offset-1 ring-offset-background' : ''
             }`}>
-              <img src="/bruno-app-icon.png" alt="Bruno IA" className="w-full h-full object-cover" draggable={false} data-testid="floating-ai-logo" />
+              <img src="/bruno-app-icon.png" alt={__t("Bruno IA")} className="w-full h-full object-cover" draggable={false} data-testid="floating-ai-logo" />
             </div>
             <div className="absolute -top-0.5 -right-0.5 px-1 py-0 text-[7px] bg-gradient-to-r from-amber-400 to-orange-500 rounded-full text-white font-bold shadow">
               IA

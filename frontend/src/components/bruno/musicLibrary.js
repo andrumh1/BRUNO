@@ -1,3 +1,4 @@
+import { t as __t } from "@/contexts/LanguageContext";
 /**
  * BrunoMusicLibrary — built-in royalty-free track catalog.
  *
@@ -93,7 +94,7 @@ export const CATEGORIES = [
   { id: "pop", label: "Pop" },
   { id: "chill", label: "Chill" },
   { id: "cinematic", label: "Cinema" },
-  { id: "acoustic", label: "Acústica" },
+  { id: "acoustic", label: __t("Acústica") },
   { id: "lofi", label: "Lofi" },
   { id: "edm", label: "EDM" },
   { id: "ambient", label: "Ambient" },

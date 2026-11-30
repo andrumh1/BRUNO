@@ -20,7 +20,7 @@ const Stat = ({ Icon, label, value, hint, testId, accent }) => (
   </motion.div>
 );
 
-const REC_LABEL = { none: "Este live no se grabó", recording: "Grabando…", stopped: "Grabación detenida", processing: "Daily.co está procesando la grabación…", importing: "Copiando el video a tu biblioteca…", ready: "Lista en tus borradores", ready_external: "Lista en tus borradores (enlace externo, válido 12 h)" };
+const REC_LABEL = { none: "Este live no se grabó", recording: "Grabando…", stopped: "Grabación detenida", processing: "Daily.co está procesando la grabación…", importing: "Copiando el video a tu biblioteca…", ready: "Lista en tus borradores", ready_external: __t("Lista en tus borradores (enlace externo, válido 12 h)") };
 
 // Resumen al terminar un live: pico de espectadores, duración, mensajes, regalos, preguntas, encuestas, invitados y estado de la grabación.
 export default function LiveSummaryPage() {
@@ -58,8 +58,8 @@ export default function LiveSummaryPage() {
           <div className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-primary/40 blur-3xl" />
           <p className="text-[11px] uppercase tracking-[0.2em] opacity-70">{sum.status === "live" ? __t("En curso") : __t("Terminado")}</p>
           <div className="mt-2 flex items-end gap-6">
-            <div><p className="text-4xl sm:text-5xl font-black tabular-nums" data-testid="live-summary-duration">{fmtDur(sum.duration_seconds)}</p><p className="text-xs opacity-70 mt-1 inline-flex items-center gap-1"><Clock className="w-3 h-3" /> duración</p></div>
-            <div><p className="text-4xl sm:text-5xl font-black tabular-nums text-primary" data-testid="live-summary-peak">{sum.peak_viewers}</p><p className="text-xs opacity-70 mt-1 inline-flex items-center gap-1"><TrendingUp className="w-3 h-3" /> pico de espectadores</p></div>
+            <div><p className="text-4xl sm:text-5xl font-black tabular-nums" data-testid="live-summary-duration">{fmtDur(sum.duration_seconds)}</p><p className="text-xs opacity-70 mt-1 inline-flex items-center gap-1"><Clock className="w-3 h-3" /> {__t("duración")}</p></div>
+            <div><p className="text-4xl sm:text-5xl font-black tabular-nums text-primary" data-testid="live-summary-peak">{sum.peak_viewers}</p><p className="text-xs opacity-70 mt-1 inline-flex items-center gap-1"><TrendingUp className="w-3 h-3" /> {__t("pico de espectadores")}</p></div>
           </div>
         </div>
 
@@ -94,7 +94,7 @@ export default function LiveSummaryPage() {
             <Button className="w-full rounded-full h-12" onClick={() => navigate("/camera?drafts=1")} data-testid="live-summary-publish-btn"><Clapperboard className="w-4 h-4 mr-2" /> {__t("Revisar y publicar como video")}</Button>
           )}
           {sum.replay_post_id && <Button variant="outline" className="w-full rounded-full h-12" onClick={() => navigate(`/reels?id=${sum.replay_post_id}`)} data-testid="live-summary-replay-btn"><ExternalLink className="w-4 h-4 mr-2" /> {__t("Ver la repetición publicada")}</Button>}
-          {ready && !sum.replay_post_id && <p className="text-[11px] text-muted-foreground">Al publicarla avisaremos a quienes estuvieron en el live.</p>}
+          {ready && !sum.replay_post_id && <p className="text-[11px] text-muted-foreground">{__t("Al publicarla avisaremos a quienes estuvieron en el live.")}</p>}
           {["processing", "importing", "stopped"].includes(recStatus) && <p className="text-[11px] text-muted-foreground">{__t("Puedes salir; la grabación seguirá preparándose y aparecerá en Borradores de la cámara.")}</p>}
         </div>
 

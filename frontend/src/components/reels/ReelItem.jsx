@@ -480,7 +480,7 @@ export default function ReelItem({
             )}
             {caption && reel.kind !== "text" && (
               <p onClick={(e) => { e.stopPropagation(); setExpanded((x) => !x); }} className={`pointer-events-auto text-white/95 text-[13px] mt-1.5 drop-shadow whitespace-pre-line ${expanded ? "max-h-[40vh] overflow-y-auto" : "line-clamp-2"}`} data-testid="reel-description" aria-expanded={expanded}>
-                {renderCaption(caption)}{!expanded && caption.length > 90 && <span className="text-white/70 font-semibold"> … más</span>}
+                {renderCaption(caption)}{!expanded && caption.length > 90 && <span className="text-white/70 font-semibold"> {__t("… más")}</span>}
               </p>
             )}
             {caption && reel.kind !== "text" && (
@@ -524,7 +524,7 @@ export default function ReelItem({
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">{__t("Resumen · BRUNO IA")}</p>
             <h3 className="text-base font-bold leading-snug line-clamp-2">{reel.content || reel.title || "Video"}</h3>
             <p className="text-sm text-muted-foreground leading-relaxed" data-testid="ai-summary-text">{reel.ai_summary}</p>
-            {chapters.length > 1 && <p className="text-[11px] text-muted-foreground">{chapters.length} capítulos · {Math.round((reel.media?.find?.((m) => m?.type === "video")?.duration || reel.duration || 0) / 60)} min</p>}
+            {chapters.length > 1 && <p className="text-[11px] text-muted-foreground">{chapters.length} {__t("capítulos ·")} {Math.round((reel.media?.find?.((m) => m?.type === "video")?.duration || reel.duration || 0) / 60)} min</p>}
             <button type="button" onClick={dismissSummary} className="w-full h-11 rounded-full bg-primary text-primary-foreground font-semibold active:scale-[0.98] transition-transform" data-testid="ai-summary-play">{__t("Ver video")}</button>
           </div>
         </div>

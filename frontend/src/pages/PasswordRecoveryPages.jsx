@@ -110,7 +110,7 @@ export function ForgotPasswordPage() {
           </div>
           {channel === "sms" && <p className="text-xs text-muted-foreground">{__t("Solo si tu teléfono está verificado en BRUNO; si no, te escribiremos al correo.")}</p>}
           <Button type="submit" className="w-full rounded-full" disabled={state.loading} data-testid="forgot-submit">{state.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : channel === "sms" ? __t("Enviarme el código") : __t("Enviarme el enlace")}</Button>
-          <p className="text-center text-sm text-muted-foreground"><Link to="/login" className="hover:text-primary">← Volver a iniciar sesión</Link></p>
+          <p className="text-center text-sm text-muted-foreground"><Link to="/login" className="hover:text-primary">{__t("← Volver a iniciar sesión")}</Link></p>
         </form>
       )}
     </Shell>
@@ -134,15 +134,15 @@ export function ResetPasswordPage() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (pw.a.length < 8) return setState({ loading: false, done: false, error: "La contraseña debe tener al menos 8 caracteres" });
-    if (pw.a !== pw.b) return setState({ loading: false, done: false, error: "Las contraseñas no coinciden" });
+    if (pw.a.length < 8) return setState({ loading: false, done: false, error: __t("La contraseña debe tener al menos 8 caracteres") });
+    if (pw.a !== pw.b) return setState({ loading: false, done: false, error: __t("Las contraseñas no coinciden") });
     setState({ loading: true, done: false, error: "" });
     try { await axios.post(`${API}/auth/reset-password`, { token, new_password: pw.a }); setState({ loading: false, done: true, error: "" }); setTimeout(() => navigate("/login"), 2500); }
     catch (err) { setState({ loading: false, done: false, error: detail(err, "No se pudo cambiar la contraseña.") }); }
   };
 
   return (
-    <Shell title={__t("Nueva contraseña")} description={hint ? `Para la cuenta ${hint}` : "Crea una contraseña segura para tu cuenta"} testid="reset-password-page">
+    <Shell title={__t("Nueva contraseña")} description={hint ? `Para la cuenta ${hint}` : __t("Crea una contraseña segura para tu cuenta")} testid="reset-password-page">
       {valid === null ? <div className="grid place-items-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
         : valid === false ? (
           <div className="text-center space-y-3" data-testid="reset-invalid">
@@ -169,8 +169,8 @@ export function ResetPasswordPage() {
                 </div>
               </div>
             ))}
-            <p className="text-[11px] text-muted-foreground">Mínimo 8 caracteres. Al guardar, cerraremos las sesiones que usen la contraseña anterior.</p>
-            <Button type="submit" className="w-full rounded-full" disabled={state.loading} data-testid="reset-submit">{state.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Guardar contraseña"}</Button>
+            <p className="text-[11px] text-muted-foreground">{__t("Mínimo 8 caracteres. Al guardar, cerraremos las sesiones que usen la contraseña anterior.")}</p>
+            <Button type="submit" className="w-full rounded-full" disabled={state.loading} data-testid="reset-submit">{state.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : __t("Guardar contraseña")}</Button>
           </form>
         )}
     </Shell>
@@ -185,7 +185,7 @@ export const VerifyEmailPage = () => {
   const token = params.get("token") || "";
   const [state, setState] = useState({ status: "loading", email: "", error: "" });
   useEffect(() => {
-    if (!token) { setState({ status: "error", error: "Enlace incompleto. Pide uno nuevo desde tu perfil." }); return; }
+    if (!token) { setState({ status: "error", error: __t("Enlace incompleto. Pide uno nuevo desde tu perfil.") }); return; }
     axios.post(`${API}/auth/verify-email`, { token }, { __skipAuthRetry: true })
       .then((r) => setState({ status: "ok", email: r.data.email, already: r.data.already }))
       .catch((e) => setState({ status: "error", error: detail(e, "No pudimos confirmar el correo.") }));

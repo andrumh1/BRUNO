@@ -246,10 +246,10 @@ const AnalyticsPage = () => {
                 onChange={(e) => setSelectedPeriod(Number(e.target.value))}
                 className="px-3 py-1.5 bg-muted rounded-lg text-sm"
               >
-                <option value={7}>7 días</option>
-                <option value={30}>30 días</option>
-                <option value={90}>90 días</option>
-                <option value={365}>1 año</option>
+                <option value={7}>{__t("7 días")}</option>
+                <option value={30}>{__t("30 días")}</option>
+                <option value={90}>{__t("90 días")}</option>
+                <option value={365}>{__t("1 año")}</option>
               </select>
               
               {subscriptionTier === "business" && (

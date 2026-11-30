@@ -103,7 +103,7 @@ export default function ReelsFeedSheet({ token, user, onClose }) {
         <button onClick={() => setOnlyFollowing((v) => !v)} aria-pressed={onlyFollowing} className={`shrink-0 h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${onlyFollowing ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`} data-testid="feed-filter-following"><Users className="w-3.5 h-3.5" />{__t("Solo cuentas que sigo")}</button>
       </div>
       <div className="flex items-center justify-between text-[11px] text-muted-foreground pb-2">
-        <span data-testid="reels-feed-source">{onlyFollowing && meta.following_count === 0 ? "Solo cuentas que sigues: aún no sigues a nadie" : meta.source === "public" ? "Aún no sigues a nadie: publicaciones públicas recientes" : `Tus publicaciones y las de ${meta.following_count} cuenta${meta.following_count === 1 ? "" : "s"} que sigues`}</span>
+        <span data-testid="reels-feed-source">{onlyFollowing && meta.following_count === 0 ? __t("Solo cuentas que sigues: aún no sigues a nadie") : meta.source === "public" ? __t("Aún no sigues a nadie: publicaciones públicas recientes") : `Tus publicaciones y las de ${meta.following_count} cuenta${meta.following_count === 1 ? "" : "s"} que sigues`}</span>
         <button onClick={refresh} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label={__t("Actualizar")} data-testid="reels-feed-refresh"><RefreshCw className={`w-3.5 h-3.5 ${status === "loading" ? "animate-spin" : ""}`} /></button>
       </div>
 

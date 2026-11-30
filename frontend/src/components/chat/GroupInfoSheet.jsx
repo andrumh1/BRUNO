@@ -97,7 +97,7 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
           <motion.div className="w-full sm:max-w-md bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col" style={{ maxHeight: "88vh" }}
             initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }} transition={{ type: "spring", damping: 26, stiffness: 300 }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
-              <h3 className="font-bold">{adding ? __t("Añadir miembros") : "Info del grupo"}</h3>
+              <h3 className="font-bold">{adding ? __t("Añadir miembros") : __t("Info del grupo")}</h3>
               <Button variant="ghost" size="icon" className="rounded-full" onClick={adding ? () => setAdding(false) : onClose} data-testid="group-info-close"><X className="w-5 h-5" /></Button>
             </div>
 

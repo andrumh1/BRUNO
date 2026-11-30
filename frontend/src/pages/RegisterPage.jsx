@@ -171,9 +171,9 @@ const RegisterPage = () => {
             </Button>
             <p className="text-xs text-muted-foreground text-center leading-relaxed" data-testid="register-legal-consent">
               {__t("Al crear tu cuenta aceptas nuestros")}{" "}
-              <Link to="/terms" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="register-terms-link">Terms of Service</Link>
+              <Link to="/terms" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="register-terms-link">{__t("Terms of Service")}</Link>
               {" "}{__t("y nuestra")}{" "}
-              <Link to="/privacy" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="register-privacy-link">Privacy Policy</Link>.
+              <Link to="/privacy" target="_blank" rel="noopener" className="text-primary font-medium underline underline-offset-2" data-testid="register-privacy-link">{__t("Privacy Policy")}</Link>.
             </p>
           </form>
 
@@ -215,7 +215,7 @@ const RegisterPage = () => {
           <div className="mt-3"><GoogleNativeStatus /></div>
 
           <p className="text-center text-sm text-muted-foreground mt-6">
-            ¿Ya tienes una cuenta?{" "}
+            {__t("¿Ya tienes una cuenta?")}{" "}
             <Link to="/login" className="text-primary font-medium hover:underline">
               {__t("Inicia sesión")}
             </Link>

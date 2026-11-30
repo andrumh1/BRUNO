@@ -91,12 +91,12 @@ export function ChaptersSheet({ reel, chapters, currentTime, onSeek, isOwner, to
         {isOwner && (
           <div className="space-y-2 rounded-2xl bg-foreground/[0.04] p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold">{__t("Editar capítulos")} <span className="text-muted-foreground font-normal">· una línea por capítulo: <code>02:30 Tema</code></span></p>
-              <button onClick={generate} disabled={generating} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 h-8 text-[11px] font-semibold" data-testid="long-chapters-ai">{generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}{generating ? __t("Transcribiendo…") : "Generar con IA"}</button>
+              <p className="text-xs font-semibold">{__t("Editar capítulos")} <span className="text-muted-foreground font-normal">{__t("· una línea por capítulo:")} <code>{__t("02:30 Tema")}</code></span></p>
+              <button onClick={generate} disabled={generating} className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 h-8 text-[11px] font-semibold" data-testid="long-chapters-ai">{generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}{generating ? __t("Transcribiendo…") : __t("Generar con IA")}</button>
             </div>
-            {suggested?.length > 0 && <button onClick={() => setText(chaptersToText(suggested))} className="text-[11px] text-primary font-semibold inline-flex items-center gap-1" data-testid="long-chapters-apply-suggested"><Sparkles className="w-3 h-3" />Usar la propuesta de BRUNO IA ({suggested.length} capítulos) · revisa antes de guardar</button>}
+            {suggested?.length > 0 && <button onClick={() => setText(chaptersToText(suggested))} className="text-[11px] text-primary font-semibold inline-flex items-center gap-1" data-testid="long-chapters-apply-suggested"><Sparkles className="w-3 h-3" />Usar la propuesta de BRUNO IA ({suggested.length} {__t("capítulos) · revisa antes de guardar")}</button>}
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder={"00:00 Intro\n02:30 Primer tema"} className="w-full rounded-xl bg-background/70 border border-border/50 px-3 py-2 text-sm outline-none" data-testid="long-chapters-editor" />
-            <button onClick={save} disabled={saving} className="h-10 px-4 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center gap-1.5" data-testid="long-chapters-save">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}Guardar</button>
+            <button onClick={save} disabled={saving} className="h-10 px-4 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center gap-1.5" data-testid="long-chapters-save">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}{__t("Guardar")}</button>
           </div>
         )}
       </div>

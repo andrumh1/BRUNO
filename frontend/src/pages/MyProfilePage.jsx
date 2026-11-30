@@ -80,6 +80,7 @@ import {
   ArrowUpDown,
   Heart, ImageDown , Receipt, ListVideo } from "lucide-react";
 import { t as __t, getLanguage } from "@/contexts/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -104,7 +105,7 @@ const MyProfilePage = () => {
   const [editData, setEditData] = useState({});
   const [saving, setSaving] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const { language, toggleLanguage } = useLanguage();
+  const { language } = useLanguage();
   const { startTour } = useTour();
   const [exploreCards, setExploreCards] = useState([]);
   const [cardViewMode, setCardViewMode] = useState("grid");
@@ -457,11 +458,11 @@ const MyProfilePage = () => {
                 </button>
               </Link>
 
-              <button onClick={toggleLanguage} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors" data-testid="profile-language-toggle">
+              <div className="w-full flex items-center gap-3 p-3 rounded-lg" data-testid="profile-language-toggle">
                 <Globe className="w-5 h-5 text-emerald-500" />
                 <span className="flex-1 text-left">{__t("Idioma")}</span>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted">{language === "es" ? __t("Español · ES") : __t("English · EN")}</span>
-              </button>
+                <LanguageSwitcher variant="pill" />
+              </div>
 
               <button onClick={() => { setShowSettings(false); startTour(); }} className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors" data-testid="profile-start-tour">
                 <Sparkles className="w-5 h-5 text-amber-500" />

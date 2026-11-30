@@ -45,7 +45,17 @@ async def wallet(limit: int = 40, current_user: User = Depends(get_current_user)
 async def history(currency: Optional[str] = None, limit: int = 100, current_user: User = Depends(get_current_user)):
     if currency and currency not in O.CURRENCIES:
         raise HTTPException(status_code=400, detail="Moneda no válida")
-    return await O.history(current_user.id, limit=min(limit, 300), currency=currency)
+    rows = await O.history(current_user.id, limit=min(limit, 300), currency=currency)
+    from utils.locale import recipient_lang, translate_cached  # noqa: PLC0415
+    lang = await recipient_lang(current_user.id)
+    if lang != "es" and rows:  # descripciones de movimientos generadas por BRUNO en el idioma del usuario
+        keys = [k for k in ("concept", "description", "label", "title") if any(isinstance(r.get(k), str) for r in rows)]
+        m = await translate_cached([r[k] for r in rows for k in keys if isinstance(r.get(k), str)], lang)
+        for r in rows:
+            for k in keys:
+                if isinstance(r.get(k), str):
+                    r[k] = m.get(r[k], r[k])
+    return rows
 
 
 class TransferBody(BaseModel):

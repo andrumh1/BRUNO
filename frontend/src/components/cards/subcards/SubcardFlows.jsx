@@ -33,7 +33,7 @@ export const CodeCard = ({ code, hint }) => {
 };
 
 const Fields = ({ pf = {} }) => {
-  const rows = Object.entries(pf).filter(([k, v]) => v && !["mode", "allow_photos", "questions", "items", "per_user_limit", "code", "goal", "interval_hours", "validity_days", "roles", "qualifying_action", "max_per_user", "timezone", "duration_min", "capacity", "layout", "card", "channels", "value", "channel"].includes(k));
+  const rows = Object.entries(pf).filter(([k, v]) => v && !["mode", "allow_photos", "questions", "items", "per_user_limit", "code", "goal", "interval_hours", "validity_days", "roles", "qualifying_action", "timezone", "max_per_user", "timezone", "duration_min", "capacity", "layout", "card", "channels", "value", "channel"].includes(k));
   if (!rows.length) return null;
   return <dl className="grid gap-1 text-xs" data-testid="flow-fields">{rows.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="text-muted-foreground shrink-0 capitalize">{__t(k.replace(/_/g, " "))}:</dt><dd className="min-w-0">{Array.isArray(v) ? v.join(" · ") : String(v)}</dd></div>)}</dl>;
 };
@@ -140,12 +140,20 @@ export const CatalogFlow = ({ s, flow }) => {
 };
 
 /* ── Reservas ── */
+/** Hora del turno en la zona horaria del negocio (no la del visitante), con la ciudad de la zona si difiere de la del dispositivo. */
+export const fmtSlot = (d = {}, opts = { dateStyle: "short", timeStyle: "short" }) => {
+  const tz = d.timezone; const dev = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  try {
+    const txt = new Date(d.starts_at).toLocaleString([], { ...opts, ...(tz ? { timeZone: tz } : {}) });
+    return tz && tz !== dev ? `${txt} (${tz.split("/").pop().replace(/_/g, " ")})` : txt;
+  } catch { return String(d.local_time || d.starts_at || "").replace("T", " "); }
+};
 export const BookingFlow = ({ s, flow, mine }) => {
   const [list, setList] = useState(mine.filter((e) => e.kind === "booking"));
   const [when, setWhen] = useState(""); const [people, setPeople] = useState(1); const [note, setNote] = useState("");
   const go = async () => {
     if (!when) { brunoToast.error(__t("Elige fecha y hora")); return; }
-    try { const r = await flow.act("book", { starts_at: new Date(when).toISOString(), people, note }); setList((l) => [r.entry, ...l.filter((x) => x.id !== r.entry.id)]); if (!r.existing) brunoToast.success(__t("Reserva enviada: el negocio la confirma")); }
+    try { const r = await flow.act("book", { local_time: when, people, note }); setList((l) => [r.entry, ...l.filter((x) => x.id !== r.entry.id)]); if (!r.existing) brunoToast.success(__t("Reserva enviada: el negocio la confirma")); }
     catch (e) { err(e, __t("No se pudo reservar")); }
   };
   const cancel = async (e) => { try { const r = await flow.cancel(e.id); setList((l) => l.map((x) => (x.id === r.id ? r : x))); } catch (er) { err(er, __t("No se pudo cancelar")); } };
@@ -156,9 +164,10 @@ export const BookingFlow = ({ s, flow, mine }) => {
         <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="rounded-xl bg-background/60" data-testid="booking-when" />
         <Input type="number" min={1} value={people} onChange={(e) => setPeople(Number(e.target.value) || 1)} className="w-20 rounded-xl bg-background/60" data-testid="booking-people" />
       </div>
+      {s.public_fields?.timezone && <p className="text-[11px] text-muted-foreground -mt-1" data-testid="booking-tz">{__t("Hora local del negocio")}: {s.public_fields.timezone.split("/").pop().replace(/_/g, " ")}</p>}
       <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={__t("Nota (opcional)")} className="rounded-xl bg-background/60" data-testid="booking-note" />
       <Button className="w-full rounded-full" onClick={go} disabled={flow.busy} data-testid="flow-booking-btn">{flow.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calendar className="w-4 h-4 mr-1.5" />}{__t("Reservar")}</Button>
-      {list.length > 0 && <ul className="space-y-1.5" data-testid="booking-list">{list.map((e) => <li key={e.id} className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm"><span className="flex-1 min-w-0 truncate">{new Date(e.data?.starts_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}{e.data?.people > 1 ? ` · ${e.data.people}` : ""}</span><EntryBadge status={e.status} />{["pending", "confirmed"].includes(e.status) && <button type="button" onClick={() => cancel(e)} className="text-xs text-destructive font-semibold" data-testid="booking-cancel">{__t("Cancelar")}</button>}</li>)}</ul>}
+      {list.length > 0 && <ul className="space-y-1.5" data-testid="booking-list">{list.map((e) => <li key={e.id} className="flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-sm"><span className="flex-1 min-w-0 truncate">{fmtSlot(e.data)}{e.data?.people > 1 ? ` · ${e.data.people}` : ""}</span><EntryBadge status={e.status} />{["pending", "confirmed"].includes(e.status) && <button type="button" onClick={() => cancel(e)} className="text-xs text-destructive font-semibold" data-testid="booking-cancel">{__t("Cancelar")}</button>}</li>)}</ul>}
     </div>
   );
 };

@@ -7,7 +7,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 const OfflineBanner = ({ online, wsConnected, pendingCount, onRetry }) => {
   const show = !online || !wsConnected || pendingCount > 0;
   const text = !online
-    ? `Sin conexión${pendingCount ? ` · ${pendingCount} mensaje${pendingCount > 1 ? "s" : ""} en espera` : " · tus mensajes se enviarán al volver"}`
+    ? `Sin conexión${pendingCount ? ` · ${pendingCount} mensaje${pendingCount > 1 ? "s" : ""} en espera` : __t(" · tus mensajes se enviarán al volver")}`
     : pendingCount ? `Enviando ${pendingCount} mensaje${pendingCount > 1 ? "s" : ""} pendiente${pendingCount > 1 ? "s" : ""}…`
     : "Reconectando al chat…";
   return (

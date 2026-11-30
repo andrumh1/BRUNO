@@ -20,44 +20,44 @@ const HelpPage = () => {
 
   const faqs = [
     {
-      question: "¿Cómo creo mi primera tarjeta digital?",
-      answer: "Para crear tu primera tarjeta, inicia sesión y ve a 'Crear Nueva Tarjeta' en el dashboard. Selecciona el tipo de tarjeta (Personal, Empresarial, Negocio o Lugares), completa la información y personaliza el diseño con tus colores favoritos."
+      question: __t("¿Cómo creo mi primera tarjeta digital?"),
+      answer: __t("Para crear tu primera tarjeta, inicia sesión y ve a 'Crear Nueva Tarjeta' en el dashboard. Selecciona el tipo de tarjeta (Personal, Empresarial, Negocio o Lugares), completa la información y personaliza el diseño con tus colores favoritos.")
     },
     {
-      question: "¿Puedo compartir mi tarjeta sin que otros la editen?",
-      answer: "Sí, absolutamente. Cuando compartes tu tarjeta, otros solo pueden verla. Solo tú puedes editarla desde tu cuenta. Cada tarjeta tiene su propio link permanente que puedes compartir de forma segura."
+      question: __t("¿Puedo compartir mi tarjeta sin que otros la editen?"),
+      answer: __t("Sí, absolutamente. Cuando compartes tu tarjeta, otros solo pueden verla. Solo tú puedes editarla desde tu cuenta. Cada tarjeta tiene su propio link permanente que puedes compartir de forma segura.")
     },
     {
-      question: "¿Cómo funciona el sistema NFC?",
-      answer: "Si tienes una tarjeta NFC física de BRUNO, puedes vincularla a una de tus tarjetas digitales desde el dashboard. Cuando alguien escanee tu tarjeta física, verá automáticamente tu tarjeta digital."
+      question: __t("¿Cómo funciona el sistema NFC?"),
+      answer: __t("Si tienes una tarjeta NFC física de BRUNO, puedes vincularla a una de tus tarjetas digitales desde el dashboard. Cuando alguien escanee tu tarjeta física, verá automáticamente tu tarjeta digital.")
     },
     {
-      question: "¿Cómo solicito tarjetas NFC físicas?",
-      answer: "Desde tu dashboard, selecciona la tarjeta que quieres en físico y haz clic en 'Solicitar Tarjeta NFC'. Ingresa tu dirección de envío y recibirás tus tarjetas físicas que podrás activar fácilmente."
+      question: __t("¿Cómo solicito tarjetas NFC físicas?"),
+      answer: __t("Desde tu dashboard, selecciona la tarjeta que quieres en físico y haz clic en 'Solicitar Tarjeta NFC'. Ingresa tu dirección de envío y recibirás tus tarjetas físicas que podrás activar fácilmente.")
     },
     {
-      question: "¿Puedo tener múltiples tarjetas?",
-      answer: "¡Sí! Puedes crear tantas tarjetas como necesites. Por ejemplo, una personal, una de tu negocio, y otra para un lugar turístico. Gestiónalas todas desde tu dashboard."
+      question: __t("¿Puedo tener múltiples tarjetas?"),
+      answer: __t("¡Sí! Puedes crear tantas tarjetas como necesites. Por ejemplo, una personal, una de tu negocio, y otra para un lugar turístico. Gestiónalas todas desde tu dashboard.")
     },
     {
-      question: "¿Los códigos QR son permanentes?",
-      answer: "Sí, los códigos QR y links de tus tarjetas son permanentes y nunca cambian. Puedes imprimirlos en tarjetas físicas, folletos o donde quieras sin preocuparte de que expiren."
+      question: __t("¿Los códigos QR son permanentes?"),
+      answer: __t("Sí, los códigos QR y links de tus tarjetas son permanentes y nunca cambian. Puedes imprimirlos en tarjetas físicas, folletos o donde quieras sin preocuparte de que expiren.")
     },
     {
-      question: "¿Cómo instalo BRUNO como app en mi teléfono?",
-      answer: "BRUNO es una PWA (Progressive Web App). En iOS: Safari > Compartir > Agregar a pantalla de inicio. En Android: Chrome > Menú > Instalar app. También estará disponible en las tiendas próximamente."
+      question: __t("¿Cómo instalo BRUNO como app en mi teléfono?"),
+      answer: __t("BRUNO es una PWA (Progressive Web App). En iOS: Safari > Compartir > Agregar a pantalla de inicio. En Android: Chrome > Menú > Instalar app. También estará disponible en las tiendas próximamente.")
     },
     {
-      question: "¿Puedo cambiar el diseño de mi tarjeta después de crearla?",
-      answer: "Sí, puedes editar tu tarjeta en cualquier momento. Los cambios se reflejan inmediatamente en el link compartido, sin necesidad de cambiar el QR o link."
+      question: __t("¿Puedo cambiar el diseño de mi tarjeta después de crearla?"),
+      answer: __t("Sí, puedes editar tu tarjeta en cualquier momento. Los cambios se reflejan inmediatamente en el link compartido, sin necesidad de cambiar el QR o link.")
     },
     {
-      question: "¿Las tarjetas funcionan offline?",
-      answer: "Las tarjetas públicas necesitan conexión para verse. Sin embargo, si instalas BRUNO como app, podrás acceder a tu dashboard y gestionar tus tarjetas incluso sin internet."
+      question: __t("¿Las tarjetas funcionan offline?"),
+      answer: __t("Las tarjetas públicas necesitan conexión para verse. Sin embargo, si instalas BRUNO como app, podrás acceder a tu dashboard y gestionar tus tarjetas incluso sin internet.")
     },
     {
-      question: "¿Cómo agrego mis redes sociales?",
-      answer: "En tu perfil, puedes configurar todas tus redes sociales. Luego, al crear o editar una tarjeta, selecciona cuáles quieres mostrar en esa tarjeta específica. Cada red se muestra con su logo oficial."
+      question: __t("¿Cómo agrego mis redes sociales?"),
+      answer: __t("En tu perfil, puedes configurar todas tus redes sociales. Luego, al crear o editar una tarjeta, selecciona cuáles quieres mostrar en esa tarjeta específica. Cada red se muestra con su logo oficial.")
     }
   ];
 

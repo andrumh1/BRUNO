@@ -229,7 +229,7 @@ const DeleteAccountPage = () => {
                   onCheckedChange={(checked) => setUnderstood({...understood, permanent: !!checked})}
                 />
                 <span className="text-sm">
-                  {__t("Esta acción es")} <strong>permanente e irreversible</strong>. No podré recuperar mi cuenta.
+                  {__t("Esta acción es")} <strong>{__t("permanente e irreversible")}</strong>{__t(". No podré recuperar mi cuenta.")}
                 </span>
               </label>
               
@@ -239,7 +239,7 @@ const DeleteAccountPage = () => {
                   onCheckedChange={(checked) => setUnderstood({...understood, content: !!checked})}
                 />
                 <span className="text-sm">
-                  {__t("Todo mi")} <strong>contenido será eliminado</strong>: posts, tarjetas, mensajes, fotos y videos.
+                  {__t("Todo mi")} <strong>{__t("contenido será eliminado")}</strong>: posts, tarjetas, mensajes, fotos y videos.
                 </span>
               </label>
               
@@ -249,7 +249,7 @@ const DeleteAccountPage = () => {
                   onCheckedChange={(checked) => setUnderstood({...understood, subscriptions: !!checked})}
                 />
                 <span className="text-sm">
-                  {__t("Mis")} <strong>suscripciones serán canceladas</strong> sin reembolso del período actual.
+                  {__t("Mis")} <strong>{__t("suscripciones serán canceladas")}</strong> {__t("sin reembolso del período actual.")}
                 </span>
               </label>
             </section>

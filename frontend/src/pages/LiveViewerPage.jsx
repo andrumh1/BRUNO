@@ -132,7 +132,7 @@ export default function LiveViewerPage() {
   const toggleFollow = async () => {
     if (!live?.host_id) return;
     const next = !following; setFollowing(next);
-    try { await axios.post(`${API}/users/${live.host_id}/follow`, {}, { headers }); brunoToast.success(next ? `Ahora sigues a ${live.host_name}` : "Dejaste de seguir"); }
+    try { await axios.post(`${API}/users/${live.host_id}/follow`, {}, { headers }); brunoToast.success(next ? `Ahora sigues a ${live.host_name}` : __t("Dejaste de seguir")); }
     catch (_) { setFollowing(!next); brunoToast.error(__t("No se pudo actualizar")); }
   };
   const shareLive = async () => {
@@ -183,8 +183,8 @@ export default function LiveViewerPage() {
         <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 bruno-glass rounded-[28px] border p-5 text-center space-y-3" style={{ maxWidth: 420, marginInline: "auto" }}>
           <div className="w-14 h-14 mx-auto rounded-full bg-primary/15 grid place-items-center"><Lock className="w-6 h-6 text-primary" /></div>
           <p className="font-bold">{__t("Live privado de pago")}</p>
-          <p className="text-sm text-muted-foreground">{live?.host_name} cobra entrada para este live. El acceso se activa solo cuando el pago está confirmado.</p>
-          <QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} cta="Comprar entrada" onPay={() => checkout.pay({ kind: "live_ticket", ref_id: liveId })} />
+          <p className="text-sm text-muted-foreground">{live?.host_name} {__t("cobra entrada para este live. El acceso se activa solo cuando el pago está confirmado.")}</p>
+          <QuoteCard quote={checkout.quote} busy={checkout.busy} error={checkout.error} couponError={checkout.couponError} onApplyCoupon={checkout.applyCoupon} cta={__t("Comprar entrada")} onPay={() => checkout.pay({ kind: "live_ticket", ref_id: liveId })} />
         </div>
       </div>
     );
@@ -219,7 +219,7 @@ export default function LiveViewerPage() {
         <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 bruno-glass rounded-[28px] border p-6 text-center" style={{ maxWidth: 400, marginInline: "auto" }}>
           <div className="w-14 h-14 mx-auto rounded-full bg-primary/15 grid place-items-center mb-3"><Lock className="w-6 h-6 text-primary" /></div>
           <p className="font-bold">{__t("Live privado")}</p>
-          <p className="text-sm text-muted-foreground mt-1">{live.host_name} está transmitiendo en privado (18+). Ingresa el PIN que te compartió.{live.requires_ticket ? " Después verás el precio de la entrada." : ""}</p>
+          <p className="text-sm text-muted-foreground mt-1">{live.host_name} {__t("está transmitiendo en privado (18+). Ingresa el PIN que te compartió.")}{live.requires_ticket ? __t(" Después verás el precio de la entrada.") : ""}</p>
           {gateError && <p className="mt-2 text-xs text-destructive font-medium" role="alert" data-testid="live-gate-error">{gateError}</p>}
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} maxLength={6} placeholder="••••••"
             className="mt-4 w-full h-14 rounded-2xl bg-foreground/[0.06] text-center font-mono text-2xl tracking-[0.4em] outline-none focus:ring-2 ring-primary/40" data-testid="live-gate-code-input" />

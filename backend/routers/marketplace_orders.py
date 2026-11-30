@@ -17,6 +17,7 @@ import stripe
 
 from utils.database import db
 from utils.security import get_current_user
+from utils.locale import current_lang
 from models.user import User
 from routers import money
 from services import mall as M
@@ -296,7 +297,7 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
                       payment_intent_data={"metadata": {"ledger_id": order_id, "kind": "marketplace_order"}, "transfer_group": order_id})
         # El cobro entra a BRUNO y cada vendedor recibe su neto en el libro (retirable): nunca cargo con destino directo, para no pagar dos veces.
         try:
-            session = stripe.checkout.Session.create(**kwargs, idempotency_key=f"mkt-{order_id}")
+            session = stripe.checkout.Session.create(locale=current_lang(), **kwargs, idempotency_key=f"mkt-{order_id}")
         except stripe.error.StripeError as e:
             raise money._stripe_unavailable(e)
     if ob["b"] > 0:  # Plata: con tarjeta se reserva (se quema al pagar o se devuelve si expira); con Oro se quema ya

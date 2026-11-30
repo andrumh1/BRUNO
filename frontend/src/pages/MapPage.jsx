@@ -31,7 +31,7 @@ import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { ArrowLeft, MapPin as MapPinIcon, Plus, Bookmark, Crosshair, ExternalLink, KeyRound, Search, User as UserIcon, Flame, ShoppingBag } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage, getGeoCountry } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const GOOGLE_KEY = process.env.REACT_APP_GOOGLE_MAPS_API_KEY;
@@ -124,7 +124,7 @@ export default function MapPage() {
   const useOsm = googleFailed;
 
   return (
-    <APIProvider apiKey={GOOGLE_KEY} libraries={["places"]}>
+    <APIProvider apiKey={GOOGLE_KEY} libraries={["places"]} language={getLanguage()} region={getGeoCountry() || undefined}>
       <div className="fixed inset-0 z-0 bg-background" data-testid="map-page-google">
         <div className="absolute top-0 inset-x-0 z-20 pointer-events-none" style={{ paddingTop: "calc(var(--safe-top) + 8px)" }}>
           <div className="pointer-events-auto flex items-center gap-2 px-3">
@@ -393,7 +393,7 @@ function PinDetailCard({ pin, navigate, onClose }) {
         <div className="min-w-0">
           <h3 className="font-semibold text-sm truncate">{pin.title || pin.name}</h3>
           <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
-            {pin.category_label || (pin.kind === "card" ? "Tarjeta BRUNO" : "")}
+            {pin.category_label || (pin.kind === "card" ? __t("Tarjeta BRUNO") : "")}
           </p>
         </div>
       </div>
@@ -455,12 +455,11 @@ function NoApiKeyFallback() {
           <div className="text-sm">
             <p className="font-semibold mb-1">{__t("Falta tu Google Maps API key")}</p>
             <p className="text-muted-foreground text-xs leading-relaxed">
-              Para activar el mapa hibrido con calles, hospitales y POIs reales,
-              configura tu API key en{" "}
+              {__t("Para activar el mapa híbrido con calles, hospitales y POIs reales, configura tu API key en")}{" "}
               <code className="px-1 py-0.5 rounded bg-background">
-                {__t("REACT_APP_GOOGLE_MAPS_API_KEY")}
+                REACT_APP_GOOGLE_MAPS_API_KEY
               </code>
-              . Habilita Maps JavaScript API + Places API en Google Cloud Console.
+              {__t(". Habilita Maps JavaScript API + Places API en Google Cloud Console.")}
             </p>
           </div>
         </div>

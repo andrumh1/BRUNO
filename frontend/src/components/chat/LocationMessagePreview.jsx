@@ -53,7 +53,7 @@ export default function LocationMessagePreview({ attachment, isOwn }) {
     >
       <div className="relative h-[120px] bg-muted">
         {mapSrc && !imgFailed ? (
-          <img src={mapSrc} alt="Ubicación en el mapa" className="w-full h-full object-cover" onError={() => setImgFailed(true)} />
+          <img src={mapSrc} alt={__t("Ubicación en el mapa")} className="w-full h-full object-cover" onError={() => setImgFailed(true)} />
         ) : (
           <div className="w-full h-full grid place-items-center text-muted-foreground">
             <MapPin className="w-7 h-7" />
@@ -76,7 +76,7 @@ export default function LocationMessagePreview({ attachment, isOwn }) {
       <div className={`px-3 py-2 ${isOwn ? "bg-primary/15" : "bg-card"}`}>
         <p className="text-xs font-semibold flex items-center gap-1.5">
           <MapPin className="w-3.5 h-3.5" />
-          {attachment?.label || (isLive ? __t("Ubicación en vivo") : "Ubicación compartida")}
+          {attachment?.label || (isLive ? __t("Ubicación en vivo") : __t("Ubicación compartida"))}
         </p>
         {isLive && remain && (
           <p className="text-[10px] text-muted-foreground mt-0.5">

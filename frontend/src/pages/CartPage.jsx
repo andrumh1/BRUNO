@@ -29,7 +29,7 @@ const DeliveryPicker = ({ group, value, onChange }) => (
   <div className="grid grid-cols-2 gap-2" data-testid={`delivery-${group.seller_id}`}>
     <button type="button" disabled={!group.can_ship} onClick={() => onChange("ship")} className={`rounded-xl border p-2.5 text-left text-xs transition-colors disabled:opacity-40 ${value === "ship" ? "border-primary bg-primary/5" : "border-border"}`} data-testid={`delivery-ship-${group.seller_id}`}>
       <span className="flex items-center gap-1.5 font-semibold"><Truck className="w-3.5 h-3.5" /> {__t("Envío a domicilio")}</span>
-      <span className="text-muted-foreground">{group.can_ship ? (group.shipping > 0 ? `+ ${fmtMoney(group.shipping, group.currency)}` : "Envío incluido") : "No disponible para estos productos"}</span>
+      <span className="text-muted-foreground">{group.can_ship ? (group.shipping > 0 ? `+ ${fmtMoney(group.shipping, group.currency)}` : __t("Envío incluido")) : __t("No disponible para estos productos")}</span>
     </button>
     <button type="button" disabled={!group.can_chat} onClick={() => onChange("chat")} className={`rounded-xl border p-2.5 text-left text-xs transition-colors disabled:opacity-40 ${value === "chat" ? "border-primary bg-primary/5" : "border-border"}`} data-testid={`delivery-chat-${group.seller_id}`}>
       <span className="flex items-center gap-1.5 font-semibold"><MessageCircle className="w-3.5 h-3.5" /> {__t("Coordinar por chat")}</span>

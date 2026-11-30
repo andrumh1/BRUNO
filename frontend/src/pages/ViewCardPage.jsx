@@ -284,7 +284,7 @@ const ViewCardPage = () => {
             <Button size="lg" className="shadow-xl">{__t("Crear mi tarjeta BRUNO")}</Button>
           </Link>
           <Link to="/" className="mt-4 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground" data-testid="card-footer-brand">
-            <BrunoLogo variant="wordmark" tone="orange" className="h-4" /> · Tarjetas digitales del futuro
+            <BrunoLogo variant="wordmark" tone="orange" className="h-4" /> {__t("· Tarjetas digitales del futuro")}
           </Link>
         </div>
       </div>
@@ -299,7 +299,7 @@ const ViewCardPage = () => {
                 <button onClick={() => setShowQR(false)} className="text-muted-foreground hover:text-foreground text-lg">&times;</button>
               </div>
               <div className="p-6 bg-white rounded-xl mb-4 flex items-center justify-center">
-                <img src={qrData.qr_code} alt="QR Code" className="w-56 h-56" />
+                <img src={qrData.qr_code} alt={__t("QR Code")} className="w-56 h-56" />
               </div>
               <div className="p-2.5 bg-muted rounded-lg mb-3">
                 <p className="text-xs text-muted-foreground break-all text-center">{qrData.card_url}</p>

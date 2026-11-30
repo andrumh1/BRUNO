@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { t as __t } from "@/contexts/LanguageContext";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
 import { CheckCircle2, LogIn, MailCheck, MessageSquareText, ShieldAlert, UserRoundX } from "lucide-react";
@@ -95,7 +96,7 @@ export default function ServiceReviewPage() {
         {stale && <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl p-3 mb-4" data-testid="review-stale">{t("El equipo modificó la tarjeta después de enviarla. Espera el nuevo enlace de revisión antes de aprobar.", "The team modified the card after sending it. Wait for the new review link before approving.")}</p>}
         {done ? <div className="text-sm text-gray-700 space-y-3" data-testid="review-done">
           <CheckCircle2 className="w-8 h-8 text-emerald-500" />
-          {done.kind === "changes" ? <p>{t(`Enviamos tus observaciones al equipo (ronda ${done.round}${done.included ? ", incluida en la oferta" : "; trabajos adicionales se acuerdan por separado"}). Te avisaremos cuando haya una nueva versión.`, `We sent your notes to the team (round ${done.round}${done.included ? ", included in the offer" : "; additional work is agreed separately"}). We will let you know when a new version is ready.`)}</p>
+          {done.kind === "changes" ? <p>{t(`Enviamos tus observaciones al equipo (ronda ${done.round}${done.included ? __t(", incluida en la oferta") : "; trabajos adicionales se acuerdan por separado"}). Te avisaremos cuando haya una nueva versión.`, `We sent your notes to the team (round ${done.round}${done.included ? ", included in the offer" : "; additional work is agreed separately"}). We will let you know when a new version is ready.`)}</p>
             : done.production_status === "delivered" ? <><p>{t("¡Listo! La tarjeta ya está en tu cuenta.", "Done! The card is now in your account.")}</p><Button className="rounded-full" onClick={() => navigate("/my-profile?tab=cards")} data-testid="review-open-cards-btn">{t("Ver en Perfil → Tarjetas", "Open Profile → Cards")}</Button></>
             : <p>{t("Aprobación registrada. La tarjeta pasará a tu cuenta en cuanto el pago esté confirmado.", "Approval recorded. The card will move to your account as soon as the payment is confirmed.")}</p>}
         </div> : (

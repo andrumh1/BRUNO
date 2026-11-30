@@ -76,7 +76,7 @@ export default function MarketplacePiupPage() {
           <ShieldCheck className="w-6 h-6 text-orange-600 shrink-0 mt-0.5" />
           <div className="text-sm">
             <p className="font-semibold">{__t("Sección oficial, separada de las tiendas de usuarios")}</p>
-            <p className="text-muted-foreground text-xs mt-0.5">Los PIUP son productos de OVC: su catálogo, inventario, pedidos y soporte los gestiona OVC directamente. El pago se procesa de forma segura con Stripe y se confirma en el servidor antes de preparar tu pedido.</p>
+            <p className="text-muted-foreground text-xs mt-0.5">{__t("Los PIUP son productos de OVC: su catálogo, inventario, pedidos y soporte los gestiona OVC directamente. El pago se procesa de forma segura con Stripe y se confirma en el servidor antes de preparar tu pedido.")}</p>
           </div>
         </div>
 

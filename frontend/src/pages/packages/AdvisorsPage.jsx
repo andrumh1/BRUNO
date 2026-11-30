@@ -33,7 +33,7 @@ export default function AdvisorsPage() {
           <Button variant="outline" size="icon" className="rounded-full" onClick={() => load(access)} data-testid="advisors-refresh"><RefreshCw className="w-4 h-4" /></Button>
           <Button className="rounded-full" onClick={create} data-testid="advisors-new-package"><Plus className="w-4 h-4 mr-1" />{__t("Nuevo paquete")}</Button>
         </div>
-        <p className="text-xs text-muted-foreground mb-4 ml-12" data-testid="advisors-handle">{__t("Sesión:")} <b>{access?.handle ? `@${access.handle}` : "…"}</b>{access?.admin ? " · administrador" : access?.cash ? " · con permiso de cobro" : ""} · Oferta: perfil completo + 3 tarjetas · COP $30.000 (CO) / US$30 (US)</p>
+        <p className="text-xs text-muted-foreground mb-4 ml-12" data-testid="advisors-handle">{__t("Sesión:")} <b>{access?.handle ? `@${access.handle}` : "…"}</b>{access?.admin ? " · administrador" : access?.cash ? __t(" · con permiso de cobro") : ""} · Oferta: perfil completo + 3 tarjetas · COP $30.000 (CO) / US$30 (US)</p>
         {access?.admin && <SalesReport />}
         <div className="flex flex-wrap gap-2 mb-4">
           {access?.admin && <Input value={f.advisor} onChange={(e) => setF({ ...f, advisor: e.target.value })} placeholder="@asesor" className="h-9 w-36 text-xs" data-testid="advisors-filter-advisor" />}
@@ -48,7 +48,7 @@ export default function AdvisorsPage() {
         <div className="space-y-2">
           {rows.map((p) => (
             <button key={p.id} type="button" onClick={() => navigate(`/asesores/paquete/${p.id}`)} className="w-full text-left rounded-2xl border border-border bg-card p-4 hover:bg-muted/40 transition-colors" data-testid={`package-row-${p.id}`}>
-              <div className="flex flex-wrap items-center gap-2 mb-1"><span className="font-mono text-xs text-muted-foreground">{p.ref}</span><span className="font-semibold">{p.client?.name || "Cliente sin nombre"}</span><span className="text-xs text-muted-foreground">· @{p.advisor_handle} · {p.market || "—"} {p.price_label || ""} · {p.payment_method === "cash" ? "Efectivo" : p.payment_method === "virtual" ? __t("Virtual") : "sin método"}</span><span className="text-xs text-muted-foreground ml-auto">{(p.created_at || "").slice(0, 10)}</span></div>
+              <div className="flex flex-wrap items-center gap-2 mb-1"><span className="font-mono text-xs text-muted-foreground">{p.ref}</span><span className="font-semibold">{p.client?.name || "Cliente sin nombre"}</span><span className="text-xs text-muted-foreground">· @{p.advisor_handle} · {p.market || "—"} {p.price_label || ""} · {p.payment_method === "cash" ? "Efectivo" : p.payment_method === "virtual" ? __t("Virtual") : __t("sin método")}</span><span className="text-xs text-muted-foreground ml-auto">{(p.created_at || "").slice(0, 10)}</span></div>
               <div className="flex flex-wrap gap-1.5"><Pill map={PREP} value={p.prep_status} force="es" /><Pill map={PAY} value={p.payment_status} force="es" /><Pill map={DELIV} value={p.delivery_status} force="es" /></div>
             </button>
           ))}

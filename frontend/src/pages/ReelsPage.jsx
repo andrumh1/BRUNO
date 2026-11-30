@@ -181,7 +181,7 @@ export default function ReelsPage() {
       const res = await axios.post(`${API}/users/${uid}/follow`, {}, { headers });
       const following = !!res.data?.following;
       setAll(following);
-      brunoToast.success(following ? `Ahora sigues a @${reel.author?.username || reel.author?.name || "este creador"}` : "Dejaste de seguir");
+      brunoToast.success(following ? `Ahora sigues a @${reel.author?.username || reel.author?.name || "este creador"}` : __t("Dejaste de seguir"));
     } catch (e) { setAll(!next); brunoToast.error(e?.response?.data?.detail || "No se pudo seguir al creador"); }
   }, [token, reels, user?.id]);
   const handleSave = useCallback(async (reel) => {
@@ -273,7 +273,7 @@ export default function ReelsPage() {
       {autoNext && reels[autoNext.toIndex] && (
         <div className="absolute inset-x-4 z-40 rounded-2xl bg-black/80 backdrop-blur-md text-white p-3 flex items-center gap-3 reel-chrome" style={{ bottom: "calc(var(--nav-reserve, 64px) + 70px)" }} data-testid="series-autonext">
           <div className="w-16 h-10 rounded-lg overflow-hidden bg-white/10 shrink-0">{reels[autoNext.toIndex].thumbnail_url && <img src={reels[autoNext.toIndex].thumbnail_url} alt="" className="w-full h-full object-cover" />}</div>
-          <div className="min-w-0 flex-1"><p className="text-[11px] text-white/70">Siguiente en {autoNext.secondsLeft} s</p><p className="text-sm font-semibold truncate">{(reels[autoNext.toIndex].content || "Siguiente video").split("\n")[0]}</p></div>
+          <div className="min-w-0 flex-1"><p className="text-[11px] text-white/70">{__t("Siguiente en")} {autoNext.secondsLeft} s</p><p className="text-sm font-semibold truncate">{(reels[autoNext.toIndex].content || "Siguiente video").split("\n")[0]}</p></div>
           <button onClick={() => setAutoNext((a) => ({ ...a, secondsLeft: 0 }))} className="h-8 px-3 rounded-full bg-white text-black text-xs font-bold" data-testid="series-autonext-now">{__t("Ver ya")}</button>
           <button onClick={() => setAutoNext(null)} className="h-8 px-3 rounded-full bg-white/15 text-xs font-semibold" data-testid="series-autonext-cancel">{__t("Cancelar")}</button>
         </div>
@@ -302,8 +302,8 @@ function EmptyReels({ profileMode, following, onCreate, onForYou }) {
         <span className="absolute inset-0 rounded-[28px] bg-primary/10 blur-xl" />
         <BrunoLogo variant="icon" tone="orange" className="relative w-14 bubble-float" />
       </div>
-      <h2 className="text-xl font-bold mb-2">{profileMode ? "Sin reels todavía" : following ? __t("Sigue a creadores") : __t("No hay reels")}</h2>
-      <p className="text-muted-foreground text-sm text-center mb-6">{profileMode ? "Este perfil aún no publicó videos" : following ? __t("Los reels de quienes sigues aparecerán aquí") : __t("Sé el primero en compartir un video corto")}</p>
+      <h2 className="text-xl font-bold mb-2">{profileMode ? __t("Sin reels todavía") : following ? __t("Sigue a creadores") : __t("No hay reels")}</h2>
+      <p className="text-muted-foreground text-sm text-center mb-6">{profileMode ? __t("Este perfil aún no publicó videos") : following ? __t("Los reels de quienes sigues aparecerán aquí") : __t("Sé el primero en compartir un video corto")}</p>
       {!profileMode && (following
         ? <button onClick={onForYou} className="px-5 h-10 rounded-full bg-foreground text-background text-sm font-semibold" data-testid="reels-goto-foryou">{__t("Explorar Para ti")}</button>
         : <button onClick={onCreate} className="px-5 h-10 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center gap-2 shadow-lg shadow-primary/25" data-testid="reels-create-first"><Plus className="w-4 h-4" /> {__t("Crear Reel")}</button>)}

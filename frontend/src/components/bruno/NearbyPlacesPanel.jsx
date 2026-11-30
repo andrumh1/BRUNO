@@ -140,12 +140,12 @@ function PopularPlaces({ onPick, token, savedByPlace, onToggleSave }) {
   return (
     <div className="flex-1 overflow-y-auto px-4 pt-1 pb-3" data-testid="popular-places">
       <div className="flex items-center gap-1 text-[11px] text-muted-foreground mb-2">Últimos:
-        {[7, 30].map((d) => <button key={d} onClick={() => setDays(d)} className={`h-6 px-2 rounded-full ${days === d ? "bg-foreground text-background" : "bg-muted"}`} data-testid={`popular-days-${d}`}>{d} días</button>)}
+        {[7, 30].map((d) => <button key={d} onClick={() => setDays(d)} className={`h-6 px-2 rounded-full ${days === d ? "bg-foreground text-background" : "bg-muted"}`} data-testid={`popular-days-${d}`}>{d} {__t("días")}</button>)}
         <span className="ml-auto">{state.status === "done" ? `${state.items.length} lugares` : ""}</span>
       </div>
       {state.status === "loading" ? <div className="grid place-items-center py-10" data-testid="popular-loading"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
         : state.status === "error" ? <div className="text-center py-8 space-y-2" data-testid="popular-error"><AlertCircle className="w-6 h-6 mx-auto text-red-500" /><p className="text-xs text-muted-foreground">{__t("No pudimos cargar los lugares populares.")}</p><button onClick={() => load(days)} className="h-8 px-3 rounded-full bg-primary text-white text-xs font-semibold">{__t("Reintentar")}</button></div>
-        : state.items.length === 0 ? <p className="text-xs text-muted-foreground text-center py-8" data-testid="popular-empty">Nadie ha etiquetado lugares en publicaciones o historias en los últimos {days} días. Etiqueta uno desde la cámara y aparecerá aquí.</p>
+        : state.items.length === 0 ? <p className="text-xs text-muted-foreground text-center py-8" data-testid="popular-empty">{__t("Nadie ha etiquetado lugares en publicaciones o historias en los últimos")} {days} {__t("días. Etiqueta uno desde la cámara y aparecerá aquí.")}</p>
         : (
           <ol className="space-y-2">
             {state.items.map((p, i) => (
@@ -156,7 +156,7 @@ function PopularPlaces({ onPick, token, savedByPlace, onToggleSave }) {
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-sm truncate">{p.name}</span>
                     <span className="block text-[11px] text-muted-foreground truncate">{p.address || ""}</span>
-                    <span className="block text-[11px] text-primary font-semibold" data-testid={`popular-place-count-${i}`}>{p.total} etiqueta{p.total === 1 ? "" : "s"} · {p.posts} publicación{p.posts === 1 ? "" : "es"} · {p.stories} historia{p.stories === 1 ? "" : "s"} · {p.users_count} persona{p.users_count === 1 ? "" : "s"}{p.distance_m != null ? ` · ${fmtDist(p.distance_m)}` : ""}</span>
+                    <span className="block text-[11px] text-primary font-semibold" data-testid={`popular-place-count-${i}`}>{p.total} etiqueta{p.total === 1 ? "" : "s"} · {p.posts} {__t("publicación")}{p.posts === 1 ? "" : "es"} · {p.stories} historia{p.stories === 1 ? "" : "s"} · {p.users_count} persona{p.users_count === 1 ? "" : "s"}{p.distance_m != null ? ` · ${fmtDist(p.distance_m)}` : ""}</span>
                   </span>
                 </button>
                 {token && onToggleSave && <button onClick={() => onToggleSave({ ...p, id: (p.place_id || p.id).slice(0, 80), category_label: "Lugar popular" })} className={`w-7 h-7 rounded-full grid place-items-center shrink-0 ${savedByPlace[(p.place_id || p.id).slice(0, 80)] ? "bg-primary/15 text-primary" : "bg-muted"}`} aria-label={__t("Guardar lugar")} data-testid={`popular-save-${i}`}>{savedByPlace[(p.place_id || p.id).slice(0, 80)] ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}</button>}
@@ -255,7 +255,7 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
       ) : view === "saved" ? (
         <div className="flex-1 overflow-y-auto px-4 pt-1 pb-3" data-testid="nearby-saved-list">
           {sharing && <div className="mb-2"><ShareChatPicker place={sharing} token={token} onClose={() => setSharing(null)} /></div>}
-          {saved.length === 0 ? <p className="text-xs text-muted-foreground text-center py-8" data-testid="nearby-saved-empty">{__t("Aún no guardas lugares. Toca el marcador")} <Bookmark className="w-3 h-3 inline" /> en una recomendación para volver a ella desde aquí.</p>
+          {saved.length === 0 ? <p className="text-xs text-muted-foreground text-center py-8" data-testid="nearby-saved-empty">{__t("Aún no guardas lugares. Toca el marcador")} <Bookmark className="w-3 h-3 inline" /> {__t("en una recomendación para volver a ella desde aquí.")}</p>
             : <ul className="space-y-2">{saved.map((s) => <PlaceRow key={s.id} p={{ ...s, id: s.place_id, distance_m: null }} onPick={onPick} saved onToggleSave={() => toggleSave({ ...s, id: s.place_id })} onCreateCard={createCard} onShare={setSharing} />)}</ul>}
         </div>
       ) : (<>
@@ -286,7 +286,7 @@ export default function NearbyPlacesPanel({ onClose, onPick, mapCenter, initialV
         ) : state.status === "error" ? (
           <div className="text-center py-8 space-y-2" data-testid="nearby-error"><AlertCircle className="w-6 h-6 mx-auto text-red-500" /><p className="text-xs text-muted-foreground">{state.error}</p><button onClick={search} className="h-8 px-3 rounded-full bg-primary text-white text-xs font-semibold">{__t("Reintentar")}</button></div>
         ) : state.status === "done" && state.items.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-8" data-testid="nearby-empty">No encontramos resultados en {fmtDist(radius)}. Prueba otra categoría, otro nombre o amplía el radio.</p>
+          <p className="text-xs text-muted-foreground text-center py-8" data-testid="nearby-empty">{__t("No encontramos resultados en")} {fmtDist(radius)}{__t(". Prueba otra categoría, otro nombre o amplía el radio.")}</p>
         ) : (
           <>
             {sharing && <div className="mb-2"><ShareChatPicker place={sharing} token={token} onClose={() => setSharing(null)} /></div>}

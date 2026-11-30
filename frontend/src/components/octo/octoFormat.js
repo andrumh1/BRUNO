@@ -5,7 +5,7 @@ export const GIFT_ANIMATIONS = { float: "Flota", burst: "Explota", rain: "Lluvia
 export const OCTO_SHORT = { A: "Octo Oro", B: "Octo Plata", C: "Octo Bronce" };
 export const OCTO_UNIT = { A: "Oro", B: "Plata", C: "Bronce" };
 export const OCTO_NAMES = { A: "Octo Oro · Dinero real", B: "Octo Plata · Interacción", C: "Octo Bronce · Views" };
-export const OCTO_HINT = { A: "100 Oro = 1 USD. Se compra, se gana vendiendo y se retira a banco.", B: "Se gana interactuando: videos, likes, comentarios, guardados, ventas y referidos.", C: "Se gana solo con views válidas. Se usa dentro de la app." };
+export const OCTO_HINT = { A: "100 Oro = 1 USD. Se compra, se gana vendiendo y se retira a banco.", B: "Se gana interactuando: videos, likes, comentarios, guardados, ventas y referidos.", C: __t("Se gana solo con views válidas. Se usa dentro de la app.") };
 export const OCTO_COLOR = { A: "emerald", B: "amber", C: "sky" };
 
 // Agrupa SIEMPRE los miles (3.032 Plata · 14.500 Oro), a diferencia de Intl "es" que deja los de 4 cifras sin punto.

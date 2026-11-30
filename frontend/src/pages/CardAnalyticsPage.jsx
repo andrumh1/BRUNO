@@ -24,7 +24,7 @@ import {
   Crown,
   Lock
 } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -46,7 +46,7 @@ const MiniBarChart = ({ data, maxHeight = 80 }) => {
           />
           {i % Math.ceil(data.length / 6) === 0 && (
             <span className="text-[9px] text-muted-foreground whitespace-nowrap">
-              {new Date(d.date).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}
+              {new Date(d.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })}
             </span>
           )}
         </div>
@@ -266,7 +266,7 @@ const CardAnalyticsPage = () => {
                           </div>
                           <div className="text-right shrink-0">
                             <p className="text-sm font-bold">{card.views_30d}</p>
-                            <p className="text-[10px] text-muted-foreground">vistas 30d</p>
+                            <p className="text-[10px] text-muted-foreground">{__t("vistas 30d")}</p>
                           </div>
                           <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
                         </motion.button>
@@ -397,7 +397,7 @@ const CardAnalyticsPage = () => {
                                 {v.display_name || v.username}
                               </p>
                               <p className="text-[10px] text-muted-foreground">
-                                {new Date(v.viewed_at).toLocaleDateString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                                {new Date(v.viewed_at).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                               </p>
                             </div>
                             <DeviceIcon device={v.device} />

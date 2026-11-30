@@ -24,7 +24,7 @@ import {
   CheckCircle2,
   Trash2
 } from "lucide-react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -60,7 +60,7 @@ export const StoryCircle = ({ user, hasUnseen, onClick, isOwn }) => (
       </div>
     </div>
     <span className="text-xs truncate w-16 text-center">
-      {isOwn ? "Tu historia" : user.user_name?.split(' ')[0] || "Usuario"}
+      {isOwn ? __t("Tu historia") : user.user_name?.split(' ')[0] || "Usuario"}
     </span>
   </button>
 );
@@ -361,7 +361,7 @@ export const StoryViewer = ({ userStories, allUsers, onClose, onNavigate }) => {
             <div>
               <p className="text-white font-semibold text-sm">{userStories.user_name}</p>
               <p className="text-white/60 text-xs">
-                {new Date(currentStory.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+                {new Date(currentStory.created_at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}
               </p>
             </div>
           </div>
@@ -741,7 +741,7 @@ export const CreateStoryModal = ({ isOpen, onClose, onCreated }) => {
             data-testid="story-publish-btn"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            {mode === 'poll' ? 'Publicar encuesta' : 'Publicar historia'}
+            {mode === 'poll' ? __t("Publicar encuesta") : __t("Publicar historia")}
           </Button>
         </div>
       </motion.div>

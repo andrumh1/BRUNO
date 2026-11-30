@@ -12,7 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { isNative } from "@/native/capacitor";
 import { api, errText, fmtBytes } from "@/pages/events/eventsApi";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
 const native = () => { try { return isNative(); } catch { return false; } };
 const WEB = "https://brunocard.com";
@@ -65,14 +65,14 @@ const InviteRow = ({ inv, ev, onDelete }) => {
   return (
     <li className="rounded-xl border border-border p-3 text-sm space-y-2" data-testid={`invite-${inv.id}`}>
       <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0"><p className="font-semibold truncate">{inv.guest_name}</p><p className="text-[11px] text-muted-foreground">RSVP: {{ yes: "asistirá", no: "no asistirá", maybe: "quizás", pending: "sin responder" }[inv.rsvp]} · {inv.linked_card_id ? "tarjeta vinculada" : "sin tarjeta"} · {inv.views || 0} vistas</p></div>
+        <div className="min-w-0"><p className="font-semibold truncate">{inv.guest_name}</p><p className="text-[11px] text-muted-foreground">RSVP: {{ yes: "asistirá", no: "no asistirá", maybe: "quizás", pending: __t("sin responder") }[inv.rsvp]} · {inv.linked_card_id ? __t("tarjeta vinculada") : __t("sin tarjeta")} · {inv.views || 0} vistas</p></div>
         <div className="flex gap-1 shrink-0">
           <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => copy(url)} aria-label={__t("Copiar")} data-testid={`invite-copy-${inv.id}`}><Copy className="w-4 h-4" /></Button>
           <Button size="icon" variant="ghost" className="h-8 w-8" onClick={qr ? () => setQr("") : showQr} aria-label="QR" data-testid={`invite-qr-${inv.id}`}><QrCode className="w-4 h-4" /></Button>
           <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => onDelete(inv)} aria-label={__t("Eliminar")} data-testid={`invite-delete-${inv.id}`}><Trash2 className="w-4 h-4" /></Button>
         </div>
       </div>
-      {qr && <img src={qr} alt="QR de la invitación" className="w-40 h-40 rounded-lg mx-auto" />}
+      {qr && <img src={qr} alt={__t("QR de la invitación")} className="w-40 h-40 rounded-lg mx-auto" />}
     </li>
   );
 };
@@ -109,14 +109,14 @@ export default function EventManagePage() {
           <h2 className="font-bold text-sm">{__t("Activación de la tarjeta de evento")}</h2>
           {active ? (
             <>
-              <p className="text-xs text-emerald-700 font-semibold" data-testid="activation-active">Activa · {d.activation.status === "granted" ? "habilitada por BRUNO" : `pagada (${d.activation.provider})`}</p>
+              <p className="text-xs text-emerald-700 font-semibold" data-testid="activation-active">Activa · {d.activation.status === "granted" ? __t("habilitada por BRUNO") : `pagada (${d.activation.provider})`}</p>
               {d.status !== "active" ? <Button className="rounded-full" onClick={publish} data-testid="publish-btn">{__t("Publicar evento")}</Button> : (
                 <div className="flex flex-wrap gap-2"><Button asChild variant="outline" className="rounded-full" data-testid="open-public-btn"><Link to={`/e/${id}`} className="whitespace-nowrap"><ExternalLink className="w-4 h-4 mr-1.5 shrink-0" /> {__t("Ver tarjeta pública")}</Link></Button><Button variant="outline" className="rounded-full" onClick={() => copy(publicUrl)} data-testid="copy-public-btn"><Copy className="w-4 h-4 mr-1.5" /> {__t("Copiar enlace")}</Button></div>
               )}
             </>
           ) : (
             <>
-              <p className="text-xs text-muted-foreground">Pago único, sin suscripción. Incluye álbum colaborativo de {fmtBytes(st.included_bytes)} / {st.max_photos} fotos durante {Math.round(st.retention_days / 30)} meses. Ver, conectar e interactuar con la tarjeta es gratis para todos.</p>
+              <p className="text-xs text-muted-foreground">{__t("Pago único, sin suscripción. Incluye álbum colaborativo de")} {fmtBytes(st.included_bytes)} / {st.max_photos} fotos durante {Math.round(st.retention_days / 30)} {__t("meses. Ver, conectar e interactuar con la tarjeta es gratis para todos.")}</p>
               <BuyButton ev={d} kind="activation" label={__t("Activar tarjeta")} price={d.price_label} settings={d.settings} token={token} testId="buy-activation-btn" />
             </>
           )}
@@ -137,7 +137,7 @@ export default function EventManagePage() {
           </div>
           <label className="flex items-center justify-between text-xs"><span>{__t("Los invitados pueden subir fotos")}</span><Switch checked={form.allow_guest_uploads} onCheckedChange={set("allow_guest_uploads")} data-testid="ev-allow-uploads" /></label>
           <label className="flex items-center justify-between text-xs"><span>{__t("Mostrar tarjetas de invitados que lo autoricen")}</span><Switch checked={form.show_guest_cards} onCheckedChange={set("show_guest_cards")} data-testid="ev-show-guests" /></label>
-          <Button onClick={save} disabled={saving} className="rounded-full" data-testid="ev-save-btn">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />} Guardar</Button>
+          <Button onClick={save} disabled={saving} className="rounded-full" data-testid="ev-save-btn">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />} {__t("Guardar")}</Button>
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-4 space-y-3" data-testid="templates-section">
@@ -158,7 +158,7 @@ export default function EventManagePage() {
         <section className="rounded-2xl border border-border bg-card p-4 space-y-3" data-testid="storage-section">
           <h2 className="font-bold text-sm">{__t("Álbum y almacenamiento")}</h2>
           <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="h-full bg-primary" style={{ width: `${pct}%` }} /></div>
-          <p className="text-xs text-muted-foreground" data-testid="storage-usage">{fmtBytes(st.used_bytes)} de {fmtBytes(st.total_bytes)} · {st.photo_count}/{st.total_photos} fotos · máx. {fmtBytes(st.max_file_bytes)} por foto · se conservan hasta {new Date(st.retain_until).toLocaleDateString("es-CO")}</p>
+          <p className="text-xs text-muted-foreground" data-testid="storage-usage">{fmtBytes(st.used_bytes)} de {fmtBytes(st.total_bytes)} · {st.photo_count}/{st.total_photos} {__t("fotos · máx.")} {fmtBytes(st.max_file_bytes)} {__t("por foto · se conservan hasta")} {new Date(st.retain_until).toLocaleDateString(dateLocale())}</p>
           {st.full && <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2" data-testid="storage-full">{__t("Álbum lleno: las fotos existentes se conservan; amplía la capacidad para seguir recibiendo fotos.")}</p>}
           <div className="flex flex-wrap gap-2">
             {(d.settings?.packs || []).map((p) => <BuyButton key={p.id} ev={d} kind="storage_pack" packId={p.id} label={p.label} price={p.labels[d.market]} settings={d.settings} token={token} testId={`buy-pack-${p.id}`} />)}
@@ -179,7 +179,7 @@ export default function EventManagePage() {
         {d.purchases.length > 0 && (
           <section className="rounded-2xl border border-border bg-card p-4" data-testid="purchases-section">
             <h2 className="font-bold text-sm mb-2">{__t("Compras")}</h2>
-            <ul className="text-xs space-y-1">{d.purchases.map((p) => <li key={p.id} className="flex justify-between" data-testid={`purchase-${p.id}`}><span>{p.kind === "activation" ? "Activación" : `Ampliación ${p.pack_id}`}</span><span>{p.currency} {p.amount} · {p.status}</span></li>)}</ul>
+            <ul className="text-xs space-y-1">{d.purchases.map((p) => <li key={p.id} className="flex justify-between" data-testid={`purchase-${p.id}`}><span>{p.kind === "activation" ? __t("Activación") : `Ampliación ${p.pack_id}`}</span><span>{p.currency} {p.amount} · {p.status}</span></li>)}</ul>
           </section>
         )}
       </div>
