@@ -3,6 +3,7 @@ import axios from "axios";
 import LocationPanel from "./LocationPanel";
 import { Section, TextField, Choice, ToggleRow, Field } from "./controls";
 import { CARD_TYPES } from "@/lib/cardDesign";
+import { useFeatures } from "@/hooks/useFeatures";
 import BubbleSelect from "@/components/BubbleSelect";
 import { t as __t } from "@/contexts/LanguageContext";
 
@@ -27,6 +28,7 @@ const StoreLinkSection = ({ card, update, token }) => {
 };
 
 const ContentPanel = ({ card, update, design, token }) => {
+  const features = useFeatures();
   const ci = card.contact_info || {};
   const sc = card.showcase || {};
   const showcase = (design?.layout?.header || "classic") !== "classic";
@@ -36,7 +38,7 @@ const ContentPanel = ({ card, update, design, token }) => {
     <div className="space-y-3" data-testid="panel-content">
       <Section title={__t("Tipo de tarjeta")} testId="section-card-type">
         <Field hint={__t("Define la función, no el diseño")}>
-          <BubbleSelect value={card.card_type} onChange={(v) => update({ card_type: v })} options={CARD_TYPES} placeholder={__t("Tipo de tarjeta")} />
+          <BubbleSelect value={card.card_type} onChange={(v) => update({ card_type: v })} options={CARD_TYPES.filter((o) => o.value !== "antesala" || features.antesala || card.card_type === "antesala")} placeholder={__t("Tipo de tarjeta")} />
         </Field>
       </Section>
       {BUSINESS_TYPES.includes(card.card_type) && <StoreLinkSection card={card} update={update} token={token} />}

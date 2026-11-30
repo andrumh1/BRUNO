@@ -78,6 +78,8 @@ const PackageClaimPage = lazyPage(() => import("@/pages/packages/PackageClaimPag
 const PackagePaymentReturnPage = lazyPage(() => import("@/pages/packages/PackagePaymentReturnPage"));
 const ViewCardPage = lazyPage(() => import("@/pages/ViewCardPage"));
 const QRCodePage = lazyPage(() => import("@/pages/QRCodePage"));
+const SubcardValidatePage = lazyPage(() => import("@/pages/SubcardValidatePage"));
+const MySubcardsPage = lazyPage(() => import("@/pages/MySubcardsPage"));
 const CardTransferPage = lazyPage(() => import("@/pages/CardTransferPage"));
 const TransferReceivePage = lazyPage(() => import("@/pages/TransferReceivePage"));
 const ReceivedCardsPage = lazyPage(() => import("@/pages/ReceivedCardsPage"));
@@ -331,6 +333,8 @@ function AppRouter() {
       <Route path="/cards/examples" element={<CardExamplesPage />} />
       <Route path="/cards/examples/:type" element={<CardExampleViewerPage />} />
       <Route path="/cards/new" element={<ProtectedRoute><CardBuilderPage /></ProtectedRoute>} />
+      <Route path="/validar" element={<ProtectedRoute><SubcardValidatePage /></ProtectedRoute>} />
+      <Route path="/mis-subtarjetas" element={<ProtectedRoute><MySubcardsPage /></ProtectedRoute>} />
       <Route path="/cards/:cardId/edit" element={<ProtectedRoute><CardBuilderPage /></ProtectedRoute>} />
       <Route path="/cards/:cardId/qr" element={<ProtectedRoute><QRCodePage /></ProtectedRoute>} />
       <Route path="/nfc/activate" element={<ProtectedRoute><ActivateNFCPage /></ProtectedRoute>} />

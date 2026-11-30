@@ -179,11 +179,12 @@ export const buttonSizeClass = (design) => ({ sm: "h-9 px-3 text-xs gap-1.5", md
 export const coverFocus = (design) => { const h = design.hero || DEFAULT_DESIGN.hero; const z = Math.max(100, h.zoom || 100) / 100; return { objectPosition: `${h.focusX}% ${h.focusY}%`, transform: z > 1 ? `scale(${z})` : undefined, transformOrigin: `${h.focusX}% ${h.focusY}%` }; };
 export const coverImage = (data, design) => design.background?.imageUrl || data.banner_url || data.avatar_url || null;
 
-export const cardTypeLabel = (type) => ({ personal: "Personal", empresarial: "Empresarial", negocio: "Negocio", servicios: "Servicios", lugares: "Lugar", guardian: "Guardian", curriculum: "CV", mascotas: "Mascota", oferta_trabajo: "Oferta de trabajo", busqueda_personal: "Búsqueda de personal", solicitud_servicio: "Solicitud de servicio" }[type] || type || "");
+export const cardTypeLabel = (type) => ({ personal: "Personal", empresarial: "Empresarial", negocio: "Negocio", servicios: "Servicios", lugares: "Lugar", guardian: "Guardian", curriculum: "CV", mascotas: "Mascota", evento: "Evento", invitacion: "Invitación", antesala: "Antesala", oferta_trabajo: "Oferta de trabajo", busqueda_personal: "Búsqueda de personal", solicitud_servicio: "Solicitud de servicio" }[type] || type || "");
 
 export const CARD_TYPES = [
   { value: "personal", label: "Personal" }, { value: "empresarial", label: "Empresarial" }, { value: "negocio", label: "Negocio" }, { value: "servicios", label: "Servicios" },
   { value: "lugares", label: "Lugares" }, { value: "guardian", label: "Guardian" }, { value: "curriculum", label: "Currículum" }, { value: "mascotas", label: "Mascotas" },
+  { value: "evento", label: "Evento" }, { value: "invitacion", label: "Invitación" }, { value: "antesala", label: "Antesala" },
   { value: "oferta_trabajo", label: "Oferta de trabajo" }, { value: "busqueda_personal", label: "Búsqueda de personal" }, { value: "solicitud_servicio", label: "Solicitud de servicio" },
 ];
 

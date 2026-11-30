@@ -6,6 +6,7 @@ import { CardHeader } from "./modules/CardHeader";
 import { ContactBlock, SocialBlock, CtaBlock } from "./modules/ActionBlocks";
 import { GalleryBlock, LocationBlock, QRBlock, TypeFieldsBlock } from "./modules/InfoBlocks";
 import { SubcardsBlock } from "./modules/SubcardsBlock";
+import { AntesalaBlock } from "./modules/AntesalaBlock";
 import { LinksBlock, FeaturedBlock, ProBlock, PurposeContactsBlock } from "./modules/ShowcaseBlocks";
 import { SectionTitle } from "./modules/Surface";
 import { bodyFont, spacingPx, depthShadow, rgba } from "@/lib/cardDesign";
@@ -45,7 +46,8 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
     cta: () => on("cta") && <CtaBlock key="cta" design={design} />,
   };
   const order = [...(design.componentOrder || []), ...Object.keys(modules).filter((k) => !(design.componentOrder || []).includes(k))];
-  const body = order.map((k) => modules[k]?.()).filter(Boolean).slice(0, thumb ? 2 : undefined); // miniatura: fondo + cabecera + 2 bloques (memoria)
+  const antesala = data.card_type === "antesala" && !thumb ? [<AntesalaBlock key="antesala" cardId={cardId} data={data} design={design} />] : [];
+  const body = [...antesala, ...order.map((k) => modules[k]?.()).filter(Boolean)].slice(0, thumb ? 2 : undefined); // miniatura: fondo + cabecera + 2 bloques (memoria)
   const premium = design.background?.type === "premium" ? design.premium || {} : null;
   const [pulse, setPulse] = useState(false);
   const pulseT = useRef(null);

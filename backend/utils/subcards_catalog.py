@@ -173,10 +173,31 @@ KINDS = {
                         "fields": [F("stage", "select", "Etapa actual", "Current stage", options=SEL(("abierta", "Abierta", "Open"), ("en_conversacion", "En conversación", "In conversation"), ("asignada", "Asignada", "Assigned"), ("completada", "Completada", "Completed"), ("cerrada", "Cerrada", "Closed")), default="abierta")]},
     "evaluacion": {"name": {"es": "Evaluación", "en": "Review"}, "desc": {"es": "Una respuesta por participante al completar el servicio.", "en": "One answer per participant once the service is completed."}, "multi": False, "action": "review",
                    "fields": [F("criteria", "list", "Criterios", "Criteria", default=["Puntualidad", "Calidad", "Trato"])]},
+    # ── ANTESALA (varias tarjetas BRUNO en un solo enlace y QR) ──
+    "tarjetas_incluidas": {"name": {"es": "Tarjetas incluidas", "en": "Included cards"}, "desc": {"es": "Tarjetas BRUNO propias o autorizadas que se muestran dentro de la antesala; el servidor valida que existan, sean públicas y no formen ciclos.", "en": "Your own or authorized BRUNO cards shown inside the lobby; the server checks they exist, are public and form no cycles."}, "multi": False, "action": "cards",
+                           "fields": [F("cards", "list", "Tarjetas", "Cards", True, hint_es="Un enlace /c/… o id por línea", hint_en="One /c/… link or id per line"), F("layout", "select", "Presentación", "Layout", options=SEL(("grid", "Cuadrícula", "Grid"), ("list", "Lista", "List")), default="grid")]},
+    "destacada": {"name": {"es": "Destacada del momento", "en": "Featured now"}, "desc": {"es": "Una tarjeta incluida que se muestra primero y en grande durante su vigencia.", "en": "One included card shown first and larger while it is current."}, "multi": False, "action": "cards",
+                  "fields": [F("card", "text", "Tarjeta destacada", "Featured card", True, hint_es="Enlace /c/… o id (debe estar incluida)", hint_en="/c/… link or id (must be included)"), F("reason", "text", "Motivo", "Reason")]},
+    "bienvenida": {"name": {"es": "Mensaje de bienvenida", "en": "Welcome message"}, "desc": {"es": "Texto corto y video opcional que recibe a quien entra.", "en": "Short text and optional video greeting whoever enters."}, "multi": False, "action": "info",
+                   "fields": [F("video_url", "url", "Video (enlace)", "Video (link)")]},
+    "horario": {"name": {"es": "Horario de atención", "en": "Opening hours"}, "desc": {"es": "Horario y zona horaria; muestra si ahora está abierto.", "en": "Hours and time zone; shows whether it is open now."}, "multi": False, "action": "info",
+                "fields": [F("hours", "textarea", "Horario", "Hours", True, hint_es="Ej. Lun–Vie 9:00–18:00", hint_en="E.g. Mon–Fri 9:00–18:00"), F("timezone", "text", "Zona horaria", "Time zone", default="America/Bogota")]},
+    "avisos_antesala": {"name": {"es": "Avisos", "en": "Announcements"}, "desc": {"es": "Novedades de la antesala; quien las sigue recibe aviso interno.", "en": "Lobby news; followers get an in-app notice."}, "multi": True, "action": "notice",
+                        "fields": [F("channels", "select", "Canales", "Channels", options=SEL(("interno", "Notificación interna", "In-app"), ("interno_correo", "Interna + correo", "In-app + email")), default="interno")]},
+    "acceso": {"name": {"es": "Acceso", "en": "Access"}, "desc": {"es": "Antesala pública, con PIN o solo para @usuarios invitados.", "en": "Public lobby, with PIN or only for invited @usernames."}, "multi": False, "action": "access",
+               "fields": [F("mode", "select", "Quién entra", "Who gets in", options=SEL(("public", "Todos", "Everyone"), ("pin", "Con PIN", "With PIN"), ("invited", "Solo invitados", "Invited only")), default="public"), F("pin", "text", "PIN", "PIN"), F("invited", "list", "@usuarios invitados", "Invited @usernames")]},
+    "contacto_directo": {"name": {"es": "Contacto directo", "en": "Direct contact"}, "desc": {"es": "Canal único para escribir a quien administra la antesala.", "en": "Single channel to reach the lobby admin."}, "multi": False, "action": "chat",
+                         "fields": [F("channel", "select", "Canal", "Channel", options=SEL(("chat", "Chat BRUNO", "BRUNO chat"), ("whatsapp", "WhatsApp", "WhatsApp"), ("phone", "Teléfono", "Phone")), default="chat"), F("value", "text", "Número (si no es chat)", "Number (if not chat)")]},
+    "mapa_sedes": {"name": {"es": "Mapa de sedes", "en": "Locations map"}, "desc": {"es": "Sedes de las tarjetas incluidas con su mapa.", "en": "Locations of the included cards with their map."}, "multi": True, "action": "map",
+                   "fields": [F("address", "text", "Dirección", "Address", True), F("map_url", "url", "Enlace de mapa", "Map link"), F("hours", "textarea", "Horarios", "Hours")]},
+    "solicitud_inclusion": {"name": {"es": "Pedir ser incluido", "en": "Request inclusion"}, "desc": {"es": "Otra tarjeta pide entrar a la antesala; tú apruebas o rechazas.", "en": "Another card asks to join the lobby; you approve or decline."}, "multi": False, "action": "form",
+                            "fields": [F("requirements", "textarea", "Requisitos para entrar", "Requirements to join"), F("questions", "list", "Preguntas", "Questions")]},
+    "compartir": {"name": {"es": "Compartir", "en": "Share"}, "desc": {"es": "Enlace y QR de la antesala listos para compartir.", "en": "Lobby link and QR ready to share."}, "multi": False, "action": "share", "fields": []},
 }
 
 # Exactamente diez opciones por tipo principal
 BY_TYPE = {
+    "antesala": ["tarjetas_incluidas", "destacada", "bienvenida", "horario", "avisos_antesala", "acceso", "contacto_directo", "mapa_sedes", "solicitud_inclusion", "compartir"],
     "negocio": ["promocion", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "combos", "credencial_empleado"],
     "empresarial": ["credencial_empleado", "directorio", "sucursales", "servicios_corporativos", "portafolio", "cotizacion_empresarial", "agenda_reuniones", "documentos", "proveedores", "vacantes"],
     "evento": ["registro_asistentes", "entrada_qr", "agenda", "ponentes", "ubicacion", "album_colaborativo", "avisos", "preguntas_escenario", "encuesta", "materiales"],

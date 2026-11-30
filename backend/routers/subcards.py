@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/subcards", tags=["subcards"])
 
 STATES = ("draft", "published", "paused", "closed")
-BUSINESS_TYPES = ("negocio", "empresarial")
+BUSINESS_TYPES = ("negocio", "empresarial", "antesala")
 
 
 def _now():
@@ -113,6 +113,23 @@ def _validate(defn: dict, config: dict, publishing: bool) -> dict:
     return clean
 
 
+async def _kind_rules(card: dict, kind: str, cfg: dict, publishing: bool) -> dict:
+    """Reglas asíncronas por tipo de subtarjeta (Antesala: referencias validadas sin ciclos, destacada incluida, PIN presente)."""
+    from utils.antesala import validate_refs, ref_to_id
+    if kind == "tarjetas_incluidas" and (cfg.get("cards") or publishing):
+        ids = await validate_refs({"id": card["id"], "user_id": card["user_id"]}, cfg.get("cards") or [])
+        cfg["card_ids"] = ids
+    elif kind == "destacada" and cfg.get("card"):
+        from utils.antesala import included_ids
+        fid = ref_to_id(cfg["card"])
+        if not fid or (publishing and fid not in await included_ids(card["id"])):
+            raise HTTPException(status_code=400, detail={"code": "not_included", "message": "La tarjeta destacada debe estar en «Tarjetas incluidas»"})
+        cfg["card_id"] = fid
+    elif kind == "acceso" and publishing and cfg.get("mode") == "pin" and not (cfg.get("pin") or "").strip():
+        raise HTTPException(status_code=400, detail={"code": "missing_field", "field": "pin", "message": "Define el PIN de acceso antes de publicar"})
+    return cfg
+
+
 def _out(s: dict) -> dict:
     s = dict(s)
     s["state"] = effective_state(s)
@@ -129,7 +146,7 @@ def _public(s: dict, owner_handle: Optional[str]) -> dict:
         label = label or "Escribir"
     return {"id": s["id"], "kind": s["kind"], "name": s.get("name"), "title": cfg.get("title"), "description": cfg.get("description"), "image": cfg.get("image"), "state": effective_state(s),
             "starts_at": cfg.get("starts_at"), "ends_at": cfg.get("ends_at"), "limit": cfg.get("limit"), "used": s.get("used", 0), "cta_label": label, "cta_url": cta, "action": s.get("action"),
-            "public_fields": {k: v for k, v in cfg.items() if k not in ("title", "description", "image", "visibility", "starts_at", "ends_at", "limit", "cta_label", "cta_url", "exact_address", "pin") and v not in (None, "", []) and not isinstance(v, bool)}}
+            "public_fields": {k: v for k, v in cfg.items() if k not in ("title", "description", "image", "visibility", "starts_at", "ends_at", "limit", "cta_label", "cta_url", "exact_address", "pin", "card_ids", "card_id", "invited") and v not in (None, "", []) and not isinstance(v, bool)}}
 
 
 # ───────────────────────── catálogo ─────────────────────────
@@ -192,6 +209,7 @@ async def create_subcard(card_id: str, body: SubcardIn, user: User = Depends(get
         raise HTTPException(status_code=409, detail={"code": "single_instance", "message": f"«{defn['name']['es']}» solo admite una instancia por tarjeta"})
     publishing = body.status == "published"
     cfg = _validate(defn, body.config or {}, publishing)
+    cfg = await _kind_rules(card, body.kind, cfg, publishing)
     if not cfg.get("title"):
         cfg["title"] = defn["name"]["es"]
     if body.kind == "cupon" and not cfg.get("code"):
@@ -205,7 +223,15 @@ async def create_subcard(card_id: str, body: SubcardIn, user: User = Depends(get
          "status": "published" if publishing else "draft", "used": 0, "order": n, "created_at": ts, "updated_at": ts, "created_by": user.id, "updated_by": user.id,
          "audit": [_audit(user, "created"), *([_audit(user, "published")] if publishing else [])]}
     await db.subcards.insert_one(dict(s))
+    if publishing and body.kind == "avisos_antesala":
+        await _notice_followers(card_id, cfg)
     return _out(s)
+
+
+async def _notice_followers(card_id: str, cfg: dict):
+    from routers.subcard_flows import notify_followers
+    card = await db.cards.find_one({"id": card_id}, {"_id": 0, "title": 1})
+    await notify_followers(card_id, f"Aviso de {(card or {}).get('title') or 'la antesala'}", f"{cfg.get('title') or 'Novedad'}" + (f" · {cfg.get('description')}" if cfg.get("description") else ""))
 
 
 async def _own_subcard(sid: str, user: User) -> dict:
@@ -231,6 +257,8 @@ async def update_subcard(sid: str, body: SubcardPatch, user: User = Depends(get_
     new_status = body.status if body.status in STATES else None
     publishing = (new_status or s["status"]) == "published"
     cfg = _validate(defn, {**(s.get("config") or {}), **(body.config or {})}, publishing) if body.config is not None or publishing else s.get("config") or {}
+    if body.config is not None or publishing:
+        cfg = await _kind_rules({"id": s["card_id"], "user_id": s["owner_id"]}, s["kind"], cfg, publishing)
     changed = sorted(k for k in cfg if cfg.get(k) != (s.get("config") or {}).get(k))
     upd = {"config": cfg, "updated_at": _now().isoformat(), "updated_by": user.id}
     audit = []
@@ -256,7 +284,10 @@ async def set_status(sid: str, body: StatusBody, user: User = Depends(get_curren
         raise HTTPException(status_code=400, detail="Acción no válida")
     if target == "published":
         _validate(kind_def(s["card_type"], s["kind"]), s.get("config") or {}, True)
+        await _kind_rules({"id": s["card_id"], "user_id": s["owner_id"]}, s["kind"], dict(s.get("config") or {}), True)
     await db.subcards.update_one({"id": sid}, {"$set": {"status": target, "updated_at": _now().isoformat(), "updated_by": user.id}, "$push": {"audit": _audit(user, body.action)}})
+    if body.action == "publish" and s["kind"] == "avisos_antesala":
+        await _notice_followers(s["card_id"], s.get("config") or {})
     return _out(await db.subcards.find_one({"id": sid}, {"_id": 0}))
 
 
@@ -297,4 +328,4 @@ async def public_list(card_id: str, current_user: Optional[User] = Depends(get_c
     if not owner:
         q["config.visibility"] = {"$ne": "private"}
     rows = await db.subcards.find(q, {"_id": 0}).sort("order", 1).to_list(100)
-    return {"items": [_public(s, (u or {}).get("username")) for s in rows], "enabled": True, "owner": owner}
+    return {"items": [_public(s, (u or {}).get("username")) for s in rows], "enabled": True, "owner": owner, "owner_handle": (u or {}).get("username")}

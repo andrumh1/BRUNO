@@ -194,6 +194,13 @@ export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, save, token]);
 
+  /** Carga una versión restaurada (ya guardada como borrador en el servidor) como estado actual, sin pasar por el autosave. */
+  const loadRestored = useCallback((data) => {
+    dirty.current = false; hist.current = { past: [], future: [], lastPush: 0 }; if (id) clearBackup(id);
+    setCardState(hydrate({ ...data })); setMeta((m) => ({ ...m, has_draft: !!data.has_draft, draft_updated_at: data.draft_updated_at || null, restored: false })); setStatus("saved"); setSavedAt(new Date());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
   /** Descartar el borrador: tarjeta publicada → vuelve la versión pública; nunca publicada → se elimina. */
   const discard = useCallback(async () => {
     if (!id) { clearBackup(null); return { deleted: true }; }
@@ -205,5 +212,5 @@ export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, token]);
 
-  return { card, id, status, error, savedAt, meta, update, updateDesign, setDesign, setPreset, resetDesign, undo, redo, canUndo: hist.current.past.length > 0, canRedo: hist.current.future.length > 0, save, publish, discard, isNew: !id, isDirty: () => dirty.current };
+  return { card, id, status, error, savedAt, meta, update, updateDesign, setDesign, setPreset, resetDesign, undo, redo, canUndo: hist.current.past.length > 0, canRedo: hist.current.future.length > 0, save, publish, discard, loadRestored, isNew: !id, isDirty: () => dirty.current };
 };

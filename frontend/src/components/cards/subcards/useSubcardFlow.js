@@ -1,0 +1,44 @@
+/* Identidad del visitante para las subtarjetas: cuenta BRUNO (token) o invitado con nombre y teléfono (guardado en este dispositivo). */
+import { useCallback, useState } from "react";
+import axios from "axios";
+import { useAuth } from "@/contexts/AuthContext";
+
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+const GUEST_KEY = "bruno_subcard_guest";
+
+export const readGuest = () => { try { return JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); } catch { return null; } };
+export const saveGuest = (g) => { try { localStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch { /* ignore */ } };
+
+export const useSubcardFlow = (subcard) => {
+  const { user, token } = useAuth();
+  const [guest, setGuest] = useState(readGuest());
+  const [busy, setBusy] = useState(false);
+  const auth = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+  const needsIdentity = !user && !guest;
+
+  const act = useCallback(async (type, payload = {}, g = guest) => {
+    setBusy(true);
+    try {
+      const body = { type, payload, ...(user ? {} : g ? { guest: g } : {}) };
+      const { data } = await axios.post(`${API}/subcard-flows/${subcard.id}/act`, body, auth);
+      return data;
+    } finally { setBusy(false); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subcard?.id, token, user, guest]);
+
+  const mine = useCallback(async () => {
+    if (!user && !guest?.phone) return [];
+    const { data } = await axios.get(`${API}/subcard-flows/${subcard.id}/me`, { ...auth, params: user ? {} : { phone: guest.phone } });
+    return data.items || [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subcard?.id, token, user, guest]);
+
+  const cancel = useCallback(async (entryId) => {
+    const { data } = await axios.post(`${API}/subcard-flows/entries/${entryId}/cancel`, user ? {} : { phone: guest?.phone }, auth);
+    return data;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, user, guest]);
+
+  const identify = (g) => { saveGuest(g); setGuest(g); return g; };
+  return { user, token, guest, needsIdentity, identify, act, mine, cancel, busy };
+};

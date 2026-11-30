@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ensureCardFonts } from "@/lib/fonts";
 import axios from "axios";
-import { ArrowLeft, Undo2, Redo2, Smartphone, Tablet, Monitor, Eye, Rocket, Check, Loader2, AlertCircle, Type, Image as ImageIcon, Share2, Palette, LayoutGrid, Sparkles, ListChecks, Save, MoreVertical, Trash2, LogOut, WifiOff, RotateCcw, Layers, BadgeCheck, CloudOff } from "lucide-react";
+import { History, ArrowLeft, Undo2, Redo2, Smartphone, Tablet, Monitor, Eye, Rocket, Check, Loader2, AlertCircle, Type, Image as ImageIcon, Share2, Palette, LayoutGrid, Sparkles, ListChecks, Save, MoreVertical, Trash2, LogOut, WifiOff, RotateCcw, Layers, BadgeCheck, CloudOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import VersionsSheet from "@/components/cards/builder/VersionsSheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -131,6 +132,7 @@ export default function CardBuilderPage() {
   const [entitlement, setEntitlement] = useState(undefined); // undefined = sin consultar
   const [subcardsPreview, setSubcardsPreview] = useState(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const restoredPos = useRef(false);
   useEffect(() => { // posición guardada en el servidor (otro dispositivo) → se restaura una sola vez; en este dispositivo manda la copia local (más reciente)
     if (restoredPos.current || !cardId || !b.meta.editor_pos || localPos) return;
@@ -257,6 +259,7 @@ export default function CardBuilderPage() {
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" data-testid="builder-menu-btn"><MoreVertical className="w-5 h-5" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[220px]">
               <DropdownMenuItem onClick={saveDraft} data-testid="menu-save-draft"><Save className="w-4 h-4 mr-2" />{__t("Guardar borrador")}</DropdownMenuItem>
+              <DropdownMenuItem disabled={!b.id} onClick={() => setVersionsOpen(true)} data-testid="menu-versions"><History className="w-4 h-4 mr-2" />{__t("Historial de versiones")}</DropdownMenuItem>
               <DropdownMenuItem onClick={exit} data-testid="menu-exit"><LogOut className="w-4 h-4 mr-2" />{__t("Salir (queda guardado)")}</DropdownMenuItem>
               <DropdownMenuItem disabled={!hasDraft} onClick={() => setConfirmDiscard(true)} className="text-destructive focus:text-destructive" data-testid="menu-discard-draft"><Trash2 className="w-4 h-4 mr-2" />{card.is_draft ? __t("Eliminar este borrador") : __t("Descartar cambios sin publicar")}</DropdownMenuItem>
             </DropdownMenuContent>
@@ -341,6 +344,7 @@ export default function CardBuilderPage() {
           <EditorErrorBoundary scope="mobile-preview" getContext={errCtx}><Preview card={previewCard} device="mobile" setDevice={() => {}} isNew={b.isNew} showDevices={false} /></EditorErrorBoundary>
         </SheetContent>
       </Sheet>
+      <VersionsSheet open={versionsOpen} onClose={() => setVersionsOpen(false)} cardId={b.id} token={token} onRestored={(data) => b.loadRestored(data)} />
     </div>
     </EditorErrorBoundary>
   );

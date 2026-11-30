@@ -455,6 +455,61 @@ async def update_card(
         pass
     if needs_activation:
         raise HTTPException(status_code=402, detail={"code": "activation_required", "card_id": card_id, "card_type": new_type, "message": "Esta tarjeta necesita su activación única (US$5 o 500 Octo Oro) antes de publicarse. Tus cambios siguen guardados como borrador."})
+    if will_publish and not updated.get("is_draft"):
+        await _snapshot_version(updated, current_user.id)
+    updated = await _gate_one(_owner_view(updated), current_user.id, preview=True)
+    return Card(**_deserialize(updated))
+
+
+# ─── Historial de versiones publicadas (últimas 5 por tarjeta) ───────────────
+VERSION_KEEP = 5
+VERSION_SKIP = {"is_draft", "is_public", "show_in_feed", "store_id", "editor_pos"}
+
+
+def _version_payload(card: dict) -> dict:
+    return {k: card.get(k) for k in CardUpdate.model_fields if k not in VERSION_SKIP and card.get(k) is not None}
+
+
+async def _snapshot_version(card: dict, user_id: str):
+    """Guarda la versión publicada (si cambió respecto a la última) y conserva solo las 5 más recientes."""
+    import hashlib, json
+    payload = _version_payload(card)
+    digest = hashlib.sha1(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+    last = await db.card_versions.find_one({"card_id": card["id"]}, {"_id": 0, "digest": 1, "no": 1}, sort=[("no", -1)])
+    if last and last.get("digest") == digest:
+        return
+    ts = datetime.now(timezone.utc).isoformat()
+    await db.card_versions.insert_one({"id": str(uuid.uuid4()), "card_id": card["id"], "user_id": user_id, "no": int((last or {}).get("no") or 0) + 1, "digest": digest, "published_at": ts,
+                                       "title": card.get("title"), "preset": _preset_of(card), "snapshot": payload})
+    old = await db.card_versions.find({"card_id": card["id"]}, {"_id": 0, "id": 1}).sort("no", -1).skip(VERSION_KEEP).to_list(50)
+    if old:
+        await db.card_versions.delete_many({"card_id": card["id"], "id": {"$in": [o["id"] for o in old]}})  # solo se conservan las 5 últimas
+
+
+@router.get("/{card_id}/versions")
+async def list_versions(card_id: str, current_user: User = Depends(get_current_user)):
+    if not await db.cards.find_one({"id": card_id, "user_id": current_user.id}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="Card not found")
+    rows = await db.card_versions.find({"card_id": card_id}, {"_id": 0, "snapshot": 0, "digest": 0}).sort("no", -1).to_list(VERSION_KEEP)
+    return {"items": rows, "keep": VERSION_KEEP}
+
+
+@router.post("/{card_id}/versions/{version_id}/restore", response_model=Card)
+async def restore_version(card_id: str, version_id: str, current_user: User = Depends(get_current_user)):
+    """«Volver a esta versión»: la carga como copia de trabajo (borrador) para revisar; el público no cambia hasta «Actualizar»."""
+    existing = await db.cards.find_one({"id": card_id, "user_id": current_user.id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Card not found")
+    v = await db.card_versions.find_one({"id": version_id, "card_id": card_id}, {"_id": 0})
+    if not v:
+        raise HTTPException(status_code=404, detail="Versión no encontrada")
+    snap = {k: val for k, val in (v.get("snapshot") or {}).items() if k not in DRAFT_SKIP}
+    now = datetime.now(timezone.utc).isoformat()
+    if existing.get("is_draft", False):
+        await db.cards.update_one({"id": card_id}, {"$set": {**snap, "updated_at": now}})
+    else:
+        await db.cards.update_one({"id": card_id}, {"$set": {"draft": {**(existing.get("draft") or {}), **snap}, "draft_updated_at": now}})
+    updated = await db.cards.find_one({"id": card_id}, {"_id": 0})
     updated = await _gate_one(_owner_view(updated), current_user.id, preview=True)
     return Card(**_deserialize(updated))
 

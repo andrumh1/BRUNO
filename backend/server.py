@@ -2638,6 +2638,8 @@ from routers.client_errors import router as client_errors_router  # noqa: E402
 api_router.include_router(client_errors_router)
 from routers.card_activation import router as card_activation_router, startup as _card_activation_startup  # noqa: E402
 api_router.include_router(card_activation_router)
+from routers.subcard_flows import router as subcard_flows_router, ensure_indexes as _subcard_flows_indexes  # noqa: E402
+api_router.include_router(subcard_flows_router)
 from routers.subcards import router as subcards_router, ensure_indexes as _subcards_indexes  # noqa: E402
 api_router.include_router(subcards_router)
 
@@ -2647,6 +2649,7 @@ async def ultraprompt_v2_startup():
     try:
         await _card_activation_startup()
         await _subcards_indexes()
+        await _subcard_flows_indexes()
     except Exception as e:
         logger.error(f"ultraprompt v2 startup failed: {e}")
 from routers.mall_commerce import router as mall_commerce_router  # noqa: E402

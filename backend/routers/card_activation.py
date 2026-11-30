@@ -307,3 +307,32 @@ async def admin_set_pricing(body: PricingBody, user: User = Depends(get_current_
     ts = _now().isoformat()
     await db.commerce_settings.update_one({"_id": "card_pricing"}, {"$set": {**upd, "updated_at": ts}, "$push": {"history": {"at": ts, "by": user.id, "from": {k: cur.get(k) for k in upd}, "to": upd}}})
     return await get_pricing()
+
+
+# ───────────────────────── recordatorio 24 h: tarjeta de pago sin activar ─────────────────────────
+ACTIVATION_REMINDER_HOURS = 24
+
+
+async def hourly_activation_reminders() -> int:
+    """Tarjetas de tipo de pago creadas hace ≥ 24 h, sin derecho de activación y sin aviso previo → una sola notificación interna al dueño."""
+    from datetime import timedelta
+    if not await FEAT.is_on("paid_cards"):
+        return 0
+    cutoff = (_now() - timedelta(hours=ACTIVATION_REMINDER_HOURS)).isoformat()
+    rows = await db.cards.find({"card_type": {"$in": list(PAID_TYPES)}, "created_at": {"$lt": cutoff}, "activation_reminder_at": {"$exists": False}, "production_hidden": {"$ne": True}},
+                               {"_id": 0, "id": 1, "user_id": 1, "title": 1, "card_type": 1}).limit(500).to_list(500)
+    n = 0
+    for c in rows:
+        if await entitlement_of(c["id"]):
+            await db.cards.update_one({"id": c["id"]}, {"$set": {"activation_reminder_at": "n/a"}})  # ya activada: no volver a mirarla
+            continue
+        r = await db.cards.find_one_and_update({"id": c["id"], "activation_reminder_at": {"$exists": False}}, {"$set": {"activation_reminder_at": _now().isoformat()}})
+        if not r:
+            continue
+        tn = next((t["name"]["es"] for t in TYPE_CATALOG if t["id"] == c["card_type"]), c["card_type"])
+        await _notify_user(c["user_id"], "card_activation_reminder", f"Tu tarjeta {tn} «{c.get('title') or 'sin título'}» sigue sin activar. Actívala (US$5 o 500 Octo Oro) para publicarla; tu borrador se conserva.",
+                           c["id"], f"/cards/{c['id']}/edit", "Tarjeta pendiente de activación")
+        n += 1
+    if n:
+        logger.info("card activation reminders: %s", n)
+    return n

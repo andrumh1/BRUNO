@@ -11,12 +11,15 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { t as __t } from "@/contexts/LanguageContext";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
+import SubcardActivitySheet from "./SubcardActivitySheet";
+import { Activity } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 export const STATE_STYLE = { active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", published: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", scheduled: "bg-sky-500/15 text-sky-700 dark:text-sky-300", draft: "bg-muted text-muted-foreground", paused: "bg-amber-400/20 text-amber-800 dark:text-amber-200", expired: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-300", exhausted: "bg-rose-500/15 text-rose-700 dark:text-rose-300", closed: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-300" };
 export const STATE_LABEL = { active: "Activa", scheduled: "Programada", draft: "Borrador", paused: "Pausada", expired: "Vencida", exhausted: "Agotada", closed: "Cerrada" };
 export const StateBadge = ({ state }) => <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATE_STYLE[state] || STATE_STYLE.draft}`} data-testid="subcard-state" data-state={state}>{__t(STATE_LABEL[state] || state)}</span>;
 
+const FLOW_KINDS = new Set(["promocion", "combos", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "credencial_empleado", "solicitud_inclusion", "avisos_antesala"]);
 const inputCls = "flex w-full rounded-xl border border-input bg-background/60 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Campo genérico según el esquema del catálogo */
@@ -72,6 +75,7 @@ export default function SubcardsPanel({ cardId, cardType, token, onChange, saveC
   const [data, setData] = useState(null);
   const [picker, setPicker] = useState(false);
   const [editing, setEditing] = useState(null); // {defn, item?}
+  const [activity, setActivity] = useState(null); // item con bandeja abierta
   const [saving, setSaving] = useState(false);
   const auth = { headers: { Authorization: `Bearer ${token}` } };
   const load = useCallback(() => { if (!cardId) return; axios.get(`${API}/subcards/cards/${cardId}`, auth).then((r) => { setData(r.data); onChange?.(r.data.items); }).catch((e) => setData({ error: detailMsg(e) || true, items: [], catalog: [] })); }, [cardId, token]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -119,6 +123,7 @@ export default function SubcardsPanel({ cardId, cardType, token, onChange, saveC
         <div><p className="font-bold text-sm">{__t("Subtarjetas")} <span className="text-muted-foreground font-normal">· {data.items.length}</span></p><p className="text-xs text-muted-foreground">{__t("Incluidas en tu tarjeta: crearlas, editarlas o pausarlas nunca cobra más.")}</p></div>
         <Button size="sm" className="rounded-full shrink-0" onClick={openAdd} data-testid="subcards-add-btn"><Plus className="w-4 h-4 mr-1" />{__t("Agregar subtarjeta")}</Button>
       </div>
+      {data.items.some((i) => ["cupon", "sellos_compra", "sellos_visita", "credencial_empleado"].includes(i.kind)) && <a href="/validar" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary" data-testid="subcards-validate-link"><Activity className="w-3.5 h-3.5" />{__t("Abrir el validador de códigos (punto de venta)")}</a>}
       {data.items.length === 0 && <div className="rounded-2xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground" data-testid="subcards-empty">{__t("Aún no tienes subtarjetas. Elige una de las")} {data.catalog.length} {__t("opciones de este tipo.")}</div>}
       <ul className="space-y-2" data-testid="subcards-list">
         {data.items.map((item, idx) => {
@@ -140,6 +145,7 @@ export default function SubcardsPanel({ cardId, cardType, token, onChange, saveC
               </div>
               <div className="flex flex-wrap gap-1.5 mt-2">
                 <Button size="sm" variant="secondary" className="h-8 rounded-full" onClick={() => setEditing({ defn, item })} data-testid="subcard-edit"><Pencil className="w-3.5 h-3.5 mr-1" />{__t("Editar")}</Button>
+                {FLOW_KINDS.has(item.kind) && <Button size="sm" variant="secondary" className="h-8 rounded-full" onClick={() => setActivity(item)} data-testid="subcard-activity"><Activity className="w-3.5 h-3.5 mr-1" />{__t("Actividad")}{item.used ? ` · ${item.used}` : ""}</Button>}
                 {item.status === "draft" && <Button size="sm" className="h-8 rounded-full" onClick={() => act(item, "publish")} data-testid="subcard-publish"><Eye className="w-3.5 h-3.5 mr-1" />{__t("Publicar")}</Button>}
                 {item.status === "published" && <Button size="sm" variant="outline" className="h-8 rounded-full" onClick={() => act(item, "pause")} data-testid="subcard-pause"><Pause className="w-3.5 h-3.5 mr-1" />{__t("Pausar")}</Button>}
                 {item.status === "paused" && <Button size="sm" variant="outline" className="h-8 rounded-full" onClick={() => act(item, "resume")} data-testid="subcard-resume"><Play className="w-3.5 h-3.5 mr-1" />{__t("Reanudar")}</Button>}
@@ -151,6 +157,8 @@ export default function SubcardsPanel({ cardId, cardType, token, onChange, saveC
           );
         })}
       </ul>
+
+      <SubcardActivitySheet item={activity} token={token} onClose={() => setActivity(null)} onChanged={load} />
 
       {/* Catálogo de las diez opciones del tipo */}
       <Sheet open={picker} onOpenChange={setPicker}>
