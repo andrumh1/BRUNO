@@ -8,6 +8,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 import { TYPE_LABEL, PERIOD_LABEL, priceLine, listingPath, shareLink, CATEGORY_ICONS } from "./mallCatalog";
 import { ConfirmedBadge } from "./ConfirmedBadge";
 import { CardQrSheet } from "./CardQrSheet";
+import { shareContent } from "@/lib/share";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -24,14 +25,7 @@ export const MallCard = ({ product, saved: savedProp, onToggleSave, size = "grid
   const type = product.listing_type || "product";
   const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
 
-  const share = async (e) => {
-    stop(e);
-    const url = shareLink(product);
-    try {
-      if (navigator.share) await navigator.share({ title: product.title, text: `${product.title} · ${priceLine(product)} · MALL de BRUNO`, url });
-      else { await navigator.clipboard.writeText(url); brunoToast.success(__t("Enlace copiado")); }
-    } catch { /* cancelado */ }
-  };
+  const share = (e) => { stop(e); shareContent({ title: product.title, text: `${product.title} · ${priceLine(product)} · B-MALL de BRUNO`, url: shareLink(product), kind: "product" }); };
   const save = async (e) => {
     stop(e);
     if (!token) return navigate("/login");

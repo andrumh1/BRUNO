@@ -25,6 +25,7 @@ import CardReminderBanner from "@/components/CardReminderBanner";
 // Components
 import FloatingBubbles from "@/components/FloatingBubbles";
 import FloatingChatBubble from "@/components/FloatingChatBubble";
+import ShareSheetHost from "@/components/bruno/ShareSheetHost";
 import SheetDragGestures from "@/components/SheetDragGestures";
 import CallOrchestrator from "@/components/CallOrchestrator";
 
@@ -37,6 +38,7 @@ const AccountScoped = () => {
   return (
     <React.Fragment key={user?.id || "anon"}>
       <FloatingChatBubble />
+      <ShareSheetHost />
       <CallOrchestrator />
       <AccentSync />
       <ReferralClaim />

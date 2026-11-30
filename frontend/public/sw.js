@@ -1,5 +1,5 @@
-// BRUNO Service Worker v9 — PWA install prompt + cache refresh
-const SW_VERSION = 'v9';
+// BRUNO Service Worker v10 — PWA install prompt + cache refresh
+const SW_VERSION = 'v10';
 const CACHE_NAME = 'bruno-' + SW_VERSION;
 
 const NEVER_CACHE = ['/api/', '/ws/', 'chrome-extension', '/sockjs-node'];
@@ -15,8 +15,29 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
   const url = event.request.url;
+  // Web Share Target: otra app comparte foto/video/enlace con BRUNO → se guarda en caché y se abre el compositor con el contenido cargado.
+  if (event.request.method === 'POST' && new URL(url).pathname === '/share-target') {
+    event.respondWith((async () => {
+      try {
+        const fd = await event.request.formData();
+        const cache = await caches.open('bruno-share-target');
+        const meta = { title: fd.get('title') || '', text: fd.get('text') || '', url: fd.get('url') || '', files: [], at: Date.now() };
+        const files = fd.getAll('media');
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          if (!f || !f.size) continue;
+          const key = '/share-target/file-' + i;
+          await cache.put(key, new Response(f, { headers: { 'Content-Type': f.type || 'application/octet-stream' } }));
+          meta.files.push({ key, name: f.name || ('compartido-' + i), type: f.type || '' });
+        }
+        await cache.put('/share-target/meta', new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }));
+      } catch (e) { /* sin contenido: igual abrimos el compositor */ }
+      return Response.redirect('/compose?shared=1', 303);
+    })());
+    return;
+  }
+  if (event.request.method !== 'GET') return;
   if (NEVER_CACHE.some((p) => url.includes(p))) return;
 
   if (event.request.mode === 'navigate' || event.request.destination === 'document') {

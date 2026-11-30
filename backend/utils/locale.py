@@ -71,16 +71,43 @@ async def recipient_lang(user_id: Optional[str]) -> str:
     return norm_lang(pref.get("language")) or norm_lang(pref.get("language_resolved")) or DEFAULT_LANG
 
 
-def tr(text: Optional[str], lang: str) -> Optional[str]:
-    """Traducción estática; devuelve el texto original si no hay entrada."""
-    if not text or lang == "es":
+_BRAND_EXACT = {"Mis tarjetas": "Mis B-Cards", "My cards": "My B-Cards", "Mapa": "B-Map", "Map": "B-Map", "MALL": "B-MALL", "Mall": "B-Mall"}
+_BRAND_RULES = [(re.compile(r"(^|[^\w/\-_.@#])MALL(?![\w-])"), r"\1B-MALL"), (re.compile(r"(^|[^\w/\-_.@#])([Mm]all)(?![\w-])"), r"\1B-Mall"),
+                (re.compile(r"(^|[^\w/\-_.@#])Mapa(?![\w-])"), r"\1B-Map"), (re.compile(r"(^|[^\w/\-_.@#])(el|al|del|un) mapa(?![\w-])"), r"\1\2 B-Map"), (re.compile(r"(^|[^\w/\-_.@#])Map(?![\w-])"), r"\1B-Map")]
+_CARD_BEFORE = re.compile(r"(con|por|with|by|pay|paga[rs]?|payment|pago|credit|debit|bank|NFC|SIM|stamp|gift|loyalty|business|Stripe|Wompi|Visa|Mastercard)\s*\(?\s*$", re.I)
+_CARD_AFTER = re.compile(r"^\s*(de\s+(cr[ée]dito|d[ée]bito|sellos|pago|regalo|visita|compra|memoria)|bancaria|f[ií]sica|NFC|SIM|payment|number|reader|details|\(Stripe\))", re.I)
+_CARD_RE = re.compile(r"\b([Tt]arjeta|[Cc]ard)(s?)\b")
+_BRAND_TEST = re.compile(r"mall|mapa|\bMap\b|tarjeta|\bcards?\b", re.I)
+
+
+def brandize(text):
+    """Nombres de producto visibles (Mall → B-Mall · Mapa → B-Map · Tarjeta/Card → B-Card) en textos del servidor, ambos idiomas."""
+    if not isinstance(text, str) or not _BRAND_TEST.search(text):
         return text
-    return _EN.get(text, text)
+    if text in _BRAND_EXACT:
+        return _BRAND_EXACT[text]
+    out = text
+    for rx, rep in _BRAND_RULES:
+        out = rx.sub(rep, out)
+
+    def _card(m):
+        before, after = out[max(0, m.start() - 18):m.start()], out[m.end():m.end() + 22]
+        if before.endswith("B-") or _CARD_BEFORE.search(before) or _CARD_AFTER.match(after):
+            return m.group(0)
+        return "B-Cards" if m.group(2) else "B-Card"
+    return _CARD_RE.sub(_card, out)
+
+
+def tr(text: Optional[str], lang: str) -> Optional[str]:
+    """Traducción estática; devuelve el texto original si no hay entrada. Aplica los nombres de producto (B-Card, B-Mall, B-Map)."""
+    if not text:
+        return text
+    return brandize(text if lang == "es" else _EN.get(text, text))
 
 
 def tr_detail(detail, lang: str):
     """Traduce el `detail` de un HTTPException (str o dict con message)."""
-    if lang == "es" or detail is None:
+    if detail is None:
         return detail
     if isinstance(detail, str):
         return tr(detail, lang)

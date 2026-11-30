@@ -23,6 +23,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 import { VisitorLanguageHint } from "@/components/cards/VisitorLanguageHint";
 import { CardStoreLink } from "@/components/mall/CardStoreLink";
 import { PremiumGiftButton } from "@/components/cards/PremiumGiftSheet";
+import { shareContent, shareUrlFor } from "@/lib/share";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -107,13 +108,9 @@ const ViewCardPage = () => {
   };
 
   const handleShare = async () => {
-    const url = window.location.href;
-    if (navigator.share) {
-      try { await navigator.share({ title: card.title, text: card.subtitle || "", url }); } catch (e) {
-        console.warn("ViewCardPage: share cancelled", e);
-      }
-    } else {
-      navigator.clipboard.writeText(url);
+    const url = shareUrlFor.card(card.id);
+    const r = await shareContent({ title: card.title, text: card.subtitle || "", url, kind: "card" });
+    if (r === "sheet") {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }

@@ -14,6 +14,7 @@ import { MallFilters } from "@/components/mall/MallFilters";
 import { StoreTile } from "@/components/mall/StoreTile";
 import { PiupTab, PiupCommunitySections } from "@/components/mall/MallPiupSections";
 import { MALL_TYPES } from "@/components/mall/mallCatalog";
+import { ServicePromoBubble } from "@/components/bruno/ServicePromoBubble";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -82,7 +83,8 @@ const MallPage = () => {
         <div className="max-w-6xl mx-auto px-4 py-3">
           <div className="flex items-center gap-3">
             <Link to="/feed"><Button variant="ghost" size="icon" className="rounded-full"><ArrowLeft className="w-5 h-5" /></Button></Link>
-            <h1 className="text-xl font-bold flex-1 min-w-0 truncate flex items-center gap-2" data-testid="mall-title"><BrunoHeaderMark />MALL</h1>
+            <h1 className="text-xl font-bold flex-1 min-w-0 truncate flex items-center gap-2" data-testid="mall-title"><BrunoHeaderMark />B-MALL</h1>
+            <ServicePromoBubble variant="icon" plan="B" from="/mall" />
             {user && (<>
               <Link to="/mall/my-stores" className="shrink-0"><Button variant="ghost" size="sm" className="whitespace-nowrap px-2" data-testid="mall-my-stores-link"><Store className="w-4 h-4 mr-1" />{__t("Mis tiendas")}</Button></Link>
               <Link to="/mall/my-products" className="shrink-0 hidden sm:block"><Button variant="ghost" size="sm" className="whitespace-nowrap px-2">{__t("Mis productos")}</Button></Link>
@@ -96,7 +98,7 @@ const MallPage = () => {
           </div>
         </div>
         <div className="px-4 pt-2 flex gap-1 p-1 mx-4 mt-1 rounded-full bg-muted w-fit" data-testid="marketplace-tabs">
-          <button onClick={() => setTab("mall")} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors ${tab === "mall" ? "bg-background shadow text-foreground" : "text-muted-foreground"}`} data-testid="mall-tab-community">MALL</button>
+          <button onClick={() => setTab("mall")} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors ${tab === "mall" ? "bg-background shadow text-foreground" : "text-muted-foreground"}`} data-testid="mall-tab-community">B-MALL</button>
           <button onClick={() => setTab("piup")} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${tab === "piup" ? "bg-orange-500 text-white shadow" : "text-muted-foreground"}`} data-testid="mall-tab-piup"><BadgeCheck className="w-3.5 h-3.5" />PIUP</button>
         </div>
         {tab === "mall" && (

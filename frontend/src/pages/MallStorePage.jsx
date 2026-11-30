@@ -19,6 +19,7 @@ import { StoreReviews, RatingBadge } from "@/components/mall/StoreReviews";
 import { FollowNotifyPrompt, setFollowNotify } from "@/components/mall/FollowNotifyPrompt";
 import { RestaurantCartBar } from "@/components/mall/RestaurantCartBar";
 import { storeCardPath, storeShareLink } from "@/components/mall/mallCatalog";
+import { shareContent } from "@/lib/share";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const TABS = [["home", "Inicio"], ["catalog", "Catálogo"], ["info", "Información"], ["location", "Ubicación"]];
@@ -44,7 +45,7 @@ export default function MallStorePage() {
   if (err) return <div className="min-h-screen grid place-items-center p-6 text-center"><div><Store className="w-10 h-10 mx-auto text-muted-foreground mb-2" /><p className="font-semibold">{__t("Tienda no disponible")}</p><Button variant="outline" className="mt-3 rounded-full" onClick={() => navigate("/mall")}>{__t("Volver al MALL")}</Button></div></div>;
   if (!store) return <BrunoLoader />;
   const isRest = store.kind === "restaurant";
-  const share = async () => { const url = storeShareLink(store); try { if (navigator.share) await navigator.share({ title: store.name, text: `${store.name} · MALL de BRUNO`, url }); else { await navigator.clipboard.writeText(url); brunoToast.success(__t("Enlace copiado")); } } catch { /* cancel */ } };
+  const share = () => shareContent({ title: store.name, text: `${store.name} · B-MALL de BRUNO`, url: storeShareLink(store), kind: "store" });
   const follow = async () => {
     if (!token) return navigate("/login");
     try { const r = await axios.post(`${API}/mall/stores/${store.id}/follow`, {}, H); setStore((s) => ({ ...s, is_following: r.data.following, follow_notify: r.data.notify, followers_count: r.data.followers_count })); if (r.data.following) setAskNotify(true); }

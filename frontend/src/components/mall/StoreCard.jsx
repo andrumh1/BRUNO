@@ -14,6 +14,7 @@ import { storeDesign } from "./storeDesign";
 import { RatingBadge } from "./StoreReviews";
 import { FollowNotifyPrompt } from "./FollowNotifyPrompt";
 import { storePath, storeShareLink } from "./mallCatalog";
+import { shareContent } from "@/lib/share";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const DAY = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
@@ -28,7 +29,7 @@ export const StoreCard = ({ store, size = "grid", className = "", onFollowChange
   const design = storeDesign(store);
   const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
   const isRest = store.kind === "restaurant";
-  const share = async (e) => { stop(e); const url = storeShareLink(store); try { if (navigator.share) await navigator.share({ title: store.name, text: `${store.name} · MALL de BRUNO`, url }); else { await navigator.clipboard.writeText(url); brunoToast.success(__t("Enlace copiado")); } } catch (err) { if (err?.name !== "AbortError") brunoToast.error(__t("No se pudo compartir. Copia el enlace desde el QR.")); } };
+  const share = (e) => { stop(e); shareContent({ title: store.name, text: `${store.name} · B-MALL de BRUNO`, url: storeShareLink(store), kind: "store" }); };
   const follow = async (e) => {
     stop(e);
     if (!token) return navigate("/login");

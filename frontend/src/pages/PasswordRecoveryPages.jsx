@@ -10,6 +10,7 @@ import { OvcAttribution } from "@/components/brand/OvcAttribution";
 import { smsUnsentMessage } from "@/lib/smsMessages";
 import { t as __t } from "@/contexts/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import HandleInput from "@/components/auth/HandleInput";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const detail = (e, fb) => { const d = e?.response?.data?.detail; return typeof d === "string" ? d : Array.isArray(d) ? d.map((x) => x.msg).join(" ") : fb; };
@@ -98,10 +99,7 @@ export function ForgotPasswordPage() {
           {state.error && <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" data-testid="forgot-error"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />{state.error}</div>}
           <div className="space-y-2">
             <label className="text-sm font-medium">{__t("@usuario, teléfono o correo")}</label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input type="text" required value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="juan.perez · +57 300… · tu@email.com" className="pl-10" autoCapitalize="none" data-testid="forgot-email-input" />
-            </div>
+            <HandleInput allowContact type="text" required value={identifier} onChange={setIdentifier} placeholder="juan.perez · +57 300… · tu@email.com" prefixTestId="forgot-prefix" data-testid="forgot-email-input" />
           </div>
           <div className="grid grid-cols-2 gap-2" data-testid="forgot-channel">
             {[["email", __t("Por correo")], ["sms", __t("Por SMS")]].map(([k, label]) => (

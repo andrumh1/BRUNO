@@ -7,6 +7,8 @@ import axios from "axios";
 import { isVideoFile, videoTooLarge, videoTooLargeMsg, setVideoLimit } from "@/lib/media";
 import { uploadVideoDirect, getUploadLimits } from "@/lib/videoUpload";
 import { takePendingMedia } from "@/lib/pendingMedia";
+import { takeSharedContent, firstUrlIn } from "@/lib/shareTarget";
+import LinkPreviewCard from "@/components/post/LinkPreviewCard";
 import TextStylePicker from "@/components/TextStylePicker";
 import { TEXT_BGS, TEXT_FONTS } from "@/lib/textStyles";
 import { 
@@ -18,7 +20,8 @@ import {
   CreditCard,
   AtSign,
   Palette,
-  CalendarClock
+  CalendarClock,
+  Link2
 } from "lucide-react";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { handleOf } from "@/components/mentions/Mentions";
@@ -41,6 +44,9 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
   const [showStyle, setShowStyle] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
   const [scheduledAt, setScheduledAt] = useState("");
+  const [mediaMax, setMediaMax] = useState(10);
+  const [linkPreview, setLinkPreview] = useState(null); // {url, title, description, image, site} | {url, loading} | null
+  const [linkDismissed, setLinkDismissed] = useState("");
   const minSchedule = new Date(Date.now() + 15 * 60000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
@@ -52,13 +58,45 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
   const [mentionStart, setMentionStart] = useState(-1);
 
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).get("import")) return;
-    const p = takePendingMedia(); if (p?.file) handleFileSelect({ target: { files: [p.file] } });
+    getUploadLimits(token).then((l) => { if (l?.post_media_max) setMediaMax(l.post_media_max); }).catch(() => {});
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("import")) { const p = takePendingMedia(); if (p?.file) handleFileSelect({ target: { files: [p.file] } }); }
+    if (q.get("shared")) {
+      // BRUNO como destino de compartir: foto/video/enlace de otra app → ya cargados en el compositor
+      takeSharedContent().then((sh) => {
+        if (!sh) return;
+        const txt = [sh.title, sh.text, sh.url].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join("\n");
+        if (txt) setContent((c) => (c ? `${c}\n${txt}` : txt));
+        if (sh.files.length) handleFileSelect({ target: { files: sh.files } });
+      });
+    }
     // eslint-disable-next-line
   }, []);
+
+  // Enlace pegado → vista previa (título, imagen y descripción) del servidor
+  useEffect(() => {
+    const url = firstUrlIn(content);
+    if (!url || url === linkDismissed || media.length > 0) { if (!url || media.length > 0) setLinkPreview(null); return; }
+    if (linkPreview?.url === url) return;
+    setLinkPreview({ url, loading: true });
+    const id = setTimeout(() => {
+      axios.get(`${API}/link-preview`, { params: { url }, headers: { Authorization: `Bearer ${token}` } })
+        .then((r) => setLinkPreview((cur) => (cur?.url === url ? { ...r.data, url: r.data.url || url } : cur)))
+        .catch(() => setLinkPreview((cur) => (cur?.url === url ? null : cur)));
+    }, 500);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line
+  }, [content, media.length, linkDismissed]);
   const handleFileSelect = async (e) => {
-    const files = Array.from(e.target.files);
+    let files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+    const room = mediaMax - media.length;
+    if (files.length > room) {
+      const { brunoToast } = await import("@/components/bruno/BrunoToast");
+      brunoToast.error(__t("Máximo {n} fotos o videos por publicación", { n: mediaMax }));
+      files = files.slice(0, Math.max(0, room));
+      if (!files.length) { if (e.target) e.target.value = ""; return; }
+    }
     setUploading(true);
     for (const file of files) {
       const isVideo = isVideoFile(file);
@@ -105,7 +143,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
       }
     }
     setUploading(false);
-    e.target.value = "";
+    if (e.target && "value" in e.target) try { e.target.value = ""; } catch { /* FileList sintético */ }
   };
 
   const removeMedia = (index) => {
@@ -181,6 +219,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
         hashtags: content.match(/#\w+/g)?.map(h => h.slice(1)) || [],
         text_style: media.length === 0 ? textStyle : null,
         scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+        link_preview: linkPreview && !linkPreview.loading && media.length === 0 ? linkPreview : null,
       };
       const response = await axios.post(`${API}/posts`, postData, {
         headers: { Authorization: `Bearer ${token}` }
@@ -188,6 +227,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
       setContent("");
       setMedia([]);
       setSelectedCard(null);
+      setLinkPreview(null);
       const { brunoToast } = await import("@/components/bruno/BrunoToast");
       if (response.data?.visibility === "scheduled") {
         brunoToast.publish("Publicación programada", { description: `Se publicará el ${new Date(response.data.scheduled_at).toLocaleString(dateLocale(), { dateStyle: "medium", timeStyle: "short" })}. Solo tú la ves hasta entonces.` });
@@ -274,6 +314,10 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                 </div>
               )}
 
+              {linkPreview && media.length === 0 && (
+                <LinkPreviewCard preview={linkPreview} onRemove={() => { setLinkDismissed(linkPreview.url); setLinkPreview(null); }} />
+              )}
+
               {/* Text style (only for text-only posts) */}
               {media.length === 0 && showStyle && <TextStylePicker value={textStyle} onChange={setTextStyle} text={content} />}
 
@@ -286,7 +330,10 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                 ))}
               </div>
               {media.length > 0 && (
-                <div className="grid grid-cols-2 gap-2">
+                <p className="text-[11px] text-muted-foreground" data-testid="create-post-media-count">{media.length}/{mediaMax} · {__t("Se verán como grupo deslizable; los videos abren en modo Reels.")}</p>
+              )}
+              {media.length > 0 && (
+                <div className="grid grid-cols-2 gap-2" data-testid="create-post-media-grid">
                   {media.map((item, index) => (
                     <div key={`item-${index}`} className={`relative ${item.type === "video" ? "aspect-video" : aspect === "1:1" ? "aspect-square" : aspect === "9:16" ? "aspect-[9/16] max-h-64" : "aspect-[4/5]"} rounded-lg overflow-hidden bg-muted`}>
                       {item.type === "image" ? (
@@ -326,7 +373,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
               {/* Actions */}
               <div className="flex items-center justify-between gap-2 pt-2 border-t flex-wrap">
                 <div className="flex items-center gap-1 flex-wrap">
-                  <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple onChange={handleFileSelect} className="hidden" />
+                  <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple onChange={handleFileSelect} className="hidden" data-testid="create-post-file-input" />
                   
                   <Button type="button" variant="ghost" size="sm" onClick={() => { if (fileInputRef.current) fileInputRef.current.accept = "image/*,video/*"; fileInputRef.current?.click(); }} disabled={uploading} className="text-primary" data-testid="create-post-image-btn">
                     {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
@@ -341,6 +388,10 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                       <Palette className="w-5 h-5" />
                     </Button>
                   )}
+
+                  <Button type="button" variant="ghost" size="sm" onClick={() => { const u = window.prompt(__t("Pega el enlace")); if (u && /^https?:\/\//i.test(u.trim())) { setLinkDismissed(""); setContent((c) => (c ? `${c}\n${u.trim()}` : u.trim())); } }} className="text-primary" data-testid="create-post-link-btn" aria-label={__t("Pegar enlace")}>
+                    <Link2 className="w-5 h-5" />
+                  </Button>
 
                   <Button type="button" variant="ghost" size="sm" onClick={() => setShowSchedule((v) => !v)} className={scheduledAt || showSchedule ? "text-primary bg-primary/10" : "text-primary"} data-testid="create-post-schedule-btn" aria-label={__t("Programar")}>
                     <CalendarClock className="w-5 h-5" />

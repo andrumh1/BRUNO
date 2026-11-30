@@ -218,27 +218,27 @@ async def share_post(post_id: str, request: Request):
 
 @router.get("/s/{store_id}", response_class=HTMLResponse)
 async def share_mall_store(store_id: str, request: Request):
-    """Open Graph de la tarjeta de una tienda del MALL (abre sin sesión en /mall/card/store/{id})."""
+    """Open Graph de la tarjeta de una tienda del B-MALL (abre sin sesión en /mall/card/store/{id})."""
     s = await db.mall_stores.find_one({"$or": [{"id": store_id}, {"handle": store_id.lower()}], "status": "active", "is_test": {"$ne": True}}, {"_id": 0, "id": 1, "name": 1, "handle": 1, "description": 1, "logo_url": 1, "banner_url": 1, "kind": 1, "location": 1, "is_confirmed": 1})
     origin = _frontend_origin(request)
     if not s:
-        return HTMLResponse(_build_html(title="Tienda no disponible", description="Esta tienda del MALL de BRUNO ya no está disponible.",
+        return HTMLResponse(_build_html(title="Tienda no disponible", description="Esta tienda del B-MALL de BRUNO ya no está disponible.",
                                         image_url=f"{origin}/bruno-mascot.png", redirect_url=f"{origin}/mall"), status_code=404)
     badge = " · Tienda confirmada" if s.get("is_confirmed") else ""
     title = f"{s.get('name')} (@{s.get('handle')}){badge}" if s.get("handle") else f"{s.get('name')}{badge}"
-    desc = (s.get("description") or f"Tienda en el MALL de BRUNO{(' · ' + s['location']) if s.get('location') else ''}")[:240]
+    desc = (s.get("description") or f"Tienda en el B-MALL de BRUNO{(' · ' + s['location']) if s.get('location') else ''}")[:240]
     return HTMLResponse(_build_html(title=title, description=desc, image_url=s.get("banner_url") or s.get("logo_url") or f"{origin}/bruno-mascot.png",
                                     redirect_url=f"{origin}/mall/card/store/{s['id']}"))
 
 
 @router.get("/m/{listing_id}", response_class=HTMLResponse)
 async def share_mall_listing(listing_id: str, request: Request):
-    """Open Graph de una tarjeta de producto/servicio/arriendo del MALL (abre sin sesión en /mall/card/{id})."""
+    """Open Graph de una tarjeta de producto/servicio/arriendo del B-MALL (abre sin sesión en /mall/card/{id})."""
     p = await db.marketplace_products.find_one({"id": listing_id, "is_test": {"$ne": True}}, {"_id": 0, "title": 1, "description": 1, "images": 1, "price": 1, "currency": 1, "status": 1})
     origin = _frontend_origin(request)
     if not p or p.get("status") not in (None, "active"):
-        return HTMLResponse(_build_html(title="Publicación no disponible", description="Esta publicación del MALL de BRUNO ya no está disponible.",
+        return HTMLResponse(_build_html(title="Publicación no disponible", description="Esta publicación del B-MALL de BRUNO ya no está disponible.",
                                         image_url=f"{origin}/bruno-mascot.png", redirect_url=f"{origin}/mall"), status_code=404)
     price = f"${float(p.get('price') or 0):,.2f} {p.get('currency') or 'USD'}"
-    return HTMLResponse(_build_html(title=f"{p.get('title')} · {price}", description=(p.get("description") or "Míralo en el MALL de BRUNO")[:240],
+    return HTMLResponse(_build_html(title=f"{p.get('title')} · {price}", description=(p.get("description") or "Míralo en el B-MALL de BRUNO")[:240],
                                     image_url=(p.get("images") or [None])[0] or f"{origin}/bruno-mascot.png", redirect_url=f"{origin}/mall/card/{listing_id}"))

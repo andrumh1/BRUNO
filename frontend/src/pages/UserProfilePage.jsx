@@ -432,9 +432,10 @@ const UserProfilePage = () => {
                 mediaFromPosts.map((p) => {
                   const vid = p.video_url || (p.media || []).find((m) => m?.type === "video");
                   const videoUrl = p.video_url || vid?.url;
+                  const hasImages = (p.media || []).some((m) => m && m.type !== "video");
                   const thumb = p.thumbnail_url || p.image_url || vid?.thumbnail_url || (p.media || []).find((m) => m?.type !== "video")?.url;
                   return (
-                    <button type="button" key={p.id} onClick={() => navigate(videoUrl ? `/reels?id=${p.id}` : `/post/${p.id}`)} className="aspect-square bg-muted rounded overflow-hidden relative hover:opacity-90 transition-opacity text-left" data-testid={`user-media-${p.id}`}>
+                    <button type="button" key={p.id} onClick={() => navigate(videoUrl && !hasImages ? `/reels?id=${p.id}` : `/post/${p.id}`)} className="aspect-square bg-muted rounded overflow-hidden relative hover:opacity-90 transition-opacity text-left" data-testid={`user-media-${p.id}`}>
                       {thumb ? <img src={thumb} alt="" className="w-full h-full object-cover" loading="lazy" /> : videoUrl ? <video src={videoUrl} muted playsInline preload="metadata" className="w-full h-full object-cover" /> : <div className="w-full h-full p-2 text-[10px] line-clamp-4">{p.content}</div>}
                       {videoUrl && <span className="absolute top-1 right-1 rounded-full bg-black/55 text-white text-[9px] px-1.5 py-0.5">{__t("Video")}</span>}
                       {(p.media || []).length > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-black/55 text-white text-[9px] px-1.5 py-0.5">{p.media.length}</span>}

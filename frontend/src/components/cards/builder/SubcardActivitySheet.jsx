@@ -130,7 +130,7 @@ export default function SubcardActivitySheet({ item, token, onClose, onChanged }
             <div className="rounded-2xl border border-border p-3 space-y-2" data-testid="credential-issue">
               <p className="text-sm font-semibold inline-flex items-center gap-1.5"><UserPlus className="w-4 h-4" />{__t("Emitir credencial a un @usuario")}</p>
               <div className="grid sm:grid-cols-3 gap-2">
-                <Input value={cred.username} onChange={(e) => setCred((c) => ({ ...c, username: e.target.value }))} placeholder="@usuario" className="rounded-xl bg-background/60" data-testid="cred-username" />
+                <HandleInput value={cred.username} onChange={(v) => setCred((c) => ({ ...c, username: v }))} placeholder="usuario" className="rounded-xl bg-background/60" prefixTestId="cred-username-prefix" data-testid="cred-username" />
                 <Input value={cred.role} onChange={(e) => setCred((c) => ({ ...c, role: e.target.value }))} placeholder={__t("Cargo")} className="rounded-xl bg-background/60" data-testid="cred-role" />
                 <Input value={cred.location} onChange={(e) => setCred((c) => ({ ...c, location: e.target.value }))} placeholder={__t("Sede")} className="rounded-xl bg-background/60" data-testid="cred-location" />
               </div>

@@ -328,7 +328,7 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
             raise HTTPException(status_code=404, detail="Tienda no encontrada")
         if st.get("status") != "pending_payment":
             raise HTTPException(status_code=400, detail="Esta tienda ya está activa")
-        return {"name": f"Tienda adicional en el MALL · {st.get('name')}", "unit_minor": MALL.EXTRA_STORE_USD_MINOR, "currency": "usd", "seller_id": None, "meta": {"store_id": st["id"]}}
+        return {"name": f"Tienda adicional en el B-MALL · {st.get('name')}", "unit_minor": MALL.EXTRA_STORE_USD_MINOR, "currency": "usd", "seller_id": None, "meta": {"store_id": st["id"]}}
     if k == "premium_template":
         from utils import premium_templates as PT
         from routers.premium_templates import owns_card_ref, has_license
@@ -876,7 +876,7 @@ async def _notify_sale(entry: dict):
         logger.warning(f"sale email failed for {entry['id']}: {getattr(e, 'detail', e)}")
 
 
-KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro", "mall_store": "Tienda adicional en el MALL", "premium_template": "Plantilla premium de tarjeta"}
+KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro", "mall_store": "Tienda adicional en el B-MALL", "premium_template": "Plantilla premium de tarjeta"}
 
 
 async def _send_receipt(entry: dict, quiet: bool = False) -> Optional[str]:

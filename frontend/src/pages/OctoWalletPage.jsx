@@ -10,6 +10,7 @@ import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
 import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 import { OCTO_SHORT, OCTO_UNIT, octoHint, OCTO_BRAND, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
 import { OctoGuideSheet } from "@/components/octo/OctoGuideSheet";
+import HandleInput from "@/components/auth/HandleInput";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const EVENT_ICON = { weekly_prize: Trophy, video_upload: Video, like_received: Heart, comment_received: MessageCircle, save_received: Bookmark, marketplace_purchase: ShoppingBag, marketplace_sale: ShoppingBag, product_share: Share2, referral: UserPlus, view_received: Eye, view_watched: Eye, streak: Flame };
@@ -93,8 +94,8 @@ const TransferSheet = ({ open, onClose, balances, config, usedToday, onDone }) =
           {["A", "B", "C"].map((c) => <button key={c} onClick={() => setCur(c)} className={`rounded-xl border p-2 text-left ${cur === c ? "border-primary bg-primary/5" : ""}`} data-testid={`octo-transfer-cur-${c}`}><span className="block text-[11px] font-semibold">{OCTO_SHORT[c]}</span><span className="block text-xs text-muted-foreground">{fmtOcto(balances?.[c]?.amount, c)}</span></button>)}
         </div>
         <div>
-          <label className="text-xs font-medium">@usuario exacto</label>
-          <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="@usuario" data-testid="octo-transfer-to" />
+          <label className="text-xs font-medium">{__t("@usuario exacto")}</label>
+          <HandleInput value={to} onChange={setTo} placeholder="usuario" data-testid="octo-transfer-to" />
           {who && !who.missing && <p className={`text-xs mt-1 flex items-center gap-1 ${who.is_self ? "text-destructive" : "text-emerald-600"}`} data-testid="octo-transfer-resolved">{who.is_self ? <><X className="w-3 h-3" /> {__t("Ese eres tú: no puedes transferirte a ti mismo")}</> : <><Check className="w-3 h-3" /> {who.name} · @{who.username}</>}</p>}
           {who?.missing && <p className="text-xs mt-1 text-destructive" data-testid="octo-transfer-missing">{__t("No existe ningún usuario con ese @")}</p>}
         </div>

@@ -1,4 +1,4 @@
-"""MALL · tiendas (vitrinas con colecciones), perfil con plantilla, tienda confirmada, seguidores, directorio, búsqueda y administración."""
+"""B-MALL · tiendas (vitrinas con colecciones), perfil con plantilla, tienda confirmada, seguidores, directorio, búsqueda y administración."""
 import os
 import re
 import unicodedata
@@ -243,7 +243,7 @@ async def catalog():
 
 @router.get("/locations")
 async def locations(q: str = Query("", max_length=60)):
-    """Sugerencias de ciudades ya usadas en el MALL (tiendas y publicaciones)."""
+    """Sugerencias de ciudades ya usadas en el B-MALL (tiendas y publicaciones)."""
     rx = {"$regex": re.escape(q.strip()), "$options": "i"} if q.strip() else {"$ne": None}
     a = await db.marketplace_products.distinct("location_city", {**M.public_filter(), "location_city": rx})
     b = await db.mall_stores.distinct("location_city", {"status": "active", "location_city": rx})
@@ -335,7 +335,7 @@ async def my_stores(current_user: User = Depends(get_current_user)):
 
 @router.get("/users/{user_id}/stores")
 async def stores_of_user(user_id: str):
-    """Público: tiendas activas de un usuario (enlace desde su tarjeta de negocio hacia el MALL)."""
+    """Público: tiendas activas de un usuario (enlace desde su tarjeta de negocio hacia el B-MALL)."""
     rows = await db.mall_stores.find({"owner_id": user_id, "status": "active", "is_test": {"$ne": True}}, M.STORE_SUMMARY_PROJ).sort("created_at", 1).to_list(M.MAX_STORES_PER_USER)
     counts = await _counts([s["id"] for s in rows])
     return {"stores": [{**M.store_summary(s), "listings_count": counts.get(s["id"], 0)} for s in rows]}
@@ -620,7 +620,7 @@ async def admin_review(store_id: str, body: ReviewBody, current_user: User = Dep
     approved = body.action == "approve"
     conf.update({"status": "approved" if approved else "rejected", "reviewed_at": M.now_iso(), "reviewed_by": current_user.id, "review_note": (body.note or "").strip() or None})
     await db.mall_stores.update_one({"id": s["id"]}, {"$set": {"is_confirmed": approved, "confirmation": conf, "updated_at": M.now_iso()}})
-    msg = f"«{s['name']}» ya luce la insignia Tienda confirmada en el MALL." if approved else f"La solicitud de «{s['name']}» fue rechazada{(': ' + conf['review_note']) if conf.get('review_note') else ''}."
+    msg = f"«{s['name']}» ya luce la insignia Tienda confirmada en el B-MALL." if approved else f"La solicitud de «{s['name']}» fue rechazada{(': ' + conf['review_note']) if conf.get('review_note') else ''}."
     await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": s["owner_id"], "actor_id": current_user.id, "type": "mall_store_confirmation", "message": msg,
                                        "target_id": s["id"], "target_type": "mall_store", "url": f"/mall/store/{s['id']}", "is_read": False, "created_at": M.now_iso()})
     try:

@@ -4,7 +4,8 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
-import { X, Send, Loader2, Link2, MessageSquare, Share2, Clock, Play, Pause, User, Columns2, Scissors, Layers, Music2, Video, Check, Trash2, Flag, EyeOff, Ban, Pencil, Image as ImageIcon, Download, Bookmark } from "lucide-react";
+import { X, Send, Loader2, Link2, MessageSquare, Share2, Clock, Play, Pause, User, Columns2, Scissors, Layers, Music2, Video, Check, Trash2, Flag, EyeOff, Ban, Pencil, Image as ImageIcon, Download, Bookmark, Hexagon } from "lucide-react";
+import { HIVE_SHARE_URL } from "@/lib/share";
 import TextStylePicker from "@/components/TextStylePicker";
 import { useNavigate } from "react-router-dom";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -329,6 +330,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
     { id: "tg", label: __t("Telegram"), Icon: Send, run: ext(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#229ED9" },
     { id: "x", label: "X", Icon: X, run: ext(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#111111" },
     { id: "fb", label: __t("Facebook"), Icon: Layers, run: ext(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`), color: "#1877F2" },
+    { id: "hive", label: "HIVE", Icon: Hexagon, run: () => { navigator.clipboard?.writeText(url).catch(() => {}); window.open(`${HIVE_SHARE_URL}${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer"); }, color: "#ff6a00" },
     { id: "mail", label: __t("Correo"), Icon: Flag, run: ext(`mailto:?subject=${encodeURIComponent("Reel en BRUNO")}&body=${encodeURIComponent(`${shareText}\n${url}`)}`), color: "#7a7674" },
     { id: "sms", label: "SMS", Icon: MessageSquare, run: ext(`sms:?&body=${encodeURIComponent(`${shareText} ${url}`)}`), color: "#34C759" },
     { id: "image", label: __t("Portada IG"), Icon: ImageIcon, run: () => setImgSheet(true), color: "#E1306C" },

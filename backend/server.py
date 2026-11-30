@@ -775,6 +775,8 @@ async def resolve_login_user(identifier: str) -> tuple:
     from utils import handles as _handles  # noqa: PLC0415
     from utils.sms import normalize_phone, looks_like_phone  # noqa: PLC0415
     ident = (identifier or "").strip()
+    if ident.startswith("@"):
+        ident = "@" + ident.lstrip("@")  # «@@usuario» pegado → un solo @
     if "@" in ident[1:]:
         email = ident.lower()
         u = await db.users.find_one({"email": email}, {"_id": 0}) or await db.users.find_one({"email": ident}, {"_id": 0})
@@ -2628,6 +2630,8 @@ api_router.include_router(admin_maintenance_router)
 # Share / OG meta-cards
 from routers.share_og import router as share_og_router
 api_router.include_router(share_og_router)
+from routers.link_preview import router as link_preview_router  # noqa: E402
+api_router.include_router(link_preview_router)
 from routers.mall import router as mall_router  # noqa: E402
 api_router.include_router(mall_router)
 from routers.premium_templates import router as premium_templates_router  # noqa: E402

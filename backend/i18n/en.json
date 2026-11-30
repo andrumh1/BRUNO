@@ -514,5 +514,6 @@
   "Oro": "Gold",
   "Plata": "Silver",
   "Bronce": "Bronze",
-  "Solo el dueño de la tarjeta puede hacer esto": "Only the card owner can do this"
+  "Solo el dueño de la tarjeta puede hacer esto": "Only the card owner can do this",
+  "Solo puedes vincular una tienda tuya del B-MALL": "You can only link one of your own B-MALL stores"
 }

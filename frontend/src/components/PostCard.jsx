@@ -2,7 +2,6 @@ import TranslateButton from "@/components/TranslateButton";
 import { ListenButton } from "@/components/tts/ListenButton";
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import FeedVideo from "@/components/FeedVideo";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -28,6 +27,9 @@ import {
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
+import { shareContent, shareUrlFor } from "@/lib/share";
+import MediaCarousel from "@/components/post/MediaCarousel";
+import LinkPreviewCard from "@/components/post/LinkPreviewCard";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -169,29 +171,9 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
 
   const handleShare = async () => {
     // Use BRUNO meta-card URL for rich previews on WhatsApp/Twitter/Telegram
-    const shareUrl = `${process.env.REACT_APP_BACKEND_URL}/api/share/p/${post.id}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `${post.user?.display_name || post.user?.username || "BRUNO"}`,
-          text: post.content || "Mira esta publicacion en BRUNO",
-          url: shareUrl,
-        });
-        const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.success(__t("Compartido"));
-      } catch (e) {
-        // user cancelled — no feedback needed
-      }
-    } else {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.success(__t("Link copiado"), { description: __t("Pégalo donde quieras compartir.") });
-      } catch (e) {
-        const { brunoToast } = await import("@/components/bruno/BrunoToast");
-        brunoToast.error(__t("No se pudo copiar el link"));
-      }
-    }
+    const shareUrl = shareUrlFor.post(post.id);
+    const r = await shareContent({ title: `${post.user?.display_name || post.user?.username || "BRUNO"}`, text: post.content || __t("Mira esta publicación en BRUNO"), url: shareUrl, kind: "post" });
+    if (r === "native") { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.success(__t("Compartido")); }
   };
 
   const loadComments = async () => {
@@ -374,21 +356,9 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
 
         {/* Media */}
         {post.media && post.media.length > 0 && (
-          <div className={`grid gap-1 ${post.media.length === 1 ? '' : 'grid-cols-2'}`}>
-            {post.media.slice(0, 4).map((media, i) => (
-              <div key={`media-${i}`} className={`relative ${post.media.length === 1 ? (media.type === 'video' ? '' : (media.width && media.height ? '' : 'aspect-[4/5]')) : 'aspect-square'} bg-muted overflow-hidden`} style={post.media.length === 1 && media.type !== 'video' && media.width && media.height ? { aspectRatio: `${media.width} / ${Math.min(media.height, media.width * 1.25)}` } : undefined} data-testid="post-media-frame">
-                {media.type === "image" ? (
-                  <img src={media.url} alt="" className="w-full h-full object-cover" loading="lazy" />
-                ) : media.type === "video" ? (
-                  <FeedVideo media={media} fit={post.media.length === 1 ? "natural" : "cover"} />
-                ) : null}
-                {i === 3 && post.media.length > 4 && (
-                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-xl font-bold">+{post.media.length - 4}</div>
-                )}
-              </div>
-            ))}
-          </div>
+          <MediaCarousel media={post.media} onOpenVideo={(i) => navigate(`/reels?id=${post.id}&m=${i}`)} />
         )}
+        {post.link_preview && (!post.media || post.media.length === 0) && <LinkPreviewCard preview={post.link_preview} />}
 
         {/* Shared Card */}
         {post.card_id && post.post_type === "card_share" && (

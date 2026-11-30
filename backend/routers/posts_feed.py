@@ -26,6 +26,7 @@ from services.ranking_badge import _alive as _alive_badge
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["posts-feed-social"])
+POST_MEDIA_MAX = int(os.environ.get("POST_MEDIA_MAX") or 10)  # elementos (fotos y videos) por publicación en grupo
 
 
 # ─── Models ──────────────────────────────────────────────────────────────────
@@ -82,6 +83,7 @@ class PostCreate(BaseModel):
     audio: Optional[dict] = None
     text_style: Optional[dict] = None  # {bg, font} for text-only posts
     scheduled_at: Optional[str] = None  # ISO datetime → post stays hidden until then
+    link_preview: Optional[dict] = None  # {url, title, description, image, site} vista previa de un enlace pegado
     source: Optional[str] = None  # "bruno_ai" cuando se publica una respuesta de BRUNO IA
     ai_question: Optional[str] = None
     place: Optional[dict] = None  # lugar guardado etiquetado {lat, lng, name, address, place_id}
@@ -286,6 +288,8 @@ async def create_post(
                 "author_username": (a_user or {}).get("username") or (a_user or {}).get("name"),
             }
 
+    if len(post_data.media or []) > POST_MEDIA_MAX:
+        raise HTTPException(status_code=400, detail={"code": "too_many_media", "message": f"Máximo {POST_MEDIA_MAX} fotos o videos por publicación", "max": POST_MEDIA_MAX})
     post = Post(
         user_id=current_user.id,
         content=post_data.content,
@@ -302,6 +306,9 @@ async def create_post(
     post_doc = post.model_dump()
     post_doc['created_at'] = post_doc['created_at'].isoformat()
     post_doc['updated_at'] = post_doc['updated_at'].isoformat()
+    if post_data.link_preview and isinstance(post_data.link_preview, dict) and str(post_data.link_preview.get("url") or "").startswith(("http://", "https://")):
+        lp = post_data.link_preview
+        post_doc["link_preview"] = {k: (str(lp.get(k))[:n] if lp.get(k) else None) for k, n in (("url", 600), ("title", 200), ("description", 400), ("image", 600), ("site", 80))}
     if post_data.place and isinstance(post_data.place, dict) and post_data.place.get("name") and post_data.place.get("lat") is not None:
         pl = post_data.place
         post_doc["place"] = {"lat": float(pl["lat"]), "lng": float(pl["lng"]), "name": str(pl["name"])[:160], "address": (str(pl.get("address"))[:240] if pl.get("address") else None), "place_id": (str(pl.get("place_id"))[:80] if pl.get("place_id") else None)}

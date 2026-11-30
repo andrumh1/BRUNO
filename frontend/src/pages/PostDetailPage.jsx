@@ -22,7 +22,8 @@ export default function PostDetailPage() {
       .then((r) => {
         const p = r.data;
         const isVideo = p.post_type === "video" || p.video_url || (p.media || []).some((m) => m.type === "video");
-        if (isVideo) { navigate(`/reels?id=${p.id}`, { replace: true }); return; }
+        const hasImages = (p.media || []).some((m) => m && m.type !== "video");
+        if (isVideo && !hasImages) { navigate(`/reels?id=${p.id}`, { replace: true }); return; } // grupos mixtos: galería; sus videos abren en Reels al tocarlos
         setPost(p);
       })
       .catch(() => setError(true));

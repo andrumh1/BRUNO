@@ -281,7 +281,7 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
         raise HTTPException(status_code=400, detail="Importe inferior al mínimo permitido")
     if ob["minor"] > 0:  # con descuento Plata el cobro va en una sola línea exacta
         n_items = sum(len(c["items"]) for c in children)
-        line_items = [{"price_data": {"currency": cur, "unit_amount": charge, "product_data": {"name": f"Pedido MALL · {n_items} ítems · descuento Octo Plata aplicado"[:120]}}, "quantity": 1}]
+        line_items = [{"price_data": {"currency": cur, "unit_amount": charge, "product_data": {"name": f"Pedido B-MALL · {n_items} ítems · descuento Octo Plata aplicado"[:120]}}, "quantity": 1}]
     origin = body.origin_url.rstrip("/")
     ts = now_iso()
     session = None
@@ -309,7 +309,7 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
     pi = f"octo:{order_id}" if octo_a else None
     if octo_a:
         try:
-            await O.spend(current_user.id, "A", charge, idem=f"mkt_order_a:{order_id}", kind="marketplace_pay", ref={"ledger_id": order_id, "order_id": order_id}, note=f"Compra en el MALL · pedido {order_id[:8].upper()}")
+            await O.spend(current_user.id, "A", charge, idem=f"mkt_order_a:{order_id}", kind="marketplace_pay", ref={"ledger_id": order_id, "order_id": order_id}, note=f"Compra en el B-MALL · pedido {order_id[:8].upper()}")
         except O.InsufficientFunds as e:
             if ob["b"] > 0:
                 await O.credit(current_user.id, "B", ob["b"], idem=f"mkt_b_release:{order_id}", kind="marketplace_discount_release", ref={"ledger_id": order_id}, note="Descuento Octo Plata devuelto (pago no completado)")
@@ -319,7 +319,7 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
     n_rest = sum(1 for c in children if c["order_type"] == "restaurant")
     parent = {**base, "id": order_id, "kind": "marketplace_order", "ref_id": order_id, "seller_id": None, "seller_account": None, "is_parent": True, "subtotal_minor": total_minor - ship_total,
               "shipping_minor": ship_total, "total_minor": charge, "value_total_minor": total_minor, "fee_minor": fee_total, "seller_net_minor": 0, "platform_revenue_minor": fee_total,
-              "name": (f"Pedido MALL · {sum(len(c['items']) for c in children)} productos" if not n_rest else f"Pedido MALL · {sum(len(c['items']) for c in children)} ítems ({n_rest} restaurante{'s' if n_rest > 1 else ''})"),
+              "name": (f"Pedido B-MALL · {sum(len(c['items']) for c in children)} productos" if not n_rest else f"Pedido B-MALL · {sum(len(c['items']) for c in children)} ítems ({n_rest} restaurante{'s' if n_rest > 1 else ''})"),
               "split_mode": "ledger", "expires_at": (datetime.now(timezone.utc) + timedelta(seconds=CHECKOUT_TTL_SECONDS)).isoformat() if not octo_a else None,
               "meta": {"children": [c["id"] for c in children], "address": body.address.model_dump() if body.address else None, "store_ids": sorted({sid for c in children for sid in c["store_ids"]})}}
     await db.ledger_entries.insert_one(dict(parent))

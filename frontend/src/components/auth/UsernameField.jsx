@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { AtSign, CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { normalizeHandle } from "@/lib/handle";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -54,8 +55,8 @@ export default function UsernameField({ value, onChange, name = "", email = "", 
     <div className="space-y-2">
       <label className="text-sm font-medium">{__t("Tu @usuario")} <span className="text-muted-foreground font-normal">· {__t("único en BRUNO, HIVE, DEAL y MEOW")}</span></label>
       <div className="relative">
-        <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-        <Input value={value} onChange={(e) => onChange(e.target.value.toLowerCase().replace(/\s+/g, ""))} placeholder="juan.perez" className="pl-10 pr-10 lowercase" autoFocus={autoFocus}
+        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-base font-semibold text-muted-foreground pointer-events-none select-none" aria-hidden="true" data-testid={`${testid}-prefix`}>@</span>
+        <Input value={value} onChange={(e) => onChange(normalizeHandle(e.target.value))} onPaste={(e) => { const txt = e.clipboardData?.getData("text"); if (txt == null) return; e.preventDefault(); onChange(normalizeHandle(txt)); }} placeholder="juan.perez" className="pl-8 pr-10 lowercase" autoFocus={autoFocus}
                autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={21} required data-testid={`${testid}-input`} />
         {Icon && <Icon className={`absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 ${state.checking ? "animate-spin text-muted-foreground" : hasError ? "text-destructive" : "text-emerald-500"}`} />}
       </div>

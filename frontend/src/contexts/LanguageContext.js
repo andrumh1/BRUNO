@@ -799,6 +799,37 @@ export function reloadForLanguage() {
 const isKeyPath = (s) => /^[a-z][\w]*(\.[a-z][\w]*)+$/i.test(s) && !/\s/.test(s);
 const interpolate = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s);
 
+/* Nombres de producto visibles: Mall → B-Mall · Mapa/Map → B-Map · Tarjeta(s)/Card(s) → B-Card(s), también en español. Solo texto
+ * mostrado; rutas e identificadores internos no cambian. Se aplica a la salida de t() en ambos idiomas (nunca sobre palabras ya «B-»).
+ * Excepciones: tarjeta/card bancaria o de pago («pagar con tarjeta», «credit card»), NFC, SIM y la tarjeta de sellos. */
+const BRAND_EXACT = { "Mis tarjetas": "Mis B-Cards", "My cards": "My B-Cards", "Mapa": "B-Map", "Map": "B-Map", "MALL": "B-MALL", "Mall": "B-Mall" };
+const BRAND_RULES = [
+  [/(^|[^\w/\-_.@#])(MALL)(?![\w-])/g, "$1B-MALL"],
+  [/(^|[^\w/\-_.@#])([Mm]all)(?![\w-])/g, "$1B-Mall"],
+  [/(^|[^\w/\-_.@#])Mapa(?![\w-])/g, "$1B-Map"],
+  [/(^|[^\w/\-_.@#])(el|al|del|un) mapa(?![\w-])/g, "$1$2 B-Map"],
+  [/(^|[^\w/\-_.@#])Map(?![\w-])/g, "$1B-Map"],
+  [/\b[Tt]arjetas? digitale?s?\b/g, (m) => (/s\b/.test(m.split(" ")[0]) ? "B-Cards" : "B-Card")],
+  [/\b[Dd]igital cards?\b/g, (m) => (m.endsWith("s") ? "B-Cards" : "B-Card")],
+];
+const CARD_BEFORE = /(con|por|with|by|pay|paga[rs]?|payment|pago|credit|debit|bank|NFC|SIM|stamp|gift|loyalty|business|SD|graphics|sound|Stripe|Wompi|Visa|Mastercard)\s*\(?\s*$/i;
+const CARD_AFTER = /^\s*(de\s+(cr[ée]dito|d[ée]bito|sellos|pago|regalo|visita|compra|memoria)|bancaria|f[ií]sica|NFC|SIM|payment|number|reader|details|\(Stripe\))/i;
+const cardWord = (m, s, off, str) => {
+  const before = str.slice(Math.max(0, off - 18), off), after = str.slice(off + m.length, off + m.length + 22);
+  if (/B-$/.test(before) || CARD_BEFORE.test(before) || CARD_AFTER.test(after)) return m;
+  return s ? "B-Cards" : "B-Card";
+};
+const BRAND_TEST = /mall|mapa|\bMap\b|tarjeta|\bcards?\b/i;
+export function brandize(s) {
+  if (typeof s !== "string" || !BRAND_TEST.test(s)) return s;
+  if (BRAND_EXACT[s]) return BRAND_EXACT[s];
+  let out = s;
+  for (const [re, rep] of BRAND_RULES) out = out.replace(re, rep);
+  out = out.replace(/\b[Tt]arjeta(s?)\b/g, (m, pl, off, str) => cardWord(m, pl, off, str));
+  out = out.replace(/\b[Cc]ard(s?)\b/g, (m, pl, off, str) => cardWord(m, pl, off, str));
+  return out;
+}
+
 /** t("Texto en español") → traducción del diccionario plano (src/i18n/en.json); t("nav.explore") → clave anidada.
  *  Si no hay traducción devuelve el texto original. Usable fuera de React (el árbol se remonta al cambiar idioma). */
 export function t(text, vars) {
@@ -806,14 +837,14 @@ export function t(text, vars) {
   const lang = currentLanguage;
   if (lang !== "es") {
     const flat = flatDictionaries[lang];
-    if (flat && Object.prototype.hasOwnProperty.call(flat, text)) return interpolate(flat[text], vars);
+    if (flat && Object.prototype.hasOwnProperty.call(flat, text)) return brandize(interpolate(flat[text], vars));
   }
   if (isKeyPath(text)) {
     const lookup = (dict) => text.split(".").reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), dict);
     const hit = lookup(translations[lang]) ?? lookup(translations.es);
-    if (hit !== undefined) return typeof hit === "string" ? interpolate(hit, vars) : hit;
+    if (hit !== undefined) return typeof hit === "string" ? brandize(interpolate(hit, vars)) : hit;
   }
-  return interpolate(text, vars);
+  return brandize(interpolate(text, vars));
 }
 
 export const useLanguage = () => {

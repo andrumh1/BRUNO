@@ -45,6 +45,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 import { Store, CreditCard, Clock3, KeyRound, Wrench, UtensilsCrossed } from "lucide-react";
 import { PERIOD_LABEL, shareLink } from "@/components/mall/mallCatalog";
 import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
+import { shareContent } from "@/lib/share";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -254,19 +255,8 @@ const ProductDetailPage = () => {
     } catch { /* la recompensa es opcional */ }
   };
   const handleShare = async () => {
-    try {
-      await navigator.share({
-        title: product.title,
-        text: product.description,
-        url: shareLink(product)
-      });
-      rewardShare();
-    } catch (error) {
-      // Fallback: copy to clipboard
-      navigator.clipboard.writeText(shareLink(product));
-      brunoToast.success(__t("Enlace copiado al portapapeles"));
-      rewardShare();
-    }
+    const r = await shareContent({ title: product.title, text: product.description, url: shareLink(product), kind: "product" });
+    if (r !== "cancelled") rewardShare();
   };
 
   if (loading) {

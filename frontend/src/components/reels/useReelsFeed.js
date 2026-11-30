@@ -8,8 +8,9 @@ export const VALID_VIEW_PCT = 50; // ≥50 % visto = vista válida (los bucles n
 
 const anonId = () => { try { let a = localStorage.getItem("bruno-anon-id"); if (!a) { a = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("bruno-anon-id", a); } return a; } catch { return undefined; } };
 
-export const normalizeReel = (post) => {
-  const firstMedia = (post.media || [])[0] || {};
+export const normalizeReel = (post, mediaIndex = 0) => {
+  const allMedia = post.media || [];
+  const firstMedia = allMedia[mediaIndex] || allMedia[0] || {};
   const firstAttach = (post.attachments || [])[0] || {};
   const url = firstMedia.url || firstMedia.secure_url || firstAttach.url || post.media_url || post.image_url;
   const isVideo = firstMedia.type === "video" || /\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(url || "");
@@ -35,7 +36,18 @@ export const normalizeReel = (post) => {
       avatar_url: post.user?.avatar_url || post.author?.avatar_url,
     },
     series: post.series || null,
+    media_index: mediaIndex,
+    group_total: allMedia.filter((m) => (m || {}).type === "video").length,
+    _key: mediaIndex ? `${post.id}@${mediaIndex}` : undefined,
   };
+};
+
+/** Publicación en grupo: un reel virtual por cada video (empezando por el tocado, luego el resto en orden). Comparten id, likes y comentarios. */
+export const expandGroup = (post, startIndex = 0) => {
+  const idxs = (post.media || []).map((m, i) => ((m || {}).type === "video" ? i : -1)).filter((i) => i >= 0);
+  if (idxs.length <= 1) return [normalizeReel(post, idxs[0] || 0)];
+  const ordered = idxs.includes(startIndex) ? [startIndex, ...idxs.filter((i) => i !== startIndex)] : idxs;
+  return ordered.map((i) => ({ ...normalizeReel(post, i), _key: `${post.id}@${i}`, group_pos: idxs.indexOf(i) + 1, group_total: idxs.length }));
 };
 
 /**
@@ -50,7 +62,7 @@ try { window.addEventListener("bruno:account-changed", () => FEED_CACHE.clear())
 export const rememberFeedPosition = (key, index) => { const c = FEED_CACHE.get(key); if (c) { c.index = index; c.at = Date.now(); } };
 export const feedCacheKey = (mode, profileUserId) => `${mode}|${profileUserId || ""}`;
 
-export function useReelsFeed({ token, viewerId = null, authReady = true, mode, profileUserId, initialReelId, seriesId }) {
+export function useReelsFeed({ token, viewerId = null, authReady = true, mode, profileUserId, initialReelId, seriesId, initialMediaIndex = 0 }) {
   // La caché y la carga son POR ESPECTADOR: los flags is_liked/is_bookmarked pertenecen a quien mira. Nunca se sirve un feed
   // anónimo (o de otra cuenta) a un usuario con sesión, ni se pide el feed antes de saber quién es.
   const cacheKey = `${feedCacheKey(mode, profileUserId || seriesId)}|${viewerId || "anon"}`;
@@ -97,7 +109,7 @@ export function useReelsFeed({ token, viewerId = null, authReady = true, mode, p
   }, [token, mode, profileUserId, seriesId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clave de la última carga: si el feed vino de caché y la clave no cambió, no refetch (seguro ante StrictMode).
-  const depsKey = `${cacheKey}|${initialReelId || ""}`;
+  const depsKey = `${cacheKey}|${initialReelId || ""}|${initialMediaIndex || 0}`;
   const fetchedKey = useRef(fresh ? depsKey : null);
   const inflight = useRef(null); // { key, promise } → una misma primera página se reutiliza si el efecto se re-ejecuta
   useEffect(() => {
@@ -115,13 +127,13 @@ export function useReelsFeed({ token, viewerId = null, authReady = true, mode, p
       const first = await inflight.current.promise;
       if (cancelled) return;
       inflight.current = null;
-      // Deep-link: make sure the requested reel is first
+      // Deep-link: make sure the requested reel is first (si es un grupo con varios videos, primero circulan los del grupo)
       if (initialReelId && !first.some((r) => r.id === initialReelId)) {
-        const one = await axios.get(`${API}/posts/${initialReelId}`, { headers }).then((r) => normalizeReel(r.data)).catch(() => null);
-        if (one) { first.unshift(one); seenRef.current.add(one.id); }
+        const raw = await axios.get(`${API}/posts/${initialReelId}`, { headers }).then((r) => r.data).catch(() => null);
+        if (raw) { first.unshift(...expandGroup(raw, initialMediaIndex)); seenRef.current.add(raw.id); }
       } else if (initialReelId && !seriesId) {
         const idx = first.findIndex((r) => r.id === initialReelId);
-        if (idx > 0) first.unshift(...first.splice(idx, 1));
+        if (idx >= 0) { const [hit] = first.splice(idx, 1); first.unshift(...expandGroup(hit, initialMediaIndex)); }
       }
       setReels(first);
       setDone(profileUserId || seriesId ? true : first.length === 0);

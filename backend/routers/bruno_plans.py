@@ -26,12 +26,12 @@ router = APIRouter(prefix="/bruno-service/plans", tags=["bruno-plans"])
 
 SETTINGS_KEY = "service_plans"
 PLANS = {
-    "A": {"id": "A", "slug": "tarjeta-bruno", "landing": "/servicios/tarjeta-bruno/", "name": {"es": "Tarjeta BRUNO $30", "en": "BRUNO Card $30"},
-          "desc": {"es": "Diseño y configuración de tu tarjeta BRUNO.", "en": "Design and setup of your BRUNO card."},
-          "stripe_name": "BRUNO · Plan A · Tarjeta BRUNO (diseño y configuración)", "card_name": "Tarjeta BRUNO · Plan A", "type": "Plan A · Tarjeta"},
-    "B": {"id": "B", "slug": "tienda-mall", "landing": "/servicios/tienda-mall/", "name": {"es": "Tienda MALL $30", "en": "MALL Store $30"},
-          "desc": {"es": "Perfil + tienda en el MALL con hasta 20 productos cargados (plantilla básica).", "en": "Profile + MALL store with up to 20 products loaded (basic template)."},
-          "stripe_name": "BRUNO · Plan B · Tienda MALL (perfil + tienda + hasta 20 productos)", "card_name": "Tienda MALL · Plan B", "type": "Plan B · Tienda MALL", "max_products": 20},
+    "A": {"id": "A", "slug": "tarjeta-bruno", "landing": "/servicios/tarjeta-bruno/", "name": {"es": "B-Card BRUNO $30", "en": "BRUNO B-Card $30"},
+          "desc": {"es": "Diseño y configuración de tu B-Card BRUNO.", "en": "Design and setup of your BRUNO B-Card."},
+          "stripe_name": "BRUNO · Plan A · B-Card BRUNO (diseño y configuración)", "card_name": "B-Card BRUNO · Plan A", "type": "Plan A · B-Card"},
+    "B": {"id": "B", "slug": "tienda-mall", "landing": "/servicios/tienda-mall/", "name": {"es": "Tienda B-MALL $30", "en": "B-MALL Store $30"},
+          "desc": {"es": "Perfil + tienda en el B-MALL con hasta 20 productos cargados (plantilla básica).", "en": "Profile + B-MALL store with up to 20 products loaded (basic template)."},
+          "stripe_name": "BRUNO · Plan B · Tienda B-MALL (perfil + tienda + hasta 20 productos)", "card_name": "Tienda B-MALL · Plan B", "type": "Plan B · Tienda B-MALL", "max_products": 20},
 }
 PRICE_USD_CENTS = OFFERS["US"]["amount"] * 100
 STATUS_LABEL = {"paid": ("PAGADO", "PAID"), "in_preparation": ("EN CREACIÓN", "IN CREATION"), "delivered": ("ENTREGADO", "DELIVERED")}

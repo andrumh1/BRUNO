@@ -493,7 +493,7 @@ const SettingsPage = () => {
                 <CardContent className="p-4">
                   <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">{__t("Equipo BRUNO")}</h2>
                   <div className="divide-y">
-                    {staffAccess && <OptionRow icon={Package} label={__t("Pedidos · Creamos tu tarjeta")} onClick={() => navigate("/admin/pedidos")} />}
+                    {staffAccess && <OptionRow icon={Package} label={__t("Pedidos · Planes $30 (B-Card y Tienda B-MALL)")} onClick={() => navigate("/admin/pedidos")} />}
                     {advisorAccess && <OptionRow icon={Package} label={__t("Área de asesores · Perfil + 3 tarjetas")} onClick={() => navigate("/asesores")} />}
                     {commerceAdmin && <OptionRow icon={Store} label={__t("Comercio · Tarjetas inteligentes")} onClick={() => navigate("/admin/comercio")} />}
                     {commerceAdmin && <OptionRow icon={Coins} label={__t("Octo · Admin")} onClick={() => navigate("/admin/octo")} />}

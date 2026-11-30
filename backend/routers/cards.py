@@ -444,7 +444,7 @@ async def update_card(
         if sid == "":
             update_data["store_id"] = None
         elif not await db.mall_stores.find_one({"id": sid, "owner_id": current_user.id, "status": {"$ne": "deleted"}}, {"_id": 0, "id": 1}):
-            raise HTTPException(status_code=400, detail="Solo puedes vincular una tienda tuya del MALL")
+            raise HTTPException(status_code=400, detail="Solo puedes vincular una tienda tuya del B-MALL")
     update_data['updated_at'] = datetime.now(timezone.utc).isoformat()
 
     await db.cards.update_one({"id": card_id}, {"$set": update_data})

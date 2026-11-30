@@ -1,7 +1,7 @@
 {
   "short_name": "BRUNO",
-  "name": "BRUNO — Red social y tarjetas digitales",
-  "description": "Crea, conecta y comparte. Tarjetas digitales NFC, feed social, reels, mapa y chat — todo en BRUNO.",
+  "name": "BRUNO — Red social y B-Cards digitales",
+  "description": "Crea, conecta y comparte. B-Cards digitales NFC, feed social, reels, B-Map y chat — todo en BRUNO.",
   "icons": [
     {
       "src": "/bruno-app-icon-512.png?v=11",
@@ -31,11 +31,18 @@
   "start_url": "/feed",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "theme_color": "#FF6A00",
   "background_color": "#F9F1EA",
   "orientation": "portrait-primary",
-  "categories": ["social", "lifestyle", "productivity"],
+  "categories": [
+    "social",
+    "lifestyle",
+    "productivity"
+  ],
   "lang": "es",
   "shortcuts": [
     {
@@ -43,28 +50,52 @@
       "short_name": "Feed",
       "description": "Abrir el feed social",
       "url": "/feed",
-      "icons": [{ "src": "/bruno-app-icon-512.png?v=11", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/bruno-app-icon-512.png?v=11",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "name": "Mapa",
-      "short_name": "Mapa",
-      "description": "Mapa híbrido de Bruno",
+      "name": "B-Map",
+      "short_name": "B-Map",
+      "description": "B-Map híbrido de Bruno",
       "url": "/map",
-      "icons": [{ "src": "/bruno-app-icon-512.png?v=11", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/bruno-app-icon-512.png?v=11",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Chats",
       "short_name": "Chats",
       "description": "Tus conversaciones",
       "url": "/chat",
-      "icons": [{ "src": "/bruno-app-icon-512.png?v=11", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/bruno-app-icon-512.png?v=11",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
       "name": "Mi perfil",
       "short_name": "Perfil",
-      "description": "Mi tarjeta y stats",
+      "description": "Mi B-Card y stats",
       "url": "/my-profile",
-      "icons": [{ "src": "/bruno-app-icon-512.png?v=11", "sizes": "192x192", "type": "image/png" }]
+      "icons": [
+        {
+          "src": "/bruno-app-icon-512.png?v=11",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "screenshots": [
@@ -74,5 +105,24 @@
       "type": "image/png",
       "form_factor": "narrow"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "media",
+          "accept": [
+            "image/*",
+            "video/*"
+          ]
+        }
+      ]
+    }
+  }
 }

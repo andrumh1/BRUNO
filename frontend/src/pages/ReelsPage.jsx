@@ -39,6 +39,7 @@ export default function ReelsPage() {
   const longMode = !!videoId || window.location.pathname.startsWith("/video");
   const seriesId = longMode ? searchParams.get("series") : null;
   const initialReelIdRaw = videoId || searchParams.get("id");
+  const initialMediaIndex = Math.max(0, parseInt(searchParams.get("m") || "0", 10) || 0);
   const [autoNext, setAutoNext] = useState(null); // { toIndex, secondsLeft }
   const profileMode = !!profileUserId;
   const [chaptersFor, setChaptersFor] = useState(null); // { reel, seek }
@@ -67,7 +68,7 @@ export default function ReelsPage() {
   const itemRefs = useRef([]);
 
   const feedMode = longMode ? "long" : tab === "following" ? "following" : "for_you";
-  const { reels, loading, loadingMore, loadMore, trackView, trackValidView, patchReel, removeReel, removeByAuthor, restoredIndex, cacheKey } = useReelsFeed({ token, viewerId: user?.id || null, authReady: !authLoading, mode: feedMode, profileUserId, initialReelId, seriesId });
+  const { reels, loading, loadingMore, loadMore, trackView, trackValidView, patchReel, removeReel, removeByAuthor, restoredIndex, cacheKey } = useReelsFeed({ token, viewerId: user?.id || null, authReady: !authLoading, mode: feedMode, profileUserId, initialReelId, seriesId, initialMediaIndex });
   // Serie: empezar en el video pedido (orden de la serie) y autoplay del siguiente con cuenta atrás cancelable
   const seriesStarted = useRef(false);
   useEffect(() => {

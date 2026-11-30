@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ChaptersStrip, useResume, getChapters, isLongVideo, fmtClock } from "@/components/reels/LongVideoExtras";
 import { VALID_VIEW_PCT } from "@/components/reels/useReelsFeed";
 import { Clapperboard , MapPin } from "lucide-react";
-import { Heart, MessageCircle, Music2, Play, User, Plus, Minimize2, Maximize2, RotateCcw, Scissors, Columns2, MoreHorizontal, Share2, Volume2, VolumeX } from "lucide-react";
+import { Heart, MessageCircle, Music2, Play, User, Plus, Minimize2, Maximize2, RotateCcw, Scissors, Columns2, MoreHorizontal, Share2, Volume2, VolumeX, Layers } from "lucide-react";
 import { onSoundUnlock } from "@/lib/soundPref";
 import ReelTextCard from "@/components/reels/ReelTextCard";
 import ReelCarousel from "@/components/reels/ReelCarousel";
@@ -460,6 +460,9 @@ export default function ReelItem({
                 </button>
               )}
             </div>
+            {reel.group_total > 1 && (
+              <span className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-sm px-2 py-0.5 text-white text-[11px] mt-0.5" data-testid="reel-group-badge"><Layers className="w-3 h-3" />{__t("Video")} {reel.group_pos}/{reel.group_total} · {__t("desliza para ver el siguiente")}</span>
+            )}
             {reel.place?.name && (
               <Link to={`/map?lat=${reel.place.lat}&lng=${reel.place.lng}`} onClick={(e) => e.stopPropagation()} className="pointer-events-auto inline-flex items-center gap-1 max-w-[70vw] text-white/90 text-xs font-semibold drop-shadow mt-0.5" data-testid="reel-place-badge">
                 <MapPin className="w-3.5 h-3.5 text-primary" /><span className="truncate">{reel.place.name}</span>

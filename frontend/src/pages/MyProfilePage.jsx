@@ -78,9 +78,10 @@ import {
   TrendingUp,
   LayoutGrid,
   ArrowUpDown,
-  Heart, ImageDown , Receipt, ListVideo } from "lucide-react";
+  Heart, ImageDown , Receipt, ListVideo, Layers } from "lucide-react";
 import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { shareContent, shareUrlFor } from "@/lib/share";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
@@ -251,12 +252,7 @@ const MyProfilePage = () => {
   };
 
   const handleShareProfile = async () => {
-    const url = `${window.location.origin}/profile/${user.id}`;
-    const { brunoToast } = await import("@/components/bruno/BrunoToast");
-    if (navigator.share) {
-      try { await navigator.share({ title: profile?.name || user.name, text: __t("Mi perfil en BRUNO"), url }); return; } catch (_) { /* cancelled */ }
-    }
-    try { await navigator.clipboard.writeText(url); brunoToast.success(__t("Enlace copiado"), { description: url }); } catch { brunoToast.error(__t("No se pudo copiar el enlace")); }
+    await shareContent({ title: profile?.name || user.name, text: __t("Mi perfil en BRUNO"), url: shareUrlFor.profile(user.id), kind: "profile" });
   };
 
   const [profileShareSheet, setProfileShareSheet] = useState(false);
@@ -682,8 +678,9 @@ const MyProfilePage = () => {
           ) : (
             <div className="grid grid-cols-3 gap-1">
               {posts.map(post => (
-                <Link key={post.id} to={post.video_url ? `/reels?id=${post.id}` : `/post/${post.id}`} data-testid={`profile-post-${post.id}`}>
+                <Link key={post.id} to={(post.video_url || (post.media || []).some((m) => m?.type === "video")) && !(post.media || []).some((m) => m && m.type !== "video") ? `/reels?id=${post.id}` : `/post/${post.id}`} data-testid={`profile-post-${post.id}`}>
                   <div className="aspect-square bg-muted rounded-lg overflow-hidden relative no-glass">
+                    {(post.media || []).length > 1 && <span className="absolute top-1 right-1 z-10 rounded-full bg-black/60 text-white text-[9px] font-semibold px-1.5 py-0.5 inline-flex items-center gap-0.5" data-testid={`profile-post-group-${post.id}`}><Layers className="w-2.5 h-2.5" />{post.media.length}</span>}
                     {post.visibility === "scheduled" && (
                       <span className="absolute top-1 left-1 z-10 rounded-full bg-amber-500 text-white text-[9px] font-semibold px-1.5 py-0.5 inline-flex items-center gap-0.5" data-testid={`profile-post-scheduled-${post.id}`}>
                         <Clock className="w-2.5 h-2.5" /> {__t("Programado")}

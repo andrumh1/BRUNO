@@ -85,7 +85,8 @@ def _too_large_msg(limit_mb: int) -> str:
 
 @router.get("/limits")
 async def upload_limits(current_user: User = Depends(get_current_user)):
-    return await video_limits()
+    import os as _os
+    return {**(await video_limits()), "post_media_max": int(_os.environ.get("POST_MEDIA_MAX") or 10)}
 
 
 @router.post("/video/sign")

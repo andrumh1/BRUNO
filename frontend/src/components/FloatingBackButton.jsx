@@ -5,7 +5,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 // Paths where the bottom nav is hidden; show a floating back button unless the page already has one.
 const NO_NAV = [/^\/lives\/[^/]+$/, /^\/camera/, /^\/website/, /^\/bruno$/, /^\/chat\/[^/]+$/];
-const OWN_BACK = '[data-testid$="back-btn"], [data-testid$="close-btn"], [data-testid$="-back"], [data-testid^="back-"], [aria-label="Volver"], [aria-label={__t("Atrás")}], [aria-label="Salir"], [aria-label={__t("Cerrar")}]';
+const OWN_BACK = '[data-testid$="back-btn"], [data-testid$="close-btn"], [data-testid$="-back"], [data-testid^="back-"], [aria-label="Volver"], [aria-label="Atrás"], [aria-label="Back"], [aria-label="Salir"], [aria-label="Cerrar"], [aria-label="Close"]';
 
 export default function FloatingBackButton() {
   const { pathname } = useLocation();

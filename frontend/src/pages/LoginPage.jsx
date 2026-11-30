@@ -14,7 +14,9 @@ import { takeSessionClosedNotice } from "@/lib/session";
 import { startGoogleLogin } from "@/lib/googleLogin";
 import { describeAuthError } from "@/lib/authErrors";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
-import { AtSign, Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { Lock, AlertCircle, Eye, EyeOff } from "lucide-react";
+import HandleInput from "@/components/auth/HandleInput";
+import { normalizeIdentifier } from "@/lib/handle";
 import { t as __t } from "@/contexts/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
@@ -27,7 +29,7 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const { login, logout, user: sessionUser, isAuthenticated, isLoading: authLoading } = useAuth();
   const [switching, setSwitching] = useState(new URLSearchParams(window.location.search).get("add") === "1"); // ?add=1: añadir otra cuenta sin cerrar la actual
-  const [formData, setFormData] = useState({ identifier: new URLSearchParams(window.location.search).get("email") || new URLSearchParams(window.location.search).get("u") || "", password: "" });
+  const [formData, setFormData] = useState({ identifier: normalizeIdentifier(new URLSearchParams(window.location.search).get("email") || new URLSearchParams(window.location.search).get("u") || ""), password: "" });
   const [error, setError] = useState("");
   const [closedNotice] = useState(() => takeSessionClosedNotice());
   const [loading, setLoading] = useState(false);
@@ -49,7 +51,7 @@ const LoginPage = () => {
     })();
   }, []);
 
-  const pickAccount = (a) => { setPicked(a); setFormData((p) => ({ ...p, identifier: a.username || a.email, password: "" })); setShowPicker(false); setError(""); };
+  const pickAccount = (a) => { setPicked(a); setFormData((p) => ({ ...p, identifier: normalizeIdentifier(a.username || a.email), password: "" })); setShowPicker(false); setError(""); };
   const removeAccount = async (a) => { const list = await forgetAccount(a.id); setAccounts(list); if (list.length === 0) setShowPicker(false); };
   const biometricLogin = async () => {
     if (!picked) return;
@@ -75,7 +77,7 @@ const LoginPage = () => {
     try {
       const rememberedEmail = localStorage.getItem("bruno_remembered_identifier") || localStorage.getItem("bruno_remembered_email");
       if (rememberedEmail) {
-        setFormData((p) => ({ ...p, identifier: rememberedEmail }));
+        setFormData((p) => ({ ...p, identifier: normalizeIdentifier(rememberedEmail) }));
         setRememberMe(true);
       }
     } catch (_) { /* no-op */ }
@@ -122,7 +124,7 @@ const LoginPage = () => {
       if (d.code === "use_username") {
         // El correo no es identidad: se explica y se deja el @ listo para entrar (la contraseña ya fue correcta, se conserva)
         setError(d.username ? `${__t("Tu identidad en BRUNO es tu @usuario. Entra con")} @${d.username} ${__t("(el correo solo sirve para recuperar la cuenta).")}` : d.message);
-        if (d.username) setFormData((p) => ({ ...p, identifier: d.username }));
+        if (d.username) setFormData((p) => ({ ...p, identifier: normalizeIdentifier(d.username) }));
         return;
       }
       setError(status === 401 ? __t("Usuario o contraseña incorrectos") : d.message);
@@ -193,22 +195,18 @@ const LoginPage = () => {
 
             <div className="space-y-2">
               <label className="text-sm font-medium">{__t("@usuario o teléfono")}</label>
-              <div className="relative">
-                <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                <Input
-                  name="identifier"
-                  type="text"
-                  placeholder="juan.perez · +57 300 123 4567"
-                  value={formData.identifier}
-                  onChange={handleChange}
-                  className="pl-10"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  required
-                  data-testid="login-email-input"
-                />
-              </div>
+              <HandleInput
+                allowContact
+                name="identifier"
+                type="text"
+                placeholder="juan.perez · +57 300 123 4567"
+                value={formData.identifier}
+                onChange={(v) => { setFormData((p) => ({ ...p, identifier: v })); setError(""); }}
+                autoComplete="username"
+                required
+                prefixTestId="login-handle-prefix"
+                data-testid="login-email-input"
+              />
               <p className="text-[11px] text-muted-foreground" data-testid="login-legacy-hint">{__t("¿Aún no tienes @usuario? Entra con tu correo una última vez para elegirlo.")}</p>
             </div>
 
