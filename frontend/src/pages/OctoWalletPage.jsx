@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 import { OCTO_SHORT, OCTO_UNIT, OCTO_HINT, OCTO_BRAND, fmtOcto, usdOfA } from "@/components/octo/octoFormat";
 import { OctoGuideSheet } from "@/components/octo/OctoGuideSheet";
 
@@ -191,7 +191,7 @@ export default function OctoWalletPage() {
                   <span className={`w-12 h-9 shrink-0 rounded-full grid place-items-center text-[9px] font-black border ${CUR_STYLE[h.currency]}`} data-testid={`octo-move-cur-${h.id}`}>{OCTO_UNIT[h.currency] || h.currency}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{h.concept}</p>
-                    <p className="text-[11px] text-muted-foreground">{new Date(h.created_at).toLocaleString("es")}{h.status && h.status !== "available" && h.status !== "paid" ? ` · ${h.status}` : ""}</p>
+                    <p className="text-[11px] text-muted-foreground">{new Date(h.created_at).toLocaleString(numberLocale())}{h.status && h.status !== "available" && h.status !== "paid" ? ` · ${h.status}` : ""}</p>
                   </div>
                   <span className={`font-bold tabular-nums ${h.amount > 0 ? "text-emerald-600" : h.amount < 0 ? "text-foreground" : "text-muted-foreground"}`} data-testid={`octo-move-amount-${h.id}`}>{h.amount > 0 ? "+" : ""}{fmtOcto(h.amount, h.currency)}{h.currency === "A" && h.amount !== 0 ? <span className="block text-[10px] font-normal text-muted-foreground text-right">{usdOfA(Math.abs(h.amount))}</span> : null}</span>
                 </li>

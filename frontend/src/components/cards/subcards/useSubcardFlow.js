@@ -20,7 +20,8 @@ export const useSubcardFlow = (subcard) => {
   const act = useCallback(async (type, payload = {}, g = guest) => {
     setBusy(true);
     try {
-      const body = { type, payload, ...(user ? {} : g ? { guest: g } : {}) };
+      const aff = (() => { try { return sessionStorage.getItem(`bruno_aff_${subcard.card_id || ""}`) || sessionStorage.getItem("bruno_aff"); } catch { return null; } })();
+      const body = { type, payload: { ...(aff && type !== "click" ? { aff } : {}), ...payload }, ...(user ? {} : g ? { guest: g } : {}) };
       const { data } = await axios.post(`${API}/subcard-flows/${subcard.id}/act`, body, auth);
       return data;
     } finally { setBusy(false); }

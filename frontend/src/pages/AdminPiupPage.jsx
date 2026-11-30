@@ -10,7 +10,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { OvcMark } from "@/components/brand/OvcAttribution";
 import { StatusChip } from "@/components/marketplace/OrderCards";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const TABS = [{ id: "orders", label: __t("Pedidos"), icon: ClipboardList }, { id: "catalog", label: __t("Catálogo e inventario"), icon: Boxes }, { id: "stats", label: __t("Resumen"), icon: BarChart3 }];
@@ -84,7 +84,7 @@ const OrderRow = ({ o, statuses, headers, onChange }) => {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-semibold truncate">{o.product_name} <span className="text-muted-foreground font-normal">· {o.shape_label} {o.size_label} · {o.color_name} · ×{o.quantity}</span></p>
-          <p className="text-[11px] text-muted-foreground">Pedido {o.id.slice(0, 8).toUpperCase()} · {new Date(o.created_at).toLocaleString("es")} · {o.buyer?.name} {o.buyer?.email ? `· ${o.buyer.email}` : ""}</p>
+          <p className="text-[11px] text-muted-foreground">Pedido {o.id.slice(0, 8).toUpperCase()} · {new Date(o.created_at).toLocaleString(numberLocale())} · {o.buyer?.name} {o.buyer?.email ? `· ${o.buyer.email}` : ""}</p>
           {addr.line1 && <p className="text-[11px] text-muted-foreground">{addr.name || ""} · {addr.line1}{addr.line2 ? `, ${addr.line2}` : ""}, {addr.city || ""} {addr.state || ""} {addr.postal_code || ""} · {addr.country || ""} {addr.phone ? `· ${addr.phone}` : ""}</p>}
           {o.card_id && <p className="text-[11px] text-muted-foreground">{__t("Tarjeta BRUNO a grabar:")} {o.card_id}</p>}
         </div>

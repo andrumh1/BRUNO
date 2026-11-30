@@ -51,6 +51,20 @@ KINDS = {
                "fields": [F("items", "list", "Incluye", "Includes", True), F("price", "text", "Precio", "Price", True), F("availability", "textarea", "Disponibilidad", "Availability")]},
     "credencial_empleado": {"name": {"es": "Credencial de empleado", "en": "Employee credential"}, "desc": {"es": "Afiliación por @usuario con cargo, sede, ID y vigencia; verificable por QR.", "en": "Affiliation by @username with role, location, ID and validity; QR-verifiable."}, "multi": False, "action": "affiliation",
                             "fields": [F("roles", "list", "Cargos", "Roles"), F("locations", "list", "Sedes", "Locations"), F("validity_days", "number", "Vigencia (días)", "Validity (days)", default=365)]},
+    # ── FASE 5 · AFILIACIONES ──
+    "membresia": {"name": {"es": "Membresía", "en": "Membership"}, "desc": {"es": "Clientes que se afilian al negocio: niveles por puntos, beneficios por nivel y código de miembro con QR.", "en": "Customers who join the business: point tiers, per-tier benefits and a member code with QR."}, "multi": False, "action": "membership",
+                  "fields": [F("tiers", "list", "Niveles (Nombre · puntos · beneficio)", "Tiers (Name · points · benefit)", hint_es="Ej.: Plata · 0 · 5 % de descuento", hint_en="E.g. Silver · 0 · 5% off"),
+                             F("points_per_visit", "number", "Puntos por visita", "Points per visit", default=10), F("points_per_amount", "number", "Puntos por cada 1.000 de compra", "Points per 1,000 spent", default=0),
+                             F("welcome_benefit", "text", "Beneficio de bienvenida", "Welcome benefit")]},
+    "afiliados": {"name": {"es": "Programa de afiliados", "en": "Affiliate program"}, "desc": {"es": "Enlaces de afiliado con comisión por venta, reserva o activación; el negocio registra y paga las comisiones.", "en": "Affiliate links with a commission per sale, booking or activation; the business records and pays commissions."}, "multi": False, "action": "affiliate",
+                  "fields": [F("commission_type", "select", "Tipo de comisión", "Commission type", options=SEL(("percent", "% de la venta", "% of the sale"), ("fixed", "Monto fijo por conversión", "Fixed amount per conversion")), default="percent"),
+                             F("commission_value", "number", "Comisión", "Commission", default=10),
+                             F("conversion", "select", "Qué cuenta como conversión", "What counts as a conversion", options=SEL(("venta", "Venta registrada", "Registered sale"), ("reserva", "Reserva completada", "Completed booking"), ("activacion", "Activación / alta", "Activation / sign-up")), default="venta"),
+                             F("hold_days", "number", "Días de espera antes de aprobar", "Hold days before approval", default=7), F("terms", "textarea", "Condiciones", "Terms")]},
+    "afiliaciones": {"name": {"es": "Afiliaciones", "en": "Affiliations"}, "desc": {"es": "Vincula tarjetas Personal o Negocio a la empresa como empleados, sedes o aliados, con permisos y directorio.", "en": "Link Personal or Business cards to the company as employees, branches or partners, with permissions and a directory."}, "multi": False, "action": "company",
+                     "fields": [F("roles", "list", "Roles", "Roles", default=["Empleado", "Sede", "Aliado"]),
+                                F("public_directory", "select", "Directorio público", "Public directory", options=SEL(("yes", "Sí, mostrar afiliados en la tarjeta", "Yes, show affiliates on the card"), ("no", "No, solo interno", "No, internal only")), default="yes"),
+                                F("accept_requests", "select", "Aceptar solicitudes de afiliación", "Accept affiliation requests", options=SEL(("yes", "Sí", "Yes"), ("no", "No", "No")), default="yes")]},
     # ── EMPRESA ──
     "directorio": {"name": {"es": "Directorio", "en": "Directory"}, "desc": {"es": "Integrantes autorizados con su visibilidad y canal laboral.", "en": "Authorized members with their visibility and work channel."}, "multi": False, "action": "directory",
                    "fields": [F("members", "list", "@usuarios autorizados", "Authorized @usernames"), F("channel", "select", "Canal de contacto", "Contact channel", options=SEL(("chat", "Chat BRUNO", "BRUNO chat"), ("email", "Correo", "Email"), ("phone", "Teléfono", "Phone")), default="chat")]},
@@ -198,15 +212,15 @@ KINDS = {
 # Exactamente diez opciones por tipo principal
 BY_TYPE = {
     "antesala": ["tarjetas_incluidas", "destacada", "bienvenida", "horario", "avisos_antesala", "acceso", "contacto_directo", "mapa_sedes", "solicitud_inclusion", "compartir"],
-    "negocio": ["promocion", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "combos", "credencial_empleado"],
-    "empresarial": ["credencial_empleado", "directorio", "sucursales", "servicios_corporativos", "portafolio", "cotizacion_empresarial", "agenda_reuniones", "documentos", "proveedores", "vacantes"],
+    "negocio": ["promocion", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "combos", "credencial_empleado", "membresia", "afiliados"],
+    "empresarial": ["credencial_empleado", "directorio", "sucursales", "servicios_corporativos", "portafolio", "cotizacion_empresarial", "agenda_reuniones", "documentos", "proveedores", "vacantes", "afiliaciones", "afiliados"],
     "evento": ["registro_asistentes", "entrada_qr", "agenda", "ponentes", "ubicacion", "album_colaborativo", "avisos", "preguntas_escenario", "encuesta", "materiales"],
     "invitacion": ["confirmar_asistencia", "acompanantes", "pase_qr", "calendario", "como_llegar", "programa", "seleccion_menu", "mesa_asiento", "lista_regalos", "mensaje_anfitrion"],
     "oferta_trabajo": ["postulacion", "requisitos", "condiciones", "cv_portafolio", "preguntas_postulacion", "agenda_entrevista", "estado_privado", "faq", "compartir_oferta", "contacto_reclutamiento"],
     "busqueda_personal": ["perfiles_solicitados", "bolsa_talento", "referidos_talento", "disponibilidad", "zona_trabajo", "experiencia_oficios", "cuestionario_inicial", "entrevistas_grupales", "bandeja_candidatos", "alertas_futuras"],
     "solicitud_servicio": ["alcance", "fotos_archivos", "fecha_urgencia", "ubicacion_servicio", "presupuesto", "cotizaciones", "preguntas_privadas", "agenda_visita", "estado_servicio", "evaluacion"],
 }
-assert all(len(v) == 10 for v in BY_TYPE.values())
+assert all(10 <= len(v) <= 12 for v in BY_TYPE.values())  # base 10 + Fase 5 (membresía, afiliados, afiliaciones)
 assert all(k in KINDS for v in BY_TYPE.values() for k in v)
 
 

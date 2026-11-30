@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 import { DeliveryPartnersAdmin } from "@/components/mall/DeliveryPartnersAdmin";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -38,7 +38,7 @@ const Row = ({ s, headers, onDone }) => {
         <div><dt className="text-muted-foreground">{__t("Nombre legal")}</dt><dd className="font-medium">{c.legal_name || "—"}</dd></div>
         <div><dt className="text-muted-foreground">{__t("Responsable")}</dt><dd className="font-medium">{c.responsible || "—"}</dd></div>
         <div><dt className="text-muted-foreground">{__t("NIT / ID fiscal")}</dt><dd className="font-medium">{c.tax_id || "—"}</dd></div>
-        <div><dt className="text-muted-foreground">{__t("Solicitada")}</dt><dd className="font-medium">{c.requested_at ? new Date(c.requested_at).toLocaleString("es") : "—"}</dd></div>
+        <div><dt className="text-muted-foreground">{__t("Solicitada")}</dt><dd className="font-medium">{c.requested_at ? new Date(c.requested_at).toLocaleString(numberLocale()) : "—"}</dd></div>
         <div className="col-span-2"><dt className="text-muted-foreground">{__t("Dirección")}</dt><dd className="font-medium">{c.address || "—"}</dd></div>
         <div><dt className="text-muted-foreground">{__t("Teléfono")}</dt><dd className="font-medium">{c.contact_phone || "—"}</dd></div>
         <div><dt className="text-muted-foreground">{__t("Correo")}</dt><dd className="font-medium">{c.contact_email || "—"}</dd></div>

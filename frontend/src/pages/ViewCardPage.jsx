@@ -20,6 +20,7 @@ import { resolveDesign, deepMerge, luminance } from "@/lib/cardDesign";
 import { accentStyleFromHex } from "@/lib/accentScope";
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { t as __t } from "@/contexts/LanguageContext";
+import { VisitorLanguageHint } from "@/components/cards/VisitorLanguageHint";
 import { CardStoreLink } from "@/components/mall/CardStoreLink";
 import { PremiumGiftButton } from "@/components/cards/PremiumGiftSheet";
 
@@ -232,6 +233,7 @@ const ViewCardPage = () => {
             <Button size="sm" className="rounded-full h-8" onClick={() => navigate(`/cards/${cardId}/edit`)} data-testid="premium-locked-owner-buy">{__t("Comprar")}</Button>
           </div>
         )}
+        {!isOwner && !card.is_example && <VisitorLanguageHint />}
         <CardRenderer lang={card.is_example ? undefined : cardLang} data={card} design={design} cardId={cardId} onChat={card.is_example ? () => window.dispatchEvent(new CustomEvent("bruno:example-action", { detail: { label: __t("Chat"), href: "chat" } })) : card.user_id && (!user || card.user_id !== user.id) ? handleStartChat : null} className="lg:rounded-3xl" />
         {demo && (
           <div className="fixed inset-0 z-[120] bg-black/60 grid place-items-center p-6" onClick={() => setDemo(null)} role="dialog" aria-modal="true" data-testid="example-demo-modal">

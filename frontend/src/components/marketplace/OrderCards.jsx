@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { OvcMark } from "@/components/brand/OvcAttribution";
-import { t as __t, dateLocale } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale, numberLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -201,7 +201,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
       {role === "buyer" && (order.payment_octo_b_minor > 0 || order.paid_via === "octo_a") && (
         <p className="text-[11px] text-emerald-700 dark:text-emerald-300" data-testid={`order-payment-note-${order.id}`}>
           {order.payment_octo_b_minor > 0 ? `${__t("Descuento Octo Plata en este pago")}: −${fmtMoney(order.payment_octo_b_minor / 100, order.currency)} (${order.payment_octo_b} Plata) · ` : ""}
-          {order.paid_via === "octo_a" ? `${__t("Pagaste")} ${Number(order.payment_charged_minor || 0).toLocaleString("es")} Oro` : `${__t("Pagaste con tarjeta")} ${fmtMoney((order.payment_charged_minor || 0) / 100, order.currency)}`}{order.payment_children > 1 ? ` ${__t("por")} ${order.payment_children} ${__t("pedidos")}` : ""}
+          {order.paid_via === "octo_a" ? `${__t("Pagaste")} ${Number(order.payment_charged_minor || 0).toLocaleString(numberLocale())} Oro` : `${__t("Pagaste con tarjeta")} ${fmtMoney((order.payment_charged_minor || 0) / 100, order.currency)}`}{order.payment_children > 1 ? ` ${__t("por")} ${order.payment_children} ${__t("pedidos")}` : ""}
         </p>
       )}
       {["ship", "delivery"].includes(order.delivery_mode) && order.address && role === "seller" && (

@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const TABS = [["pending", __t("Pendientes")], ["reviewing", __t("En revisión")], ["resolved", __t("Resueltos")], ["dismissed", __t("Descartados")], ["all", __t("Todos")]];
@@ -18,7 +18,7 @@ const ReportCard = ({ r, onAction, onStopLive, busy }) => (
       <div className="w-9 h-9 rounded-xl bg-destructive/10 text-destructive grid place-items-center shrink-0"><ShieldAlert className="w-4 h-4" /></div>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="font-semibold">{TYPE[r.content_type] || r.content_type} · <span className="text-destructive">{r.reason}</span></p>
-        <p className="text-[11px] text-muted-foreground">{__t("Reportado por")} {r.reporter_name} · {new Date(r.created_at).toLocaleString("es")} · <span data-testid={`report-status-${r.id}`}>{r.status}</span>{r.action_taken ? ` · acción: ${r.action_taken}` : ""}</p>
+        <p className="text-[11px] text-muted-foreground">{__t("Reportado por")} {r.reporter_name} · {new Date(r.created_at).toLocaleString(numberLocale())} · <span data-testid={`report-status-${r.id}`}>{r.status}</span>{r.action_taken ? ` · acción: ${r.action_taken}` : ""}</p>
         {r.additional_info && <p className="text-xs mt-1">{r.additional_info}</p>}
         {r.target?.kind === "live" && <p className="text-xs mt-1 rounded-lg bg-foreground/[0.05] px-2 py-1"><Radio className="inline w-3 h-3 mr-1 text-red-500" />«{r.target.title}{__t("» de")} {r.target.host_name} · estado <b>{r.target.status}</b>{r.target.is_private ? " · privado" : ""}</p>}
         {r.target?.kind === "post" && <p className="text-xs mt-1 rounded-lg bg-foreground/[0.05] px-2 py-1 truncate">Post: {r.target.preview || "(sin texto)"}</p>}

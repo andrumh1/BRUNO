@@ -219,8 +219,10 @@ CATEGORIES = [
 
 @router.get("/categories")
 async def get_categories():
-    """Get all marketplace categories"""
-    return CATEGORIES
+    """Categorías del MALL en el idioma de la interfaz del cliente (X-Lang)."""
+    from utils.locale import current_lang, tr
+    lang = current_lang()
+    return [{**c, "name": tr(c["name"], lang)} for c in CATEGORIES]
 
 
 @router.post("/products")

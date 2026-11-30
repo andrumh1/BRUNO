@@ -1,8 +1,9 @@
 /* Flujos del visitante por subtarjeta (Negocio + Antesala). Cada flujo es pequeño y recibe el hook de identidad/acciones. */
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import QRCode from "qrcode";
-import { Loader2, Check, Copy, Share2, MessageCircle, ArrowUpRight, Calendar, Ticket, Stamp, Link2, Bell, BellOff, ShieldCheck, ShieldX, Send, X } from "lucide-react";
+import { Loader2, Check, Copy, Share2, MessageCircle, ArrowUpRight, Calendar, Ticket, Stamp, Link2, Bell, BellOff, ShieldCheck, ShieldX, Send, X, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -11,7 +12,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const inputCls = "flex w-full rounded-xl border border-input bg-background/60 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-export const ENTRY_LABEL = { interested: "Interés registrado", attended: "Atendido", closed: "Cerrado", issued: "Vigente", redeemed: "Canjeado", cancelled: "Cancelado", active: "Activa", reward_ready: "¡Recompensa lista!", pending: "Pendiente", confirmed: "Confirmada", completed: "Completada", requested: "Solicitado", received: "Recibida", released: "Premio liberado", rejected: "No aceptada", approved: "Aprobada", revoked: "Retirada", expired: "Vencida" };
+export const ENTRY_LABEL = { invited: "Invitación pendiente", suspended: "Suspendida", approved: "Aprobada", paid: "Pagada", declined: "Rechazada", interested: "Interés registrado", attended: "Atendido", closed: "Cerrado", issued: "Vigente", redeemed: "Canjeado", cancelled: "Cancelado", active: "Activa", reward_ready: "¡Recompensa lista!", pending: "Pendiente", confirmed: "Confirmada", completed: "Completada", requested: "Solicitado", received: "Recibida", released: "Premio liberado", rejected: "No aceptada", approved: "Aprobada", revoked: "Retirada", expired: "Vencida" };
 export const EntryBadge = ({ status }) => <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${["issued", "active", "confirmed", "released", "approved", "reward_ready"].includes(status) ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : ["pending", "requested", "received", "interested"].includes(status) ? "bg-amber-400/20 text-amber-800 dark:text-amber-200" : "bg-muted text-muted-foreground"}`} data-testid="entry-status" data-status={status}>{__t(ENTRY_LABEL[status] || status)}</span>;
 
 const useQr = (text) => { const [qr, setQr] = useState(null); useEffect(() => { if (!text) return; QRCode.toDataURL(text, { width: 240, margin: 1, color: { dark: "#1c1c1a", light: "#ffffff" } }).then(setQr).catch(() => {}); }, [text]); return qr; };
@@ -250,5 +251,97 @@ export const InfoFlow = ({ s, flow }) => (
   </div>
 );
 
-export const FLOWS = { promocion: InterestFlow, combos: InterestFlow, cupon: CouponFlow, sellos_compra: StampsFlow, sellos_visita: StampsFlow, referidos: ReferralFlow, catalogo: CatalogFlow, reservas: BookingFlow, cotizacion: QuoteFlow, credencial_empleado: CredentialFlow, solicitud_inclusion: InclusionFlow, avisos_antesala: FollowFlow, compartir: ShareFlow };
-export const NEEDS_IDENTITY = new Set(["promocion", "combos", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion"]);
+/* ── Fase 5 · Membresía de clientes ── */
+export const MembershipFlow = ({ s, flow, mine, cardId }) => {
+  const [m, setM] = useState(mine.find((e) => e.kind === "membership") || null);
+  const tiers = s.public_fields?.tiers || [];
+  const go = async () => { try { const r = await flow.act("join"); setM(r.entry); if (!r.existing) brunoToast.success(__t("¡Ya eres miembro!")); } catch (e) { err(e, __t("No se pudo completar la afiliación")); } };
+  if (!m) return (
+    <div className="space-y-3" data-testid="membership-join">
+      {tiers.length > 0 && <ul className="space-y-1">{tiers.map((t, i) => <li key={i} className="text-xs rounded-xl border border-border/70 px-3 py-2 flex items-center gap-2"><Star className="w-3.5 h-3.5 text-amber-500 shrink-0" />{t}</li>)}</ul>}
+      {s.public_fields?.welcome_benefit && <p className="text-xs text-muted-foreground">{__t("Al unirte")}: {s.public_fields.welcome_benefit}</p>}
+      <Button className="w-full rounded-full" onClick={go} disabled={flow.busy} data-testid="flow-membership-btn">{flow.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Star className="w-4 h-4 mr-1.5" />}{__t("Hacerme miembro")}</Button>
+    </div>
+  );
+  const d = m.data || {}; const pct = d.next_points ? Math.min(100, Math.round((d.points / d.next_points) * 100)) : 100;
+  return (
+    <div className="space-y-3" data-testid="membership-card">
+      <div className="rounded-2xl border border-border p-3 space-y-2">
+        <div className="flex items-center justify-between"><span className="font-bold text-sm inline-flex items-center gap-1"><Star className="w-4 h-4 text-amber-500" />{d.tier}</span><EntryBadge status={m.status} /></div>
+        {d.benefit && <p className="text-xs text-muted-foreground" data-testid="membership-benefit">{d.benefit}</p>}
+        <div className="h-2 rounded-full bg-muted overflow-hidden"><div className="h-full bg-primary transition-[width]" style={{ width: `${pct}%` }} /></div>
+        <p className="text-[11px] text-muted-foreground" data-testid="membership-points">{d.points || 0} {__t("puntos")}{d.next_tier ? ` · ${__t("faltan")} ${Math.max(0, d.next_points - (d.points || 0))} ${__t("para")} ${d.next_tier}` : ` · ${__t("nivel máximo")}`} · {d.visits || 0} {__t("visitas")}</p>
+      </div>
+      {m.status === "active" && <CodeCard code={m.code} hint={__t("Muestra este código en cada visita o compra para sumar puntos")} />}
+    </div>
+  );
+};
+
+/* ── Fase 5 · Programa de afiliados (comisión) ── */
+export const AffiliateFlow = ({ s, flow, mine, cardId }) => {
+  const [a, setA] = useState(mine.find((e) => e.kind === "affiliate") || null);
+  const [totals, setTotals] = useState(null);
+  const pf = s.public_fields || {};
+  const go = async () => { try { const r = await flow.act("join"); setA(r.entry); setTotals(r.totals); } catch (e) { err(e, __t("No se pudo unir al programa")); } };
+  useEffect(() => { if (a && !totals) flow.act("join").then((r) => setTotals(r.totals)).catch(() => {}); }, [a]); // eslint-disable-line react-hooks/exhaustive-deps
+  const link = a ? `${window.location.origin}/c/${cardId}?aff=${a.code}` : "";
+  const copy = () => { navigator.clipboard?.writeText(link); brunoToast.success(__t("Enlace copiado")); };
+  const share = () => { if (navigator.share) navigator.share({ url: link, title: s.title }).catch(() => {}); else copy(); };
+  const commission = pf.commission_type === "fixed" ? `${pf.commission_value} ${__t("por")} ${__t(pf.conversion === "reserva" ? "reserva" : pf.conversion === "activacion" ? "activación" : "venta")}` : `${pf.commission_value}% ${__t("de cada venta")}`;
+  if (!flow.user) return <div className="space-y-2" data-testid="affiliate-login"><p className="text-sm">{__t("Comisión")}: <b>{commission}</b></p><p className="text-sm text-muted-foreground">{__t("Inicia sesión en BRUNO para obtener tu enlace de afiliado.")}</p></div>;
+  if (!a) return (
+    <div className="space-y-3" data-testid="affiliate-join">
+      <p className="text-sm">{__t("Comisión")}: <b>{commission}</b></p>
+      {pf.terms && <p className="text-xs text-muted-foreground whitespace-pre-line">{pf.terms}</p>}
+      <Button className="w-full rounded-full" onClick={go} disabled={flow.busy} data-testid="flow-affiliate-btn">{flow.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4 mr-1.5" />}{__t("Quiero ser afiliado")}</Button>
+    </div>
+  );
+  const d = a.data || {};
+  return (
+    <div className="space-y-3" data-testid="affiliate-panel">
+      <div className="rounded-2xl border border-border p-3 space-y-2">
+        <p className="text-xs font-semibold text-muted-foreground">{__t("Tu enlace de afiliado")}</p>
+        <p className="text-xs font-mono break-all select-all" data-testid="affiliate-link">{link}</p>
+        <div className="flex gap-2"><Button size="sm" variant="secondary" className="rounded-full flex-1" onClick={copy} data-testid="affiliate-copy"><Copy className="w-3.5 h-3.5 mr-1" />{__t("Copiar")}</Button><Button size="sm" className="rounded-full flex-1" onClick={share} data-testid="affiliate-share"><Share2 className="w-3.5 h-3.5 mr-1" />{__t("Compartir")}</Button></div>
+      </div>
+      <div className="grid grid-cols-3 gap-2 text-center" data-testid="affiliate-stats">
+        {[[__t("Clics"), d.clicks || 0], [__t("Conversiones"), d.conversions || 0], [__t("Pagado"), totals ? totals.paid : "…"]].map(([l, v]) => <div key={l} className="rounded-xl bg-muted/60 p-2"><p className="text-lg font-bold">{typeof v === "number" ? v.toLocaleString(numberLocale()) : v}</p><p className="text-[10px] text-muted-foreground">{l}</p></div>)}
+      </div>
+      {totals && <p className="text-[11px] text-muted-foreground">{__t("Pendiente")}: {totals.pending.toLocaleString(numberLocale())} · {__t("Aprobado")}: {totals.approved.toLocaleString(numberLocale())} · {__t("Comisión")}: {commission}</p>}
+      <p className="text-[11px] text-muted-foreground">{__t("El negocio registra cada conversión con tu código y te paga fuera de BRUNO; aquí ves el estado de cada comisión.")}</p>
+    </div>
+  );
+};
+
+/* ── Fase 5 · Afiliaciones de empresa (directorio + solicitud) ── */
+export const CompanyFlow = ({ s, flow, cardId }) => {
+  const [dir, setDir] = useState(null);
+  const [card, setCard] = useState(""); const [role, setRole] = useState(""); const [note, setNote] = useState("");
+  const load = () => axios.get(`${API}/subcard-flows/affiliations/${cardId}`, flow.token ? { headers: { Authorization: `Bearer ${flow.token}` } } : {}).then((r) => setDir(r.data)).catch(() => setDir({ enabled: false, groups: [] }));
+  useEffect(() => { load(); }, [cardId, flow.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  const apply = async () => { try { await flow.act("apply", { card, role: role || dir?.roles?.[0], note }); brunoToast.success(__t("Solicitud enviada")); load(); } catch (e) { err(e, __t("No se pudo enviar la solicitud")); } };
+  if (!dir) return <div className="py-4 grid place-items-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>;
+  return (
+    <div className="space-y-3" data-testid="company-directory">
+      {dir.public && dir.groups?.length > 0 ? dir.groups.map((g) => (
+        <div key={g.role}><p className="text-xs font-semibold text-muted-foreground mb-1">{g.role} · {g.items.length}</p>
+          <ul className="grid grid-cols-2 gap-2">{g.items.map((it) => it.card ? (
+            <li key={it.id}><Link to={it.card.url} className="flex items-center gap-2 rounded-xl border border-border/70 p-2 hover:bg-muted/60" data-testid={`affiliate-card-${it.card.id}`}>{it.card.avatar_url ? <img src={it.card.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" /> : <span className="w-8 h-8 rounded-full bg-primary/15 grid place-items-center text-xs font-bold">{(it.card.title || "?")[0]}</span>}<span className="min-w-0"><span className="block text-xs font-semibold truncate">{it.card.title}</span><span className="block text-[10px] text-muted-foreground truncate">{it.card.subtitle || it.handle || ""}</span></span></Link></li>
+          ) : <li key={it.id} className="rounded-xl border border-border/70 p-2 text-xs"><b>{it.name || it.handle}</b><span className="block text-[10px] text-muted-foreground">{it.handle}</span></li>)}</ul>
+        </div>
+      )) : <p className="text-sm text-muted-foreground" data-testid="company-empty">{dir.public ? __t("Aún no hay afiliados visibles.") : __t("El directorio de esta empresa es interno.")}</p>}
+      {dir.accept_requests && (dir.my_request ? <div className="rounded-2xl border border-border p-3 text-sm flex items-center gap-2" data-testid="company-my-request"><Check className="w-4 h-4 text-emerald-600" />«{dir.my_request.data?.card_title}» · {dir.my_request.data?.role} <EntryBadge status={dir.my_request.status} /></div>
+        : !flow.user ? <p className="text-xs text-muted-foreground" data-testid="company-login">{__t("Inicia sesión para pedir afiliar tu tarjeta a esta empresa.")}</p>
+          : <div className="rounded-2xl border border-dashed border-border p-3 space-y-2" data-testid="company-apply">
+            <p className="text-xs font-semibold">{__t("Pedir afiliación de mi tarjeta")}</p>
+            <Input value={card} onChange={(e) => setCard(e.target.value)} placeholder={__t("Enlace /c/… de tu tarjeta")} className="rounded-xl bg-background/60" data-testid="company-card-input" />
+            {dir.roles?.length > 0 && <div className="flex flex-wrap gap-1">{dir.roles.map((r) => <button key={r} type="button" onClick={() => setRole(r)} className={`px-2.5 h-7 rounded-full text-[11px] font-semibold border ${(role || dir.roles[0]) === r ? "bg-primary text-primary-foreground border-primary" : "border-border"}`} data-testid={`company-role-${r}`}>{r}</button>)}</div>}
+            <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={__t("Mensaje (opcional)")} className="rounded-xl bg-background/60" data-testid="company-note" />
+            <Button className="w-full rounded-full" onClick={apply} disabled={flow.busy || !card} data-testid="flow-company-btn">{flow.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />}{__t("Enviar solicitud")}</Button>
+          </div>)}
+    </div>
+  );
+};
+
+export const FLOWS = { membresia: MembershipFlow, afiliados: AffiliateFlow, afiliaciones: CompanyFlow, promocion: InterestFlow, combos: InterestFlow, cupon: CouponFlow, sellos_compra: StampsFlow, sellos_visita: StampsFlow, referidos: ReferralFlow, catalogo: CatalogFlow, reservas: BookingFlow, cotizacion: QuoteFlow, credencial_empleado: CredentialFlow, solicitud_inclusion: InclusionFlow, avisos_antesala: FollowFlow, compartir: ShareFlow };
+export const NEEDS_IDENTITY = new Set(["promocion", "combos", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "membresia"]);

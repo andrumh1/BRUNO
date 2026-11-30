@@ -12,7 +12,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { isNative } from "@/native/capacitor";
 import { api, errText, fmtBytes } from "@/pages/events/eventsApi";
-import { t as __t, dateLocale } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale, numberLocale } from "@/contexts/LanguageContext";
 
 const native = () => { try { return isNative(); } catch { return false; } };
 const WEB = "https://brunocard.com";
@@ -20,7 +20,7 @@ const Field = ({ label, children }) => <label className="block text-xs font-semi
 const copy = async (t) => { try { await navigator.clipboard.writeText(t); brunoToast.success(__t("Enlace copiado")); } catch { brunoToast.error(__t("No se pudo copiar")); } };
 
 /* Compra (activación o ampliación): en web abre la pasarela; en la app nativa muestra el producto y envía a pagar en brunocard.com. */
-const fmtPrice = (v, m) => (v == null ? "" : m === "CO" ? `COP $${Math.round(v).toLocaleString("es-CO")}` : `US$${Number(v).toFixed(2)}`);
+const fmtPrice = (v, m) => (v == null ? "" : m === "CO" ? `COP $${Math.round(v).toLocaleString(numberLocale())}` : `US$${Number(v).toFixed(2)}`);
 const BuyButton = ({ ev, kind, packId, templateId, label, price, settings, token, testId, small }) => {
   const [busy, setBusy] = useState(false);
   const webUrl = `${WEB}/events/${ev.id}/manage?buy=${kind}${packId ? `&pack=${packId}` : ""}${templateId ? `&template=${templateId}` : ""}`;

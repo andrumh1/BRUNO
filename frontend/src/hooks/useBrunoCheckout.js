@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { numberLocale } from "@/contexts/LanguageContext";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -7,7 +8,7 @@ import { openCheckout } from "@/lib/openCheckout";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-export const fmtMoney = (v, cur = "usd") => { try { return new Intl.NumberFormat("es", { style: "currency", currency: (cur || "usd").toUpperCase() }).format(Number(v || 0)); } catch { return `${v} ${cur}`; } };
+export const fmtMoney = (v, cur = "usd") => { try { return new Intl.NumberFormat(numberLocale(), { style: "currency", currency: (cur || "usd").toUpperCase() }).format(Number(v || 0)); } catch { return `${v} ${cur}`; } };
 
 // Server computes price, discounts, fee and recipient; the client only names what it wants to buy (+ an optional coupon code).
 export function useBrunoCheckout() {

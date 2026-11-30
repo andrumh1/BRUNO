@@ -12,7 +12,7 @@ import { SubcardActionSheet } from "@/components/cards/subcards/SubcardActionShe
 import { FLOWS } from "@/components/cards/subcards/SubcardFlows";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const FLOW_LABEL = { promocion: "Me interesa", combos: "Me interesa", cupon: "Obtener cupón", sellos_compra: "Mi tarjeta de sellos", sellos_visita: "Mi tarjeta de sellos", referidos: "Recomendar", catalogo: "Ver catálogo", reservas: "Reservar", cotizacion: "Pedir cotización", credencial_empleado: "Verificar credencial", solicitud_inclusion: "Pedir ser incluido", avisos_antesala: "Seguir avisos", compartir: __t("Compartir") };
+const FLOW_LABEL = { membresia: "Hacerme miembro", afiliados: "Ser afiliado", afiliaciones: "Ver equipo y sedes", promocion: "Me interesa", combos: "Me interesa", cupon: "Obtener cupón", sellos_compra: "Mi tarjeta de sellos", sellos_visita: "Mi tarjeta de sellos", referidos: "Recomendar", catalogo: "Ver catálogo", reservas: "Reservar", cotizacion: "Pedir cotización", credencial_empleado: "Verificar credencial", solicitud_inclusion: "Pedir ser incluido", avisos_antesala: "Seguir avisos", compartir: __t("Compartir") };
 const STATE_LABEL = { active: "Disponible", scheduled: "Próximamente", paused: "Pausada", expired: "Finalizada", exhausted: "Agotada", draft: "Borrador", closed: "Cerrada" };
 const cache = new Map();
 
@@ -42,6 +42,14 @@ export const SubcardsBlock = ({ cardId, data, design }) => {
     loadFeatures().then((f) => { if (!f.subcards) return null; return axios.get(`${API}/subcards/public/${cardId}`).then((r) => r.data); }).then((d) => { if (alive && d) { cache.set(cardId, d); setItems(d.items); setOwnerHandle(d.owner_handle || null); } }).catch(() => {});
     return () => { alive = false; };
   }, [cardId, preview, data?.is_example]);
+  useEffect(() => { // enlace de afiliado (?aff=): cuenta el clic una vez y deja la atribución para lo que haga el visitante en esta tarjeta
+    if (preview || !items) return;
+    const aff = new URLSearchParams(window.location.search).get("aff");
+    if (!aff) return;
+    try { sessionStorage.setItem(`bruno_aff_${cardId}`, aff.toUpperCase()); } catch { /* ignore */ }
+    const a = items.find((s) => s.kind === "afiliados");
+    if (a && !sessionStorage.getItem(`bruno_aff_clicked_${aff}`)) { sessionStorage.setItem(`bruno_aff_clicked_${aff}`, "1"); axios.post(`${API}/subcard-flows/${a.id}/act`, { type: "click", payload: { aff } }).catch(() => {}); }
+  }, [items, preview, cardId]);
   useEffect(() => { // enlace de referido: abre la subtarjeta de Referidos al entrar
     if (!refCode || preview || !items) return;
     const r = items.find((s) => s.kind === "referidos"); if (r && !sessionStorage.getItem(`bruno_ref_opened_${cardId}`)) { sessionStorage.setItem(`bruno_ref_opened_${cardId}`, "1"); setOpenSub(r); }

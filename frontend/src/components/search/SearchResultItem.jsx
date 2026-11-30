@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Play, Hash, Store, MessageSquare, Sparkles, Building2, BadgeCheck, Lock, CreditCard, Clock } from "lucide-react";
-import { t as __t, dateLocale } from "@/contexts/LanguageContext";
+import { t as __t, dateLocale, numberLocale } from "@/contexts/LanguageContext";
 
 const fmtDuration = (s) => { if (!s) return null; const m = Math.floor(s / 60); const r = Math.round(s % 60); return `${m}:${String(r).padStart(2, "0")}`; };
 const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
@@ -76,7 +76,7 @@ export function SearchResultItem({ item, onOpen, onFollow }) {
         <Row onClick={open} testid={tid}>
           <div className="w-14 h-14 rounded-xl bg-foreground/[0.06] overflow-hidden shrink-0 grid place-items-center">{item.image ? <img src={item.image} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Store className="w-5 h-5 text-muted-foreground" />}</div>
           <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{item.title}</p><p className="text-xs text-muted-foreground truncate">{item.seller || "Vendedor"}</p></div>
-          <span className="text-sm font-bold text-primary shrink-0">{Number(item.price || 0).toLocaleString("es", { style: "currency", currency: item.currency || "USD" })}</span>
+          <span className="text-sm font-bold text-primary shrink-0">{Number(item.price || 0).toLocaleString(numberLocale(), { style: "currency", currency: item.currency || "USD" })}</span>
         </Row>
       );
     case "comment":

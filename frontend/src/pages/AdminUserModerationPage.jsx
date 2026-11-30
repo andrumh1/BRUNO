@@ -4,7 +4,7 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import { ArrowLeft, Loader2, Ban, Search, AlertTriangle, EyeOff, UserX, Radio, CheckCircle2, ShieldCheck, User } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const ACTION = {
@@ -23,7 +23,7 @@ const TimelineEvent = ({ e, i }) => {
       <div className={`absolute left-0 top-0 w-8 h-8 rounded-full grid place-items-center ${cls}`}><Icon className="w-4 h-4" /></div>
       <div className="rounded-2xl border border-border/50 bg-card/60 p-3 text-sm">
         <p className="font-semibold">{label}{e.content_type && e.content_type !== "user" ? <span className="text-muted-foreground font-normal"> · sobre {TYPE[e.content_type] || e.content_type}{e.content_label ? ` «${e.content_label}»` : ""}</span> : null}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">{e.at ? new Date(e.at).toLocaleString("es") : "fecha desconocida"} {__t("· por")} <b className="text-foreground" data-testid={`mod-event-by-${i}`}>{e.by?.name || "Sistema"}</b></p>
+        <p className="text-xs text-muted-foreground mt-0.5">{e.at ? new Date(e.at).toLocaleString(numberLocale()) : "fecha desconocida"} {__t("· por")} <b className="text-foreground" data-testid={`mod-event-by-${i}`}>{e.by?.name || "Sistema"}</b></p>
         {e.reason && <p className="text-xs mt-1.5 rounded-lg bg-foreground/[0.05] px-2 py-1"><span className="text-muted-foreground">{__t("Motivo:")}</span> {e.reason}</p>}
         {e.report_ids?.length > 0 && <p className="text-[10px] text-muted-foreground mt-1">Reporte{e.report_ids.length > 1 ? "s" : ""}: {e.report_ids.join(", ")}</p>}
       </div>

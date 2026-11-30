@@ -5,13 +5,13 @@ import { ArrowLeft, Loader2, Gauge, Globe2, Smartphone, Wifi, Route, Server } fr
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { OvcMark } from "@/components/brand/OvcAttribution";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const COUNTRY = { CO: "Colombia", MX: "México", US: "Estados Unidos", PE: "Perú", AR: "Argentina", BR: "Brasil", CL: "Chile", EC: "Ecuador", VE: "Venezuela", ES: "España", CA: "Canadá", PA: "Panamá", CR: "Costa Rica", DO: "Rep. Dominicana", GT: "Guatemala", ZZ: __t("Sin identificar") };
 
 const grade = (ms, good, poor) => (ms == null ? "text-muted-foreground" : ms <= good ? "text-emerald-500" : ms <= poor ? "text-amber-500" : "text-red-500");
-const fmt = (v, suffix = " ms") => (v == null ? "—" : `${Math.round(v).toLocaleString("es")}${suffix}`);
+const fmt = (v, suffix = " ms") => (v == null ? "—" : `${Math.round(v).toLocaleString(numberLocale())}${suffix}`);
 
 const Table = ({ icon: Icon, title, rows, keyField, label, testid }) => (
   <section className="rounded-2xl border border-border/60 overflow-hidden" data-testid={testid}>
@@ -57,11 +57,11 @@ export default function AdminPerformancePage() {
       </div>
       <div className="max-w-5xl mx-auto px-4 py-5 space-y-4">
         {data === null ? <div className="grid place-items-center py-16"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div> : (<>
-          <p className="text-sm text-muted-foreground" data-testid="admin-perf-sessions">{data.sessions.toLocaleString("es")} {__t("sesiones medidas en los últimos")} {data.days} {__t("días. Alerta automática a administradores (centro de notificaciones + push) cuando un país supera")} {Math.round((data.threshold_ms || 4000) / 1000)} {__t("s de carga (p75, mín. 5 sesiones/24 h).")}</p>
+          <p className="text-sm text-muted-foreground" data-testid="admin-perf-sessions">{data.sessions.toLocaleString(numberLocale())} {__t("sesiones medidas en los últimos")} {data.days} {__t("días. Alerta automática a administradores (centro de notificaciones + push) cuando un país supera")} {Math.round((data.threshold_ms || 4000) / 1000)} {__t("s de carga (p75, mín. 5 sesiones/24 h).")}</p>
           {(data.alerts || []).length > 0 && (
             <section className="rounded-2xl border border-red-500/40 bg-red-500/5 p-3 space-y-1" data-testid="admin-perf-alerts">
               <p className="text-sm font-semibold text-red-600 dark:text-red-400">{__t("Alertas de lentitud recientes")}</p>
-              {data.alerts.map((a) => <p key={a.country} className="text-xs text-muted-foreground" data-testid={`admin-perf-alert-${a.country}`}>{COUNTRY[a.country] || a.country}: {fmt(a.lcp_p75_ms)} (p75, {a.sessions} sesiones) · {new Date(a.at).toLocaleString("es")}</p>)}
+              {data.alerts.map((a) => <p key={a.country} className="text-xs text-muted-foreground" data-testid={`admin-perf-alert-${a.country}`}>{COUNTRY[a.country] || a.country}: {fmt(a.lcp_p75_ms)} (p75, {a.sessions} sesiones) · {new Date(a.at).toLocaleString(numberLocale())}</p>)}
             </section>
           )}
           <Table icon={Globe2} title={__t("Por país")} rows={data.by_country} keyField="country" label={__t("País")} testid="admin-perf-country" />

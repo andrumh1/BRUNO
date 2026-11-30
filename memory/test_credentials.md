@@ -137,3 +137,8 @@
 ## Tarjetas v2 (2026-11-29)
 - Tarjetas QA de @viewerdos: b74c7ca6-81f1-4cd0-8adf-1129ad14b129 (solicitud_servicio activada con Octo, 1 subtarjeta presupuesto), 1b1a10c4-c187-493b-bfc6-39840219b92b (evento, borrador sin activar).
 - Pytest: `REACT_APP_BACKEND_URL=<preview> python3 -m pytest backend/tests/test_cards_v2_activation_subcards.py`
+
+## Fase 5 QA (afiliaciones)
+- Negocio b8aefd68-4cc9-40fc-a8e3-188bfa460e4e (@viewerdos) tiene subtarjetas publicadas: membresia «Club QA» (niveles Plata 0 / Oro 100 / Diamante 300, 10 pts/visita, 5 pts por cada 1.000) y afiliados «Afiliados QA» (10 % por venta, hold 0 días).
+- Empresarial QA Empresa Fase5: 60d91155-8552-48d1-81e1-5027c39cf1c1 (@viewerdos, activada con derecho QA) con subtarjeta afiliaciones 50453ea0-7e93-4557-9500-9ae27d8e3e42 («Equipo y sedes», roles Empleado/Sede/Aliado, directorio público, acepta solicitudes). Afiliado activo: tarjeta «QA Personal testa» 91d4d982-e990-4407-96e0-07179e0716b8 de @testa.qa (rol Aliado, permiso avisos).
+- Afiliado de prueba: testa@brunoqa.com → login `@testa.qa` / Prueba1234! (tiene enlace AFF y una comisión pagada). viewer3@bruno.com / Test1234! (login con su @usuario; ver respuesta use_username).

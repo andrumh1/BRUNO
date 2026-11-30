@@ -2,20 +2,21 @@
    credenciales, inclusiones) con sus acciones, validación por código y emisión de credenciales. */
 import React, { useCallback, useEffect, useState } from "react";
 import axios from "axios";
-import { Loader2, ScanLine, UserPlus, Check, Stamp, Gift, Ban, ShieldOff, Calendar } from "lucide-react";
+import { Loader2, ScanLine, UserPlus, Check, Stamp, Gift, Ban, ShieldOff, Calendar, Star, Coins, Shield, Send } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 import { QrScanner } from "@/components/cards/subcards/QrScanner";
 import { fmtSlot } from "@/components/cards/subcards/SubcardFlows";
 import { EntryBadge } from "@/components/cards/subcards/SubcardFlows";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const ACTION = { attend: ["Atendido", Check], close: ["Cerrar", Ban], redeem: ["Canjear", Check], cancel: ["Cancelar", Ban], stamp: ["Sumar sello", Stamp], reward: ["Entregar recompensa", Gift], release: ["Liberar premio", Gift], reject: ["Rechazar", Ban], confirm: ["Confirmar", Check], complete: ["Completada", Check], revoke: ["Retirar", ShieldOff], approve: ["Aprobar", Check] };
-const DANGER = new Set(["cancel", "reject", "revoke", "close"]);
+const ACTION = { add_points: ["Sumar puntos", Star], suspend: ["Suspender", Ban], reactivate: ["Reactivar", Check], register_sale: ["Registrar venta", Coins], approve_commission: ["Aprobar", Check], mark_paid: ["Marcar pagada", Coins], permissions: ["Rol y permisos", Shield], attend: ["Atendido", Check], close: ["Cerrar", Ban], redeem: ["Canjear", Check], cancel: ["Cancelar", Ban], stamp: ["Sumar sello", Stamp], reward: ["Entregar recompensa", Gift], release: ["Liberar premio", Gift], reject: ["Rechazar", Ban], confirm: ["Confirmar", Check], complete: ["Completada", Check], revoke: ["Retirar", ShieldOff], approve: ["Aprobar", Check] };
+const DANGER = new Set(["cancel", "reject", "revoke", "close", "suspend"]);
+const PERMS = [["validar", "Validar códigos"], ["avisos", "Publicar avisos"], ["reservas", "Gestionar reservas"], ["catalogo", "Gestionar catálogo"]];
 
 const who = (e) => e.holder || e.guest?.name || __t("Visitante");
 const sub = (e) => {
@@ -30,13 +31,20 @@ const sub = (e) => {
   if (e.kind === "credential") return `${d.role || ""}${d.location ? ` · ${d.location}` : ""} · ${__t("hasta")} ${new Date(d.expires_at).toLocaleDateString()}`;
   if (e.kind === "inclusion") return `«${d.card_title}»${(d.answers || []).filter((a) => a.a).map((a) => ` · ${a.q}: ${a.a}`).join("")}`;
   if (e.kind === "interest") return d.note || d.benefit || "";
+  if (e.kind === "membership") return `${d.tier || ""} · ${d.points || 0} ${__t("puntos")} · ${d.visits || 0} ${__t("visitas")}${d.spent ? ` · ${__t("compras")} ${Number(d.spent).toLocaleString(numberLocale())}` : ""}`;
+  if (e.kind === "affiliate") return `${d.clicks || 0} ${__t("clics")} · ${d.conversions || 0} ${__t("conversiones")} · ${d.commission_type === "fixed" ? d.commission_value : `${d.commission_value}%`}`;
+  if (e.kind === "commission") return `${__t("Venta")} ${Number(d.amount || 0).toLocaleString(numberLocale())} → ${__t("comisión")} ${Number(d.commission || 0).toLocaleString(numberLocale())} · ${d.affiliate_code}${d.note ? ` · ${d.note}` : ""}`;
+  if (e.kind === "affiliation") return `«${d.card_title}» · ${d.role}${(d.permissions || []).length ? ` · ${d.permissions.join(", ")}` : ""}${d.note ? ` · ${d.note}` : ""}`;
   return "";
 };
 
 /** Fila de un registro con sus acciones */
 export const EntryRow = ({ e, actions, onAction, busy }) => {
   const [amount, setAmount] = useState("");
-  const needsAmount = e.kind === "stamps" && e.data?.mode === "compra" && actions.includes("stamp");
+  const [perm, setPerm] = useState(null); // editor de rol/permisos (afiliaciones)
+  const needsAmount = (e.kind === "stamps" && e.data?.mode === "compra" && actions.includes("stamp")) || (e.kind === "membership" && actions.includes("add_points")) || (e.kind === "affiliate" && actions.includes("register_sale"));
+  const amountLabel = e.kind === "affiliate" ? __t("Monto de la venta") : e.kind === "membership" ? __t("Monto de la compra (opcional)") : __t("Monto de la compra");
+  const togglePerm = (k) => setPerm((p) => ({ ...p, permissions: p.permissions.includes(k) ? p.permissions.filter((x) => x !== k) : [...p.permissions, k] }));
   return (
     <li className="rounded-2xl border border-border/70 bg-background/60 p-3" data-testid={`entry-row-${e.kind}`} data-entry-status={e.status}>
       <div className="flex items-start gap-2">
@@ -49,15 +57,40 @@ export const EntryRow = ({ e, actions, onAction, busy }) => {
       </div>
       {actions.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 mt-2">
-          {needsAmount && <Input type="number" value={amount} onChange={(ev) => setAmount(ev.target.value)} placeholder={__t("Monto de la compra")} className="h-8 w-36 rounded-full bg-background/60 text-xs" data-testid="entry-amount" />}
-          {actions.map((a) => { const [label, Icon] = ACTION[a] || [a, Check]; return <Button key={a} size="sm" variant={DANGER.has(a) ? "ghost" : a === "stamp" || a === "redeem" || a === "confirm" || a === "approve" || a === "release" || a === "reward" ? "default" : "secondary"} className={`h-8 rounded-full ${DANGER.has(a) ? "text-destructive" : ""}`} disabled={busy} onClick={() => onAction(e, a, needsAmount ? { amount } : {})} data-testid={`entry-action-${a}`}><Icon className="w-3.5 h-3.5 mr-1" />{__t(label)}</Button>; })}
+          {needsAmount && <Input type="number" value={amount} onChange={(ev) => setAmount(ev.target.value)} placeholder={amountLabel} className="h-8 w-40 rounded-full bg-background/60 text-xs" data-testid="entry-amount" />}
+          {actions.map((a) => { const [label, Icon] = ACTION[a] || [a, Check]; const primary = ["stamp", "redeem", "confirm", "approve", "release", "reward", "add_points", "register_sale", "mark_paid", "reactivate"].includes(a); const onClick = () => (a === "permissions" || (a === "approve" && e.kind === "affiliation")) ? setPerm({ role: e.data?.role || "", permissions: e.data?.permissions || [], action: a }) : onAction(e, a, { amount: amount ? Number(amount) : undefined }); return <Button key={a} size="sm" variant={DANGER.has(a) ? "ghost" : primary ? "default" : "secondary"} className={`h-8 rounded-full text-xs ${DANGER.has(a) ? "text-destructive" : ""}`} disabled={busy} onClick={onClick} data-testid={`entry-action-${a}`}><Icon className="w-3.5 h-3.5 mr-1" />{__t(label)}</Button>; })}
+        </div>
+      )}
+      {perm && (
+        <div className="mt-2 rounded-xl border border-border p-2 space-y-2" data-testid="perm-editor">
+          <Input value={perm.role} onChange={(ev) => setPerm({ ...perm, role: ev.target.value })} placeholder={__t("Rol (Empleado, Sede, Aliado…)")} className="h-8 rounded-full bg-background/60 text-xs" data-testid="perm-role" />
+          <div className="flex flex-wrap gap-1">{PERMS.map(([k, l]) => <button key={k} type="button" onClick={() => togglePerm(k)} className={`px-2.5 h-7 rounded-full text-[11px] font-semibold border ${perm.permissions.includes(k) ? "bg-primary text-primary-foreground border-primary" : "border-border"}`} data-testid={`perm-${k}`}>{__t(l)}</button>)}</div>
+          <div className="flex gap-2"><Button size="sm" className="h-8 rounded-full flex-1" disabled={busy} onClick={() => { onAction(e, perm.action, { role: perm.role, permissions: perm.permissions }); setPerm(null); }} data-testid="perm-save">{__t(perm.action === "approve" ? "Aprobar con estos permisos" : "Guardar")}</Button><Button size="sm" variant="ghost" className="h-8 rounded-full" onClick={() => setPerm(null)} data-testid="perm-cancel">{__t("Cancelar")}</Button></div>
         </div>
       )}
     </li>
   );
 };
 
-const allowed = (e) => ({ interest: { interested: ["attend", "close"] }, catalog: { requested: ["attend", "close"] }, quote: { received: ["attend", "close"] }, coupon: { issued: ["redeem", "cancel"] }, stamps: { active: ["stamp"], reward_ready: ["reward"] }, referral_claim: { pending: ["release", "reject"] }, booking: { pending: ["confirm", "cancel"], confirmed: ["complete", "cancel"] }, credential: { active: ["revoke"] }, inclusion: { pending: ["approve", "reject"] } }[e.kind]?.[e.status] || []);
+/** Invitar a una tarjeta o @usuario como afiliado de la empresa */
+const InviteForm = ({ sid, auth, onDone }) => {
+  const [ref, setRef] = useState(""); const [role, setRole] = useState("Empleado"); const [perms, setPerms] = useState([]); const [busy, setBusy] = useState(false);
+  const go = async () => {
+    setBusy(true);
+    try { await axios.post(`${API}/subcard-flows/${sid}/affiliations`, { ...(ref.trim().startsWith("@") ? { username: ref.trim() } : { card: ref.trim() }), role, permissions: perms }, auth); brunoToast.success(__t("Invitación enviada")); setRef(""); setPerms([]); onDone?.(); }
+    catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo invitar")); } finally { setBusy(false); }
+  };
+  return (
+    <div className="rounded-2xl border border-dashed border-border p-3 space-y-2" data-testid="invite-form">
+      <p className="text-xs font-semibold inline-flex items-center gap-1"><UserPlus className="w-3.5 h-3.5" />{__t("Invitar afiliado")}</p>
+      <Input value={ref} onChange={(e) => setRef(e.target.value)} placeholder={__t("Enlace /c/… de la tarjeta o @usuario")} className="rounded-xl bg-background/60" data-testid="invite-ref" />
+      <div className="flex gap-2"><Input value={role} onChange={(e) => setRole(e.target.value)} placeholder={__t("Rol")} className="rounded-xl bg-background/60 w-40" data-testid="invite-role" /><div className="flex flex-wrap gap-1 flex-1">{PERMS.map(([k, l]) => <button key={k} type="button" onClick={() => setPerms((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))} className={`px-2.5 h-7 rounded-full text-[11px] font-semibold border ${perms.includes(k) ? "bg-primary text-primary-foreground border-primary" : "border-border"}`} data-testid={`invite-perm-${k}`}>{__t(l)}</button>)}</div></div>
+      <Button className="w-full rounded-full" onClick={go} disabled={busy || !ref.trim()} data-testid="invite-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4 mr-1.5" />}{__t("Enviar invitación")}</Button>
+    </div>
+  );
+};
+
+const allowed = (e) => ({ membership: { active: ["add_points", "suspend"], suspended: ["reactivate"] }, affiliate: { active: ["register_sale", "suspend"], suspended: ["reactivate"] }, commission: { pending: ["approve", "reject"], approved: ["mark_paid"] }, affiliation: { invited: ["revoke"], requested: ["approve", "reject"], active: ["permissions", "revoke"] }, interest: { interested: ["attend", "close"] }, catalog: { requested: ["attend", "close"] }, quote: { received: ["attend", "close"] }, coupon: { issued: ["redeem", "cancel"] }, stamps: { active: ["stamp"], reward_ready: ["reward"] }, referral_claim: { pending: ["release", "reject"] }, booking: { pending: ["confirm", "cancel"], confirmed: ["complete", "cancel"] }, credential: { active: ["revoke"] }, inclusion: { pending: ["approve", "reject"] } }[e.kind]?.[e.status] || []);
 
 /** Validación por código (punto de venta) */
 export const CodeValidator = ({ token, onDone }) => {
@@ -91,6 +124,7 @@ export default function SubcardActivitySheet({ item, token, onClose, onChanged }
         <p className="font-bold pr-8">{__t("Actividad")} · {item.config?.title}</p>
         <p className="text-xs text-muted-foreground">{data ? <>{data.items.length} {__t("registros")}{data.limit ? ` · ${data.used}/${data.limit} ${__t("cupos")}` : ""}{summary.map(([k, n]) => <span key={k} className="ml-2">{__t(k)}: {n}</span>)}</> : "…"}</p>
         <div className="mt-3 space-y-4">
+          {item.kind === "afiliaciones" && data?.is_owner !== false && <InviteForm sid={item.id} auth={auth} onDone={() => { load(); onChanged?.(); }} />}
           {item.kind === "credencial_empleado" && data?.is_owner !== false && (
             <div className="rounded-2xl border border-border p-3 space-y-2" data-testid="credential-issue">
               <p className="text-sm font-semibold inline-flex items-center gap-1.5"><UserPlus className="w-4 h-4" />{__t("Emitir credencial a un @usuario")}</p>

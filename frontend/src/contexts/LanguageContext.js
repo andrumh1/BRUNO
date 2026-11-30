@@ -766,6 +766,8 @@ export async function applyNativeDeviceLanguage() {
 export const getLanguage = () => currentLanguage;
 /** Locale para fechas/horas según el idioma de la interfaz (en → en-US, es → es-ES). */
 export const dateLocale = () => (currentLanguage === "en" ? "en-US" : "es-ES");
+/** Locale para números/importes: 55,903 en inglés · 55.903 en español. */
+export const numberLocale = () => (currentLanguage === "en" ? "en-US" : "es-CO");
 export const getLanguagePref = () => currentPref;
 export const getGeoCountry = () => readGeo()?.country || null;
 export const SUPPORTED_UI_LANGUAGES = SUPPORTED_UI;

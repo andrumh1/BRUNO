@@ -137,7 +137,7 @@ def _out(s: dict) -> dict:
     return s
 
 
-FLOW_KINDS = {"promocion", "combos", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "credencial_empleado", "solicitud_inclusion", "avisos_antesala", "compartir"}
+FLOW_KINDS = {"promocion", "combos", "cupon", "sellos_compra", "sellos_visita", "referidos", "catalogo", "reservas", "cotizacion", "credencial_empleado", "solicitud_inclusion", "avisos_antesala", "compartir", "membresia", "afiliados", "afiliaciones"}
 
 
 def _public(s: dict, owner_handle: Optional[str]) -> dict:

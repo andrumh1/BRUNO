@@ -58,7 +58,9 @@ async def _customer_for(user: User) -> str:
 
 @router.get("/plans")
 async def plans():
-    return {"plans": [{"id": k, **{kk: vv for kk, vv in v.items() if kk != "lookup_key"}, "amount": v["amount_minor"] / 100} for k, v in PLANS.items()], "mode": stripe_mode()}
+    from utils.locale import current_lang, tr
+    lang = current_lang()
+    return {"plans": [{"id": k, **{kk: vv for kk, vv in v.items() if kk != "lookup_key"}, "name": tr(v["name"], lang), "features": [tr(f, lang) for f in (v.get("features") or [])], "amount": v["amount_minor"] / 100} for k, v in PLANS.items()], "mode": stripe_mode()}
 
 
 class SubscribeBody(BaseModel):

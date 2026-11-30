@@ -5,9 +5,9 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { api } from "./packagesApi";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 
-const money = (v, cur) => (cur === "COP" ? `COP $${Math.round(v).toLocaleString("es-CO")}` : `US$${v.toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 2 : 0 })}`);
+const money = (v, cur) => (cur === "COP" ? `COP $${Math.round(v).toLocaleString(numberLocale())}` : `US$${v.toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 2 : 0 })}`);
 const val = (r, k) => { const [a, cur] = k.split("_"); return cur === "COP" || cur === "USD" ? money(r[a]?.[cur] || 0, cur) : r[k]; };
 const Cell = ({ r, k }) => <td className="px-2 py-1.5 text-right whitespace-nowrap" data-testid={`sales-${k}-${r.advisor_handle}`}>{val(r, k)}</td>;
 

@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { API, PAYMENT_LABELS, StatusPill, auth } from "./serviceApi";
 import { PlanBadge, FormBadge } from "./AdminPlansCard";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 
 /** Formulario enviado por el cliente de un plan $30 (A: tarjeta · B: tienda con hasta 20 productos). */
 const L = { personal: "Personal", negocio: "Negocio", mascota: "Mascota", guardian: "Guardián", cv: "CV", products: "Productos", services: "Servicios", restaurant: "Restaurante", rentals: "Arriendos", stripe: "Tarjeta (Stripe)", octo: "Octo", cash: "Efectivo", transfer: "Transferencia", nequi: "Nequi", daviplata: "Daviplata", zelle: "Zelle", paypal: "PayPal", other: "Otro", es: "Español", en: __t("Inglés") };
@@ -81,7 +81,7 @@ export default function AdminOrderDetailPage() {
             <Row k="Contacto" v={`${o.name} · ${o.email}${o.phone ? " · " + o.phone : ""}`} />
             <Row k="Destinatario" v={o.recipient ? `${o.recipient.name} (${o.recipient.email}) · cuenta verificada` : __t("Sin cuenta vinculada · correo pendiente de verificar")} />
             <Row k="Tipo / plantilla" v={`${o.type}${o.template ? " · " + o.template : ""}`} />
-            <Row k="País / importe" v={`${o.market} · ${o.currency} ${o.amount?.toLocaleString("es-CO")} · ${o.market === "CO" ? __t("Wompi") : __t("Stripe")}`} />
+            <Row k="País / importe" v={`${o.market} · ${o.currency} ${o.amount?.toLocaleString(numberLocale())} · ${o.market === "CO" ? __t("Wompi") : __t("Stripe")}`} />
             {access.admin && <Row k="Transacción" v={o.payment_transaction_id ? `${o.payment_provider} · ${o.payment_transaction_id}` : "—"} />}
             <Row k="Idioma" v={o.language} />
             <Row k="Descripción" v={o.description} />

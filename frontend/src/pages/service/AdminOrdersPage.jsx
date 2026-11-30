@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { API, PRODUCTION_LABELS, StatusPill, auth } from "./serviceApi";
 import { AdminPlansCard, PlanBadge, FormBadge } from "./AdminPlansCard";
 import { AdminOperatorsCard } from "./AdminOperatorsCard";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 
 export default function AdminOrdersPage() {
   const navigate = useNavigate();
@@ -55,7 +55,7 @@ export default function AdminOrdersPage() {
                 <span className="font-mono text-xs text-muted-foreground">{o.id.slice(0, 8)}</span>
                 {o.flow === "card_activation" ? <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-bold" data-testid="activation-badge">US$5 · {o.type_label || o.type}{o.payment_provider === "octo" ? " · Octo Oro" : ""}{o.premium_template ? " · +premium" : ""}</span> : <PlanBadge plan={o.plan} />}
                 <span className="font-semibold">{o.card_name}</span>
-                <span className="text-xs text-muted-foreground">· {o.type} · {o.market} · {o.currency} {o.amount?.toLocaleString("es-CO")}</span>
+                <span className="text-xs text-muted-foreground">· {o.type} · {o.market} · {o.currency} {o.amount?.toLocaleString(numberLocale())}</span>
                 <span className="text-xs text-muted-foreground ml-auto">{(o.created_at || "").slice(0, 10)}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">

@@ -24,20 +24,39 @@ def _public_config(cfg: dict) -> dict:
             "weekly_ranking": cfg["weekly_ranking"], "streak_reminders": cfg["streak_reminders"]}
 
 
+def _localize_config(cfg: dict, lang: str) -> dict:
+    """Nombres de monedas y reglas de ganancia en el idioma del usuario (diccionario estático del servidor)."""
+    from utils.locale import tr
+    if lang == "es":
+        return cfg
+    out = dict(cfg)
+    out["names"] = {k: tr(v, lang) for k, v in cfg["names"].items()}
+    out["short"] = {k: tr(v, lang) for k, v in cfg["short"].items()}
+    out["earn"] = {k: {**v, "label": tr(v.get("label"), lang)} for k, v in cfg["earn"].items()}
+    return out
+
+
 @router.get("/config")
 async def public_config():
-    return _public_config(await O.get_config())
+    from utils.locale import current_lang
+    return _localize_config(_public_config(await O.get_config()), current_lang())
 
 
 @router.get("/wallet")
 async def wallet(limit: int = 40, current_user: User = Depends(get_current_user)):
+    from utils.locale import recipient_lang, translate_cached, tr
+    lang = await recipient_lang(current_user.id)
     cfg = await O.get_config()
     bal = await O.balances(current_user.id)
     hist = await O.history(current_user.id, limit=limit)
+    if lang != "es" and hist:
+        m = await translate_cached([h.get("concept") for h in hist], lang)
+        for h in hist:
+            h["concept"] = m.get(h.get("concept"), h.get("concept"))
     today = {ev: await O.events_today(current_user.id, ev) for ev in cfg["earn"]}
-    return {"balances": bal, "history": hist, "config": _public_config(cfg), "earned_today": today, "streak": await O.streak_info(current_user.id, cfg),
+    return {"balances": bal, "history": hist, "config": _localize_config(_public_config(cfg), lang), "earned_today": today, "streak": await O.streak_info(current_user.id, cfg),
             "custom_gifts_count": await db.creator_gifts.count_documents({"creator_id": current_user.id}),
-            "packs": [{"id": k, "usd": v["usd"], "octo_a": v["usd"], "name": v["name"]} for k, v in CREDIT_PACKS.items()],
+            "packs": [{"id": k, "usd": v["usd"], "octo_a": v["usd"], "name": tr(v["name"], lang)} for k, v in CREDIT_PACKS.items()],
             "transfer_used_today": {c: await O.transferred_today(current_user.id, c) for c in O.CURRENCIES}, "username": getattr(current_user, "username", None)}
 
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Loader2, Save, ShieldAlert, History, RotateCcw } from "lucide-react";
@@ -176,7 +176,7 @@ export default function AdminOctoPage() {
             <ul className="divide-y text-sm">
               {log.map((l) => (
                 <li key={l.id} className="py-2" data-testid={`admin-octo-log-${l.id}`}>
-                  <p className="text-[11px] text-muted-foreground">{new Date(l.created_at).toLocaleString("es")} · @{l.admin_username}</p>
+                  <p className="text-[11px] text-muted-foreground">{new Date(l.created_at).toLocaleString(numberLocale())} · @{l.admin_username}</p>
                   <ul className="mt-0.5 space-y-0.5">{l.changes.map((c) => <li key={c.path} className="font-mono text-[11px]"><span className="text-muted-foreground">{c.path}</span>: {String(c.before)} → <b>{String(c.after)}</b></li>)}</ul>
                 </li>
               ))}
