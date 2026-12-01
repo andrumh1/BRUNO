@@ -81,7 +81,7 @@ export default function ReelsPager({ rootRef, count, index, onIndexChange, onDra
       const raw = -cur / H;
       let target = idx;
       if (cancelled) target = idx;
-      else if (Math.abs(v) > FLICK) target = v < 0 ? Math.ceil(raw - 0.02) : Math.floor(raw + 0.02);
+      else if (Math.abs(v) > FLICK) target = v < 0 ? Math.max(idx + 1, Math.ceil(raw - 0.02)) : Math.min(idx - 1, Math.floor(raw + 0.02)); // flicks encadenados: cada uno avanza uno más aunque el anterior aún anime
       else { const frac = raw - idx; target = Math.abs(frac) > 1 ? Math.round(raw) : frac > SNAP_FRAC ? idx + 1 : frac < -SNAP_FRAC ? idx - 1 : idx; }
       settle(target, v * 1000);
     };

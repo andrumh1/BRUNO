@@ -2075,10 +2075,11 @@ async def update_preferences(prefs_data: dict, current_user: User = Depends(get_
     update = {k: v for k, v in prefs_data.items() if k in allowed_keys}
     if "watch_history" in update:
         wh = update["watch_history"] if isinstance(update["watch_history"], dict) else {}
-        days = wh.get("retention_days", HISTORY_DEFAULT_DAYS)
+        current = await _history_prefs(current_user.id)
+        days = wh.get("retention_days", current["retention_days"])
         if days not in HISTORY_RETENTION_DAYS:
             raise HTTPException(status_code=400, detail="Retención no válida (3 o 6 días)")
-        update["watch_history"] = {"enabled": bool(wh.get("enabled", True)), "retention_days": days}
+        update["watch_history"] = {"enabled": bool(wh.get("enabled", current["enabled"])), "retention_days": days}
         await apply_history_prefs(current_user.id, update["watch_history"])
     if "language" in update:
         if update["language"] not in ("auto", "es", "en"):

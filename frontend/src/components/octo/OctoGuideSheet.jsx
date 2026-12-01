@@ -26,29 +26,29 @@ const buildGuide = (config, creatorPct) => {
   const creatorOro = Math.round(giftOro * (creatorPct ?? 70) / 100);
   const streakDay5 = st.base != null ? Math.min(st.max ?? 99, st.base + (5 - (st.start_day ?? 2)) * (st.step ?? 1)) : null;
   return [
-    { cur: "A", title: config?.names?.A || "Octo Oro · Dinero real",
-      what: `Es la única Octo que vale dinero: ${fmtOcto(perUsd, "A")} = 1 USD, siempre.`,
-      earn: "Se compra con tarjeta o se gana vendiendo en el MALL, con regalos y entradas a lives que te paguen en Oro.",
-      use: "Regalos en lives, plantillas, transferencias… y lo que ganas vendiendo se retira a tu banco.",
-      example: `Compras ${fmtOcto(perUsd * 5, "A")} por ${usdOfA(perUsd * 5)}. Envías un regalo de ${fmtOcto(giftOro, "A")} en un live: el creador recibe ${fmtOcto(creatorOro, "A")} (${creatorPct ?? 70} %) en Oro y puede retirarlos.` },
-    { cur: "B", title: config?.names?.B || "Octo Plata · Interacción",
-      what: "Premia lo que haces y lo que provocas en la app. No se convierte en dinero.",
-      earn: `Subir videos (+${fmtOcto(video, "B")}), likes (+${fmtOcto(like, "B")}), comentarios (+${fmtOcto(comment, "B")}), guardados, ventas, referidos, la racha diaria y el ranking semanal${prizes.length ? ` (${prizes.map((p) => fmtOcto(p, "B")).join(" / ")} al top 3)` : ""}.`,
-      use: `Regalos en lives que acepten Plata, ${discount} % de descuento en el MALL y transferencias a otros usuarios.`,
-      example: `Hoy subes un video (+${fmtOcto(video, "B")}) y recibes 20 likes (+${fmtOcto(like * 20, "B")}): ${fmtOcto(video + like * 20, "B")}.${streakDay5 != null ? ` Si llevas 5 días seguidos, la racha suma +${fmtOcto(streakDay5, "B")} más.` : ""}` },
-    { cur: "C", title: config?.names?.C || "Octo Bronce · Views",
-      what: "Mide alcance real: solo se gana con views válidas. No se convierte en dinero ni en Plata.",
-      earn: `+${fmtOcto(viewIn, "C")} por cada view válida en tus videos y +${fmtOcto(viewOut, "C")} por cada video que ves completo (con tope diario).`,
-      use: "Regalos en lives que acepten Bronce y transferencias dentro de la app.",
-      example: `Tu video recibe 100 views válidas: +${fmtOcto(viewIn * 100, "C")}. Ves 20 videos hoy: +${fmtOcto(viewOut * 20, "C")}. Total ${fmtOcto(viewIn * 100 + viewOut * 20, "C")} para regalar en un live.` },
+    { cur: "A", title: __t(config?.names?.A || "Octo Oro · Dinero real"),
+      what: __t("Es la única Octo que vale dinero: {a} = 1 USD, siempre.", { a: fmtOcto(perUsd, "A") }),
+      earn: __t("Se compra con tarjeta o se gana vendiendo en el MALL, con regalos y entradas a lives que te paguen en Oro."),
+      use: __t("Regalos en lives, plantillas, transferencias… y lo que ganas vendiendo se retira a tu banco."),
+      example: __t("Compras {buy} por {usd}. Envías un regalo de {gift} en un live: el creador recibe {creator} ({pct} %) en Oro y puede retirarlos.", { buy: fmtOcto(perUsd * 5, "A"), usd: usdOfA(perUsd * 5), gift: fmtOcto(giftOro, "A"), creator: fmtOcto(creatorOro, "A"), pct: creatorPct ?? 70 }) },
+    { cur: "B", title: __t(config?.names?.B || "Octo Plata · Interacción"),
+      what: __t("Premia lo que haces y lo que provocas en la app. No se convierte en dinero."),
+      earn: __t("Subir videos (+{v}), likes (+{l}), comentarios (+{c}), guardados, ventas, referidos, la racha diaria y el ranking semanal{prizes}.", { v: fmtOcto(video, "B"), l: fmtOcto(like, "B"), c: fmtOcto(comment, "B"), prizes: prizes.length ? ` (${prizes.map((p) => fmtOcto(p, "B")).join(" / ")} ${__t("al top 3")})` : "" }),
+      use: __t("Regalos en lives que acepten Plata, {d} % de descuento en el MALL y transferencias a otros usuarios.", { d: discount }),
+      example: __t("Hoy subes un video (+{v}) y recibes 20 likes (+{l}): {t}.", { v: fmtOcto(video, "B"), l: fmtOcto(like * 20, "B"), t: fmtOcto(video + like * 20, "B") }) + (streakDay5 != null ? ` ${__t("Si llevas 5 días seguidos, la racha suma +{s} más.", { s: fmtOcto(streakDay5, "B") })}` : "") },
+    { cur: "C", title: __t(config?.names?.C || "Octo Bronce · Views"),
+      what: __t("Mide alcance real: solo se gana con views válidas. No se convierte en dinero ni en Plata."),
+      earn: __t("+{i} por cada view válida en tus videos y +{o} por cada video que ves completo (con tope diario).", { i: fmtOcto(viewIn, "C"), o: fmtOcto(viewOut, "C") }),
+      use: __t("Regalos en lives que acepten Bronce y transferencias dentro de la app."),
+      example: __t("Tu video recibe 100 views válidas: +{i}. Ves 20 videos hoy: +{o}. Total {t} para regalar en un live.", { i: fmtOcto(viewIn * 100, "C"), o: fmtOcto(viewOut * 20, "C"), t: fmtOcto(viewIn * 100 + viewOut * 20, "C") }) },
   ];
 };
 
 const RULES = (config) => [
-  "Una view es válida cuando ves al menos el 50 % del video; cuenta una por persona cada 30 min.",
-  `Los topes diarios se reinician a las ${config?.day_reset || "00:00 UTC"}.`,
-  "Las transferencias llegan en la misma moneda que envías: Plata llega como Plata, Bronce como Bronce.",
-  "Solo Octo Oro se retira a banco. Plata y Bronce viven dentro de BRUNO.",
+  __t("Una view es válida cuando ves al menos el 50 % del video; cuenta una por persona cada 30 min."),
+  __t("Los topes diarios se reinician a las {reset}.", { reset: config?.day_reset || "00:00 UTC" }),
+  __t("Las transferencias llegan en la misma moneda que envías: Plata llega como Plata, Bronce como Bronce."),
+  __t("Solo Octo Oro se retira a banco. Plata y Bronce viven dentro de BRUNO."),
 ];
 
 export const OctoGuideSheet = ({ open, onClose, config }) => {

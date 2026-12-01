@@ -1,0 +1,47 @@
+{
+  "summary": "Tested the Reels rebuild, watch history and Octo English batch with backend pytest (7 tests) and Chromium Playwright at 420x800, using CDP Input.dispatchTouchEvent with touch emulation, logged in as viewerdos (English UI). BACKEND 6/7 pass. These work: the progress threshold (max_pct 20 → below_threshold; 80 → saved, with resume_position 12 and resume_pct in history and continue-watching), completed:true (leaves continue-watching, stays in history with completed:true), one entry per video, DELETE of one entry and DELETE of all, retention 6 saved, 9 → 400, disable → empty lists and history_disabled, re-enable records again, defaults true/3, and 'impression' and 'valid' views never create history. The failing test: PUT {watch_history:{enabled:false}} without retention_days resets retention_days from 6 to 3. PAGER all pass: transform is translateY(-240px) during a 240px drag; a 30% slow drag snaps to 1; a fast flick goes to idx 1 at translateY(-800px); a short slow drag (70px) returns; reversing mid-gesture returns to the same index; flicks 150ms apart reach idx 5; swipe down goes back one; ArrowUp/ArrowDown work. One gap: flicks ~0–60ms apart are lost (5 flicks → idx 2 or 3). SINGLE AUDIO: at most 1 video plays at every index, always inside the active slot; neighbors are paused at 0. CONTINUE WATCHING: 3 bubbles with data-pct 80. A bubble click goes to /reels?id=X&t=12 and the strip is hidden there. A vertical flick started on the strip moves the feed (idx 0→1). With zero pending videos there is no strip. Resume works on a real Cloudinary video: t=6 starts at about 6s. t=12 is ignored only because that clip is really 13.4s long (pos must be < dur-1.5), which is test data. A real full play of a short video creates a history entry (completed). Passing quickly over 3 reels creates nothing. HISTORY SHEET: retention text 'Private · auto-deletes after 3 days · Settings', items show 'You left off at 0:12', Clear → confirm empties the list and the strip disappears. SETTINGS > Content: toggle, 3/6 buttons (aria-pressed is kept after reload), Clear history now, and toggle off → API enabled:false with empty history; restored to enabled/3 at the end. OCTO: /octo, /points and /purchases have none of the listed Spanish words, and B-MALL is shown. Still Spanish: the 'What is Octo?' guide (OctoGuideSheet.jsx, most body text), /ranking (RankingPage.jsx) and the /my-gifts subtitle. REGRESSION: /compose?shared=1 loads with no errors. /profile/<id>/reels and /video/<id> render without crashing, and the back button works. /feed redirects to /reels by design. Not tested: the feed→group-video path, because the DB has no public post with several media items including a video. Native share target not tested (native only).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/settings/preferences", "issue": "{watch_history:{enabled:false}} without retention_days silently resets retention_days to 3 (update_preferences uses wh.get('retention_days', HISTORY_DEFAULT_DAYS) instead of keeping the stored value). The Settings UI always sends both fields, so only API clients are affected."},
+      {"endpoint": "PUT /api/settings/preferences", "issue": "The 400 error detail 'Retención no válida (3 o 6 días)' is always in Spanish."},
+      {"endpoint": "GET /api/purchases", "issue": "Names are machine-translated, and some English items read 'B-Card activation oferta trabajo · ...'. In money.py:355 the card type name comes from TYPE_CATALOG['es'] and is then put through MT. Use the catalog's en name."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ReelsPager", "issue": "Very fast chained flicks are dropped: 5 flicks 0ms apart → idx 2, 60ms apart → idx 3 (150ms apart → 5, OK). In end(), the flick target is Math.ceil(raw-0.02), taken from the position mid-animation. If the previous settle has not finished, raw is still below idx and the result equals idx, so nothing happens. Suggested fix: v<0 ? Math.max(idx+1, Math.ceil(raw-0.02)) : Math.min(idx-1, Math.floor(raw+0.02)).", "selector": "[data-testid=reels-scroller]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Reels history sheet", "issues": ["The title 'Reels history', the retention line and the 'Swipe a reel sideways…' hint are grey on a light-grey glass background, so contrast is low and they are hard to read."]},
+      {"screen": "i18n (English UI)", "issues": [
+        "OctoGuideSheet.jsx: the what/earn/use/example strings are hardcoded Spanish template literals without __t (e.g. 'Es la única Octo que vale dinero…', 'en Oro', 'que acepten Plata/Bronce', the notes at the bottom).",
+        "RankingPage.jsx: the board labels 'Todo lo recibido' / 'Solo regalos' are not wrapped in __t (en.json has 'Gifts only'). Also 'Tu posición: sin puntos', 'Semana X · N creadores', 'Cierra en', 'se reparten en la tabla', and Oro/Plata/Bronce in the ranking text.",
+        "MyGiftsPage.jsx subtitle: the English text switches to Spanish halfway ('para que aparezca el primero en el panel de regalos. Recibes el 70 %…').",
+        "ReelsPage.jsx:197 long-mode header shows the hardcoded 'Videos largos'. Auto chapters show 'Parte N' (LongVideoExtras.jsx:36)."
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter158_watch_history.py", "/app/test_reports/pytest/iter158.xml"],
+  "action_items": [
+    "ReelsPager end(): make a flick always advance at least one step from indexRef (fast chained flicks are dropped right now)",
+    "Translate OctoGuideSheet.jsx, RankingPage.jsx (BOARDS labels plus template strings), the MyGiftsPage subtitle and the 'Videos largos' / 'Parte N' labels for the English UI",
+    "update_preferences: when retention_days is missing, keep the stored value (don't reset it to 3)",
+    "/api/purchases: build the card activation name from the catalog name in the buyer's language instead of MT of the Spanish name",
+    "Raise contrast of the header and helper text in ReelHistorySheet"
+  ],
+  "critical_code_review_comments": [
+    "ReelsPager flick snapping uses the live animated position rather than the committed index, so chaining depends on timing.",
+    "useResume only seeks when pos < dur-1.5, using the real media duration. Continue-watching entries whose saved position is past the real file length (seed data duration 15 or 600 vs a 13.4s file) open at 0 with no message.",
+    "ReelItem resets currentTime to 0 for inactive neighbors. When you go back to the previous reel it starts from 0, not where you left it (by design per the comment, noted only).",
+    "Hardcoded Spanish strings outside __t in several Octo files, which suggests the en.json audit only covered __t keys."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter158_watch_history.py"],
+  "success_rate": {"backend": "86% (6/7)", "frontend": "~90% (all requested pager/audio/CW/history/settings flows pass; Octo guide/ranking/gifts still partly Spanish; fast-flick chaining partial)"},
+  "test_credentials": "@viewerdos / Test1234! (English UI)",
+  "seed_data_creation": "Temporary watch_history entries for viewerdos only (3 posts, max_pct 80). All cleared by the end. Prefs restored to enabled:true, retention 3.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Real playable videos: post 7de92257-1b73-41ce-98bc-77ab2a2fe8be (Cloudinary, real file length 13.4s although media.duration=600) and other posts by user b6a3059d-…; most other videos are example.com. Use t<11 to test resume. /feed redirects to /reels. There are no public group posts that contain a video. CDP touch: call Emulation.setTouchEmulationEnabled first, then Input.dispatchTouchEvent; flicks of 4 moves x30px x16ms work. Re-run: cd /app/backend && python -m pytest tests/test_iter158_watch_history.py -p no:xdist -o addopts=''"
+}
