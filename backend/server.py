@@ -2905,6 +2905,9 @@ async def auth_hardening_startup():
         await db.login_attempts.create_index("last_failure_at", expireAfterSeconds=60 * 60 * 24)
         await db.chats.create_index("participants")
         await db.messages.create_index([("chat_id", 1), ("created_at", -1)])
+        await db.watch_history.create_index([("user_id", 1), ("post_id", 1)], unique=True)
+        await db.watch_history.create_index("expires_at", expireAfterSeconds=0)
+        await db.watch_history.create_index([("user_id", 1), ("last_played_at", -1)])
         await ensure_indexes()
     except Exception as e:
         logger.error(f"auth startup hardening failed: {e}")

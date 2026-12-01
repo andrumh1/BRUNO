@@ -73,11 +73,12 @@ async def recipient_lang(user_id: Optional[str]) -> str:
 
 _BRAND_EXACT = {"Mis tarjetas": "Mis B-Cards", "My cards": "My B-Cards", "Mapa": "B-Map", "Map": "B-Map", "MALL": "B-MALL", "Mall": "B-Mall"}
 _BRAND_RULES = [(re.compile(r"(^|[^\w/\-_.@#])MALL(?![\w-])"), r"\1B-MALL"), (re.compile(r"(^|[^\w/\-_.@#])([Mm]all)(?![\w-])"), r"\1B-Mall"),
-                (re.compile(r"(^|[^\w/\-_.@#])Mapa(?![\w-])"), r"\1B-Map"), (re.compile(r"(^|[^\w/\-_.@#])(el|al|del|un) mapa(?![\w-])"), r"\1\2 B-Map"), (re.compile(r"(^|[^\w/\-_.@#])Map(?![\w-])"), r"\1B-Map")]
+                (re.compile(r"(^|[^\w/\-_.@#])Mapa(?![\w-])"), r"\1B-Map"), (re.compile(r"(^|[^\w/\-_.@#])(el|al|del|un) mapa(?![\w-])"), r"\1\2 B-Map"), (re.compile(r"(^|[^\w/\-_.@#])Map(?![\w-])"), r"\1B-Map"),
+                (re.compile(r"(^|[^\w/\-_.@#])Marketplace(?![\w-])"), r"\1B-Mall")]
 _CARD_BEFORE = re.compile(r"(con|por|with|by|pay|paga[rs]?|payment|pago|credit|debit|bank|NFC|SIM|stamp|gift|loyalty|business|Stripe|Wompi|Visa|Mastercard)\s*\(?\s*$", re.I)
 _CARD_AFTER = re.compile(r"^\s*(de\s+(cr[ée]dito|d[ée]bito|sellos|pago|regalo|visita|compra|memoria)|bancaria|f[ií]sica|NFC|SIM|payment|number|reader|details|\(Stripe\))", re.I)
 _CARD_RE = re.compile(r"\b([Tt]arjeta|[Cc]ard)(s?)\b")
-_BRAND_TEST = re.compile(r"mall|mapa|\bMap\b|tarjeta|\bcards?\b", re.I)
+_BRAND_TEST = re.compile(r"mall|mapa|\bMap\b|tarjeta|\bcards?\b|marketplace", re.I)
 
 
 def brandize(text):

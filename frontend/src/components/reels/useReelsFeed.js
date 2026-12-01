@@ -158,12 +158,8 @@ export function useReelsFeed({ token, viewerId = null, authReady = true, mode, p
 
   // Impresión: el reel pasó por pantalla (señal "ya visto" para no repetirlo pronto). No suma vistas.
   const trackView = useCallback((id) => {
+    // Solo señal para el algoritmo: la impresión NO registra historial (el historial privado exige reproducir ≥75 %).
     axios.post(`${API}/posts/${id}/view`, { kind: "impression", anon_id: token ? undefined : anonId() }, { headers }).catch(() => {});
-    try {
-      const h = JSON.parse(localStorage.getItem("bruno-reels-history") || "[]").filter((x) => x !== id);
-      h.unshift(id);
-      localStorage.setItem("bruno-reels-history", JSON.stringify(h.slice(0, 200)));
-    } catch (_) { /* ignore */ }
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Vista válida: ≥50 % visto en esta activación (el servidor descarta re-visionados en <10 min)

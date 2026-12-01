@@ -1,8 +1,9 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChaptersStrip, useResume, getChapters, isLongVideo, fmtClock } from "@/components/reels/LongVideoExtras";
+import { ChaptersStrip, useResume, getChapters, isLongVideo, fmtClock, HISTORY_MIN_PCT } from "@/components/reels/LongVideoExtras";
 import { VALID_VIEW_PCT } from "@/components/reels/useReelsFeed";
+import { playback, subscribeAppState } from "@/lib/playback";
 import { Clapperboard , MapPin } from "lucide-react";
 import { Heart, MessageCircle, Music2, Play, User, Plus, Minimize2, Maximize2, RotateCcw, Scissors, Columns2, MoreHorizontal, Share2, Volume2, VolumeX, Layers } from "lucide-react";
 import { onSoundUnlock } from "@/lib/soundPref";
@@ -31,30 +32,54 @@ const fmt = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1
 export default function ReelItem({
   reel, isActive, isNear, globalMuted, onToggleMute, onLike, onFollow, onShare, onSave,
   onOpenComments, onOpenRemixes, onOpenSound, onOpenLikers, onOpenOptions, onSwipeLeft, onSwipeRight, onMinimize, hideChrome, currentUserId,
-  longMode = false, onOpenChapters, token, noLoop = false, onEnded, suspended = false, onValidView,
+  longMode = false, onOpenChapters, token, noLoop = false, onEnded, suspended = false, onValidView, startAt = null,
 }) {
   const [expanded, setExpanded] = useState(false);
   const videoRef = useRef(null);
   const navigate = useNavigate();
+  // Prioridad al activo: el vecino espera 700 ms antes de precargar en serio (si se deslizó rápido, nunca llega a pedir el video).
+  const [warm, setWarm] = useState(false);
+  useEffect(() => { if (isActive || !isNear) { setWarm(false); return; } const t = setTimeout(() => setWarm(true), 700); return () => clearTimeout(t); }, [isActive, isNear]);
   const chapters = longMode ? getChapters(reel) : [];
-  const resume = useResume({ reel, videoRef, token, enabled: longMode || !!reel?.video_url });
-  // Vista válida: máximo alcanzado en ESTA activación (los bucles reinician currentTime pero no el máximo) → se envía una sola vez
-  const watchRef = useRef({ max: 0, sent: false, dwell: null });
+  const resume = useResume({ reel, videoRef, token, enabled: longMode || !!reel?.video_url, startAt });
+  const isActiveRef = useRef(isActive); isActiveRef.current = isActive;
+  const suspendedRef = useRef(suspended); suspendedRef.current = suspended;
+  const userPaused = useRef(false); // pausa manual: al volver del fondo o de otra sección NO se reanuda sola
+  // Vista válida (≥50 %) e historial privado (≥75 %): máximo reproducido en ESTA activación (los bucles reinician currentTime, no el máximo)
+  const watchRef = useRef({ max: 0, sent: false, hist: false, dwell: null });
+  const historyMeta = (dur) => { const w = watchRef.current; const pct = dur ? (w.max / dur) * 100 : 0; return { qualified: w.hist, maxPct: pct, completed: pct >= 97 }; };
+  const flushProgress = () => { const v = videoRef.current; if (v && v.duration && watchRef.current.hist) resume.onProgress(v.currentTime, v.duration, true, historyMeta(v.duration)); };
+  // Al dejar de estar activo (o al desmontar) se guarda el punto exacto ANTES de reiniciar el contador
+  useEffect(() => { if (!isActive) flushProgress(); }, [isActive]); // eslint-disable-line
+  useEffect(() => () => { if (isActiveRef.current) flushProgress(); }, []); // eslint-disable-line
   useEffect(() => {
-    watchRef.current = { max: 0, sent: false, dwell: null };
+    watchRef.current = { max: 0, sent: false, hist: false, dwell: null };
+    userPaused.current = false;
     if (isActive && reel?.kind !== "video" && onValidView) {
       watchRef.current.dwell = setTimeout(() => { if (!watchRef.current.sent) { watchRef.current.sent = true; onValidView(reel.id, 100, 2, null); } }, 2000);
     }
     return () => clearTimeout(watchRef.current.dwell);
   }, [isActive, reel?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const noteWatch = (t, dur) => {
-    const w = watchRef.current; if (w.sent || !isActive || !dur) return;
+    const w = watchRef.current; if (!isActive || !dur) return;
     if (t > w.max) w.max = t;
-    if (w.max / dur * 100 >= VALID_VIEW_PCT) { w.sent = true; onValidView?.(reel.id, w.max / dur * 100, w.max, dur); }
+    const pct = (w.max / dur) * 100;
+    if (!w.sent && pct >= VALID_VIEW_PCT) { w.sent = true; onValidView?.(reel.id, pct, w.max, dur); }
+    if (!w.hist && pct >= HISTORY_MIN_PCT) { w.hist = true; resume.onProgress(t, dur, true, historyMeta(dur)); }
   };
-  // "Continuar viendo": al dejar de estar activo guarda el punto exacto (cortos y largos)
-  useEffect(() => { if (!isActive) { const v = videoRef.current; if (v && v.duration && v.currentTime > 3) resume.onProgress(v.currentTime, v.duration, true); } }, [isActive]); // eslint-disable-line
-  const seekAbs = (t) => { const v = videoRef.current; if (!v) return; v.currentTime = Math.max(0, Math.min(t, (v.duration || t) - 0.05)); v.play?.().catch(() => {}); };
+  // Reproduce SOLO si este sigue siendo el reel activo: reclama la reproducción (pausa a cualquier otro video) y re-verifica al resolver.
+  const startPlayback = (v) => {
+    if (!v || !isActiveRef.current) return;
+    playback.claim(v);
+    const guard = () => { if (!isActiveRef.current || !playback.isActive(v)) { try { v.pause(); } catch (_) { /* ignore */ } return false; } return true; };
+    v.play().then(() => { if (!guard()) return; setIsPlaying(true); setSoundBlocked(false); }).catch(() => {
+      if (!guard()) return;
+      // Autoplay con sonido bloqueado por el navegador/WebView → reproduce en silencio y espera el primer gesto.
+      if (!v.muted) { v.muted = true; setSoundBlocked(true); v.play().then(() => { if (guard()) setIsPlaying(true); }).catch(() => setIsPlaying(false)); }
+      else setIsPlaying(false);
+    });
+  };
+  const seekAbs = (t) => { const v = videoRef.current; if (!v) return; v.currentTime = Math.max(0, Math.min(t, (v.duration || t) - 0.05)); startPlayback(v); };
   const barRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
@@ -136,7 +161,7 @@ export default function ReelItem({
   // Resumen BRUNO IA antes de reproducir un video largo (una vez por video y sesión)
   const [summaryOpen, setSummaryOpen] = useState(() => { try { return longMode && !!reel?.ai_summary && !sessionStorage.getItem(`bruno_sum_${reel.id}`); } catch { return longMode && !!reel?.ai_summary; } });
   const dismissSummary = () => { try { sessionStorage.setItem(`bruno_sum_${reel.id}`, "1"); } catch { /* ignore */ } setSummaryOpen(false); };
-  useEffect(() => { if (!summaryOpen && longMode && isActive) { const v = videoRef.current; v?.play?.().then(() => setIsPlaying(true)).catch(() => {}); } }, [summaryOpen]); // eslint-disable-line
+  useEffect(() => { if (!summaryOpen && longMode && isActive) startPlayback(videoRef.current); }, [summaryOpen]); // eslint-disable-line
 
   // Primer gesto del usuario en cualquier parte → activa el sonido del reel activo (si no eligió silencio).
   const [soundBlocked, setSoundBlocked] = useState(false);
@@ -149,43 +174,37 @@ export default function ReelItem({
     unlockedAt.current = Date.now();
     v.muted = globalMuted;
     setSoundBlocked(false);
-    if (v.paused) v.play().then(() => setIsPlaying(true)).catch(() => {});
+    if (v.paused && !userPaused.current) startPlayback(v);
   };
   useEffect(() => onSoundUnlock(() => { if (isActive) unlockSound(); }), [isActive, globalMuted]);
 
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    if (isActive && (summaryOpen || suspended)) { try { v.pause(); } catch (_) { /* ignore */ } setIsPlaying(false); return; }
-    if (isActive) {
-      v.muted = globalMuted;
-      v.playbackRate = rateRef.current;
-      const p = v.play();
-      p?.then(() => { setIsPlaying(true); setSoundBlocked(false); }).catch(() => {
-        // Autoplay con sonido bloqueado por el navegador/WebView → reproduce en silencio y espera el primer gesto.
-        if (!v.muted) { v.muted = true; setSoundBlocked(true); v.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false)); }
-        else setIsPlaying(false);
-      });
-    } else {
+    if (!isActive) {
+      // Vecino precargado: siempre en pausa y al inicio; el anterior sigue disponible en memoria.
+      playback.release(v);
       try { v.pause(); v.currentTime = 0; } catch (_) { /* ignore */ }
       setIsPlaying(false); setProgress(0);
+      return;
     }
+    if (summaryOpen || suspended) { try { v.pause(); } catch (_) { /* ignore */ } setIsPlaying(false); return; }
+    v.muted = globalMuted;
+    v.playbackRate = rateRef.current;
+    if (userPaused.current) return;
+    startPlayback(v);
   }, [isActive, globalMuted, retryKey, suspended]);
+  useEffect(() => () => { const v = videoRef.current; if (v) { playback.release(v); try { v.pause(); } catch (_) { /* ignore */ } } }, []);
 
 
   useEffect(() => () => { clearTimeout(retryTimer.current); clearTimeout(tapTimer.current); clearTimeout(hideTimer.current); }, []);
 
-  // Pausa al enviar la app a segundo plano / cambiar de pestaña; reanuda solo el reel activo.
-  useEffect(() => {
-    const onVis = () => {
-      const v = videoRef.current; if (!v) return;
-      if (document.hidden) { v.pause(); setIsPlaying(false); }
-      else if (isActive) v.play().then(() => setIsPlaying(true)).catch(() => {});
-    };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("pagehide", onVis);
-    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", onVis); };
-  }, [isActive]);
+  // Fondo / bloqueo del teléfono / otra pestaña (web y Capacitor): pausa; al volver reanuda solo el activo y solo si no estaba en pausa manual.
+  useEffect(() => subscribeAppState((on) => {
+    const v = videoRef.current; if (!v) return;
+    if (!on) { try { v.pause(); } catch (_) { /* ignore */ } setIsPlaying(false); return; }
+    if (isActiveRef.current && !userPaused.current && !suspendedRef.current && !summaryOpen) { v.muted = globalMuted; startPlayback(v); }
+  }), [globalMuted, summaryOpen]);
   useEffect(() => { if (!isActive) { setControlsVisible(false); clearTimeout(hideTimer.current); } }, [isActive]);
 
   const showControls = () => {
@@ -196,7 +215,7 @@ export default function ReelItem({
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
-    if (v.paused) v.play().then(() => setIsPlaying(true)).catch(() => {}); else { v.pause(); setIsPlaying(false); }
+    if (v.paused) { userPaused.current = false; startPlayback(v); } else { userPaused.current = true; v.pause(); setIsPlaying(false); }
     showControls();
   };
   const seekBy = (delta) => {
@@ -282,7 +301,7 @@ export default function ReelItem({
     const c = e.changedTouches[0];
     const dx = c.clientX - touch.current.x, dy = c.clientY - touch.current.y, dt = Date.now() - touch.current.t;
     if (pausedByHold.current === "boost") { pausedByHold.current = false; stopBoost(); return; }
-    if (pausedByHold.current) { pausedByHold.current = false; videoRef.current?.play().then(() => setIsPlaying(true)).catch(() => {}); return; }
+    if (pausedByHold.current) { pausedByHold.current = false; if (!userPaused.current) startPlayback(videoRef.current); return; }
     if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && dt < 280) return handleTap(c.clientX, c.clientY);
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.4) (dx < 0 ? onSwipeLeft : onSwipeRight)?.(reel);
   };
@@ -336,13 +355,14 @@ export default function ReelItem({
           data-landscape={landscape ? "true" : "false"} data-fit={contain || fullscreen ? "contain" : "cover"}
           loop={!noLoop} playsInline muted={globalMuted}
           onEnded={() => onEnded?.()}
-          preload={isActive || isNear ? "auto" : "metadata"}
+          preload={isActive || (isNear && warm) ? "auto" : "metadata"}
           poster={reel.poster_url || reel.thumbnail_url || undefined}
-          onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) { setProgress((v.currentTime / v.duration) * 100); setTime({ cur: v.currentTime, dur: v.duration }); if (isActive) { resume.onProgress(v.currentTime, v.duration); noteWatch(v.currentTime, v.duration); } } }}
+          onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) { setProgress((v.currentTime / v.duration) * 100); setTime({ cur: v.currentTime, dur: v.duration }); if (isActive) { noteWatch(v.currentTime, v.duration); resume.onProgress(v.currentTime, v.duration, false, historyMeta(v.duration)); } } }}
+          onPlay={(e) => { const v = e.currentTarget; if (!isActiveRef.current || !playback.isActive(v)) v.pause(); }}
           onLoadedMetadata={(e) => { const v = e.currentTarget; setTime({ cur: v.currentTime, dur: v.duration || 0 }); v.playbackRate = rateRef.current; computeFit(); resume.applyResume(); }}
           onWaiting={() => setBuffering(true)}
           onPlaying={() => { setBuffering(false); setError(false); setProcessing(false); autoRetries.current = 0; }}
-          onCanPlay={() => { setBuffering(false); setProcessing(false); }}
+          onCanPlay={() => { setBuffering(false); setProcessing(false); const v = videoRef.current; if (!v) return; if (!isActiveRef.current) { if (!v.paused) v.pause(); return; } if (v.paused && !userPaused.current && !suspendedRef.current && !summaryOpen && playback.appActive) startPlayback(v); }}
           onError={handleVideoError}
           data-testid={`reel-video-${reel.id}`}
         >
@@ -481,7 +501,7 @@ export default function ReelItem({
             </button>
             )}
             {caption && reel.kind !== "text" && (
-              <p onClick={(e) => { e.stopPropagation(); setExpanded((x) => !x); }} className={`pointer-events-auto text-white/95 text-[13px] mt-1.5 drop-shadow whitespace-pre-line ${expanded ? "max-h-[40vh] overflow-y-auto" : "line-clamp-2"}`} data-testid="reel-description" aria-expanded={expanded}>
+              <p onClick={(e) => { e.stopPropagation(); setExpanded((x) => !x); }} className={`pointer-events-auto text-white/95 text-[13px] mt-1.5 drop-shadow whitespace-pre-line ${expanded ? "max-h-[40vh] overflow-y-auto" : "line-clamp-2"}`} data-testid="reel-description" aria-expanded={expanded} data-pager-ignore={expanded ? "true" : undefined}>
                 {renderCaption(caption)}{!expanded && caption.length > 90 && <span className="text-white/70 font-semibold"> {__t("… más")}</span>}
               </p>
             )}
@@ -502,7 +522,7 @@ export default function ReelItem({
         <div
           ref={barRef}
           className="absolute inset-x-0 z-20 h-6 flex items-end cursor-pointer"
-          style={{ bottom: "calc(var(--nav-reserve, 64px) - 2px)" }}
+          style={{ bottom: "calc(var(--nav-reserve, 64px) - 2px)" }} data-pager-ignore="true"
           onClick={(e) => { e.stopPropagation(); seekTo(e.clientX); }}
           onTouchStart={(e) => { e.stopPropagation(); scrubMove(e.touches[0].clientX); }}
           onTouchMove={(e) => { e.stopPropagation(); scrubMove(e.touches[0].clientX); }}
@@ -531,8 +551,8 @@ export default function ReelItem({
           </div>
         </div>
       )}
-      {src && longMode && resume.resumedFrom != null && (
-        <div className="absolute left-1/2 -translate-x-1/2 z-30 rounded-full bg-black/70 text-white text-xs px-3 py-1.5 reel-chrome" style={{ top: "calc(var(--safe-top, 0px) + 64px)" }} data-testid="long-resumed-toast">Reanudando desde {fmtClock(resume.resumedFrom)}</div>
+      {src && resume.resumedFrom != null && (
+        <div className="absolute left-1/2 -translate-x-1/2 z-30 rounded-full bg-black/70 text-white text-xs px-3 py-1.5 reel-chrome" style={{ top: "calc(var(--safe-top, 0px) + 64px)" }} data-testid="long-resumed-toast">{__t("Reanudando desde")} {fmtClock(resume.resumedFrom)}</div>
       )}
       {src && !longMode && isLongVideo(reel) && !hideChrome && (
         <button onClick={(e) => { e.stopPropagation(); navigate(`/video/${reel.id}`); }} className="absolute left-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-white text-black text-xs font-bold px-3 h-8 reel-chrome shadow-lg" style={{ bottom: "calc(var(--nav-reserve, 96px) + 150px)" }} data-testid="reel-watch-full-btn"><Clapperboard className="w-3.5 h-3.5" />{__t("Ver completo")} · {fmtClock(reel.duration)}</button>

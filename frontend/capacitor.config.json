@@ -52,13 +52,20 @@
       "style": "DEFAULT"
     },
     "PushNotifications": {
-      "presentationOptions": ["badge", "sound", "alert"]
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     },
     "CapacitorCookies": {
       "enabled": false
     },
     "CapacitorHttp": {
       "enabled": false
+    },
+    "CapacitorShareTarget": {
+      "appGroupId": "group.com.brunocard.app"
     }
   }
 }

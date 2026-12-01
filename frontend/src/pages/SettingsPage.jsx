@@ -10,6 +10,7 @@ import CurrencySelector from "@/components/i18n/CurrencySelector";
 import ConnectedApps from "@/components/settings/ConnectedApps";
 import SeedPlacesRow from "@/components/settings/SeedPlacesRow";
 import SsoClientsAdmin from "@/components/settings/SsoClientsAdmin";
+import WatchHistorySettings from "@/components/settings/WatchHistorySettings";
 import { Link2, Phone } from "lucide-react";
 import { useTheme, ACCENTS } from "@/contexts/ThemeProvider";
 import { POSE_OPTIONS, POSE_PREF_KEY } from "@/components/bruno/BrunoLoader";
@@ -315,6 +316,7 @@ const SettingsPage = () => {
               <div className="divide-y">
                 <Toggle label={__t("Autoplay de videos")} value={prefs.content.autoplay_videos} onChange={(v) => savePrefs({ content: { ...prefs.content, autoplay_videos: v } })} />
                 <Toggle label={__t("Contenido sensible")} value={prefs.content.show_sensitive_content} onChange={(v) => savePrefs({ content: { ...prefs.content, show_sensitive_content: v } })} />
+                <WatchHistorySettings token={token} prefs={prefs} savePrefs={savePrefs} />
                 <div className="py-3">
                   <span className="text-sm block mb-2">{__t("Visibilidad por defecto de posts")}</span>
                   <div className="flex gap-2">

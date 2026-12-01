@@ -33,7 +33,7 @@ export const StatusChip = ({ status, label }) => (
 
 const Timeline = ({ history = [], statuses = {} }) => (
   <ol className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground" data-testid="order-timeline">
-    {history.map((h, i) => <li key={i}>{statuses[h.status] || h.status} · {new Date(h.at).toLocaleString(dateLocale(), { dateStyle: "short", timeStyle: "short" })}</li>)}
+    {history.map((h, i) => <li key={i}>{__t(statuses[h.status] || h.status)} · {new Date(h.at).toLocaleString(dateLocale(), { dateStyle: "short", timeStyle: "short" })}</li>)}
   </ol>
 );
 
@@ -102,7 +102,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
     try {
       const r = await axios.patch(`${API}/marketplace/orders/${order.id}/status`, { status, ...extra }, { headers });
       onChange?.(r.data);
-      brunoToast.success(`Pedido ${statuses[status] || status}`);
+      brunoToast.success(`${__t("Pedido")} ${__t(statuses[status] || status)}`);
     } catch (e) { brunoToast.error(detailMsg(e) || "No se pudo actualizar el pedido"); }
     finally { setBusy(false); }
   };
@@ -226,7 +226,7 @@ export const PiupOrderCard = ({ order, statuses = {} }) => (
         <p className="font-semibold truncate flex items-center gap-1.5"><OvcMark size={16} /> PIUP · {order.product_name}</p>
         <p className="text-[11px] text-muted-foreground">{order.shape_label} {order.size_label} · {order.color_name} · × {order.quantity} · Pedido {order.id.slice(0, 8).toUpperCase()}</p>
       </div>
-      <StatusChip status={order.status} label={statuses[order.status] || order.status} />
+      <StatusChip status={order.status} label={__t(statuses[order.status] || order.status)} />
     </div>
     <div className="flex items-center justify-between text-xs text-muted-foreground">
       <span>{order.tracking_number ? `Guía ${order.tracking_number}${order.carrier ? ` · ${order.carrier}` : ""}` : "Lo prepara Octopus Vision Company"}</span>

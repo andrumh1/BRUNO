@@ -46,7 +46,7 @@ export function ChaptersStrip({ chapters, currentTime, onSeek, onOpen, bottom })
   useEffect(() => { const el = ref.current?.children?.[idx]; el?.scrollIntoView?.({ inline: "center", block: "nearest", behavior: "smooth" }); }, [idx]);
   if (!chapters.length) return null;
   return (
-    <div className="absolute inset-x-0 z-20 flex items-center gap-1.5 px-3 reel-chrome" style={{ bottom }} data-testid="long-chapters-strip">
+    <div className="absolute inset-x-0 z-20 flex items-center gap-1.5 px-3 reel-chrome" style={{ bottom }} data-testid="long-chapters-strip" data-pager-ignore="true">
       <button onClick={(e) => { e.stopPropagation(); onOpen(); }} className="shrink-0 w-7 h-7 rounded-full bg-black/45 text-white grid place-items-center" aria-label={__t("Capítulos")} data-testid="long-chapters-open"><BookOpen className="w-3.5 h-3.5" /></button>
       <div ref={ref} className="flex gap-1.5 overflow-x-auto scrollbar-hide" onClick={(e) => e.stopPropagation()}>
         {chapters.map((c, i) => (
@@ -105,22 +105,26 @@ export function ChaptersSheet({ reel, chapters, currentTime, onSeek, isOwner, to
 }
 
 /** Reanudar: posición guardada en el dispositivo y en el servidor (sincroniza entre dispositivos). */
-export function useResume({ reel, videoRef, token, enabled }) {
+export const HISTORY_MIN_PCT = 75; // un video entra al historial privado solo si se reprodujo de verdad ≥75 % (o terminó)
+
+/** Reanudar/registrar: el historial vive SOLO en el servidor (privado por cuenta, sincronizado entre dispositivos).
+ *  startAt = punto pedido explícitamente (burbuja «Continuar viendo»); los videos largos reanudan solos desde el servidor. */
+export function useResume({ reel, videoRef, token, enabled, startAt = null }) {
   const lastSave = useRef(0);
-  const key = `bruno_resume_${reel?.id}`;
   const [resumedFrom, setResumedFrom] = useState(null);
   const applyResume = async () => {
     const v = videoRef.current; if (!v || !enabled) return;
-    let pos = parseFloat(localStorage.getItem(key) || "0") || 0;
-    if (token) { try { const r = await axios.get(`${API}/posts/${reel.id}/progress`, { headers: { Authorization: `Bearer ${token}` } }); if ((r.data?.position || 0) > pos) pos = r.data.position; } catch { /* offline */ } }
+    let pos = startAt != null && startAt > 0 ? startAt : 0;
+    if (!pos && token && isLongVideo(reel)) { try { const r = await axios.get(`${API}/posts/${reel.id}/progress`, { headers: { Authorization: `Bearer ${token}` } }); pos = r.data?.position || 0; } catch { /* offline */ } }
     const dur = v.duration || reel.duration || 0;
-    if (pos > 5 && dur && pos < dur - 10) { v.currentTime = pos; setResumedFrom(pos); setTimeout(() => setResumedFrom(null), 3500); }
+    if (pos > 1 && dur && pos < dur - 1.5) { v.currentTime = pos; setResumedFrom(pos); setTimeout(() => setResumedFrom(null), 3500); }
   };
-  const onProgress = (t, dur, force = false) => {
-    if (!enabled || !reel?.id) return;
+  // meta.qualified = ya se reprodujo ≥75 % en esta sesión (pasar de largo, miniatura o precarga nunca registran)
+  const onProgress = (t, dur, force = false, meta = {}) => {
+    if (!enabled || !reel?.id || !token || !meta.qualified) return;
     const now = Date.now(); if (!force && now - lastSave.current < 5000) return; lastSave.current = now;
-    try { localStorage.setItem(key, String(dur && t >= dur - 8 ? 0 : t)); } catch { /* ignore */ }
-    if (token) axios.post(`${API}/posts/${reel.id}/progress`, { position: t, duration: dur }, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    axios.post(`${API}/posts/${reel.id}/progress`, { position: t, duration: dur, max_pct: Math.round(meta.maxPct || 0), completed: !!meta.completed }, { headers: { Authorization: `Bearer ${token}` } })
+      .then(() => { if (force) window.dispatchEvent(new Event("bruno:watch-history-changed")); }).catch(() => {});
   };
   return { applyResume, onProgress, resumedFrom };
 }

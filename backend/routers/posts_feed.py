@@ -720,13 +720,47 @@ async def my_scheduled_posts(current_user: User = Depends(get_current_user)):
     return posts
 
 
+# ── Historial privado de reproducción ─────────────────────────────────────────────────────────────
+# Una sola entrada por (usuario, video) en `watch_history`; entra solo cuando el video se reprodujo de verdad (≥75 %)
+# o llegó al final. Caduca sola (TTL en `expires_at`) a los 3 días (o 6) desde la última reproducción efectiva.
+# `video_views` sigue siendo la métrica interna de vistas/monetización y NO es el historial del usuario.
+HISTORY_MIN_PCT = 75
+HISTORY_RETENTION_DAYS = (3, 6)
+HISTORY_DEFAULT_DAYS = 3
+
+
+async def _history_prefs(user_id: str) -> dict:
+    p = await db.user_preferences.find_one({"user_id": user_id}, {"_id": 0, "watch_history": 1})
+    wh = (p or {}).get("watch_history") or {}
+    days = wh.get("retention_days")
+    return {"enabled": bool(wh.get("enabled", True)), "retention_days": days if days in HISTORY_RETENTION_DAYS else HISTORY_DEFAULT_DAYS}
+
+
+async def apply_history_prefs(user_id: str, prefs: dict) -> None:
+    """Desactivar borra todo; cambiar la retención recalcula la caducidad de lo ya guardado (todos los dispositivos)."""
+    if not prefs.get("enabled", True):
+        await db.watch_history.delete_many({"user_id": user_id})
+        return
+    days = prefs.get("retention_days", HISTORY_DEFAULT_DAYS)
+    async for row in db.watch_history.find({"user_id": user_id}, {"_id": 0, "post_id": 1, "last_played_at": 1}):
+        try:
+            last = datetime.fromisoformat(row["last_played_at"].replace("Z", "+00:00"))
+        except Exception:  # noqa: BLE001
+            last = datetime.now(timezone.utc)
+        await db.watch_history.update_one({"user_id": user_id, "post_id": row["post_id"]}, {"$set": {"expires_at": last + timedelta(days=days)}})
+
+
+def _alive_history_query(user_id: str) -> dict:
+    return {"user_id": user_id, "expires_at": {"$gt": datetime.now(timezone.utc)}}
+
+
 @router.delete("/posts/history/videos")
 async def clear_video_history(post_id: Optional[str] = None, current_user: User = Depends(get_current_user)):
-    """Clear the whole watch history, or a single post from it."""
+    """Borra todo el historial privado (y «Continuar viendo»), o un solo video."""
     q = {"user_id": current_user.id}
     if post_id:
         q["post_id"] = post_id
-    res = await db.video_views.delete_many(q)
+    res = await db.watch_history.delete_many(q)
     return {"deleted": res.deleted_count}
 
 
@@ -740,19 +774,37 @@ class PostUpdate(BaseModel):
 class ProgressBody(BaseModel):
     position: float
     duration: Optional[float] = None
+    max_pct: Optional[float] = None   # % máximo reproducido de verdad en esta sesión (sin contar precarga ni pasar de largo)
+    completed: Optional[bool] = None
 
 
 @router.post("/posts/{post_id}/progress")
 async def save_video_progress(post_id: str, body: ProgressBody, current_user: User = Depends(get_current_user)):
-    """Guarda dónde se quedó el usuario en un video largo (reanudar en cualquier dispositivo)."""
-    done = bool(body.duration and body.position >= body.duration - 8)
-    await db.video_progress.update_one({"post_id": post_id, "user_id": current_user.id}, {"$set": {"post_id": post_id, "user_id": current_user.id, "position": 0 if done else max(0.0, body.position), "duration": body.duration, "completed": done, "updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
-    return {"saved": True, "position": 0 if done else body.position}
+    """Registra/actualiza la única entrada del historial privado para este video. Solo entra si se reprodujo ≥75 % o terminó."""
+    prefs = await _history_prefs(current_user.id)
+    if not prefs["enabled"]:
+        return {"saved": False, "reason": "history_disabled"}
+    now = datetime.now(timezone.utc)
+    key = {"user_id": current_user.id, "post_id": post_id}
+    existing = await db.watch_history.find_one(key, {"_id": 0, "post_id": 1})
+    qualified = existing is not None or (body.max_pct or 0) >= HISTORY_MIN_PCT or bool(body.completed)
+    if not qualified:
+        return {"saved": False, "reason": "below_threshold"}
+    dur = body.duration
+    done = bool(body.completed) or bool(dur and body.position >= dur - 2)
+    pos = 0.0 if done else max(0.0, float(body.position))
+    expires = now + timedelta(days=prefs["retention_days"])
+    await db.watch_history.update_one(key, {
+        "$set": {**key, "position": pos, "duration": dur, "completed": done, "last_played_at": now.isoformat(), "expires_at": expires},
+        "$max": {"max_pct": round(float(body.max_pct or 0), 1)},
+        "$setOnInsert": {"created_at": now.isoformat()},
+    }, upsert=True)
+    return {"saved": True, "position": pos, "completed": done, "expires_at": expires.isoformat()}
 
 
 @router.get("/posts/{post_id}/progress")
 async def get_video_progress(post_id: str, current_user: User = Depends(get_current_user)):
-    doc = await db.video_progress.find_one({"post_id": post_id, "user_id": current_user.id}, {"_id": 0})
+    doc = await db.watch_history.find_one({**_alive_history_query(current_user.id), "post_id": post_id}, {"_id": 0, "expires_at": 0})
     return doc or {"post_id": post_id, "position": 0, "completed": False}
 
 
@@ -796,26 +848,8 @@ async def get_video_history(
     limit: int = 60,
     current_user: User = Depends(get_current_user),
 ):
-    """Videos the current user has watched, most recent first."""
-    views = [v async for v in db.video_views.find({"user_id": current_user.id}, {"_id": 0}).sort("created_at", -1).limit(limit)]
-    ids = [v["post_id"] for v in views]
-    if not ids:
-        return []
-    posts = {p["id"]: p async for p in db.posts.find({"id": {"$in": ids}}, {"_id": 0})}
-    out = []
-    for v in views:
-        p = posts.get(v["post_id"])
-        if p:
-            p["watched_at"] = v.get("created_at")
-            p["watch_count"] = v.get("watch_count", 1)
-            out.append(p)
-    return await _hydrate_video_posts(out, current_user.id)
-
-
-@router.get("/posts/continue-watching")
-async def continue_watching(limit: int = 12, current_user: User = Depends(get_current_user)):
-    """Videos (cortos o largos) que el usuario dejó a medias, más recientes primero."""
-    rows = [r async for r in db.video_progress.find({"user_id": current_user.id, "completed": {"$ne": True}, "position": {"$gt": 3}}, {"_id": 0}).sort("updated_at", -1).limit(limit * 2)]
+    """Historial privado: videos realmente reproducidos por esta cuenta (no caducados), el más reciente primero."""
+    rows = [r async for r in db.watch_history.find(_alive_history_query(current_user.id), {"_id": 0, "expires_at": 0}).sort("last_played_at", -1).limit(limit)]
     ids = [r["post_id"] for r in rows]
     if not ids:
         return []
@@ -823,15 +857,36 @@ async def continue_watching(limit: int = 12, current_user: User = Depends(get_cu
     out = []
     for r in rows:
         p = posts.get(r["post_id"])
-        if p and not (p.get("video_url") or any((m or {}).get("type") == "video" for m in (p.get("media") or []))):
+        if p:
+            p["watched_at"] = r.get("last_played_at")
+            p["resume_position"] = r.get("position") or 0
+            p["resume_duration"] = r.get("duration")
+            p["resume_pct"] = round(min(100, r["position"] / r["duration"] * 100), 1) if r.get("duration") and r.get("position") else (100 if r.get("completed") else 0)
+            p["completed"] = bool(r.get("completed"))
+            out.append(p)
+    return await _hydrate_video_posts(out, current_user.id)
+
+
+@router.get("/posts/continue-watching")
+async def continue_watching(limit: int = 12, current_user: User = Depends(get_current_user)):
+    """Videos del historial privado que quedaron a medias (no caducados), más recientes primero."""
+    rows = [r async for r in db.watch_history.find({**_alive_history_query(current_user.id), "completed": {"$ne": True}, "position": {"$gt": 0}}, {"_id": 0, "expires_at": 0}).sort("last_played_at", -1).limit(limit * 2)]
+    ids = [r["post_id"] for r in rows]
+    if not ids:
+        return []
+    posts = {p["id"]: p async for p in db.posts.find({"id": {"$in": ids}}, {"_id": 0})}
+    out = []
+    for r in rows:
+        p = posts.get(r["post_id"])
+        if not p or not (p.get("video_url") or any((m or {}).get("type") == "video" for m in (p.get("media") or []))):
             continue
-        dur = (r.get("duration") or p.get("duration")) if p else None
-        if not p or (dur and r["position"] >= dur - 8):
+        dur = r.get("duration") or p.get("duration")
+        if dur and r["position"] >= dur - 2:
             continue
         p["resume_position"] = r["position"]
         p["resume_duration"] = dur
         p["resume_pct"] = round(min(100, r["position"] / dur * 100), 1) if dur else None
-        p["resume_updated_at"] = r.get("updated_at")
+        p["resume_updated_at"] = r.get("last_played_at")
         out.append(p)
         if len(out) >= limit:
             break
@@ -840,7 +895,7 @@ async def continue_watching(limit: int = 12, current_user: User = Depends(get_cu
 
 @router.delete("/posts/{post_id}/progress")
 async def dismiss_progress(post_id: str, current_user: User = Depends(get_current_user)):
-    await db.video_progress.delete_one({"post_id": post_id, "user_id": current_user.id})
+    await db.watch_history.delete_one({"post_id": post_id, "user_id": current_user.id})
     return {"deleted": True}
 
 
@@ -2007,6 +2062,7 @@ async def get_preferences(current_user: User = Depends(get_current_user)):
         await db.user_preferences.insert_one({**prefs})
     
     prefs.pop("_id", None)
+    prefs["watch_history"] = {"enabled": True, "retention_days": HISTORY_DEFAULT_DAYS, **(prefs.get("watch_history") or {})}
     # Idioma: solo cuenta como elección del usuario si la fijó él (language_set_at); el antiguo valor por defecto "es" equivale a «automático»
     if prefs.get("language") not in ("auto", "es", "en") or (prefs.get("language") in ("es", "en") and not prefs.get("language_set_at")):
         prefs["language"] = "auto"
@@ -2015,8 +2071,15 @@ async def get_preferences(current_user: User = Depends(get_current_user)):
 @router.put("/settings/preferences")
 async def update_preferences(prefs_data: dict, current_user: User = Depends(get_current_user)):
     """Update user preferences"""
-    allowed_keys = {"feed_mode", "language", "language_resolved", "theme", "accent_color", "notifications", "privacy", "content", "auto_translate", "custom_seal_url"}
+    allowed_keys = {"feed_mode", "language", "language_resolved", "theme", "accent_color", "notifications", "privacy", "content", "auto_translate", "custom_seal_url", "watch_history"}
     update = {k: v for k, v in prefs_data.items() if k in allowed_keys}
+    if "watch_history" in update:
+        wh = update["watch_history"] if isinstance(update["watch_history"], dict) else {}
+        days = wh.get("retention_days", HISTORY_DEFAULT_DAYS)
+        if days not in HISTORY_RETENTION_DAYS:
+            raise HTTPException(status_code=400, detail="Retención no válida (3 o 6 días)")
+        update["watch_history"] = {"enabled": bool(wh.get("enabled", True)), "retention_days": days}
+        await apply_history_prefs(current_user.id, update["watch_history"])
     if "language" in update:
         if update["language"] not in ("auto", "es", "en"):
             raise HTTPException(status_code=400, detail="Idioma no válido")

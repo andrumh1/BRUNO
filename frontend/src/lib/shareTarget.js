@@ -1,7 +1,12 @@
 /* Contenido recibido vía Web Share Target (sw.js guarda meta + archivos en la caché "bruno-share-target"). */
 const CACHE = "bruno-share-target";
 
+/* App nativa (Capacitor): el contenido llega por src/native/shareTarget.js y se deja aquí hasta que el compositor lo recoge. */
+let nativePending = null;
+export const setNativeShared = (payload) => { nativePending = { ...payload, at: Date.now() }; };
+
 export async function takeSharedContent() {
+  if (nativePending) { const p = nativePending; nativePending = null; return Date.now() - p.at > 10 * 60 * 1000 ? null : p; }
   if (typeof caches === "undefined") return null;
   try {
     const cache = await caches.open(CACHE);

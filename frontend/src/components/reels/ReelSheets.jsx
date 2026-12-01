@@ -376,6 +376,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
 }
 
 export function ReelHistorySheet({ open, token, onClose, onPick }) {
+  const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -387,12 +388,14 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
     axios.get(`${API}/posts/history/videos`, { headers })
       .then((r) => setItems((r.data || []).map(normalizeReel))).catch(() => setItems([])).finally(() => setLoading(false));
   }, [open, token]);
+  const [retention, setRetention] = useState(null);
+  useEffect(() => { if (!open || !token) return; axios.get(`${API}/settings/preferences`, { headers }).then((r) => setRetention(r.data?.watch_history || null)).catch(() => {}); }, [open, token]);
   const removeOne = async (id) => {
     setItems((prev) => prev.filter((r) => r.id !== id));
-    try { await axios.delete(`${API}/posts/history/videos?post_id=${id}`, { headers }); } catch (_) { brunoToast.error(__t("No se pudo quitar del historial")); }
+    try { await axios.delete(`${API}/posts/history/videos?post_id=${id}`, { headers }); window.dispatchEvent(new Event("bruno:watch-history-changed")); } catch (_) { brunoToast.error(__t("No se pudo quitar del historial")); }
   };
   const clearAll = async () => {
-    try { await axios.delete(`${API}/posts/history/videos`, { headers }); setItems([]); setConfirmClear(false); brunoToast.success(__t("Historial limpiado")); }
+    try { await axios.delete(`${API}/posts/history/videos`, { headers }); setItems([]); setConfirmClear(false); window.dispatchEvent(new Event("bruno:watch-history-changed")); brunoToast.success(__t("Historial limpiado")); }
     catch (_) { brunoToast.error(__t("No se pudo limpiar el historial")); }
   };
   const onTouchStart = (id) => (e) => { swipe.current[id] = { x: e.touches[0].clientX, y: e.touches[0].clientY }; };
@@ -404,6 +407,11 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
   };
   return (
     <BottomSheet open={open} onClose={onClose} title={__t("Historial de reels")} testid="reel-history-sheet" height="72vh">
+      {token && retention && (
+        <p className="px-4 pb-1 text-[11px] text-muted-foreground" data-testid="reel-history-retention">
+          {retention.enabled === false ? __t("Historial desactivado") : `${__t("Privado · se borra solo a los")} ${retention.retention_days} ${__t("días")}`} · <button type="button" onClick={() => { onClose(); navigate("/settings"); }} className="text-primary font-semibold">{__t("Configuración")}</button>
+        </p>
+      )}
       {token && items.length > 0 && (
         <div className="px-4 pb-2 flex items-center justify-between gap-2">
           <p className="text-[11px] text-muted-foreground">{__t("Desliza un reel hacia el lado para quitarlo")}</p>
@@ -419,7 +427,7 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
       )}
       {!token ? <p className="text-center text-sm text-muted-foreground py-10">{__t("Inicia sesión para ver tu historial")}</p>
         : loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-        : items.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground" data-testid="reel-history-empty"><Clock className="w-8 h-8 mb-2" /><p className="text-sm">{__t("Aún no has visto reels")}</p></div>
+        : items.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground" data-testid="reel-history-empty"><Clock className="w-8 h-8 mb-2" /><p className="text-sm">{retention && retention.enabled === false ? __t("El historial está desactivado en Configuración") : __t("Aún no has visto reels")}</p></div>
         : (
           <div className="grid grid-cols-3 gap-1.5 px-3 pb-4 overflow-y-auto">
             {items.map((r) => (
@@ -428,8 +436,9 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
                   {(r.poster_url || r.thumbnail_url || r.image_url) ? <img src={r.poster_url || r.thumbnail_url || r.image_url} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full grid place-items-center"><Play className="w-6 h-6 text-white/70" /></div>}
                   <div className="absolute inset-x-0 bottom-0 p-1.5 bg-gradient-to-t from-black/70 to-transparent">
                     <p className="text-white text-[10px] font-semibold truncate">@{r.author?.username || r.author?.name}</p>
-                    <p className="text-white/70 text-[9px]">{r.watch_count > 1 ? `Visto ${r.watch_count}×` : "Visto"}</p>
+                    <p className="text-white/70 text-[9px]">{r.completed ? __t("Visto completo") : r.resume_position > 0 ? `${__t("Quedaste en")} ${Math.floor(r.resume_position / 60)}:${String(Math.floor(r.resume_position % 60)).padStart(2, "0")}` : __t("Visto")}</p>
                   </div>
+                  <span className="absolute left-0 right-0 bottom-0 h-[3px] bg-white/20"><span className="block h-full bg-primary" style={{ width: `${r.completed ? 100 : r.resume_pct || 0}%` }} /></span>
                 </button>
                 <button onClick={(e) => { e.stopPropagation(); removeOne(r.id); }} className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white grid place-items-center" aria-label={__t("Quitar del historial")} data-testid={`reel-history-remove-${r.id}`}><X className="w-3.5 h-3.5" /></button>
               </div>

@@ -809,6 +809,7 @@ const BRAND_RULES = [
   [/(^|[^\w/\-_.@#])Mapa(?![\w-])/g, "$1B-Map"],
   [/(^|[^\w/\-_.@#])(el|al|del|un) mapa(?![\w-])/g, "$1$2 B-Map"],
   [/(^|[^\w/\-_.@#])Map(?![\w-])/g, "$1B-Map"],
+  [/(^|[^\w/\-_.@#])Marketplace(?![\w-])/g, "$1B-Mall"],
   [/\b[Tt]arjetas? digitale?s?\b/g, (m) => (/s\b/.test(m.split(" ")[0]) ? "B-Cards" : "B-Card")],
   [/\b[Dd]igital cards?\b/g, (m) => (m.endsWith("s") ? "B-Cards" : "B-Card")],
 ];
@@ -819,7 +820,7 @@ const cardWord = (m, s, off, str) => {
   if (/B-$/.test(before) || CARD_BEFORE.test(before) || CARD_AFTER.test(after)) return m;
   return s ? "B-Cards" : "B-Card";
 };
-const BRAND_TEST = /mall|mapa|\bMap\b|tarjeta|\bcards?\b/i;
+const BRAND_TEST = /mall|mapa|\bMap\b|tarjeta|\bcards?\b|marketplace/i;
 export function brandize(s) {
   if (typeof s !== "string" || !BRAND_TEST.test(s)) return s;
   if (BRAND_EXACT[s]) return BRAND_EXACT[s];

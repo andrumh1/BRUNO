@@ -2,8 +2,8 @@
 /**
  * ReelsPage — TikTok-class vertical video feed with BRUNO identity.
  *  Tabs: Siguiendo · Para ti · En vivo   ·   History sheet   ·   Create shortcut
- *  Engine: useReelsFeed (algorithmic, paginated, dedupe) + windowed rendering
- *  (only active ±2 reels mount a <video>) + IntersectionObserver snapping.
+ *  Engine: useReelsFeed (algorithmic, paginated, dedupe) + ReelsPager (arrastre 1:1 que sigue el dedo, encaje por
+ *  distancia+velocidad) + ventana de montaje (solo activo ±1 montan <video>; ±2 muestran la miniatura).
  */
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useShareHit } from "@/lib/shareStats";
@@ -24,6 +24,7 @@ import RemixStudio from "@/components/reels/RemixStudio";
 import ReelsStoriesStrip from "@/components/reels/ReelsStoriesStrip";
 import ContinueWatchingRow from "@/components/reels/ContinueWatchingRow";
 import ReelsQuickRail from "@/components/reels/ReelsQuickRail";
+import ReelsPager from "@/components/reels/ReelsPager";
 import { ChaptersSheet, getChapters } from "@/components/reels/LongVideoExtras";
 import { AnimatePresence, useMotionValue, animate } from "framer-motion";
 import { getMutedPref, setMutedPref } from "@/lib/soundPref";
@@ -40,6 +41,7 @@ export default function ReelsPage() {
   const seriesId = longMode ? searchParams.get("series") : null;
   const initialReelIdRaw = videoId || searchParams.get("id");
   const initialMediaIndex = Math.max(0, parseInt(searchParams.get("m") || "0", 10) || 0);
+  const initialStartAt = Math.max(0, parseFloat(searchParams.get("t") || "0") || 0); // «Continuar viendo»: reanudar en el punto guardado
   const [autoNext, setAutoNext] = useState(null); // { toIndex, secondsLeft }
   const profileMode = !!profileUserId;
   const [chaptersFor, setChaptersFor] = useState(null); // { reel, seek }
@@ -65,7 +67,6 @@ export default function ReelsPage() {
   const [railSheetOpen, setRailSheetOpen] = useState(false); // Feed/Explorar abiertos → el reel de fondo se pausa (sin doble audio)
   const highlightCommentId = searchParams.get("comment");
   const containerRef = useRef(null);
-  const itemRefs = useRef([]);
 
   const feedMode = longMode ? "long" : tab === "following" ? "following" : "for_you";
   const { reels, loading, loadingMore, loadMore, trackView, trackValidView, patchReel, removeReel, removeByAuthor, restoredIndex, cacheKey } = useReelsFeed({ token, viewerId: user?.id || null, authReady: !authLoading, mode: feedMode, profileUserId, initialReelId, seriesId, initialMediaIndex });
@@ -75,11 +76,11 @@ export default function ReelsPage() {
     if (!seriesId || loading || seriesStarted.current || !reels.length) return;
     seriesStarted.current = true;
     const idx = Math.max(0, reels.findIndex((r) => r.id === initialReelId));
-    if (idx > 0) setTimeout(() => { const el = itemRefs.current[idx]; const c = containerRef.current; if (el && c) c.scrollTop = el.offsetTop; }, 50);
+    if (idx > 0) setActiveIndex(idx);
   }, [seriesId, loading, reels, initialReelId]);
   useEffect(() => {
     if (!autoNext) return;
-    if (autoNext.secondsLeft <= 0) { itemRefs.current[autoNext.toIndex]?.scrollIntoView({ behavior: "smooth" }); setAutoNext(null); return; }
+    if (autoNext.secondsLeft <= 0) { setActiveIndex(autoNext.toIndex); setAutoNext(null); return; }
     const t = setTimeout(() => setAutoNext((a) => (a ? { ...a, secondsLeft: a.secondsLeft - 1 } : null)), 1000);
     return () => clearTimeout(t);
   }, [autoNext]);
@@ -90,30 +91,12 @@ export default function ReelsPage() {
   /* Restaurar la posición del feed al volver de un perfil / comentarios */
   const restoredRef = useRef(false);
   useEffect(() => {
-    if (restoredRef.current || loading || !restoredIndex || !containerRef.current) return;
+    if (restoredRef.current || loading || !restoredIndex) return;
     restoredRef.current = true;
-    const apply = () => { const el = itemRefs.current[restoredIndex]; const c = containerRef.current; if (el && c) { c.scrollTop = el.offsetTop; } };
-    apply(); setActiveIndex(restoredIndex);
-    const raf = requestAnimationFrame(apply); const t = setTimeout(apply, 120);
-    return () => { cancelAnimationFrame(raf); clearTimeout(t); };
+    setActiveIndex(Math.min(restoredIndex, Math.max(0, reels.length - 1)));
   }, [loading, restoredIndex]);
   useEffect(() => { if (restoredIndex && !restoredRef.current) return; rememberFeedPosition(cacheKey, activeIndex); }, [activeIndex, cacheKey]);
-
-  /* Active reel tracking via IntersectionObserver */
-  useEffect(() => {
-    const root = containerRef.current;
-    if (!root || reels.length === 0) return;
-    const obs = new IntersectionObserver((entries) => {
-      entries.forEach((en) => {
-        if (en.intersectionRatio >= 0.6) {
-          const i = Number(en.target.dataset.index);
-          if (!Number.isNaN(i)) setActiveIndex(i);
-        }
-      });
-    }, { root, threshold: [0.6] });
-    itemRefs.current.forEach((el) => el && obs.observe(el));
-    return () => obs.disconnect();
-  }, [reels.length, tab]);
+  useEffect(() => { if (reels.length && activeIndex > reels.length - 1) setActiveIndex(reels.length - 1); }, [reels.length]);
 
   useEffect(() => {
     const r = reels[activeIndex];
@@ -121,22 +104,22 @@ export default function ReelsPage() {
     if (activeIndex >= reels.length - 3) loadMore();
   }, [activeIndex, reels.length]);
 
-  /* Historias + rail: aparecen progresivamente con el gesto de subir (en cualquier reel) y se ocultan al bajar */
+  /* Historias + rail + «Continuar viendo»: aparecen con el gesto de bajar (hacia el anterior) y se ocultan al avanzar */
   const reveal = useMotionValue(1);
   const [chromeOn, setChromeOn] = useState(true);
-  const scrollMeta = useRef({ top: 0, timer: null });
+  const scrollMeta = useRef({ timer: null });
   const syncChrome = useCallback(() => { const on = reveal.get() > 0.02; setChromeOn((v) => (v === on ? v : on)); }, [reveal]);
-  const onReelsScroll = (e) => {
-    const top = e.currentTarget.scrollTop;
-    const m = scrollMeta.current; const delta = m.top - top; m.top = top;
-    reveal.set(top <= 2 ? 1 : Math.min(1, Math.max(0, reveal.get() + delta / 180)));
+  const onPagerDrag = (delta) => {
+    const m = scrollMeta.current;
+    reveal.set(Math.min(1, Math.max(0, reveal.get() + delta / 180)));
     syncChrome();
     clearTimeout(m.timer);
     m.timer = setTimeout(() => { const v = reveal.get(); if (v > 0 && v < 1) animate(reveal, v >= 0.5 ? 1 : 0, { duration: 0.18, onComplete: syncChrome }); }, 140);
   };
+  useEffect(() => { if (activeIndex === 0) { reveal.set(1); setChromeOn(true); } }, [activeIndex]);
 
   const prevTab = useRef(tab);
-  useEffect(() => { if (prevTab.current === tab) return; prevTab.current = tab; setActiveIndex(0); if (containerRef.current) containerRef.current.scrollTop = 0; scrollMeta.current.top = 0; reveal.set(1); setChromeOn(true); }, [tab]);
+  useEffect(() => { if (prevTab.current === tab) return; prevTab.current = tab; setActiveIndex(0); reveal.set(1); setChromeOn(true); }, [tab]);
 
   /* Deep-link from notifications: /reels?id=X&comments=1 opens the comments sheet */
   const openedCommentsRef = useRef(false);
@@ -151,8 +134,7 @@ export default function ReelsPage() {
     const onKey = (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        const next = Math.max(0, Math.min(reels.length - 1, activeIndex + (e.key === "ArrowDown" ? 1 : -1)));
-        itemRefs.current[next]?.scrollIntoView({ behavior: "smooth" });
+        setActiveIndex((i) => Math.max(0, Math.min(reels.length - 1, i + (e.key === "ArrowDown" ? 1 : -1))));
       } else if (e.key === "m") setGlobalMuted((m) => !m);
     };
     window.addEventListener("keydown", onKey);
@@ -197,12 +179,13 @@ export default function ReelsPage() {
   };
   const swipeLeft = (reel) => { const uid = reel.author?.id || reel.user_id; if (uid) navigate(`/profile/${uid}/reels`); };
   const swipeRight = () => navigate(-1);
-  const openFromHistory = (r) => { setHistoryOpen(false); navigate(`/reels?id=${r.id}`); };
+  const openFromHistory = (r) => { setHistoryOpen(false); navigate(r.resume_position > 0 && !r.completed ? `/reels?id=${r.id}&t=${Math.floor(r.resume_position)}` : `/reels?id=${r.id}`); };
+  const cwVisible = chromeOn && !loading && reels.length > 0 && !(initialReelId && activeIndex === 0); // al abrir un reel concreto no se tapa con la franja
 
   const topPad = "calc(var(--safe-top) + 8px)";
 
   return (
-    <div className="fixed inset-0 reels-surface overflow-hidden" data-testid="reels-page">
+    <div ref={containerRef} className="fixed inset-0 reels-surface overflow-hidden" data-testid="reels-page">
       {/* Header */}
       <div className="absolute top-0 inset-x-0 z-30 flex items-center justify-between px-3 pb-3 bg-gradient-to-b from-black/40 via-black/15 to-transparent reel-chrome pointer-events-none [&>*]:pointer-events-auto" style={{ paddingTop: topPad }} data-no-safe-top>
         {(profileMode || longMode) ? (
@@ -231,7 +214,7 @@ export default function ReelsPage() {
       </div>
 
       {!profileMode && !longMode && tab !== "lives" && tab !== "series" && <ReelsStoriesStrip token={token} user={user} visible={chromeOn && !loading && reels.length > 0} reveal={reveal} />}
-      {!profileMode && !longMode && tab !== "lives" && tab !== "series" && <ContinueWatchingRow token={token} variant="reels" visible={chromeOn && !loading && reels.length > 0} reveal={reveal} />}
+      {!profileMode && !longMode && tab !== "lives" && tab !== "series" && <ContinueWatchingRow token={token} variant="reels" visible={cwVisible} reveal={reveal} />}
       <ReelsQuickRail token={token} user={user} visible={!profileMode && !longMode && tab !== "lives" && tab !== "series" && !loading && chromeOn} reveal={reveal} onOpenChange={setRailSheetOpen} />
 
       {tab === "series" ? (
@@ -242,12 +225,15 @@ export default function ReelsPage() {
         ) : reels.length === 0 ? (
           <EmptyReels profileMode={profileMode} following={tab === "following"} onCreate={() => navigate("/camera")} onForYou={() => setTab("for_you")} />
         ) : (
-          <div ref={containerRef} onScroll={onReelsScroll} className="h-full overflow-y-scroll snap-y snap-mandatory scrollbar-none" style={{ WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }} data-testid="reels-scroller">
-            {reels.map((reel, index) => (
-              <div key={reel._key || reel.id} ref={(el) => (itemRefs.current[index] = el)} data-index={index} className="h-full w-full snap-start snap-always">
-                {Math.abs(index - activeIndex) <= 2 ? (
+          <>
+            <ReelsPager rootRef={containerRef} count={reels.length} index={activeIndex} onIndexChange={setActiveIndex} onDrag={onPagerDrag}
+              renderItem={(index, { isActive, isNear }) => {
+                const reel = reels[index]; if (!reel) return null;
+                // Activo ±1 montan el <video> (el siguiente precargado, el anterior disponible); ±2 solo su miniatura → límite de memoria.
+                return isActive || isNear ? (
                   <ReelItem
-                    reel={reel} isActive={index === activeIndex} isNear={Math.abs(index - activeIndex) === 1}
+                    key={reel._key || reel.id}
+                    reel={reel} isActive={isActive} isNear={isNear}
                     globalMuted={globalMuted} onToggleMute={() => setGlobalMuted((m) => !m)}
                     onLike={handleLike} onFollow={handleFollow} onShare={setShareFor} onSave={handleSave}
                     onOpenComments={setCommentsFor} onMinimize={handleMinimize}
@@ -255,14 +241,14 @@ export default function ReelsPage() {
                     onSwipeLeft={swipeLeft} onSwipeRight={swipeRight} currentUserId={user?.id}
                     longMode={longMode} token={token} onOpenChapters={(r, seek) => setChaptersFor({ reel: r, seek })}
                     noLoop={!!seriesId} onEnded={() => onEndedInSeries(index)} suspended={railSheetOpen} onValidView={trackValidView}
+                    startAt={initialStartAt && reel.id === initialReelId ? initialStartAt : null}
                   />
                 ) : (
-                  <div className="h-full w-full reels-surface bg-center bg-cover opacity-70" style={{ backgroundImage: reel.poster_url || reel.thumbnail_url ? `url(${reel.poster_url || reel.thumbnail_url})` : undefined }} />
-                )}
-              </div>
-            ))}
+                  <div className="h-full w-full reels-surface bg-center bg-cover opacity-70" style={{ backgroundImage: reel.poster_url || reel.thumbnail_url ? `url(${reel.poster_url || reel.thumbnail_url})` : undefined }} data-testid={`reel-poster-${reel.id}`} />
+                );
+              }} />
             {loadingMore && <div className="absolute bottom-24 inset-x-0 grid place-items-center pointer-events-none"><Loader2 className="w-5 h-5 text-white/70 animate-spin" /></div>}
-          </div>
+          </>
         )
       ) : (
         <LivesGrid token={token} navigate={navigate} />

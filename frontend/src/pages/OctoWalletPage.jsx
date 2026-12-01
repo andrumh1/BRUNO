@@ -30,15 +30,15 @@ const BalanceCard = ({ cur, data, accent }) => (
 
 const StreakCard = ({ streak }) => {
   const st = streak.config || {};
-  const unit = OCTO_UNIT[streak.currency] || "Plata";
+  const unit = __t(OCTO_UNIT[streak.currency] || "Plata");
   return (
     <div className="rounded-2xl border p-4 flex items-center gap-4 bg-orange-500/5 border-orange-500/30" data-testid="octo-streak">
       <div className="w-12 h-12 rounded-full grid place-items-center bg-orange-500/15 text-orange-600 shrink-0"><Flame className="w-6 h-6" /></div>
       <div className="min-w-0 flex-1">
-        <p className="font-bold text-sm">Racha: <span data-testid="octo-streak-days">{streak.current}</span> {streak.current === 1 ? "día" : __t("días")} seguidos {streak.today_counted ? <span className="text-[10px] font-semibold text-emerald-600 ml-1" data-testid="octo-streak-today">{__t("· hoy ya cuenta")}</span> : <span className="text-[10px] font-semibold text-orange-600 ml-1" data-testid="octo-streak-pending">{__t("· interactúa hoy para no perderla")}</span>}</p>
+        <p className="font-bold text-sm">{__t("Racha:")} <span data-testid="octo-streak-days">{streak.current}</span> {streak.current === 1 ? __t("día") : __t("días")} {__t("seguidos")} {streak.today_counted ? <span className="text-[10px] font-semibold text-emerald-600 ml-1" data-testid="octo-streak-today">{__t("· hoy ya cuenta")}</span> : <span className="text-[10px] font-semibold text-orange-600 ml-1" data-testid="octo-streak-pending">{__t("· interactúa hoy para no perderla")}</span>}</p>
         <p className="text-[11px] text-muted-foreground" data-testid="octo-streak-next">
-          {streak.today_counted && streak.today_bonus > 0 ? `Hoy ganaste +${streak.today_bonus} ${unit}. ` : ""}
-          {streak.next_bonus > 0 ? `Mañana (día ${streak.next_days}): +${streak.next_bonus} ${unit}.` : `Desde el día ${st.start_day}: +${st.base} ${unit}, sube +${st.step} por día hasta +${st.max}.`} {__t("Un día sin actividad la reinicia. Mejor racha:")} {streak.best}.
+          {streak.today_counted && streak.today_bonus > 0 ? `${__t("Hoy ganaste +{n} {unit}.", { n: streak.today_bonus, unit })} ` : ""}
+          {streak.next_bonus > 0 ? __t("Mañana (día {d}): +{n} {unit}.", { d: streak.next_days, n: streak.next_bonus, unit }) : __t("Desde el día {d}: +{base} {unit}, sube +{step} por día hasta +{max}.", { d: st.start_day, base: st.base, unit, step: st.step, max: st.max })} {__t("Un día sin actividad la reinicia. Mejor racha:")} {streak.best}.
         </p>
       </div>
     </div>
@@ -175,21 +175,21 @@ export default function OctoWalletPage() {
                 {r.max_per_day != null && <span className="text-[10px] text-muted-foreground tabular-nums w-14 text-right" title={__t("veces hoy / tope diario")} data-testid={`octo-earn-today-${ev}`}>{got}/{r.max_per_day}</span>}
               </li>); })}
           </ul>
-          <p className="text-[11px] text-muted-foreground">{__t("Las views válidas son las de siempre: ≥50 % reproducido y una por persona cada 30 min. Los topes diarios se reinician a las")} {config.day_reset || "00:00 UTC"}. Octo Plata y Octo Bronce se usan dentro de BRUNO; solo Octo Oro es dinero.</p>
+          <p className="text-[11px] text-muted-foreground">{__t("Las views válidas son las de siempre: ≥50 % reproducido y una por persona cada 30 min. Los topes diarios se reinician a las {reset}. Octo Plata y Octo Bronce se usan dentro de BRUNO; solo Octo Oro es dinero.", { reset: config.day_reset || "00:00 UTC" })}</p>
         </section>
 
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <p className="font-semibold text-sm">{__t("Movimientos")}</p>
             <div className="ml-auto flex gap-1" data-testid="octo-history-filter">
-              {["all", "A", "B", "C"].map((f) => <button key={f} onClick={() => setFilter(f)} className={`h-7 px-2.5 rounded-full text-xs font-semibold ${filter === f ? "bg-primary text-primary-foreground" : "bg-muted"}`} data-testid={`octo-filter-${f}`}>{f === "all" ? "Todos" : OCTO_UNIT[f]}</button>)}
+              {["all", "A", "B", "C"].map((f) => <button key={f} onClick={() => setFilter(f)} className={`h-7 px-2.5 rounded-full text-xs font-semibold ${filter === f ? "bg-primary text-primary-foreground" : "bg-muted"}`} data-testid={`octo-filter-${f}`}>{f === "all" ? __t("Todos") : __t(OCTO_UNIT[f])}</button>)}
             </div>
           </div>
           {items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="octo-history-empty">{__t("Aún no hay movimientos.")}</p> : (
             <ul className="divide-y rounded-2xl border" data-testid="octo-history">
               {items.map((h) => (
                 <li key={`${h.source}-${h.id}`} className="flex items-center gap-3 px-3 py-2.5 text-sm" data-testid={`octo-move-${h.id}`}>
-                  <span className={`w-12 h-9 shrink-0 rounded-full grid place-items-center text-[9px] font-black border ${CUR_STYLE[h.currency]}`} data-testid={`octo-move-cur-${h.id}`}>{OCTO_UNIT[h.currency] || h.currency}</span>
+                  <span className={`w-12 h-9 shrink-0 rounded-full grid place-items-center text-[9px] font-black border ${CUR_STYLE[h.currency]}`} data-testid={`octo-move-cur-${h.id}`}>{__t(OCTO_UNIT[h.currency] || h.currency)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{h.concept}</p>
                     <p className="text-[11px] text-muted-foreground">{new Date(h.created_at).toLocaleString(numberLocale())}{h.status && h.status !== "available" && h.status !== "paid" ? ` · ${h.status}` : ""}</p>

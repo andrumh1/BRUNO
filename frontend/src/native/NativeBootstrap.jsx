@@ -6,6 +6,7 @@
  */
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { initNativeShareTarget } from '@/native/shareTarget';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNativePush } from '@/native/useNativePush';
 import { isNative, isIOS } from '@/native/capacitor';
@@ -80,7 +81,7 @@ export default function NativeBootstrap() {
     });
     const urlOpen = App.addListener('appUrlOpen', ({ url }) => {
       const path = pathFromDeepLink(url);
-      if (!path) return;
+      if (!path || path === '/share') return; // «…://share» = señal de la Share Extension; la atiende initNativeShareTarget
       if (path.startsWith('/auth/done')) { pollNativeHandoffNow(); navigate('/dashboard', { replace: true }); return; }
       navigate(path);
     });
@@ -95,11 +96,13 @@ export default function NativeBootstrap() {
       } catch (_) { /* login() nunca lanza en la práctica; si fallara, el usuario sigue en /login */ }
     };
     window.addEventListener('bruno:native-session', onNativeSession);
-    App.getLaunchUrl?.().then((r) => { const p = r?.url && pathFromDeepLink(r.url); if (p && p !== '/') navigate(p); }).catch(() => {});
+    App.getLaunchUrl?.().then((r) => { const p = r?.url && pathFromDeepLink(r.url); if (p && p !== '/' && p !== '/share') navigate(p); }).catch(() => {});
+    const shareSub = initNativeShareTarget((path) => navigate(path));
     return () => {
       observer?.disconnect();
       window.removeEventListener('bruno:native-session', onNativeSession);
       kbShow.then((h) => h.remove()); kbHide.then((h) => h.remove()); urlOpen.then((h) => h.remove()); stateSub.then((h) => h.remove());
+      shareSub?.();
     };
   }, []); // eslint-disable-line
 

@@ -230,7 +230,8 @@ async def purchase_octo(card_id: str, body: OctoBody, user: User = Depends(get_c
     q = await quote(card, user, body.market, body.with_template)
     total_octo = q["totals"]["octo_a"]
     idem = f"card_activation:{card_id}" + (":tpl" if q["with_template"] else "")
-    note = f"Activación de tarjeta {card['card_type']} · {card.get('title') or 'tarjeta'}"
+    tname = next((t["name"]["es"] for t in TYPE_CATALOG if t["id"] == card["card_type"]), card["card_type"])
+    note = f"Activación de tarjeta {tname} · {card.get('title') or 'tarjeta'}"
     try:
         res = await O.spend(user.id, "A", total_octo, idem=idem, kind="card_activation", ref={"card_id": card_id}, note=note)
         if res.get("duplicate"):

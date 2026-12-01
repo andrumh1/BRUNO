@@ -253,3 +253,37 @@ Versión: Xcode → General → *Version* (`MARKETING_VERSION`) y *Build* (`CURR
 | iPhone Safari | ❌ | ❌ | ❌ → QR / enlace |
 
 **Última actualización:** Fase 86 · Junio 2026
+
+## 13. Compartir HACIA BRUNO desde otras apps (fotos, videos, enlaces → compositor)
+
+La web ya es destino de «Compartir» en Android/Chrome instalada como PWA (`manifest.json share_target` + `sw.js`).
+En la app nativa lo hace Capacitor; **todo el código ya está en el repo**, solo falta el paso de Xcode en iOS.
+
+| Pieza | Dónde | Estado |
+|---|---|---|
+| Plugin Android `@capgo/capacitor-share-target` (ya en `package.json`, `capacitor.settings.gradle`, `capacitor.build.gradle`) | `frontend/android/` | ✅ |
+| Intent-filters `SEND` / `SEND_MULTIPLE` para `text/*`, `image/*`, `video/*` | `android/app/src/main/AndroidManifest.xml` | ✅ |
+| Puente JS (ambas plataformas → mismo evento `shareReceived` → `/compose?shared=1` con los archivos ya cargados) | `src/native/shareTarget.js`, `src/lib/shareTarget.js`, `src/native/NativeBootstrap.jsx` | ✅ |
+| Plugin local iOS `BrunoShareTarget` + controlador que lo registra | `ios/App/App/BrunoShareTargetPlugin.swift`, `ios/App/App/BrunoViewController.swift`, `Main.storyboard` (customClass) | ✅ archivos listos · 🧑‍💻 añadir al target en Xcode |
+| Share Extension (copia fotos/videos al App Group, guarda enlaces/texto y abre `com.brunocard.app://share`) | `ios/App/ShareExtension/ShareViewController.swift`, `Info.plist`, `ShareExtension.entitlements` | ✅ archivos listos · 🧑‍💻 crear el target en Xcode |
+| App Group `group.com.brunocard.app` | `ios/App/App/App.entitlements` (ya añadido) | 🧑‍💻 crearlo en el Apple Developer Portal y activarlo en ambos targets |
+
+### Android — nada más que hacer
+`yarn native:build && yarn native:apk`. Al compartir una foto/video/enlace desde Galería, Chrome, WhatsApp…, BRUNO aparece
+en la hoja de compartir y abre el compositor con el contenido cargado (varias fotos/videos → una publicación en grupo).
+
+### iOS — 5 pasos en Xcode (una sola vez)
+1. `yarn native:build && yarn native:open:ios`. En el navegador del proyecto, **arrastra** `ios/App/App/BrunoShareTargetPlugin.swift`
+   y `ios/App/App/BrunoViewController.swift` dentro del grupo `App` (marcar «Add to targets: App»).
+2. **File → New → Target → Share Extension**, nombre exactamente `ShareExtension`, lenguaje Swift, sin UI (o borra el storyboard que cree).
+   Reemplaza los archivos que genera por los de `ios/App/ShareExtension/` (ShareViewController.swift, Info.plist, ShareExtension.entitlements).
+   Bundle ID: `com.brunocard.app.ShareExtension`. Deployment target igual al de la app.
+3. **Signing & Capabilities** en los targets `App` y `ShareExtension` → «+ Capability» → **App Groups** → marca `group.com.brunocard.app`
+   (créalo si no existe; el Portal lo asocia al equipo).
+4. En el target `ShareExtension` → Build Settings → `Code Signing Entitlements` = `ShareExtension/ShareExtension.entitlements`.
+5. `cd ios/App && pod install` (el Podfile ya incluye `CapgoCapacitorShareTarget`), compila e instala en un iPhone real.
+
+### Prueba en teléfono real
+- Fotos → selecciona 2 fotos y 1 video → Compartir → BRUNO → el compositor abre con los 3 archivos (carrusel) listo para publicar.
+- Safari/Chrome → Compartir una página → BRUNO → el enlace aparece en el texto y debajo su vista previa (título, imagen).
+- Si la app estaba cerrada, también funciona: el plugin entrega el contenido al arrancar.

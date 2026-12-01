@@ -15,6 +15,17 @@ import {
 } from "lucide-react";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
+/* Textos generados por el servidor de puntos (español) → idioma de la interfaz */
+export const pointsText = (txt) => {
+  if (!txt) return txt;
+  let m = txt.match(/^Check-in diario \(día (\d+)\)(?: - (.*))?$/);
+  if (m) return __t("Check-in diario (día {n})", { n: m[1] }) + (m[2] ? ` - ${pointsText(m[2])}` : "");
+  m = txt.match(/^¡Racha de (\d+) días! \+(\d+) puntos bonus$/);
+  if (m) return __t("¡Racha de {n} días! +{b} puntos bonus", { n: m[1], b: m[2] });
+  m = txt.match(/^Puntos por: (.*)$/);
+  if (m) return __t("Puntos por: {what}", { what: m[1] });
+  return __t(txt);
+};
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
 // Points Widget - Compact version for header/sidebar
@@ -101,7 +112,7 @@ export const DailyCheckIn = ({ onCheckIn }) => {
         <div className="text-green-500 text-2xl mb-2">✓</div>
         <p className="text-sm text-green-600 font-medium">{__t("¡Ya hiciste check-in hoy!")}</p>
         <p className="text-xs text-muted-foreground mt-1">
-          Racha: {result.streak_days} días 🔥
+          {__t("Racha: {n} días 🔥", { n: result.streak_days })}
         </p>
       </div>
     );
@@ -111,13 +122,13 @@ export const DailyCheckIn = ({ onCheckIn }) => {
     return (
       <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 text-center animate-in zoom-in">
         <div className="text-4xl mb-2">🎉</div>
-        <p className="text-lg font-bold text-primary">+{result.points_earned} puntos</p>
+        <p className="text-lg font-bold text-primary">{__t("+{n} puntos", { n: result.points_earned })}</p>
         <p className="text-sm text-muted-foreground mt-1">
-          Racha: {result.streak_days} días 🔥
+          {__t("Racha: {n} días 🔥", { n: result.streak_days })}
         </p>
         {result.bonus_message && (
           <p className="text-xs text-yellow-600 mt-2 font-medium">
-            {result.bonus_message}
+            {pointsText(result.bonus_message)}
           </p>
         )}
       </div>
@@ -202,10 +213,10 @@ export const PointsPage = () => {
           <div className="relative z-10">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="text-white/70 text-sm">Nivel {points.level.level}</p>
+                <p className="text-white/70 text-sm">{__t("Nivel")} {points.level.level}</p>
                 <h2 className="text-2xl font-bold flex items-center gap-2">
                   <span className="text-3xl">{points.level.badge}</span>
-                  {points.level.name}
+                  {__t(points.level.name)}
                 </h2>
               </div>
               <div className="text-right">
@@ -217,8 +228,8 @@ export const PointsPage = () => {
             {points.next_level && (
               <div>
                 <div className="flex justify-between text-sm text-white/70 mb-1">
-                  <span>Progreso a {points.next_level.name}</span>
-                  <span>{points.points_to_next_level} pts restantes</span>
+                  <span>{__t("Progreso a")} {__t(points.next_level.name)}</span>
+                  <span>{points.points_to_next_level} {__t("pts restantes")}</span>
                 </div>
                 <div className="h-2 bg-white/20 rounded-full overflow-hidden">
                   <div 
@@ -268,8 +279,8 @@ export const PointsPage = () => {
             }`}
           >
             {tab === "overview" && __t("Cómo ganar")}
-            {tab === "leaderboard" && "Ranking"}
-            {tab === "history" && "Historial"}
+            {tab === "leaderboard" && __t("Ranking")}
+            {tab === "history" && __t("Historial")}
           </button>
         ))}
       </div>
@@ -294,7 +305,7 @@ export const PointsPage = () => {
             <div key={`item-${i}`} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
               <div className="flex items-center gap-3">
                 <span className="text-xl">{item.icon}</span>
-                <span className="text-sm">{item.action}</span>
+                <span className="text-sm">{__t(item.action)}</span>
               </div>
               <span className="text-sm font-bold text-primary">+{item.points}</span>
             </div>
@@ -330,7 +341,7 @@ export const PointsPage = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium truncate">{user.username}</p>
-                <p className="text-xs text-muted-foreground">{user.level.name}</p>
+                <p className="text-xs text-muted-foreground">{__t(user.level.name)}</p>
               </div>
               <div className="text-right">
                 <p className="font-bold text-primary">{user.total_points.toLocaleString()}</p>
@@ -355,7 +366,7 @@ export const PointsPage = () => {
             history.map((tx, i) => (
               <div key={tx.id || i} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                 <div>
-                  <p className="text-sm font-medium">{tx.description}</p>
+                  <p className="text-sm font-medium">{pointsText(tx.description)}</p>
                   <p className="text-xs text-muted-foreground">
                     {new Date(tx.created_at).toLocaleDateString(dateLocale(), {
                       day: 'numeric',
