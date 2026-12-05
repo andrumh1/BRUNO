@@ -506,22 +506,12 @@ async def piup_stripe_webhook(request: Request):
     if not api_key:
         raise HTTPException(status_code=503, detail="Stripe not configured")
 
-    from emergentintegrations.payments.stripe.checkout import StripeCheckout
-    host_url = str(request.base_url).rstrip("/")
-    webhook_url = f"{host_url}/api/piup/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
-
-    body = await request.body()
-    sig = request.headers.get("Stripe-Signature", "")
-
-    try:
-        event = await stripe_checkout.handle_webhook(body, sig)
-    except Exception as e:
-        logger.error(f"PIUP Stripe webhook signature/parse error: {e}")
-        raise HTTPException(status_code=400, detail="Invalid Stripe payload")
-
-    session_id = getattr(event, "session_id", None)
-    payment_status = getattr(event, "payment_status", None) or "unknown"
+    # FAIL-CLOSED (Fase 1): firma verificada obligatoria; sin secreto → 400 y registro del intento.
+    from utils.stripe_webhook_guard import verify_stripe_webhook
+    raw = await verify_stripe_webhook(request, route="/api/piup/webhook/stripe")
+    obj = (raw.get("data") or {}).get("object") or {}
+    session_id = obj.get("id") if str(obj.get("object") or "") == "checkout.session" else None
+    payment_status = obj.get("payment_status") or "unknown"
 
     if not session_id:
         return {"received": True, "ignored": True}

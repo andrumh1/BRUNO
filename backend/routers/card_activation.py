@@ -91,18 +91,20 @@ async def requires_activation(card: dict) -> bool:
     return not await entitlement_of(card["id"])
 
 
-async def grant_entitlement(*, user_id: str, card_id: str, card_type: str, paid_via: str, ledger_id: Optional[str], amount_minor: int, currency: str, octo_a: int = 0, template_id: Optional[str] = None, market: str = "US") -> dict:
-    """Idempotente: un derecho activo por tarjeta. Registra el pedido en /admin/pedidos y avisa al dueño (notificación interna)."""
+async def grant_entitlement(*, user_id: str, card_id: str, card_type: str, paid_via: str, ledger_id: Optional[str], amount_minor: int, currency: str, octo_a: int = 0, template_id: Optional[str] = None, market: str = "US", channel_tx_id: Optional[str] = None) -> dict:
+    """Idempotente: un derecho activo por tarjeta, concedido por la capa única (services/entitlements). Registra el pedido en /admin/pedidos y avisa al dueño."""
+    from services import entitlements as ENT
     existing = await entitlement_of(card_id)
     if existing:
         return existing
     ts = _now().isoformat()
-    ent = {"id": str(uuid.uuid4()), "user_id": user_id, "card_id": card_id, "card_type": card_type, "status": "active", "paid_via": paid_via, "ledger_id": ledger_id,
-           "amount_minor": amount_minor, "currency": currency, "octo_a": octo_a, "market": market, "template_id": template_id, "created_at": ts}
-    try:
-        await db.card_entitlements.insert_one(dict(ent))
-    except Exception:  # carrera: otro proceso lo creó
-        return await entitlement_of(card_id) or ent
+    channel = ENT.PAID_VIA_TO_CHANNEL.get(paid_via, "legacy")
+    res = await ENT.grant(user_id=user_id, product="card_activation", target_kind="card", target_id=card_id, option=card_type, channel=channel, channel_tx_id=channel_tx_id,
+                          ledger_id=ledger_id, amount_minor=amount_minor, currency=currency, meta={"market": market, "template_id": template_id, "octo_a": octo_a},
+                          legacy_extra={"currency": currency, "octo_a": octo_a, "market": market, "template_id": template_id, "legacy_paid_via": paid_via if paid_via not in ENT.PAID_VIA_TO_CHANNEL else None})
+    ent = res["legacy"] or res["entitlement"]
+    if not res["created"]:
+        return ent
     if paid_via != "legacy":
         u = await db.users.find_one({"id": user_id}, {"_id": 0, "name": 1, "email": 1, "username": 1})
         card = await db.cards.find_one({"id": card_id}, {"_id": 0, "title": 1, "card_design": 1}) or {}
@@ -247,11 +249,11 @@ async def purchase_octo(card_id: str, body: OctoBody, user: User = Depends(get_c
                                             "session_id": None, "payment_intent": f"octo:{ledger_id}", "quantity": 1, "subtotal_minor": usd_minor, "shipping_minor": 0, "discount_minor": 0, "discount_code": None, "total_minor": usd_minor,
                                             "fee_minor": 0, "fee_pct": 0, "seller_net_minor": 0, "platform_revenue_minor": 0, "refunded_minor": 0, "disputed": False, "octo_a_spent": total_octo, "name": note,
                                             "meta": {"card_id": card_id, "card_type": card["card_type"], "template_id": q["preset"] if q["with_template"] else None}, "created_at": ts, "paid_at": ts, "updated_at": ts})
-        ent = await grant_entitlement(user_id=user.id, card_id=card_id, card_type=card["card_type"], paid_via="octo_a", ledger_id=ledger_id, amount_minor=usd_minor, currency="usd", octo_a=total_octo, template_id=q["preset"] if q["with_template"] else None, market=body.market)
+        ent = await grant_entitlement(user_id=user.id, card_id=card_id, card_type=card["card_type"], paid_via="octo_a", ledger_id=ledger_id, amount_minor=usd_minor, currency="usd", octo_a=total_octo, template_id=q["preset"] if q["with_template"] else None, market=body.market, channel_tx_id=idem)
         if q["with_template"]:
             from routers.premium_templates import grant_license
             from utils import premium_templates as PT
-            await grant_license(user_id=user.id, card_id=card_id, template_id=q["preset"], paid_via="octo_a", ledger_id=ledger_id, amount_minor=PT.PRICE_USD_MINOR)
+            await grant_license(user_id=user.id, card_id=card_id, template_id=q["preset"], paid_via="octo_a", ledger_id=ledger_id, amount_minor=PT.PRICE_USD_MINOR, channel_tx_id=idem)
     except Exception as e:  # noqa: BLE001
         await O.credit(user.id, "A", total_octo, idem=f"{idem}:refund", kind="card_activation_refund", ref={"card_id": card_id}, note="Reverso: activación no registrada")
         await db.octo_movements.update_one({"idem": idem}, {"$set": {"status": "reversed"}})

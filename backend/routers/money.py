@@ -675,18 +675,18 @@ async def _fulfil(entry: dict):
         await db.mall_stores.update_one({"id": m["store_id"], "status": "pending_payment"}, {"$set": {"status": "active", "fee_paid": True, "paid_ledger_id": entry["id"], "paid_at": ts, "updated_at": ts}})
     elif k == "premium_template":
         from routers.premium_templates import grant_license
-        await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), gifted_by=entry["buyer_id"] if m.get("gift") else None)
+        await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), gifted_by=entry["buyer_id"] if m.get("gift") else None, channel_tx_id=entry.get("payment_intent"))
     elif k == "card_activation":
         from routers.card_activation import grant_entitlement, entitlement_of
         existing = await entitlement_of(m["card_id"])
         if existing and existing.get("ledger_id") != entry["id"]:
             await _refund_duplicate_activation(entry, existing)
             return
-        await grant_entitlement(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], card_type=m.get("card_type") or "", paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), currency=entry.get("currency") or "usd", template_id=m.get("template_id"))
+        await grant_entitlement(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], card_type=m.get("card_type") or "", paid_via="stripe", ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0), currency=entry.get("currency") or "usd", template_id=m.get("template_id"), channel_tx_id=entry.get("payment_intent"))
         if m.get("template_id"):
             from routers.premium_templates import grant_license
             from utils import premium_templates as PT
-            await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=PT.PRICE_USD_MINOR)
+            await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=PT.PRICE_USD_MINOR, channel_tx_id=entry.get("payment_intent"))
     elif k == "promotion":
         from datetime import timedelta
         ends = (datetime.now(timezone.utc) + timedelta(days=int(m.get("days") or 7))).isoformat()
@@ -1030,6 +1030,7 @@ async def handle_stripe_event(event: dict) -> dict:
     elif t == "charge.refunded":
         refunded = int(obj.get("amount_refunded") or 0)
         pi = obj.get("payment_intent")
+        refunds = []
         # Libro contable: una entrada negativa por reembolso (idempotente por id de reembolso `re_…`). El objeto charge ya no trae `refunds` en las
         # versiones actuales de la API, así que la lista autoritativa se pide a Stripe; solo si falla se usa la clave por cargo+importe.
         try:
@@ -1063,7 +1064,22 @@ async def handle_stripe_event(event: dict) -> dict:
                 await db.piup_orders.update_one({"ledger_id": parent["id"]}, {"$set": {"status": st, "payment_status": st, "refunded_minor": refunded, "updated_at": now_iso()}, "$push": {"history": {"status": st, "at": now_iso(), "by": "stripe"}}})
             if parent["kind"] == "marketplace":
                 await db.marketplace_orders.update_one({"ledger_id": parent["id"]}, {"$set": {"status": st, "updated_at": now_iso()}})
+        # Capa única de derechos: el reembolso del cargo revoca la plantilla/activación de ESA transacción (idempotente por id de reembolso)
+        if refunded and (not parent or refunded >= int(parent.get("total_minor") or 0)):
+            try:
+                from services import entitlements as ENT
+                rid = (refunds[0]["id"] if refunds else None) or f"{obj.get('id')}:{refunded}"
+                n = await ENT.revoke_for_payment_intent(pi, reason="refund", ref={"refund_id": rid, "charge_id": obj.get("id"), "event_id": event.get("id")})
+                if n:
+                    logger.info("entitlements revoked by refund pi=%s n=%s", pi, n)
+            except Exception as e:  # noqa: BLE001
+                logger.error(f"entitlement revoke (refund) failed for {pi}: {e}")
     elif t == "charge.dispute.created":
+        try:
+            from services import entitlements as ENT
+            await ENT.revoke_for_payment_intent(obj.get("payment_intent"), reason="dispute", ref={"dispute_id": obj["id"], "charge_id": obj.get("charge"), "event_id": event.get("id")})
+        except Exception as e:  # noqa: BLE001
+            logger.error(f"entitlement revoke (dispute) failed: {e}")
         try:  # contracargo: entrada negativa ligada a la original (si se gana, charge.dispute.closed registra el ajuste positivo)
             await L.record_refund(idem_base=f"dispute:{obj['id']}", payment_intent=obj.get("payment_intent"), refund_minor=int(obj.get("amount") or 0), kind="chargeback", ref={"dispute_id": obj["id"], "charge_id": obj.get("charge")})
         except Exception as e:
@@ -1072,6 +1088,12 @@ async def handle_stripe_event(event: dict) -> dict:
         await db.marketplace_orders.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"disputed": True, "dispute_status": obj.get("status"), "updated_at": now_iso()}})
         await db.piup_orders.update_many({"payment_intent": obj.get("payment_intent")}, {"$set": {"disputed": True, "dispute_status": obj.get("status"), "updated_at": now_iso()}})
     elif t == "charge.dispute.closed":
+        if obj.get("status") == "won":  # disputa ganada: se restaura el derecho revocado por esa disputa
+            try:
+                from services import entitlements as ENT
+                await ENT.restore_for_payment_intent(obj.get("payment_intent"), reason="dispute_won", ref={"dispute_id": obj["id"], "event_id": event.get("id")})
+            except Exception as e:  # noqa: BLE001
+                logger.error(f"entitlement restore (dispute won) failed: {e}")
         if obj.get("status") == "won":  # disputa ganada: se revierte el contracargo con entradas positivas de ajuste ligadas a las negativas
             async for neg in db.ledger.find({"ref.dispute_id": obj["id"], "source": "chargeback"}, {"_id": 0}):
                 await L.post_entry(idem_key=f"dispute-won:{obj['id']}:{neg['id']}", user_id=neg["user_id"], source="adjustment", gross_minor=-neg["gross_minor"], stripe_fee_minor=0, bruno_fee_minor=-neg["bruno_fee_minor"],
@@ -1115,17 +1137,9 @@ webhook_router = APIRouter(tags=["money"])
 
 @webhook_router.post("/api/stripe/webhook")
 async def stripe_webhook(request: Request):
-    payload = await request.body()
-    sig = request.headers.get("stripe-signature", "")
-    event = None
-    for secret in await SW.stored_secrets():  # STRIPE_WEBHOOK_SECRET (env) y los secretos de endpoints creados por BRUNO
-        try:
-            event = stripe.Webhook.construct_event(payload, sig, secret)
-            break
-        except (stripe.error.SignatureVerificationError, ValueError):
-            continue
-    if event is None:
-        raise HTTPException(status_code=400, detail="Invalid signature")
+    """Webhook canónico. FAIL-CLOSED: STRIPE_WEBHOOK_SECRET (env) + secretos de endpoints creados por BRUNO; sin firma válida → 400 y registro del intento."""
+    from utils.stripe_webhook_guard import verify_stripe_webhook
+    event = await verify_stripe_webhook(request, route="/api/stripe/webhook", extra_secrets=await SW.stored_secrets())
     return await handle_stripe_event(event if isinstance(event, dict) else event.to_dict())
 
 

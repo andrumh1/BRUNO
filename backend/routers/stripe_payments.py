@@ -249,18 +249,14 @@ async def get_subscription(current_user: dict = Depends(_get_user)):
 @router.post("/webhook/stripe")
 async def stripe_webhook(request: Request):
     """Handle Stripe webhook events"""
-    body = await request.body()
-    signature = request.headers.get("Stripe-Signature", "")
-    
-    api_key = os.environ.get("STRIPE_API_KEY")
-    host_url = str(request.base_url).rstrip("/")
-    webhook_url = f"{host_url}api/payments/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=api_key, webhook_url=webhook_url)
-
+    # FAIL-CLOSED (Fase 1): firma verificada obligatoria; sin secreto → 400 y registro del intento.
+    from types import SimpleNamespace
+    from utils.stripe_webhook_guard import verify_stripe_webhook
+    raw = await verify_stripe_webhook(request, route="/api/payments/webhook/stripe")
+    obj = (raw.get("data") or {}).get("object") or {}
+    event = SimpleNamespace(session_id=obj.get("id") if str(obj.get("object") or "") == "checkout.session" else None, payment_status=obj.get("payment_status"))
     try:
-        event = await stripe_checkout.handle_webhook(body, signature)
-        
-        if event.payment_status == "paid":
+        if event.session_id and event.payment_status == "paid":
             # Update transaction
             await db.payment_transactions.update_one(
                 {"session_id": event.session_id, "payment_status": {"$ne": "paid"}},

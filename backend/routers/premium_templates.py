@@ -113,20 +113,21 @@ async def has_license(card_id: str, template_id: str) -> bool:
     return bool(await db.premium_licenses.find_one({"target_kind": kind, "target_id": ref, "template_id": template_id, "status": "active"}, {"_id": 0, "id": 1}))
 
 
-async def grant_license(*, user_id: str, card_id: str, template_id: str, paid_via: str, ledger_id: Optional[str], amount_minor: int, gifted_by: Optional[str] = None) -> dict:
-    """Crea (idempotente) la licencia de UNA plantilla para UNA tarjeta/tienda; si el diseño actual ya usa esa plantilla, queda activa al instante."""
+async def grant_license(*, user_id: str, card_id: str, template_id: str, paid_via: str, ledger_id: Optional[str], amount_minor: int, gifted_by: Optional[str] = None, channel_tx_id: Optional[str] = None) -> dict:
+    """Crea (idempotente) la licencia de UNA plantilla para UNA tarjeta/tienda a través de la capa única de derechos (services/entitlements).
+    Devuelve el documento espejo `premium_licenses` (misma forma de siempre)."""
+    from services import entitlements as ENT
     kind, ref = card_ref(card_id)
     existing = await db.premium_licenses.find_one({"target_kind": kind, "target_id": ref, "template_id": template_id, "status": "active"}, {"_id": 0})
     if existing:
         return existing
-    ts = _now()
-    lic = {"id": str(uuid.uuid4()), "user_id": user_id, "target_kind": kind, "target_id": ref, "card_id": card_id, "template_id": template_id, "template_name": PREMIUM_TEMPLATES[template_id]["name"],
-           "paid_via": paid_via, "ledger_id": ledger_id, "amount_minor": amount_minor, "currency": "octo_a" if paid_via == "octo_a" else "usd", "status": "active", "created_at": ts, "gifted_by": gifted_by}
-    await db.premium_licenses.insert_one(dict(lic))
-    if gifted_by:
+    channel = ENT.PAID_VIA_TO_CHANNEL.get(paid_via, "legacy")
+    res = await ENT.grant(user_id=user_id, product="premium_template", target_kind=kind, target_id=ref, option=template_id, channel=channel, channel_tx_id=channel_tx_id,
+                          ledger_id=ledger_id, amount_minor=amount_minor, currency="octo_a" if paid_via == "octo_a" else "usd",
+                          meta={"card_id": card_id, "gifted_by": gifted_by}, legacy_extra={"card_id": card_id, "template_name": PREMIUM_TEMPLATES[template_id]["name"], "gifted_by": gifted_by, "legacy_paid_via": paid_via if paid_via not in ENT.PAID_VIA_TO_CHANNEL else None})
+    lic = res["legacy"] or res["entitlement"]
+    if res["created"] and gifted_by:
         await notify_gift(user_id, gifted_by, ref, template_id)
-    if kind == "store":
-        await db.mall_stores.update_one({"id": ref, "design.preset": template_id}, {"$set": {"design.licensed": True, "updated_at": ts}})
     return lic
 
 
@@ -197,7 +198,7 @@ async def purchase_with_octo(body: OctoPurchase, current_user: User = Depends(ge
                                             "fee_minor": 0, "fee_pct": 0, "seller_net_minor": 0, "platform_revenue_minor": 0, "refunded_minor": 0, "disputed": False, "octo_a_spent": PRICE_OCTO_A,
                                             "name": f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}", "meta": {"card_id": body.card_id, "template_id": body.template_id, "target_kind": target["kind"], "gift": bool(target.get("gift")), "owner_id": target["owner_id"]},
                                             "created_at": ts, "paid_at": ts, "updated_at": ts})
-        lic = await grant_license(user_id=target["owner_id"], card_id=body.card_id, template_id=body.template_id, paid_via="octo_a", ledger_id=ledger_id, amount_minor=PRICE_USD_MINOR, gifted_by=current_user.id if target.get("gift") else None)
+        lic = await grant_license(user_id=target["owner_id"], card_id=body.card_id, template_id=body.template_id, paid_via="octo_a", ledger_id=ledger_id, amount_minor=PRICE_USD_MINOR, gifted_by=current_user.id if target.get("gift") else None, channel_tx_id=idem)
     except Exception as e:  # noqa: BLE001 — si no pudimos registrar la compra, devolvemos el Oro
         await O.credit(current_user.id, "A", PRICE_OCTO_A, idem=f"{idem}:refund", kind="premium_template_refund", ref={"card_id": body.card_id, "template_id": body.template_id}, note="Reverso: compra premium no registrada")
         await db.octo_movements.update_one({"idem": idem}, {"$set": {"status": "reversed"}})

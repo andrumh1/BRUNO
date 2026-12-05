@@ -1246,19 +1246,16 @@ async def get_checkout_status(session_id: str, request: Request):
 
 @api_router.post("/webhook/stripe")
 async def stripe_webhook(request: Request):
-    """Webhook de Stripe (registro adicional de eventos)."""
-    stripe_checkout = await get_stripe_checkout(request)
-    body = await request.body()
-    sig_header = request.headers.get("Stripe-Signature", "")
-
-    event = await stripe_checkout.handle_webhook(body, sig_header)
-
-    # Podemos registrar el evento o actualizar según sea necesario
-    session_id = event.session_id
-    await db.payment_transactions.update_one(
-        {"session_id": session_id},
-        {"$set": {"payment_status": event.payment_status, "updated_at": datetime.now(timezone.utc).isoformat()}},
-    )
+    """Webhook de Stripe (legado, registro de `payment_transactions`). FAIL-CLOSED: firma verificada obligatoria."""
+    from utils.stripe_webhook_guard import verify_stripe_webhook
+    event = await verify_stripe_webhook(request, route="/api/webhook/stripe")
+    obj = (event.get("data") or {}).get("object") or {}
+    session_id = obj.get("id") if str(obj.get("object") or "") == "checkout.session" else None
+    if session_id:
+        await db.payment_transactions.update_one(
+            {"session_id": session_id},
+            {"$set": {"payment_status": obj.get("payment_status") or "unknown", "updated_at": datetime.now(timezone.utc).isoformat()}},
+        )
 
     return {"received": True}
 
@@ -2761,6 +2758,8 @@ app.include_router(octo_router)
 from routers.creator_gifts import router as creator_gifts_router  # noqa: E402
 app.include_router(creator_gifts_router)
 app.include_router(stripe_webhook_router)
+from routers.entitlements_admin import router as entitlements_admin_router  # noqa: E402
+api_router.include_router(entitlements_admin_router)
 from routers.earnings import router as earnings_router, cron_router as money_cron_router  # noqa: E402
 from routers.billing import router as billing_router  # noqa: E402
 from services.ledger import ensure_indexes as _ledger_indexes  # noqa: E402
@@ -2908,6 +2907,8 @@ async def auth_hardening_startup():
         await db.watch_history.create_index([("user_id", 1), ("post_id", 1)], unique=True)
         await db.watch_history.create_index("expires_at", expireAfterSeconds=0)
         await db.watch_history.create_index([("user_id", 1), ("last_played_at", -1)])
+        from services import entitlements as _ENT
+        await _ENT.ensure_indexes()
         await ensure_indexes()
     except Exception as e:
         logger.error(f"auth startup hardening failed: {e}")

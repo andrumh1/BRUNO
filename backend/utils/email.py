@@ -359,7 +359,7 @@ def verify_email_html(*, name: str, verify_url: str, code: str, hours: int = 24,
     return _shell(t["verify_title"], inner, lang)
 
 
-def _row(label: str, value: str) -> str:
+def _acc_row(label: str, value: str) -> str:
     return f'<tr><td style="padding:4px 14px 4px 0;color:#6b6b6b">{label}</td><td style="padding:4px 0">{escape(value)}</td></tr>'
 
 
@@ -368,7 +368,7 @@ def new_login_html(*, name: str, when: str, device: str, ip: str, settings_url: 
     inner = (
         f'<p style="margin:0 0 10px;font-size:15px">{escape(t["login_intro"].format(name=name))}</p>'
         f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;font-size:14px;color:#1c1c1c">'
-        f'{_row(t["date"], when)}{_row(t["device"], device)}{_row(t["ip"], ip)}</table>'
+        f'{_acc_row(t["date"], when)}{_acc_row(t["device"], device)}{_acc_row(t["ip"], ip)}</table>'
         f'<p style="margin:0 0 10px;font-size:14px">{t["ok"]}</p>'
         f'<p style="margin:0 0 18px;font-size:14px">{t["login_warn"]}</p>'
         f'<p style="margin:0"><a href="{escape(settings_url)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">{t["login_cta"]}</a></p>'
@@ -381,7 +381,7 @@ def session_closed_html(*, name: str, when: str, closed_device: str, by_device: 
     inner = (
         f'<p style="margin:0 0 10px;font-size:15px">{escape(t["closed_intro"].format(name=name))}</p>'
         f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;font-size:14px;color:#1c1c1c">'
-        f'{_row(t["date"], when)}{_row(t["closed_session"], closed_device)}{_row(t["closed_from"], by_device)}{_row(t["ip"], ip)}</table>'
+        f'{_acc_row(t["date"], when)}{_acc_row(t["closed_session"], closed_device)}{_acc_row(t["closed_from"], by_device)}{_acc_row(t["ip"], ip)}</table>'
         f'<p style="margin:0 0 10px;font-size:14px">{t["ok"]}</p>'
         f'<p style="margin:0 0 18px;font-size:14px">{t["closed_warn"]}</p>'
         f'<p style="margin:0"><a href="{escape(settings_url)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:700;font-size:14px">{t["closed_cta"]}</a></p>'

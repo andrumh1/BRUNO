@@ -384,15 +384,9 @@ async def payment_status(order_id: str, session_id: Optional[str] = None, id: Op
 
 @router.post("/payments/stripe/webhook")
 async def stripe_webhook(request: Request):
-    body = await request.body()
-    secret = os.environ.get("STRIPE_WEBHOOK_SECRET")
-    try:
-        if secret:
-            event = stripe.Webhook.construct_event(body, request.headers.get("Stripe-Signature", ""), secret)
-        else:
-            event = json.loads(body)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Firma inválida")
+    """FAIL-CLOSED (Fase 1): sin secreto configurado o sin firma válida → 400 y el intento queda en `webhook_rejections`. Nunca se procesa JSON sin firmar."""
+    from utils.stripe_webhook_guard import verify_stripe_webhook
+    event = await verify_stripe_webhook(request, route="/api/bruno-service/payments/stripe/webhook")
     eid = event.get("id") if isinstance(event, dict) else event.id
     try:
         await db.service_payment_events.insert_one({"_id": f"stripe:{eid}", "received_at": _now().isoformat()})
