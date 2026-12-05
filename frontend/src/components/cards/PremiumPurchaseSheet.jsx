@@ -2,11 +2,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import { CreditCard, Coins, Loader2, Sparkles, Check, Lock } from "lucide-react";
+import { CreditCard, Coins, Loader2, Sparkles, Check, Lock, ShoppingBag } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
+import { useStoreBilling, storeErrorMsg } from "@/hooks/useStoreBilling";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { premiumTemplate, PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates";
 import { fmtOcto } from "@/components/octo/octoFormat";
@@ -18,6 +19,7 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId: r
   const { token } = useAuth();
   const cardId = gift && rawCardId && !String(rawCardId).startsWith("gift:") ? `gift:${rawCardId}` : rawCardId;
   const { pay, busy: stripeBusy } = useBrunoCheckout();
+  const store = useStoreBilling();
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const tpl = premiumTemplate(templateId);
@@ -38,6 +40,14 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId: r
     } catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo completar la compra")); }
     finally { setBusy(false); }
   };
+  const buyStore = async () => {
+    try {
+      const r = await store.buy({ product: "premium_template", cardId, option: templateId });
+      if (r?.status === "already_entitled") { brunoToast.info(__t("Esta tarjeta ya tenía la plantilla; tu compra queda disponible para otra tarjeta")); onOpenChange(false); return; }
+      brunoToast.success(gift ? `${__t("Regalo enviado")} · ${__t(tpl.name)}` : `${__t("Plantilla")} ${__t(tpl.name)} ${__t("activada en esta tarjeta")}`);
+      onPurchased?.(r?.license || r); onOpenChange(false);
+    } catch (e) { const m = storeErrorMsg(e, __t("No se pudo completar la compra en la tienda")); if (m) brunoToast.error(m); }
+  };
   const buyStripe = () => { try { sessionStorage.setItem("bruno_premium_pending", JSON.stringify({ cardId, templateId })); } catch { /* ignore */ } pay({ kind: "premium_template", ref_id: cardId, option: templateId }); };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -53,9 +63,15 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId: r
           <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm flex items-center gap-2" data-testid="premium-sheet-licensed"><Check className="w-4 h-4 text-emerald-600" />{gift ? __t("Esta tarjeta ya tiene esa plantilla") : __t("Ya está comprada para esta tarjeta")}</div>
         ) : (
           <div className="mt-4 grid gap-2">
-            <Button className="h-12 rounded-full justify-between px-4" onClick={buyStripe} disabled={stripeBusy || busy || !cardId} data-testid="premium-buy-card">
-              <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" />{__t("Pagar con tarjeta")}</span><span className="font-bold">US$ {PREMIUM_PRICE_USD.toFixed(2)}</span>
-            </Button>
+            {store.available ? (
+              <Button className="h-12 rounded-full justify-between px-4" onClick={buyStore} disabled={store.busy || busy || !cardId} data-testid="premium-buy-store">
+                <span className="inline-flex items-center gap-2">{store.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingBag className="w-4 h-4" />}{__t("Comprar en")} {store.storeName}</span><span className="font-bold">{store.priceLabel("premium_template")}</span>
+              </Button>
+            ) : (
+              <Button className="h-12 rounded-full justify-between px-4" onClick={buyStripe} disabled={stripeBusy || busy || !cardId} data-testid="premium-buy-card">
+                <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" />{__t("Pagar con tarjeta")}</span><span className="font-bold">US$ {PREMIUM_PRICE_USD.toFixed(2)}</span>
+              </Button>
+            )}
             <Button variant="secondary" className="h-12 rounded-full justify-between px-4" onClick={buyOcto} disabled={busy || !cardId || !enough} data-testid="premium-buy-octo">
               <span className="inline-flex items-center gap-2">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4 text-emerald-600" />}{__t("Pagar con Octo Oro")}</span><span className="font-bold">{PREMIUM_PRICE_OCTO_A} {__t("Oro")}</span>
             </Button>

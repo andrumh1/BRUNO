@@ -5748,5 +5748,18 @@
   "Una view es válida cuando ves al menos el 50 % del video; cuenta una por persona cada 30 min.": "A view is valid when you watch at least 50% of the video; it counts once per person every 30 min.",
   "Los topes diarios se reinician a las {reset}.": "Daily caps reset at {reset}.",
   "Octo Oro · Dinero real": "Octo Gold · Real money",
-  "Octo Bronce · Views": "Octo Bronze · Views"
+  "Octo Bronce · Views": "Octo Bronze · Views",
+  "Comprar en": "Buy on",
+  "Esta tarjeta ya tenía la plantilla; tu compra queda disponible para otra tarjeta": "This card already had the template; your purchase stays available for another card",
+  "No se pudo completar la compra en la tienda": "The store purchase could not be completed",
+  "Esta tarjeta ya estaba activada; tu compra queda disponible para otra tarjeta": "This card was already activated; your purchase stays available for another card",
+  "No se pudo completar la activación en la tienda": "The store activation could not be completed",
+  "En la tienda la plantilla premium se compra aparte, desde el diseño de la tarjeta. Con Octo Oro puedes pagar ambas juntas.": "In the store the premium template is bought separately, from the card design. With Octo Gold you can pay for both together.",
+  "Restaurar compras": "Restore purchases",
+  "Recupera compras de la tienda que no quedaron aplicadas en tu cuenta": "Recover store purchases that were not applied to your account",
+  "Compras restauradas": "Purchases restored",
+  "sin aplicar": "not applied",
+  "No hay compras pendientes de restaurar": "No purchases pending restore",
+  "No se pudieron restaurar las compras": "Purchases could not be restored",
+  "Restaurando…": "Restoring…"
 }

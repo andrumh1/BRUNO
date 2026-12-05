@@ -287,3 +287,37 @@ en la hoja de compartir y abre el compositor con el contenido cargado (varias fo
 - Fotos → selecciona 2 fotos y 1 video → Compartir → BRUNO → el compositor abre con los 3 archivos (carrusel) listo para publicar.
 - Safari/Chrome → Compartir una página → BRUNO → el enlace aparece en el texto y debajo su vista previa (título, imagen).
 - Si la app estaba cerrada, también funciona: el plugin entrega el contenido al arrancar.
+
+## 14. Compras dentro de la app (App Store / Google Play) — plantilla premium US$3 y activación US$5
+
+En la app nativa los bienes digitales se pagan con la tienda (regla de Apple/Google) **o con Octo Oro**; en la web todo sigue por Stripe.
+Plugin: `@capgo/native-purchases@7.19.3` (ya en `package.json`). Código: `src/native/storeBilling.js`, `src/hooks/useStoreBilling.js`,
+servidor `/api/iap/*` (verificación server-side, notificaciones de la tienda y «Restaurar compras» en Ajustes → Cuenta).
+Todo está detrás del interruptor `native_store_billing` (admin: `PUT /api/features {"key":"native_store_billing","on":true}`); apagado, la app se comporta como hoy.
+
+### Productos (consumibles, mismo id en ambas tiendas)
+| Producto | ID | Precio |
+|---|---|---|
+| Plantilla premium (una tarjeta) | `bruno.template.premium` | US$ 2.99 / 3 |
+| Activación de tarjeta (una tarjeta) | `bruno.activation.cardtype` | US$ 4.99 / 5 |
+Si usas otros ids, ponlos en el servidor: `APPLE_IAP_PRODUCT_PREMIUM`, `APPLE_IAP_PRODUCT_ACTIVATION`, `GOOGLE_PLAY_PRODUCT_PREMIUM`, `GOOGLE_PLAY_PRODUCT_ACTIVATION`.
+
+### iOS (una sola vez)
+1. App Store Connect → tu app → **In-App Purchases** → crea los 2 productos **Consumable** con los ids de arriba (precio, nombre, captura de revisión).
+2. Xcode → target App → Signing & Capabilities → **+ In-App Purchase**.
+3. App Store Connect → Users and Access → Integrations → **In-App Purchase** → genera una clave (.p8, solo se descarga una vez) y anota Issuer ID y Key ID.
+4. App Store Connect → App Information → **App Store Server Notifications** → Version 2 → Sandbox y Production URL: `https://brunocard.com/api/iap/apple/notifications`.
+5. Secrets del servidor: `APPLE_IAP_BUNDLE_ID=com.brunocard.app`, `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_PRIVATE_KEY` (contenido del .p8), `APPLE_IAP_ENVIRONMENT=Sandbox|Production`, `APPLE_IAP_APP_APPLE_ID` (número de la app, obligatorio en Production).
+6. Prueba: admin → `POST /api/iap/admin/apple/test-notification` → `GET /api/iap/admin/apple/test-notification/{token}` debe mostrar un intento con resultado `SUCCESS`. Compra con un **Sandbox tester** (Settings → App Store → Sandbox Account) y revisa `GET /api/iap/admin/status`.
+
+### Android (una sola vez)
+1. Play Console → Monetizar → **Productos integrados** → crea los 2 productos con los ids de arriba y actívalos. La app debe estar subida (prueba interna basta).
+2. Google Cloud → habilita **Google Play Android Developer API** → crea una **cuenta de servicio** y descarga el JSON. Play Console → Usuarios y permisos → invita ese correo con «Ver datos financieros» y «Gestionar pedidos».
+3. RTDN: Cloud Pub/Sub → tema `play-rtdn` → da **Publisher** a `google-play-developer-notifications@system.gserviceaccount.com`; Play Console → Monetizar → Configuración → **Notificaciones en tiempo real** → tema. Crea una **suscripción push** a `https://brunocard.com/api/iap/google/rtdn` con **autenticación** (OIDC) usando una cuenta de servicio dedicada y audiencia = esa misma URL.
+4. Secrets del servidor: `GOOGLE_PLAY_PACKAGE_NAME=com.brunocard.app`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (JSON completo), `GOOGLE_PLAY_RTDN_AUDIENCE` (la URL del push), `GOOGLE_PLAY_RTDN_SERVICE_ACCOUNT` (correo de la cuenta que firma el push).
+5. Prueba con **License testers** (Play Console → Configuración → Pruebas de licencia) instalando desde la pista de prueba. Reembolsa una compra desde Play Console y verifica que el derecho se revoca (`/api/iap/admin/status` → notifications).
+
+### Sincroniza y compila
+```bash
+cd frontend && yarn install && yarn native:build && npx cap sync   # iOS: cd ios/App && pod install
+```

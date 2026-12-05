@@ -139,9 +139,9 @@ async def _grant_premium(user: User, platform: str, channel: str, tx: dict, card
     name = f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PT.PREMIUM_TEMPLATES[option]['name']} · {target['name'] or 'tarjeta'}"
     led = _ledger("premium_template", platform=platform, channel=channel, tx=tx, user_id=user.id, ref_id=card_id, total_minor=prod["price_usd_minor"], name=name,
                   meta={"card_id": card_id, "template_id": option, "target_kind": target["kind"], "gift": bool(target.get("gift")), "owner_id": target["owner_id"]})
-    await db.ledger_entries.insert_one(dict(led))
     lic = await PTR.grant_license(user_id=target["owner_id"], card_id=card_id, template_id=option, paid_via=channel, ledger_id=led["id"], amount_minor=prod["price_usd_minor"],
                                   gifted_by=user.id if target.get("gift") else None, channel_tx_id=tx["tx_id"])
+    await db.ledger_entries.insert_one(dict(led))  # el historial registra el pago SOLO cuando el derecho quedó concedido (sin filas huérfanas)
     return {"status": "granted", "entitlement_id": lic.get("unified_id") or lic.get("id"), "ledger_id": led["id"], "license": lic}
 
 
@@ -155,8 +155,8 @@ async def _grant_activation(user: User, platform: str, channel: str, tx: dict, c
     tname = next((t["name"]["es"] for t in CA.TYPE_CATALOG if t["id"] == card["card_type"]), card["card_type"])
     led = _ledger("card_activation", platform=platform, channel=channel, tx=tx, user_id=user.id, ref_id=card_id, total_minor=prod["price_usd_minor"], name=f"Activación de tarjeta {tname} · {card.get('title') or 'tarjeta'}",
                   meta={"card_id": card_id, "card_type": card["card_type"], "template_id": None})
-    await db.ledger_entries.insert_one(dict(led))
     ent = await CA.grant_entitlement(user_id=user.id, card_id=card_id, card_type=card["card_type"], paid_via=channel, ledger_id=led["id"], amount_minor=prod["price_usd_minor"], currency="usd", channel_tx_id=tx["tx_id"])
+    await db.ledger_entries.insert_one(dict(led))  # historial solo tras conceder el derecho
     return {"status": "granted", "entitlement_id": ent.get("unified_id") or ent.get("id"), "ledger_id": led["id"], "entitlement": ent}
 
 
@@ -179,7 +179,7 @@ async def restore_store_tx(platform: str, tx_id: str, *, reason: str, ref: dict)
     if n:
         ts = _now()
         await db.store_transactions.update_one({"platform": platform, "tx_id": tx_id}, {"$set": {"status": "granted", "restored_at": ts, "updated_at": ts}})
-        await db.ledger_entries.update_many({"payment_intent": f"{PLATFORM_PI[platform]}:{tx_id}", "status": "refunded"}, {"$set": {"status": "paid", "refunded_minor": 0, "updated_at": ts}})
+        await db.ledger_entries.update_many({"payment_intent": f"{PLATFORM_PI[platform]}:{tx_id}", "status": "refunded"}, {"$set": {"status": "paid", "refunded_minor": 0, "refunded_at": None, "updated_at": ts}})
     return n
 
 

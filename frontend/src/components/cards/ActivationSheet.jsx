@@ -3,12 +3,13 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import { CreditCard, Coins, Loader2, Check, Rocket, AlertTriangle } from "lucide-react";
+import { CreditCard, Coins, Loader2, Check, Rocket, AlertTriangle, ShoppingBag } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
+import { useStoreBilling, storeErrorMsg } from "@/hooks/useStoreBilling";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { fmtOcto } from "@/components/octo/octoFormat";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -19,6 +20,7 @@ export const ActivationSheet = ({ open, onOpenChange, cardId, onActivated }) => 
   const { token } = useAuth();
   const { language } = useLanguage();
   const { pay, busy: stripeBusy } = useBrunoCheckout();
+  const store = useStoreBilling();
   const [q, setQ] = useState(null);
   const [withTemplate, setWithTemplate] = useState(true);
   const [market, setMarket] = useState("US");
@@ -39,6 +41,14 @@ export const ActivationSheet = ({ open, onOpenChange, cardId, onActivated }) => 
     finally { setBusy(false); }
   };
   const buyStripe = () => pay({ kind: "card_activation", ref_id: cardId, option: q?.with_template ? "with_template" : undefined });
+  const buyStore = async () => {  // en la tienda cada producto es una compra: aquí solo la activación; la plantilla premium se compra aparte desde el diseño
+    try {
+      const r = await store.buy({ product: "card_activation", cardId });
+      if (r?.status === "already_entitled") { brunoToast.info(__t("Esta tarjeta ya estaba activada; tu compra queda disponible para otra tarjeta")); onOpenChange(false); return; }
+      brunoToast.success(__t("Tarjeta activada"));
+      onActivated?.(r?.entitlement || r); onOpenChange(false);
+    } catch (e) { const m = storeErrorMsg(e, __t("No se pudo completar la activación en la tienda")); if (m) brunoToast.error(m); }
+  };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-lg mx-auto" data-testid="activation-sheet">
@@ -71,9 +81,18 @@ export const ActivationSheet = ({ open, onOpenChange, cardId, onActivated }) => 
               {market === "CO" && q.foreign_currency_notice && <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1 inline-flex items-start gap-1" data-testid="activation-foreign-notice"><AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />{__t("Este tipo aún no tiene tarifa en COP: el cobro con tarjeta se hace en dólares (US$). También puedes pagar con Octo Oro o guardar el borrador.")}</p>}
             </div>
             <div className="mt-3 grid gap-2">
-              <Button className="h-12 rounded-full justify-between px-4" onClick={buyStripe} disabled={stripeBusy || busy || !q.providers.stripe} data-testid="activation-buy-card">
-                <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" />{__t("Pagar con tarjeta")}</span><span className="font-bold">{q.totals.usd_label}</span>
-              </Button>
+              {store.available ? (
+                <>
+                  <Button className="h-12 rounded-full justify-between px-4" onClick={buyStore} disabled={store.busy || busy} data-testid="activation-buy-store">
+                    <span className="inline-flex items-center gap-2">{store.busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShoppingBag className="w-4 h-4" />}{__t("Comprar en")} {store.storeName}</span><span className="font-bold">{store.priceLabel("card_activation")}</span>
+                  </Button>
+                  {q.with_template && <p className="text-[11px] text-muted-foreground px-1" data-testid="activation-store-template-note">{__t("En la tienda la plantilla premium se compra aparte, desde el diseño de la tarjeta. Con Octo Oro puedes pagar ambas juntas.")}</p>}
+                </>
+              ) : (
+                <Button className="h-12 rounded-full justify-between px-4" onClick={buyStripe} disabled={stripeBusy || busy || !q.providers.stripe} data-testid="activation-buy-card">
+                  <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" />{__t("Pagar con tarjeta")}</span><span className="font-bold">{q.totals.usd_label}</span>
+                </Button>
+              )}
               <Button variant="secondary" className="h-12 rounded-full justify-between px-4" onClick={buyOcto} disabled={busy || !q.octo_enough} data-testid="activation-buy-octo">
                 <span className="inline-flex items-center gap-2">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4 text-emerald-600" />}{__t("Pagar con Octo Oro")}</span><span className="font-bold">{q.totals.octo_a} {__t("Oro")}</span>
               </Button>

@@ -43,6 +43,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { isNative } from "@/native/capacitor";
 import { biometricInfo, authenticateBiometric, getBiometricLock, setBiometricLock } from "@/native/biometric";
 import { t as __t } from "@/contexts/LanguageContext";
+import RestorePurchasesRow from "@/components/settings/RestorePurchasesRow";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -468,6 +469,7 @@ const SettingsPage = () => {
                   {isNative() && <OptionRow icon={Users} label={__t("Cuentas")} value="Cambiar o añadir" onClick={() => setShowAccounts(true)} />}
                   <OptionRow icon={CalendarDays} label={__t("Mis tarjetas de evento")} onClick={() => navigate("/events")} />
                   <BiometricRow />
+                  <RestorePurchasesRow />
                   <OptionRow icon={Shield} label={__t("Usuarios bloqueados")} onClick={() => navigate("/settings/blocked")} />
                   <OptionRow icon={Smartphone} label={__t("Dispositivos y sesiones")} onClick={() => navigate("/settings/devices")} />
                   <OptionRow icon={Phone} label={__t("Teléfono verificado")} value={user?.phone_verified ? user?.phone : __t("Añadir")} onClick={() => navigate("/settings/phone")} />
