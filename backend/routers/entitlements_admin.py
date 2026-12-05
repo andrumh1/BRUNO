@@ -48,6 +48,11 @@ async def audit(current_user: User = Depends(get_current_user)):
         out["webhook_endpoint"] = {"url": st.get("url"), "livemode": stored.get("livemode"), "api_version": stored.get("api_version"), "events": len(stored.get("events") or [])}
     except Exception as e:  # noqa: BLE001 — sin acceso a Stripe el resto del pase sigue valiendo
         out["webhook_endpoint_error"] = str(e)[:160]
+    try:
+        from services import store_billing as SB
+        out["stores"] = await SB.status_summary()
+    except Exception as e:  # noqa: BLE001
+        out["stores_error"] = str(e)[:160]
     return out
 
 

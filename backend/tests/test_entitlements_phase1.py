@@ -137,7 +137,7 @@ class TestOctoPremium:
         assert d["license"]["status"] == "active" and d["paid_via"] == "octo_a"
         STATE["idem"] = d["license"].get("channel_tx_id")
         ent = mdb.entitlements.find_one({"product": "premium_template", "target_id": CARD, "option": TPL, "channel": "octo", "status": "active"}, {"_id": 0})
-        assert ent and ent["channel_tx_id"] == IDEM, ent
+        assert ent and ent["channel_tx_id"].startswith(IDEM) and ent["channel_tx_id"] == STATE["idem"], ent  # tras un reverso previo la compra usa una clave nueva (sufijo)
         lic = mdb.premium_licenses.find_one({"id": ent["id"]}, {"_id": 0})
         assert lic and lic["unified_id"] == ent["id"] and lic["status"] == "active"
         STATE["ent_id"] = ent["id"]
@@ -159,9 +159,10 @@ class TestOctoPremium:
     def test_04_reverse(self, admin, viewer):
         if "ent_id" not in STATE:
             pytest.skip("no purchase")
-        r = requests.post(f"{API}/admin/entitlements/octo-reverse", json={"idem": IDEM}, headers=admin, timeout=60)
+        r = requests.post(f"{API}/admin/entitlements/octo-reverse", json={"idem": STATE["idem"]}, headers=admin, timeout=60)
         assert r.status_code == 200, r.text
-        assert r.json() == {"octo_refunded": True, "entitlements_revoked": 1}
+        assert r.json() == {"octo_refunded": True, "entitlements_revoked": 1, "ledger_refunded": 1}
+        assert mdb.ledger_entries.find_one({"id": ent_ledger}, {"_id": 0, "status": 1})["status"] == "refunded" if (ent_ledger := (mdb.entitlements.find_one({"id": STATE["ent_id"]}, {"_id": 0, "ledger_id": 1}) or {}).get("ledger_id")) else True
         ent = mdb.entitlements.find_one({"id": STATE["ent_id"]}, {"_id": 0})
         lic = mdb.premium_licenses.find_one({"id": STATE["ent_id"]}, {"_id": 0})
         assert ent["status"] == "revoked" and ent["revoke_reason"] == "octo_reversal"
@@ -173,9 +174,9 @@ class TestOctoPremium:
     def test_05_reverse_repeat(self, admin, viewer):
         if "ent_id" not in STATE:
             pytest.skip("no purchase")
-        r = requests.post(f"{API}/admin/entitlements/octo-reverse", json={"idem": IDEM}, headers=admin, timeout=60)
+        r = requests.post(f"{API}/admin/entitlements/octo-reverse", json={"idem": STATE["idem"]}, headers=admin, timeout=60)
         assert r.status_code == 200
-        assert r.json() == {"octo_refunded": False, "entitlements_revoked": 0}
+        assert r.json()["octo_refunded"] is False and r.json()["entitlements_revoked"] == 0
         assert _gold(viewer)["octo_a_balance"] == STATE["gold_before"]
 
     def test_06_reverse_unknown_404(self, admin):

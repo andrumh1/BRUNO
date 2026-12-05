@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const EMPTY = { paid_cards: false, subcards: false, antesala: false, affiliations: false };
+const EMPTY = { paid_cards: false, subcards: false, antesala: false, affiliations: false, native_store_billing: false };
 let cache = null;
 let inflight = null;
 const listeners = new Set();

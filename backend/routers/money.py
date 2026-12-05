@@ -1064,12 +1064,14 @@ async def handle_stripe_event(event: dict) -> dict:
                 await db.piup_orders.update_one({"ledger_id": parent["id"]}, {"$set": {"status": st, "payment_status": st, "refunded_minor": refunded, "updated_at": now_iso()}, "$push": {"history": {"status": st, "at": now_iso(), "by": "stripe"}}})
             if parent["kind"] == "marketplace":
                 await db.marketplace_orders.update_one({"ledger_id": parent["id"]}, {"$set": {"status": st, "updated_at": now_iso()}})
-        # Capa única de derechos: el reembolso del cargo revoca la plantilla/activación de ESA transacción (idempotente por id de reembolso)
-        if refunded and (not parent or refunded >= int(parent.get("total_minor") or 0)):
+        # Capa única de derechos: CUALQUIER reembolso (total o parcial) del cargo revoca la plantilla/activación de ESA transacción
+        # (decisión del dueño 2026-12-05; idempotente por id de reembolso)
+        if refunded:
             try:
                 from services import entitlements as ENT
                 rid = (refunds[0]["id"] if refunds else None) or f"{obj.get('id')}:{refunded}"
-                n = await ENT.revoke_for_payment_intent(pi, reason="refund", ref={"refund_id": rid, "charge_id": obj.get("id"), "event_id": event.get("id")})
+                partial = bool(parent) and refunded < int(parent.get("total_minor") or 0)
+                n = await ENT.revoke_for_payment_intent(pi, reason="refund", ref={"refund_id": rid, "charge_id": obj.get("id"), "event_id": event.get("id"), "partial": partial, "amount_refunded": refunded})
                 if n:
                     logger.info("entitlements revoked by refund pi=%s n=%s", pi, n)
             except Exception as e:  # noqa: BLE001

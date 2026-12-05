@@ -12,6 +12,7 @@ FEATURES = {
     "subcards": {"es": "Subtarjetas (motor, editor y vista pública)", "en": "Subcards (engine, editor and public view)"},
     "antesala": {"es": "Tarjeta Antesala", "en": "Antesala card"},
     "affiliations": {"es": "Afiliaciones, credenciales y permisos", "en": "Affiliations, credentials and permissions"},
+    "native_store_billing": {"es": "Compras en tiendas (Apple IAP / Google Play) para plantilla premium y activación en la app nativa", "en": "Store billing (Apple IAP / Google Play) for premium templates and card activation in the native app"},
 }
 _cache: dict = {"at": 0.0, "value": None}
 
