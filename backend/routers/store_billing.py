@@ -42,11 +42,16 @@ def _store_ready(platform: str) -> None:
 
 
 async def _note(platform: str, notification_id: str, ntype: Optional[str], extra: dict) -> bool:
+    """Registra la notificación antes de procesarla. Devuelve False solo si ya quedó PROCESADA; una entrega anterior que falló a medias se reprocesa (todo es idempotente)."""
     try:
         await db.store_notifications.insert_one({"id": f"{platform}:{notification_id}", "platform": platform, "notification_id": notification_id, "type": ntype, "status": "received", "at": _now(), **extra})
         return True
     except DuplicateKeyError:
-        return False
+        prev = await db.store_notifications.find_one({"id": f"{platform}:{notification_id}"}, {"_id": 0, "status": 1})
+        if prev and prev.get("status") == "processed":
+            return False
+        await db.store_notifications.update_one({"id": f"{platform}:{notification_id}"}, {"$set": {"status": "retrying", "retried_at": _now()}})
+        return True
 
 
 class Claim(BaseModel):
@@ -123,7 +128,7 @@ async def google_verify(body: GoogleVerifyBody, current_user: User = Depends(get
         raise HTTPException(status_code=409, detail={"code": "purchase_pending", "message": "La compra aún está pendiente en Google Play"})
     tx = _google_tx(body.product_id, body.purchase_token, p)
     out = await SB.grant_store_purchase(user=current_user, platform="android", tx=tx, claim=body.model_dump(include={"product", "card_id", "option"}))
-    if out.get("status") in ("granted", "already_entitled") and tx.get("consumption_state") == 0:
+    if out.get("status") == "granted" and tx.get("consumption_state") == 0:  # si el objetivo ya tenía el derecho NO se consume: la compra queda reclamable para otra tarjeta
         try:
             await GOOGLE.consume(body.product_id, body.purchase_token)
             await db.store_transactions.update_one({"platform": "android", "tx_id": body.purchase_token}, {"$set": {"consumed": True, "updated_at": _now()}})

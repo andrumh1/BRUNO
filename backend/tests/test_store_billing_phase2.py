@@ -234,6 +234,25 @@ async def _flow():
         assert r.json()["status"] == "already_processed" and len(consumed) == 1
         R["google_grant"] = ent_g["id"]
 
+        # 9b objetivo que YA tenía el derecho → already_entitled, NO se consume y la compra queda reclamable para otra tarjeta
+        A2 = _mk_card(VIEWER_ID, "evento", f"A2 {TAG}")
+        tok2 = "tok2" + "y" * 20
+        PUR[tok2] = {"purchaseState": 0, "consumptionState": 0, "acknowledgementState": 0, "orderId": "GPA.3333-4444", "purchaseType": 0}
+        r = await c.post("/api/iap/google/verify", json={**gbody, "purchase_token": tok2})
+        assert r.status_code == 201 and r.json()["status"] == "already_entitled", r.text
+        assert tok2 not in consumed
+        r = await c.post("/api/iap/google/verify", json={**gbody, "card_id": A2, "purchase_token": tok2})
+        assert r.status_code == 201 and r.json()["status"] == "granted", r.text
+        assert tok2 in consumed and await db.store_transactions.count_documents({"platform": "android", "tx_id": tok2}) == 1
+        assert await db.entitlements.count_documents({"channel": "google_play", "channel_tx_id": tok2, "status": "active"}) == 1
+        # notificación que quedó a medias (status received) se reprocesa en la re-entrega
+        await db.store_notifications.insert_one({"id": "ios:uuid-n3", "platform": "ios", "notification_id": "uuid-n3", "type": "REFUND", "status": "received", "at": "2026-12-05T00:00:00+00:00"})
+        NOTES["n3.p.s"] = {**NOTES["n1.p.s"], "notification_id": "uuid-n3", "transaction": {**TX["jws3.xxxxxxxxxxxxxxxxxxxxxxxx.sig"], "revoked": True}}
+        r = await c.post("/api/iap/apple/notifications", json={"signedPayload": "n3.p.s"})
+        assert r.status_code == 200 and r.json().get("revoked") == 1 and not r.json().get("duplicate"), r.text
+        assert (await db.store_notifications.find_one({"id": "ios:uuid-n3"}, {"_id": 0}))["status"] == "processed"
+        R["reclaim_and_reprocess"] = "ok"
+
         # 10/11 pendiente → 409 · cancelada → 409 · token desconocido → 502
         PUR["tokpend" + "x" * 20] = {"purchaseState": 2, "consumptionState": 0}
         r = await c.post("/api/iap/google/verify", json={**gbody, "card_id": P3, "purchase_token": "tokpend" + "x" * 20})
@@ -287,7 +306,7 @@ async def _flow():
         assert r.status_code == 200 and all(e["status"] == "active" if "status" in e else True for e in r.json()["items"])
         who["u"] = admin
         r = await c.get("/api/iap/admin/status")
-        assert r.status_code == 200 and r.json()["transactions"].get("ios · granted", 0) >= 2 and r.json()["notifications"].get("ios · REFUND") == 1
+        assert r.status_code == 200 and r.json()["transactions"].get("ios · granted", 0) >= 1 and r.json()["transactions"].get("ios · revoked", 0) >= 2 and r.json()["notifications"].get("ios · REFUND") == 2
         R["status"] = "ok"
 
     FEAT.is_on = orig_is_on
@@ -316,6 +335,6 @@ def _cleanup():
     mdb.ledger_entries.delete_many({"ref_id": {"$in": cards}, "paid_via": {"$in": ["apple_iap", "google_play"]}})
     mdb.service_requests.delete_many({"card_id": {"$in": cards}})
     mdb.store_transactions.delete_many({"card_id": {"$in": cards}})
-    mdb.store_transactions.delete_many({"tx_id": {"$regex": "^20000009000000"}})
-    mdb.store_notifications.delete_many({"notification_id": {"$in": ["uuid-n1", "uuid-n2", "m1", "m2", "m3"]}})
+    mdb.store_transactions.delete_many({"tx_id": {"$regex": "^20000009000000|^tok"}})
+    mdb.store_notifications.delete_many({"notification_id": {"$in": ["uuid-n1", "uuid-n2", "uuid-n3", "m1", "m2", "m3"]}})
     mdb.cards.delete_many({"qa_tag": TAG})

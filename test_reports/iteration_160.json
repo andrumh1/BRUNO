@@ -1,0 +1,32 @@
+{
+  "summary": "Backend-only testing of Phase 2 (store billing Apple/Google behind native_store_billing flag, fail-closed) + Stripe partial refund revocation + Phase 1/web regression. New public-URL suite tests/test_iap_phase2_api.py: 25/25 passed. tests/test_entitlements_phase1.py 16/16 passed. tests/test_store_billing_phase2.py 7/7 passed. A) All 5 user /api/iap routes -> 404 detail.code=feature_off with token, 401/403 without. B) apple/notifications and google/rtdn -> 503, webhook_rejections +1 with reason store_not_configured, store_notifications unchanged (0); GET -> 405. C) admin/status 403 for user, 200 for admin with enabled=false, apple.configured=false root_certs>=2, google configured/rtdn_configured=false; test-notification and reconcile-voided -> 403 user / 503 store_not_configured admin; /api/admin/entitlements/audit has stores.enabled=false, no '@' and no user id. D) /api/features lists native_store_billing; flag was never turned on (commerce_settings.features.flags has no native_store_billing key -> default false). E) Signed charge.refunded evt_qa_partial_refund_002 -> 200 ok; entitlement c7460108 revoked/refund, revoke_ref.partial=true, amount_refunded=120; premium_licenses mirror revoked; ledger 20d6203e partially_refunded refunded_minor=120; replay -> duplicate, revoke events stays 1; unsigned and wrong-secret -> 400. G) premium-templates price_usd 3 / price_octo_a 300 with items, card-activation catalog 200, /api/money/checkout premium_template returns checkout_url on checkout.stripe.com (key is checkout_url, not url).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "services/store_billing.grant_store_purchase + restore()", "issue": "A store_transactions row left in status 'error' (unexpected exception in grant -> 500 'vuelve a intentar con Restaurar compras') or stuck in 'processing' (crash mid-grant) is never retried: grant_store_purchase returns 'already_processed' for any existing status != 'rejected', and restore() does `continue` for every existing row. The user paid but gets no entitlement and the 500 message's advice does not work. Suggest retrying 'error' (and stale 'processing') the same way as 'rejected' (conditional update_one on status)."},
+      {"endpoint": "routers/store_billing.py apple_notifications / google_rtdn", "issue": "Dedupe insert (_note, status 'received') happens BEFORE processing. If revoke_store_tx raises, the store re-delivers but gets {duplicate:true} and the REFUND/voided is never applied (refund without revocation). Suggest treating an existing note with status != 'processed' as reprocessable (revoke is already idempotent)."},
+      {"endpoint": "services/store_billing._grant_premium/_grant_activation", "issue": "'already_entitled' path: the store charged but nothing is granted (no ledger, no entitlement), and google_verify still consumes the purchase (consume on status already_entitled) so it cannot be reclaimed for another card. Business decision needed (refund/credit or keep unconsumed so it can be claimed for another target)."},
+      {"endpoint": "services/store_billing._grant_premium", "issue": "The ledger entry is inserted before grant_license. If grant_license raises HTTPException, the tx becomes 'rejected' but the 'paid' ledger row stays orphaned, and each retry inserts another one (inflated revenue in admin overview). Insert the ledger after the grant, or delete/mark it on failure."},
+      {"endpoint": "services/store_billing.restore_store_tx", "issue": "When REFUND_REVERSED resets the ledger to paid it leaves refunded_at set (cosmetic or audit inconsistency)."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iap_phase2_api.py", "/app/backend/tests/test_store_billing_phase2.py", "/app/backend/tests/test_entitlements_phase1.py", "/app/test_reports/pytest/iap_phase2_api.xml"],
+  "action_items": [
+    "Allow retry of store_transactions in 'error'/stale 'processing' state (grant_store_purchase and restore)",
+    "Make store notifications reprocessable when the stored note is not 'processed'",
+    "Decide the behaviour for paid-but-already_entitled store purchases (don't consume on Google / refund / credit)",
+    "Avoid orphan 'paid' ledger rows when the store grant fails after the ledger insert"
+  ],
+  "critical_code_review_comments": [
+    "Idempotency by (platform, tx_id) unique index + claim-first insert looks correct: no double grant from concurrent verifications; other-account check -> 409.",
+    "revoke_store_tx correctly revokes the entitlement (with legacy mirror via ENT.revoke -> _mirror_status), store_transactions and the ledger (pseudo payment_intent apple:/google:).",
+    "Stripe partial refund: the revoke idem key is the first refund id (refunds[0]). A later second partial refund on an already revoked entitlement is a no-op (status != active), which is fine."
+  ],
+  "updated_files": ["/app/backend/tests/test_iap_phase2_api.py"],
+  "success_rate": {"backend": "100% (48/48 across 3 suites); 5 minor code-review findings", "frontend": "not tested (backend only)"},
+  "seed_data_creation": "None persisted. QA entitlement c7460108 is now revoked by the requested partial refund (re_qa_partial_002). One Stripe test checkout session was created (not paid); its 'initiated' ledger row was deleted by id. Rejection log rows added to webhook_rejections (expected). native_store_billing flag never modified (absent -> false).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python3 -m pytest tests/test_iap_phase2_api.py tests/test_store_billing_phase2.py tests/test_entitlements_phase1.py -q -p no:cacheprovider. test_partial_refund in test_iap_phase2_api accepts ok|duplicate on the first delivery, so it can be re-run (event evt_qa_partial_refund_002 is already processed). Login uses identifier '@testc.admin'/'Prueba1234!' and '@viewerdos'/'Test1234!'; the token key is access_token."
+}

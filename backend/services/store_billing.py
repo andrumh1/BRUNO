@@ -57,6 +57,23 @@ async def product_for(platform: str, store_product_id: str) -> Optional[dict]:
 
 
 # ───────────────────────── concesión desde una transacción verificada ─────────────────────────
+RECLAIMABLE = ("rejected", "error", "already_entitled")
+STALE_PROCESSING_SECONDS = 600
+
+
+def reclaimable(rec: dict) -> bool:
+    """La compra se pagó pero no dejó derecho: reclamo inválido, error del servidor, objetivo que ya tenía el derecho, o atascada en «processing»."""
+    if rec.get("status") in RECLAIMABLE:
+        return True
+    if rec.get("status") == "processing":
+        try:
+            age = (datetime.now(timezone.utc) - datetime.fromisoformat(rec.get("updated_at") or rec.get("created_at"))).total_seconds()
+        except (TypeError, ValueError):
+            return True
+        return age > STALE_PROCESSING_SECONDS
+    return False
+
+
 async def grant_store_purchase(*, user: User, platform: str, tx: dict, claim: dict) -> dict:
     """tx: transacción YA verificada con la tienda {tx_id, product_id, revoked, account_token, order_id?, environment?, quantity?}.
     claim: {product, card_id, option}. Idempotente: la misma transacción nunca concede dos veces ni cambia de cuenta."""
@@ -64,7 +81,7 @@ async def grant_store_purchase(*, user: User, platform: str, tx: dict, claim: di
     existing = await db.store_transactions.find_one({"platform": platform, "tx_id": tx["tx_id"]}, {"_id": 0})
     if existing and existing["user_id"] != user.id:
         raise HTTPException(status_code=409, detail={"code": "tx_other_account", "message": "Esta compra ya está asociada a otra cuenta"})
-    if existing and existing.get("status") != "rejected":
+    if existing and not reclaimable(existing):
         return {"status": "already_processed", "result": existing.get("status"), "product": existing.get("product"), "card_id": existing.get("card_id"), "option": existing.get("option"), "entitlement_id": existing.get("entitlement_id")}
     if tx.get("account_token") and tx["account_token"] != user.id:
         raise HTTPException(status_code=409, detail={"code": "tx_other_account", "message": "Esta compra pertenece a otra cuenta"})
@@ -78,8 +95,8 @@ async def grant_store_purchase(*, user: User, platform: str, tx: dict, claim: di
     rec = {"id": (existing or {}).get("id") or str(uuid.uuid4()), "platform": platform, "channel": channel, "tx_id": tx["tx_id"], "original_tx_id": tx.get("original_tx_id"), "order_id": tx.get("order_id"), "product_id": tx["product_id"],
            "product": prod["product"], "user_id": user.id, "card_id": card_id, "option": option, "environment": tx.get("environment"), "quantity": tx.get("quantity") or 1,
            "status": "processing", "ledger_id": None, "entitlement_id": None, "created_at": (existing or {}).get("created_at") or ts, "updated_at": ts}
-    if existing:  # reclamo anterior rechazado (datos inválidos): se reintenta sobre el mismo registro
-        r = await db.store_transactions.update_one({"id": rec["id"], "status": "rejected"}, {"$set": rec})
+    if existing:  # reclamo anterior rechazado / con error / ya tenía el derecho / atascado: se reintenta sobre el MISMO registro (nunca un segundo derecho)
+        r = await db.store_transactions.update_one({"id": rec["id"], "status": existing["status"], "updated_at": existing.get("updated_at")}, {"$set": rec})
         if not r.modified_count:
             return await grant_store_purchase(user=user, platform=platform, tx=tx, claim=claim)
     else:
@@ -174,15 +191,17 @@ async def restore(user: User, platform: str, receipts: list, claims: dict) -> di
     for tx in receipts:
         out["processed"] += 1
         existing = await db.store_transactions.find_one({"platform": platform, "tx_id": tx["tx_id"]}, {"_id": 0})
-        if existing:
-            if existing["user_id"] != user.id:
-                out["skipped"].append({"tx_id": tx["tx_id"], "reason": "other_account"})
-            elif tx.get("revoked") and existing.get("status") != "revoked":
-                out["revoked"] += await revoke_store_tx(platform, tx["tx_id"], reason="refund", ref={"idem": f"restore:{tx['tx_id']}", "source": "restore", "revocation_reason": tx.get("revocation_reason")})
+        if existing and existing["user_id"] != user.id:
+            out["skipped"].append({"tx_id": tx["tx_id"], "reason": "other_account"})
+            continue
+        if existing and tx.get("revoked") and existing.get("status") != "revoked":
+            out["revoked"] += await revoke_store_tx(platform, tx["tx_id"], reason="refund", ref={"idem": f"restore:{tx['tx_id']}", "source": "restore", "revocation_reason": tx.get("revocation_reason")})
+            continue
+        if existing and not reclaimable(existing):
             continue
         claim = claims.get(tx["tx_id"])
-        if not claim:
-            out["unclaimed"].append({"tx_id": tx["tx_id"], "product_id": tx["product_id"], "revoked": bool(tx.get("revoked"))})
+        if not claim:  # pagada pero sin derecho (o nunca reclamada): la app debe pedir a qué tarjeta aplicarla
+            out["unclaimed"].append({"tx_id": tx["tx_id"], "product_id": tx["product_id"], "revoked": bool(tx.get("revoked")), "previous_status": (existing or {}).get("status")})
             continue
         try:
             r = await grant_store_purchase(user=user, platform=platform, tx=tx, claim=claim)
