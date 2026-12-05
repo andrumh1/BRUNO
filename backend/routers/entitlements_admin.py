@@ -1,6 +1,7 @@
 """Admin · capa única de derechos: auditoría de solo lectura (agregados, sin datos de usuarios), migración legado→unificada
 y reversa de una compra con Octo (revoca el derecho por la misma capa)."""
 import logging
+from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -83,4 +84,9 @@ async def octo_reverse(body: OctoReverseBody, current_user: User = Depends(get_c
         refunded = await O.credit(mv["user_id"], mv["currency"], abs(int(mv["amount"])), idem=f"{body.idem}:reversal", kind=f"{mv.get('kind')}_refund", ref=mv.get("ref") or {}, note=body.note)
         await db.octo_movements.update_one({"idem": body.idem}, {"$set": {"status": "reversed", "reversed_by": current_user.id}})
     revoked = await ENT.revoke_for_channel_tx("octo", body.idem, reason=body.reason, ref={"idem": body.idem, "by": current_user.id})
-    return {"octo_refunded": refunded, "entitlements_revoked": revoked}
+    # Historial de compras del usuario: la entrada pagada con Octo queda como reembolsada (igual que un reembolso de Stripe)
+    ts = datetime.now(timezone.utc).isoformat()
+    ledger_ids = [e["ledger_id"] async for e in db.entitlements.find({"channel": "octo", "channel_tx_id": body.idem, "ledger_id": {"$type": "string"}}, {"_id": 0, "ledger_id": 1})]
+    if ledger_ids:
+        await db.ledger_entries.update_many({"id": {"$in": ledger_ids}, "status": "paid"}, [{"$set": {"status": "refunded", "refunded_minor": "$total_minor", "octo_a_refunded": "$octo_a_spent", "refunded_at": ts, "updated_at": ts}}])
+    return {"octo_refunded": refunded, "entitlements_revoked": revoked, "ledger_refunded": len(ledger_ids)}

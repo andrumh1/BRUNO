@@ -1,0 +1,39 @@
+{
+  "summary": "FASE 1 entitlements (single rights layer) tested in Preview. New pytest suite tests/test_entitlements_phase1.py: 16/16 pass, covering: admin audit (shape, no user ids/emails/individual amounts, 403/401); idempotent migration (dry_run and real MIGRAR give migrated 0, errors [], counts unchanged; every premium_licenses/card_entitlements doc has unified_id pointing to an existing entitlement); Octo premium purchase of 'forest' (201, entitlement channel=octo with channel_tx_id premium:card:60d9...:forest, mirror with the same id and unified_id; repeat gives 409 with no duplicate; listed as licensed); octo-reverse (gives {true,1}; entitlement and license revoked with octo_reversal; 300 Gold returned; repeat gives {false,0}; not licensed anymore; non-admin 403; unknown idem 404); fail-closed webhooks on all 5 routes (400 without a signature and with t=1,v1=deadbeef; rejection counter goes up by 10 or more; missing_signature and invalid_signature:* reasons; no changes in premium_licenses, card_entitlements, service_requests, payment_transactions, entitlements or ledger_entries); a correctly signed resend of the real evt_3UjB1YErriBRecUt0eabFypA gives 200 {status:duplicate}, ent 915aa337 stays revoked with one revoke event; Octo card activation (paid_cards ON: entitlement card_activation/octo active, card_entitlements mirror with unified_id, service_requests flow card_activation, repeat 409); GET /money/status for a missing session is not 500. Frontend has no changes (git: 0 frontend/src files changed since Fase 0). Editor sheet shows only the 2 usual options (Pay by card US$3.00 / Pay with Octo Gold 300 Gold); revoked neon is not shown as purchased; no premium preset shows 'owned'. /my-profile and /purchases load. Their console errors are pre-existing noise: 404 on seed videos at example.com, the 401 refresh before login, DialogTitle a11y warning, unknown-prop warning. One functional gap: Octo reversals still show as 'Paid' in purchase history.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/entitlements/octo-reverse", "issue": "It refunds the Gold and revokes the entitlement, but it does not update the matching ledger_entries row (status stays 'paid', no refunded_minor). In /purchases, reversed Octo purchases still show 'Paid' with 'Resend receipt'. Seen for 'Bosque de luz' (forest), 'Oro en partículas' (gold) and the card activation of TEST_ent_activation. The ledger entry can be found by ledger_id on the entitlement."},
+      {"endpoint": "Stripe webhooks (all 5) / webhook_rejections", "issue": "These public endpoints store one webhook_rejections doc per forged request, with no TTL or cap. 'at' is an ISO string, so a TTL index cannot be used as is. Anyone can grow the collection without limit. Store 'at' as a datetime with a TTL index (e.g. 30 days) or sample/aggregate."},
+      {"endpoint": "handle_stripe_event (money.py ~1017)", "issue": "Pre-existing: the event id goes into stripe_events BEFORE processing, and entitlement revoke errors are swallowed. A failure halfway through is never retried, because Stripe's retry gets 'duplicate'. Also find_one+insert without a unique index on stripe_events.id is racy. Consider marking the event processed only after success, plus a unique index."},
+      {"endpoint": "Card deletion", "issue": "Observation: deleting a card leaves its active entitlements and mirror licenses active (e.g. TEST card from regression scripts). Not new in this phase; consider revoking or flagging on delete for clean audit counts."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "/purchases after an admin Octo reverse", "issue": "Reversed Octo purchases are still labeled Paid (backend ledger not updated, see backend minor #1)", "affected_selectors": ["/purchases payments list"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_entitlements_phase1.py", "/app/test_reports/pytest/entitlements_phase1.xml"],
+  "action_items": [
+    "octo-reverse: also mark the linked ledger_entries row (by entitlement.ledger_id or the octo movement ref) as refunded/reversed, so /purchases stops showing 'Paid'",
+    "Add TTL/cap to webhook_rejections (store 'at' as datetime + TTL index) to avoid unbounded growth from forged public calls",
+    "(Optional, pre-existing) Make handle_stripe_event mark the event processed only after success, and add a unique index on stripe_events.id",
+    "(Optional) Regression script fixes: tests/test_premium_stripe_fulfil.py 'historial' check expects 'Neón' but /money/purchases now returns the localized 'Neon' (EN). tests/test_money.py 17/24: fails for environment reasons (test user already has an active live, MX Connect unsupported, cascading ticket checks), not related to entitlements"
+  ],
+  "critical_code_review_comments": [
+    "entitlements.grant is idempotent per active target and per channel tx. It handles the DuplicateKeyError race. OK",
+    "revoke() idem key is entitlement+reason+ref (refund_id/dispute_id/idem). Re-delivery is a no-op, verified by the real signed resend",
+    "charge.refunded revokes only on a full refund (refunded >= parent.total_minor), or when there is no ledger parent. Partial refunds keep the entitlement. Make sure this is the intended rule",
+    "verify_stripe_webhook reason is 'invalid_signature:<ExceptionName>', not exactly 'invalid_signature'. Fine for audit, but group by prefix if dashboards expect an exact key",
+    "octo_reverse: the check status!='reversed', then credit, is not atomic. It relies on O.credit idempotency by '{idem}:reversal', which is acceptable"
+  ],
+  "updated_files": ["/app/backend/tests/test_entitlements_phase1.py"],
+  "success_rate": {"backend": "100% (16/16 new suite); existing regression: test_premium_templates_api 25/25, test_premium_stripe_fulfil 9/10 (locale-string assertion), test_money 17/24 (env-related, pre-existing)", "frontend": "100% of requested checks (sheet unchanged, revoked templates not shown as owned, pages load); 1 integration gap in purchase-history labeling"},
+  "seed_data_creation": "Created and cleaned up: forest Octo purchase on card 60d91155 (reversed via octo-reverse, Gold restored); 2 TEST_ent_activation 'evento' cards (activation reversed via octo-reverse, then both cards deleted via API); deleted the service_requests doc a678029a created by the activation. Left behind (audit trail): revoked entitlements/licenses, octo_movements spend+refund pairs and 2 ledger_entries (forest, activation) that still say 'paid'. One editor draft (preset neon) was created on card 60d91155 by the UI test and discarded via DELETE /cards/{id}/draft. Live preset is still 'classic'. The existing regression scripts also leave QA Premium 1/2 ledger rows in @viewerdos history. @viewerdos Gold balance is the same as at the start (55,903).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python3 -m pytest tests/test_entitlements_phase1.py -v. The Octo premium test skips if 'forest' is already licensed or Gold < 300. The activation test creates a TEST 'evento' card: POST /cards returns 402 activation_required with detail.card_id (saved as draft, expected). Clean up with octo-reverse idem 'card_activation:<card_id>' and DELETE /cards/<id>. Logins: @testc.admin/Prueba1234!, @viewerdos/Test1234!. Opening the editor and picking a premium preset autosaves a server draft. Discard it with DELETE /api/cards/{id}/draft."
+}

@@ -434,8 +434,6 @@ export default function ReelItem({
         </div>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#474747]/90 via-[#474747]/35 to-transparent pointer-events-none" />
-      <div className="absolute inset-y-0 right-0 w-24 bg-gradient-to-l from-[#474747]/45 to-transparent pointer-events-none" />
 
       {!hideChrome && (
         <>
