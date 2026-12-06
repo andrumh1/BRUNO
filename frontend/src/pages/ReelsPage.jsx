@@ -10,13 +10,13 @@ import { useShareHit } from "@/lib/shareStats";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
 import axios from "axios";
-import { Loader2, Radio, Film, Plus, Eye, ArrowLeft, Clock, Camera, Lock, KeyRound , ListVideo } from "lucide-react";
+import { Loader2, Radio, Film, Plus, ArrowLeft, Clock, Camera, ListVideo } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import ReelItem from "@/components/reels/ReelItem";
 import { useReelsFeed, rememberFeedPosition } from "@/components/reels/useReelsFeed";
-import UpcomingLives from "@/components/live/UpcomingLives";
+import LivesHub from "@/components/live/LivesHub";
 import SeriesGrid from "@/components/series/SeriesGrid";
 import BrunoLogo from "@/components/bruno/BrunoLogo";
 import { ReelCommentsSheet, ReelShareSheet, ReelHistorySheet, ReelRemixSheet, ReelRemixesSheet, ReelSoundSheet, ReelLikersSheet, ReelOptionsSheet, ReelEditSheet } from "@/components/reels/ReelSheets";
@@ -48,7 +48,7 @@ export default function ReelsPage() {
   const { token, user, isLoading: authLoading } = useAuth();
   const { addMinimizedItem } = useNavScroll();
 
-  const [tab, setTab] = useState(window.location.pathname.startsWith("/lives") ? "lives" : "for_you");
+  const [tab, setTab] = useState(() => { const qt = new URLSearchParams(window.location.search).get("tab"); if (["lives", "series", "following", "for_you"].includes(qt)) return qt; return window.location.pathname.startsWith("/lives") ? "lives" : "for_you"; });
   const initialReelId = tab === "following" ? null : initialReelIdRaw; // el deep link no se inyecta en "Siguiendo"
   const [activeIndex, setActiveIndex] = useState(0);
   // Sonido activo por defecto; si el usuario silencia, se respeta en los siguientes reels durante la sesión.
@@ -251,7 +251,7 @@ export default function ReelsPage() {
           </>
         )
       ) : (
-        <LivesGrid token={token} navigate={navigate} />
+        <LivesHub token={token} navigate={navigate} />
       )}
 
       <ReelCommentsSheet reel={commentsFor} token={token} currentUserId={user?.id} highlightId={commentsFor?.id === initialReelId ? highlightCommentId : null} onClose={() => setCommentsFor(null)} onPosted={(id) => patchReel(id, (r) => ({ comments_count: (r.comments_count || 0) + 1 }))} onDeleted={(id, count) => patchReel(id, (r) => ({ comments_count: count ?? Math.max(0, (r.comments_count || 0) - 1) }))} />
@@ -298,59 +298,3 @@ function EmptyReels({ profileMode, following, onCreate, onForYou }) {
   );
 }
 
-function LivesGrid({ token, navigate }) {
-  const [lives, setLives] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [code, setCode] = useState("");
-  useEffect(() => {
-    let alive = true;
-    const load = () => axios.get(`${API}/lives`).then((r) => alive && setLives(Array.isArray(r.data) ? r.data : [])).catch(() => {}).finally(() => alive && setLoading(false));
-    load();
-    const t = setInterval(load, 15000);
-    return () => { alive = false; clearInterval(t); };
-  }, []);
-
-  const joinPrivate = () => {
-    const c = code.trim().toUpperCase();
-    if (c.length < 6) return brunoToast.error(__t("Ingresa el código de 6 caracteres"));
-    navigate(`/lives/join?code=${c}`);
-  };
-
-  return (
-    <div className="h-full overflow-y-auto px-4 pb-32" style={{ paddingTop: "calc(var(--safe-top) + 64px)" }} data-testid="lives-grid">
-      <UpcomingLives token={token} />
-      {/* Private access */}
-      <div className="bruno-glass rounded-[22px] border p-3 mb-4 flex items-center gap-2" data-testid="lives-private-join">
-        <Lock className="w-4 h-4 text-primary shrink-0" />
-        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 6))} placeholder={__t("Código de live privado")} maxLength={6}
-          className="flex-1 bg-transparent outline-none text-sm tracking-[0.2em] font-mono placeholder:tracking-normal placeholder:font-sans" data-testid="lives-private-code-input" />
-        <button onClick={joinPrivate} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold inline-flex items-center gap-1" data-testid="lives-private-join-btn"><KeyRound className="w-3.5 h-3.5" /> {__t("Entrar")}</button>
-      </div>
-
-      {loading ? <div className="grid place-items-center py-16"><Loader2 className="w-8 h-8 text-white animate-spin" /></div>
-        : lives.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-white py-16" data-testid="lives-empty">
-            <div className="w-20 h-20 bg-white/10 rounded-full grid place-items-center mb-4"><Radio className="w-10 h-10" /></div>
-            <h2 className="text-xl font-bold mb-2">{__t("No hay transmisiones")}</h2>
-            <p className="text-white/50 text-sm text-center mb-6">{__t("Nadie está en vivo ahora. ¡Sé el primero!")}</p>
-            <button onClick={() => navigate(token ? "/lives/start" : "/login")} className="px-5 h-11 rounded-full bg-red-500 text-white text-sm font-semibold inline-flex items-center gap-2" data-testid="lives-start-btn"><Radio className="w-4 h-4" /> {__t("Iniciar Live")}</button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {lives.map((live) => (
-              <Link key={live.id} to={`/lives/${live.id}`} className="relative rounded-2xl overflow-hidden aspect-[3/4] bg-zinc-900 no-glass" data-testid={`live-item-${live.id}`}>
-                {live.host_avatar && <img src={live.host_avatar} alt="" className="w-full h-full object-cover opacity-80" />}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold"><span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {__t("EN VIVO")}</div>
-                <div className="absolute top-2 right-2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/50 text-white text-[10px]"><Eye className="w-2.5 h-2.5" /> {live.viewer_count || 0}</div>
-                <div className="absolute bottom-2 left-2 right-2">
-                  <p className="text-white text-xs font-bold truncate">{live.title || "En vivo"}</p>
-                  <p className="text-white/60 text-[10px] truncate">@{live.host_name || "usuario"}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-    </div>
-  );
-}

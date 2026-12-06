@@ -32,6 +32,7 @@ export function useLiveRTC({ liveId, token, role, accessCode, enabled = true }) 
   const [poll, setPoll] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [recording, setRecording] = useState(false);
+  const [heartsCount, setHeartsCount] = useState(null);
 
   const send = useCallback((msg) => { const ws = wsRef.current; if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }, []);
   const pushEvent = (e) => setEvents((p) => [...p.slice(-80), e]);
@@ -64,7 +65,7 @@ export function useLiveRTC({ liveId, token, role, accessCode, enabled = true }) 
         case "host_offline": setHostOnline(false); break;
         case "new_comment": pushEvent({ kind: "comment", ...msg.comment }); break;
         case "new_gift": pushEvent({ kind: "gift", id: msg.gift.id, user_name: msg.gift.sender_name, gift_type: msg.gift.gift_type, amount: msg.gift.amount, emoji: msg.gift.emoji, name: msg.gift.name, image_url: msg.gift.image_url, animation: msg.gift.animation, octo_currency: msg.gift.octo_currency, ts: Date.now() }); break;
-        case "heart": { const n = Math.min(6, Number(msg.count) || 1); const ids = Array.from({ length: n }, (_, i) => `${Date.now()}-${i}-${Math.random()}`); setHearts((p) => [...p.slice(-20), ...ids.map((id) => ({ id, dx: Math.round(Math.random() * 80 - 40) }))]); setTimeout(() => setHearts((p) => p.filter((h) => !ids.includes(h.id))), 2500); break; }
+        case "heart": { if (msg.hearts_count != null) setHeartsCount(Number(msg.hearts_count)); const n = Math.min(6, Number(msg.count) || 1); const ids = Array.from({ length: n }, (_, i) => `${Date.now()}-${i}-${Math.random()}`); setHearts((p) => [...p.slice(-20), ...ids.map((id) => ({ id, dx: Math.round(Math.random() * 80 - 40) }))]); setTimeout(() => setHearts((p) => p.filter((h) => !ids.includes(h.id))), 2500); break; }
         case "pinned": setPinned(msg.comment || null); break;
         case "mod_status": window.dispatchEvent(new CustomEvent("bruno:live-mod-status", { detail: { is_moderator: !!msg.is_moderator } })); break;
         case "user_muted": setMutedIds((p) => [...new Set([...p, msg.user_id])]); break;
@@ -97,6 +98,7 @@ export function useLiveRTC({ liveId, token, role, accessCode, enabled = true }) 
     heartTimer.current = setTimeout(() => { const n = Math.min(30, heartBatch.current); heartBatch.current = 0; heartTimer.current = null; if (n > 0) send({ type: "heart", count: n }); }, 400);
   }, [send]);
 
-  return { connected, hostOnline, viewerCount, events, hearts, pinned, settings, mutedIds, ended, denied, kicked, sendHeart, reconnecting: !connected && attempt > 0,
+  const seedEvents = useCallback((list) => setEvents((p) => { const ids = new Set(p.map((e) => e.id)); return [...list.filter((e) => !ids.has(e.id)), ...p].slice(-120); }), []);
+  return { connected, hostOnline, viewerCount, events, hearts, pinned, settings, mutedIds, ended, denied, kicked, sendHeart, reconnecting: !connected && attempt > 0, heartsCount, setHeartsCount, seedEvents,
     guestRequests, guests, guestStatus, setGuestStatus, guestRtc, setGuestRtc, poll, setPoll, questions, setQuestions, recording, setRecording, endedReason, endedMessage };
 }

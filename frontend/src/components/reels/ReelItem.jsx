@@ -1,6 +1,8 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import axios from "axios";
+const API = process.env.REACT_APP_BACKEND_URL + "/api";
 import { ChaptersStrip, useResume, getChapters, isLongVideo, fmtClock, HISTORY_MIN_PCT } from "@/components/reels/LongVideoExtras";
 import { VALID_VIEW_PCT } from "@/components/reels/useReelsFeed";
 import { playback, subscribeAppState } from "@/lib/playback";
@@ -207,11 +209,15 @@ export default function ReelItem({
   }), [globalMuted, summaryOpen]);
   useEffect(() => { if (!isActive) { setControlsVisible(false); clearTimeout(hideTimer.current); } }, [isActive]);
 
+  // Controles visibles 6 s desde la última interacción (no se esconden mientras el usuario los usa); si el video está en pausa, se quedan.
+  const interactingRef = useRef(false);
   const showControls = () => {
     setControlsVisible(true);
     clearTimeout(hideTimer.current);
-    hideTimer.current = setTimeout(() => setControlsVisible(false), 2500);
+    const arm = () => { hideTimer.current = setTimeout(() => { if (interactingRef.current || videoRef.current?.paused) { arm(); return; } setControlsVisible(false); }, 6000); };
+    arm();
   };
+  const controlsPointer = { onPointerEnter: () => { interactingRef.current = true; }, onPointerLeave: () => { interactingRef.current = false; showControls(); }, onPointerDown: () => { interactingRef.current = true; showControls(); }, onPointerUp: () => { setTimeout(() => { interactingRef.current = false; }, 300); } };
   const togglePlay = () => {
     const v = videoRef.current;
     if (!v) return;
@@ -359,7 +365,9 @@ export default function ReelItem({
           poster={reel.poster_url || reel.thumbnail_url || undefined}
           onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) { setProgress((v.currentTime / v.duration) * 100); setTime({ cur: v.currentTime, dur: v.duration }); if (isActive) { noteWatch(v.currentTime, v.duration); resume.onProgress(v.currentTime, v.duration, false, historyMeta(v.duration)); } } }}
           onPlay={(e) => { const v = e.currentTarget; if (!isActiveRef.current || !playback.isActive(v)) v.pause(); }}
-          onLoadedMetadata={(e) => { const v = e.currentTarget; setTime({ cur: v.currentTime, dur: v.duration || 0 }); v.playbackRate = rateRef.current; computeFit(); resume.applyResume(); }}
+          onLoadedMetadata={(e) => { const v = e.currentTarget; setTime({ cur: v.currentTime, dur: v.duration || 0 }); v.playbackRate = rateRef.current; computeFit(); resume.applyResume();
+            // Duración real desde los metadatos → se guarda una vez si el post no la tenía (listados, series y capítulos dejan de mostrar 0:00)
+            const saved = reel?.media?.[0]?.duration || reel?.duration || 0; if (!saved && Number.isFinite(v.duration) && v.duration > 0.5 && reel?.id) axios.post(`${API}/posts/${reel.id}/media-duration`, { duration: v.duration }).catch(() => {}); }}
           onWaiting={() => setBuffering(true)}
           onPlaying={() => { setBuffering(false); setError(false); setProcessing(false); autoRetries.current = 0; }}
           onCanPlay={() => { setBuffering(false); setProcessing(false); const v = videoRef.current; if (!v) return; if (!isActiveRef.current) { if (!v.paused) v.pause(); return; } if (v.paused && !userPaused.current && !suspendedRef.current && !summaryOpen && playback.appActive) startPlayback(v); }}
@@ -406,6 +414,7 @@ export default function ReelItem({
       )}
       {src && !error && !processing && (
         <ReelPlaybackControls
+          pointerHandlers={controlsPointer}
           visible={controlsVisible} isPlaying={isPlaying} muted={globalMuted} seekHint={seekHint} rate={rate} boosting={boosting} landscape={landscape} fullscreen={fullscreen} onFullscreen={toggleFullscreen}
           onToggle={togglePlay} onSeek={seekBy} onToggleMute={() => { onToggleMute(); showControls(); }} onCycleRate={cycleRate}
         />
@@ -467,7 +476,8 @@ export default function ReelItem({
           </div>
 
           {/* Caption: creador + Seguir → audio → descripción */}
-          <div className="absolute left-3 right-20 z-10 pointer-events-none" style={{ bottom: "calc(var(--nav-reserve, 96px) + 84px)" }} data-testid="reel-caption">
+          {/* En el reproductor de series (video horizontal) el texto se oculta mientras reproduce para no encimarse con los subtítulos del propio video; reaparece al tocar. */}
+          <div className={`absolute left-3 right-20 z-10 pointer-events-none transition-opacity duration-200 ${longMode && isPlaying && !controlsVisible ? "opacity-0" : "opacity-100"}`} style={{ bottom: longMode ? "calc(var(--nav-reserve, 96px) + 112px)" : "calc(var(--nav-reserve, 96px) + 84px)" }} data-testid="reel-caption" data-hidden={longMode && isPlaying && !controlsVisible ? "1" : "0"}>
             <div className="flex items-center gap-2 min-w-0">
               <Link to={`/profile/${authorId}`} onClick={(e) => e.stopPropagation()} className="pointer-events-auto text-white font-bold text-[15px] drop-shadow truncate" data-testid="reel-author-name">
                 @{reel.author?.username || reel.author?.name || "usuario"}

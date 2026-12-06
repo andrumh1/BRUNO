@@ -182,4 +182,6 @@ async def cron_poll_reminders(request: Request, background: BackgroundTasks):
     background.add_task(hourly_form_reminders)  # Planes $30: recordatorio a las 24 h si el formulario sigue pendiente
     from routers.card_activation import hourly_activation_reminders  # noqa: PLC0415
     background.add_task(hourly_activation_reminders)  # Tarjetas de pago sin activar ≥ 24 h: un aviso interno al dueño
+    from services import verified_delivery as _vd  # noqa: PLC0415
+    background.add_task(_vd.sweep)  # B-MALL entrega verificada: recordatorios día 3/6, liberación automática día 7, aviso de cancelación sin foto a los 3 días
     return {"accepted": True, "run_id": request.headers.get("x-webhook-id")}

@@ -69,7 +69,7 @@ function finish(node) {
   document.body.appendChild(ghost);
   requestAnimationFrame(() => {
     const bar = ghost.querySelector("[data-bar]"); const pct = ghost.querySelector("[data-pct]");
-    if (bar) { bar.style.transition = "width .22s ease-out"; bar.style.width = "100%"; }
+    if (bar) { bar.style.width = "100%"; }
     if (pct) pct.textContent = "100%";
     requestAnimationFrame(() => { ghost.style.opacity = "0"; });
   });

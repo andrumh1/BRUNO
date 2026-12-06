@@ -15,6 +15,7 @@ import { StoreTile } from "@/components/mall/StoreTile";
 import { PiupTab, PiupCommunitySections } from "@/components/mall/MallPiupSections";
 import { MALL_TYPES } from "@/components/mall/mallCatalog";
 import { ServicePromoBubble } from "@/components/bruno/ServicePromoBubble";
+import { MallBuilding, useMallBuilding } from "@/components/mall/MallBuilding";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -36,6 +37,9 @@ const MallPage = () => {
   const [favorites, setFavorites] = useState(new Set());
   const [cartCount, setCartCount] = useState(0);
   const [viewMode, setViewMode] = useState("grid");
+  const [mallView, setMallView] = useState(() => { try { return localStorage.getItem("bruno_mall_view") === "list" ? "list" : "floors"; } catch { return "floors"; } });
+  const switchMallView = (v) => { setMallView(v); try { localStorage.setItem("bruno_mall_view", v); } catch { /* ignore */ } };
+  const building = useMallBuilding();
   const [piupCatalog, setPiupCatalog] = useState(null);
   const [subscriptions, setSubscriptions] = useState([]);
   const [billing, setBilling] = useState("monthly");
@@ -120,6 +124,19 @@ const MallPage = () => {
         {tab === "piup" && <PiupTab catalog={piupCatalog} navigate={navigate} />}
 
         {tab === "mall" && !filtering && (
+          <div className="flex items-center gap-1 p-1 rounded-full bg-muted w-fit" data-testid="mall-view-toggle">
+            <button onClick={() => switchMallView("floors")} className={`px-3 h-8 rounded-full text-xs font-semibold ${mallView === "floors" ? "bg-background shadow" : "text-muted-foreground"}`} data-testid="mall-view-floors">{__t("Por pisos")}</button>
+            <button onClick={() => switchMallView("list")} className={`px-3 h-8 rounded-full text-xs font-semibold ${mallView === "list" ? "bg-background shadow" : "text-muted-foreground"}`} data-testid="mall-view-list">{__t("Lista")}</button>
+          </div>
+        )}
+        {tab === "mall" && !filtering && mallView === "floors" && (
+          <>
+            <MallBuilding building={building} />
+            {user && <div className="flex justify-end"><Button size="sm" variant="outline" className="rounded-full h-8" onClick={() => navigate("/mall/store/new")} data-testid="mall-create-store-btn-floors"><Plus className="w-3.5 h-3.5 mr-1" />{__t("Crear tienda")}</Button></div>}
+            <PiupCommunitySections subscriptions={subscriptions} piupProducts={[]} piupGroups={[]} billing={billing} setBilling={setBilling} plansOpen={plansOpen} setPlansOpen={setPlansOpen} onOpenPiup={() => setTab("piup")} navigate={navigate} />
+          </>
+        )}
+        {tab === "mall" && !filtering && mallView === "list" && (
           <>
             <section data-testid="mall-directory">
               <div className="flex items-center justify-between mb-3">

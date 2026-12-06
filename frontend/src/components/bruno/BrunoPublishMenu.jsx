@@ -12,8 +12,7 @@ import React, { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X, Camera, Image as ImageIcon, FolderLock, Sparkles,
-  MessageSquare, Clapperboard, Lock, ChevronLeft,
-} from "lucide-react";
+  MessageSquare, Clapperboard, Lock, ChevronLeft, Radio } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const TYPES = [
@@ -21,6 +20,7 @@ const TYPES = [
   { id: "reel",   label: __t("Reel"),        hint: __t("Video corto"),              Icon: Clapperboard },
   { id: "post",   label: __t("Publicación"), hint: __t("Aparece en el muro"),       Icon: MessageSquare },
   { id: "status", label: __t("Estado"),      hint: __t("Estado rápido"),            Icon: Lock },
+  { id: "live",   label: __t("Transmitir en vivo"), hint: __t("Go Live · B-Live"),   Icon: Radio },
 ];
 
 const SOURCES = [
@@ -47,7 +47,7 @@ export default function BrunoPublishMenu({ open, onClose, onPick }) {
   const handleTypeSelect = (t) => {
     setType(t);
     // Fast-path: post and status don't need a media source picker
-    if (t.id === "post" || t.id === "status") {
+    if (t.id === "post" || t.id === "status" || t.id === "live") {
       onPick?.({ type: t.id });
       onClose?.();
       return;

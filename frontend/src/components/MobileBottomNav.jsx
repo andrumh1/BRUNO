@@ -323,6 +323,10 @@ const MobileBottomNav = () => {
             navigate("/my-profile?status=1");
             return;
           }
+          if (type === "live") {
+            navigate(token ? "/lives/start" : "/login?next=%2Flives%2Fstart");
+            return;
+          }
           if (type === "reel") {
             // Reels are permanent video posts (not 24h stories)
             if (source === "gallery" && file) return toEditor(file);

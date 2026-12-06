@@ -29,7 +29,7 @@ export default function StartLivePage() {
   const { token, user } = useAuth();
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState({ title: "", description: "", category: "general", is_private: false, ticket_mode: "free", ticket_price: "", ticket_currency: "usd", anti_capture: true, allow_comments: true, allow_gifts: true, allow_likes: true, allow_share: true, record: false, cover_url: null, card_id: null });
-  const payload = () => ({ ...form, ticket_price: form.is_private && form.ticket_mode === "paid" ? Number(form.ticket_price) : null });
+  const payload = () => ({ ...form, ticket_price: form.is_private && form.ticket_mode === "paid" ? Number(form.ticket_price) : null, category_meta: form.category_meta || {}, hashtags: (form.description || "").match(/#[\p{L}\p{N}_]+/gu) || [] });
   const [live, setLive] = useState(null);
   const [starting, setStarting] = useState(false);
   const [stream, setStream] = useState(null);

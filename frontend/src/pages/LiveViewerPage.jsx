@@ -20,6 +20,9 @@ import { LiveEvents, LiveInputRow, LiveTopBar } from "@/components/live/LiveOver
 import PrivacyShield from "@/components/live/PrivacyShield";
 import LiveWaitingRoom from "@/components/live/LiveWaitingRoom";
 import { t as __t } from "@/contexts/LanguageContext";
+import { shareContent } from "@/lib/share";
+import LiveReportSheet from "@/components/live/LiveReportSheet";
+import { CategoryMetaView, RelatedByCategory, useLiveCategories, CATEGORY_ICONS } from "@/components/live/CategoryKit";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -47,6 +50,9 @@ export default function LiveViewerPage() {
     return () => window.removeEventListener("bruno:live-mod-status", on);
   }, []);
   const [modOpen, setModOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [relatedOpen, setRelatedOpen] = useState(false);
+  const cats = useLiveCategories();
   const [interactOpen, setInteractOpen] = useState(false);
   const [needsGesture, setNeedsGesture] = useState(false);
   const videoRef = useRef(null);
@@ -114,6 +120,7 @@ export default function LiveViewerPage() {
   const daily = useDailyLive({ url: asGuest ? rtc.guestRtc.url : rtcInfo?.url, token: asGuest ? rtc.guestRtc.token : rtcInfo?.token, role: asGuest ? "guest" : "viewer", hostId: live?.host_id, enabled: joined && !!(asGuest || rtcInfo) });
   useEffect(() => { if (rtc.guestStatus === "accepted") brunoToast.success(__t("¡Estás en el live!"), { description: __t("Tu cámara y micrófono ahora se transmiten.") }); if (rtc.guestStatus === "rejected") brunoToast.info?.("El anfitrión no aceptó tu solicitud"); }, [rtc.guestStatus]);
   const remoteStream = daily.remoteStream;
+  const liveStatus = !rtc.hostOnline ? "paused" : remoteStream ? "live" : (joined && !rtcInfo && !asGuest) ? "unavailable" : "connecting";
 
   useEffect(() => {
     const v = videoRef.current;
@@ -135,17 +142,20 @@ export default function LiveViewerPage() {
     try { await axios.post(`${API}/users/${live.host_id}/follow`, {}, { headers }); brunoToast.success(next ? `Ahora sigues a ${live.host_name}` : __t("Dejaste de seguir")); }
     catch (_) { setFollowing(!next); brunoToast.error(__t("No se pudo actualizar")); }
   };
-  const shareLive = async () => {
+  const shareLive = () => {
     const url = `${window.location.origin}/lives/${liveId}${live?.requires_code && code ? `?code=${code}` : ""}`;
-    if (navigator.share) { try { await navigator.share({ title: live?.title || "Live en BRUNO", text: `${live?.host_name} está en vivo en BRUNO`, url }); return; } catch (_) { /* cancelado */ } }
-    try { await navigator.clipboard.writeText(url); brunoToast.success(__t("Enlace copiado")); } catch (_) { brunoToast.error(__t("No se pudo copiar")); }
+    shareContent({ title: live?.title || "Live en BRUNO", text: `${live?.host_name} ${__t("está en vivo en BRUNO")}`, url, kind: "live" });
   };
-  const reportLive = async () => {
-    const reason = window.prompt("¿Por qué reportas este live? (spam, acoso, contenido inapropiado, otro)");
-    if (!reason) return;
-    try { await axios.post(`${API}/reports`, { content_type: "live", content_id: liveId, reason: reason.trim().slice(0, 200) }, { headers }); brunoToast.success(__t("Reporte enviado. Gracias por ayudar a cuidar BRUNO")); }
-    catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo enviar el reporte"); }
-  };
+  const reportLive = () => setReportOpen(true);
+  const openHost = () => { if (live?.host_id) navigate(`/profile/${live.host_id}`); };
+  // Historial del chat del live al entrar (los nuevos llegan por WS)
+  useEffect(() => {
+    if (!joined || !liveId) return;
+    axios.get(`${API}/lives/${liveId}/comments`, { params: { limit: 50 }, headers }).then((r) => {
+      rtc.seedEvents((Array.isArray(r.data) ? r.data : []).map((c) => ({ kind: "comment", ...c })));
+    }).catch(() => {});
+  }, [joined, liveId]);
+  useEffect(() => { if (live?.hearts_count != null && rtc.heartsCount == null) rtc.setHeartsCount(live.hearts_count); }, [live?.hearts_count]);
   useEffect(() => { if (rtc.denied) { setJoined(false); brunoToast.error(__t("Código de acceso rechazado")); } }, [rtc.denied]);
   useEffect(() => () => { if (joined && token) axios.post(`${API}/lives/${liveId}/leave`, {}, { headers }).catch(() => {}); }, [joined]);
   // Salir: detiene la reproducción de inmediato (audio incluido) y vuelve a la pantalla anterior o a /lives.
@@ -242,13 +252,15 @@ export default function LiveViewerPage() {
         }}>
           <video ref={videoRef} autoPlay playsInline muted={muted} className="absolute inset-0 w-full h-full object-cover" disablePictureInPicture controlsList="nodownload noremoteplayback" data-testid="live-remote-video" />
           {bursts.map((b) => <span key={b.id} className="pointer-events-none fixed text-4xl select-none animate-[tapheart_.9s_ease-out_forwards] motion-reduce:hidden" style={{ left: b.x - 18, top: b.y - 18 }} aria-hidden>❤️</span>)}
-          {!remoteStream && <LiveWaitingRoom live={live} viewerCount={rtc.viewerCount} hostOnline={rtc.hostOnline && daily.state !== "error"} />}
-          {!remoteStream && !rtcInfo && joined && <div className="absolute inset-x-6 bottom-40 z-20 rounded-2xl bg-black/60 text-white text-xs p-3 text-center" data-testid="live-no-rtc">{__t("El servidor de video no está configurado (DAILY_API_KEY). Solo chat disponible.")}</div>}
+          {!remoteStream && <LiveWaitingRoom live={live} viewerCount={rtc.viewerCount} hostOnline={rtc.hostOnline && daily.state !== "error"} status={liveStatus}>
+            <CategoryMetaView category={live?.category} meta={live?.category_meta} className="mt-4 text-left max-w-xs w-full bg-black/40 border-white/15 text-white" testid="live-category-meta" />
+          </LiveWaitingRoom>}
+          {liveStatus === "unavailable" && <div className="absolute inset-x-6 z-20 rounded-2xl bg-black/60 text-white text-xs p-3 text-center" style={{ bottom: "calc(var(--nav-reserve, 0px) + var(--safe-bottom) + 150px)" }} data-testid="live-unavailable">{__t("Este live no está disponible por ahora. El chat sigue abierto.")}</div>}
         </div>
       </PrivacyShield>
       {rtc.recording && <div className="absolute left-3 z-30 h-7 px-2.5 rounded-full bg-red-600 text-white text-[11px] font-bold inline-flex items-center gap-1.5" style={{ top: "calc(var(--safe-top) + 64px)" }} data-testid="live-viewer-rec-banner"><span className="w-2 h-2 rounded-full bg-white animate-pulse" /> {__t("REC · Este live se está grabando")}</div>}
 
-      <LiveTopBar live={live} viewerCount={rtc.viewerCount} hostOnline={rtc.hostOnline} onClose={leaveLive}
+      <LiveTopBar live={live} viewerCount={rtc.viewerCount} hostOnline={rtc.hostOnline} status={liveStatus} onClose={leaveLive} onHost={openHost}
         right={<div className="flex items-center gap-1.5">
           {live?.host_id !== user?.id && <button onClick={toggleFollow} className={`h-9 px-3 rounded-full text-xs font-bold inline-flex items-center gap-1 ${following ? "bg-white/20 text-white" : "bg-primary text-white"}`} data-testid="live-follow-btn" aria-pressed={following}>{following ? <Check className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}{following ? __t("Siguiendo") : __t("Seguir")}</button>}
           {live?.allow_share !== false && <button onClick={shareLive} className="w-9 h-9 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-share-btn" aria-label={__t("Compartir")}><Share2 className="w-4 h-4" /></button>}
@@ -257,15 +269,20 @@ export default function LiveViewerPage() {
           <button onClick={() => setMuted((m) => !m)} className="w-9 h-9 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-viewer-mute">{muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}</button>
         </div>} />
       {(daily.state === "interrupted" || rtc.reconnecting) && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ top: "calc(var(--safe-top) + 60px)" }}><span className="inline-flex items-center gap-1.5 px-3 h-8 rounded-full bg-amber-500/90 text-black text-xs font-semibold" data-testid="live-reconnecting"><WifiOff className="w-3.5 h-3.5" /> {__t("Conexión inestable · reconectando…")}</span></div>}
+      {live?.category && cats.length > 0 && (() => { const c = cats.find((x) => x.id === live.category); const I = CATEGORY_ICONS[live.category] || Radio; return c ? (
+        <button onClick={() => setRelatedOpen((v) => !v)} className="absolute left-3 z-20 h-7 px-2.5 rounded-full bg-black/45 text-white text-[11px] font-semibold inline-flex items-center gap-1" style={{ top: "calc(var(--safe-top) + 64px)" }} data-testid="live-category-chip" aria-expanded={relatedOpen}><I className="w-3.5 h-3.5" />{c.name} · {__t("Más")}</button>
+      ) : null; })()}
+      {relatedOpen && <div className="absolute left-3 right-3 z-30 rounded-2xl bg-black/75 backdrop-blur p-3 max-h-[46vh] overflow-y-auto" style={{ top: "calc(var(--safe-top) + 98px)" }} data-testid="live-related-panel"><RelatedByCategory url={`${API}/lives/${liveId}/related`} token={token} dark testid="live-related" onFollow={async (c) => { try { await axios.post(`${API}/users/${c.id}/follow`, {}, { headers }); brunoToast.success(`${__t("Ahora sigues a")} ${c.name}`); } catch { brunoToast.error(__t("No se pudo actualizar")); } }} /></div>}
       {rtc.pinned && <div className="absolute left-3 right-3 z-20 rounded-2xl bg-primary/90 text-white px-3 py-2 text-xs flex items-start gap-2" style={{ top: "calc(var(--safe-top) + 96px)" }} data-testid="live-pinned-bar"><Pin className="w-3.5 h-3.5 mt-0.5 shrink-0" /><span className="truncate"><b>{rtc.pinned.user_name}</b>: {rtc.pinned.text}</span></div>}
       {remoteStream && (muted || needsGesture) && <button onClick={(e) => { e.stopPropagation(); setMuted(false); videoRef.current?.play().catch(() => {}); }} className="absolute inset-x-0 top-1/2 z-20 text-center" data-testid="live-enable-audio"><span className="px-4 py-2 rounded-full bg-black/60 text-white text-xs font-semibold inline-flex items-center gap-1.5"><Volume2 className="w-3.5 h-3.5" /> {__t("Toca para activar el sonido")}</span></button>}
       <GuestTiles participants={daily.remoteParticipants} />
       {asGuest && daily.localStream && <div className="absolute left-3 z-20 w-24 h-32 rounded-2xl overflow-hidden ring-2 ring-emerald-400" style={{ top: "calc(var(--safe-top) + 150px)" }} data-testid="live-my-guest-tile"><video autoPlay playsInline muted ref={(el) => { if (el && el.srcObject !== daily.localStream) { el.srcObject = daily.localStream; el.play?.().catch(() => {}); } }} className="w-full h-full object-cover" style={{ transform: "scaleX(-1)" }} /><span className="absolute bottom-1 left-1 text-[10px] text-white">{__t("Tú")}</span></div>}
       {rtc.poll?.id && <LivePollCard poll={rtc.poll} liveId={liveId} token={token} canModerate={isMod} onClose={() => rtc.setPoll(null)} />}
-      <button onClick={() => setInteractOpen(true)} className="absolute right-3 z-30 h-10 px-3 rounded-full bg-black/55 text-white text-xs font-semibold inline-flex items-center gap-1.5" style={{ bottom: "calc(var(--safe-bottom) + 76px)" }} data-testid="live-interact-btn">{rtc.guestStatus === "pending" ? <Hand className="w-4 h-4 animate-pulse" /> : <Sparkles className="w-4 h-4" />}{rtc.guestStatus === "pending" ? __t("Esperando…") : __t("Participar")}</button>
+      <button onClick={() => setInteractOpen(true)} className="absolute right-3 z-30 h-10 px-3 rounded-full bg-black/55 text-white text-xs font-semibold inline-flex items-center gap-1.5" style={{ bottom: "calc(var(--nav-reserve, 0px) + var(--safe-bottom) + 76px)" }} data-testid="live-interact-btn">{rtc.guestStatus === "pending" ? <Hand className="w-4 h-4 animate-pulse" /> : <Sparkles className="w-4 h-4" />}{rtc.guestStatus === "pending" ? __t("Esperando…") : __t("Participar")}</button>
       {interactOpen && <LiveInteractSheet live={live} token={token} rtc={rtc} canModerate={isMod} isHost={false} userId={user?.id} onClose={() => setInteractOpen(false)} />}
       <LiveEvents events={rtc.events} hearts={rtc.hearts} />
-      <LiveInputRow liveId={liveId} token={token} allowGifts={live?.allow_gifts} allowComments={rtc.settings.allow_comments ?? live?.allow_comments} allowLikes={live?.allow_likes !== false} onHeart={rtc.sendHeart} />
+      <LiveInputRow liveId={liveId} token={token} allowGifts={live?.allow_gifts} allowComments={rtc.settings.allow_comments ?? live?.allow_comments} allowLikes={live?.allow_likes !== false} onHeart={(e) => { rtc.sendHeart(); if (e?.clientX) tapBurst(e); }} heartsCount={rtc.heartsCount} />
+      {reportOpen && <LiveReportSheet liveId={liveId} token={token} onClose={() => setReportOpen(false)} />}
       {modOpen && <LiveModerationSheet live={live} events={rtc.events} pinned={rtc.pinned} mutedIds={rtc.mutedIds} isHost={false} token={token} onClose={() => setModOpen(false)} onLiveChange={(patch) => setLive((l) => ({ ...l, ...patch }))} />}
     </div>
   );

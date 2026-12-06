@@ -5,8 +5,9 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ListVideo, Plus, Loader2, Lock, Play, BellRing } from "lucide-react";
+import { ListVideo, Plus, Loader2, Lock, Play, BellRing, Search } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
+import { CategoryPills } from "@/components/live/CategoryKit";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const fmt = (s) => (!s ? "" : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
@@ -38,20 +39,29 @@ export default function SeriesGrid({ token }) {
   const [mine, setMine] = useState([]);
   const [following, setFollowing] = useState([]);
   const [error, setError] = useState(false);
+  const [category, setCategory] = useState(() => new URLSearchParams(window.location.search).get("category") || null);
+  const [q, setQ] = useState("");
 
   useEffect(() => {
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
-    axios.get(`${API}/series/public`, { headers }).then((r) => setPub(r.data || [])).catch(() => { setPub([]); setError(true); });
     if (token) {
       axios.get(`${API}/series/mine`, { headers }).then((r) => setMine(r.data || [])).catch(() => {});
       axios.get(`${API}/series/following`, { headers }).then((r) => setFollowing(r.data || [])).catch(() => {});
     }
   }, [token]);
+  useEffect(() => {
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    setPub(null); setError(false);
+    const t = setTimeout(() => axios.get(`${API}/series/public`, { headers, params: { category: category || undefined, q: q || undefined } }).then((r) => setPub(r.data || [])).catch(() => { setPub([]); setError(true); }), q ? 300 : 0);
+    return () => clearTimeout(t);
+  }, [token, category, q]);
 
   const open = (s) => navigate(`/series/${s.id}`);
 
   return (
     <div className="h-full overflow-y-auto px-4 pb-32" style={{ paddingTop: "calc(var(--safe-top) + 64px)" }} data-testid="series-grid">
+      <div className="flex items-center gap-2 bruno-glass rounded-full border h-10 px-3 mb-2"><Search className="w-4 h-4 text-muted-foreground shrink-0" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={__t("Buscar series…")} className="flex-1 bg-transparent outline-none text-sm" data-testid="series-search-input" /></div>
+      <CategoryPills value={category} onChange={setCategory} testid="series-category-filter" className="mb-3" />
       {token && following.length > 0 && (
         <section className="mb-5" data-testid="series-following-section">
           <h2 className="text-base font-bold mb-2 flex items-center gap-1.5"><BellRing className="w-4 h-4 text-primary" />{__t("Series que sigo")}</h2>
@@ -65,7 +75,12 @@ export default function SeriesGrid({ token }) {
             <button onClick={() => navigate("/series/new")} className="h-9 px-3 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5 shadow-md shadow-primary/25" data-testid="series-create-btn"><Plus className="w-4 h-4" />{__t("Crear serie")}</button>
           </div>
           {mine.length === 0 ? (
-            <p className="text-xs text-muted-foreground bruno-glass rounded-2xl border border-border/40 p-3">{__t("Organiza tus videos en capítulos ordenados y publícalos como serie. Los borradores solo los ves tú.")}</p>
+            <div className="bruno-glass rounded-2xl border border-border/40 p-4 text-center" data-testid="series-mine-empty">
+              <ListVideo className="w-8 h-8 mx-auto text-muted-foreground mb-1.5" />
+              <p className="text-sm font-semibold">{__t("Aún no tienes series")}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{__t("Organiza tus videos en capítulos ordenados y publícalos como serie. Los borradores solo los ves tú.")}</p>
+              <button onClick={() => navigate("/series/new")} className="mt-3 h-9 px-4 rounded-full bg-primary text-white text-xs font-semibold inline-flex items-center gap-1.5" data-testid="series-create-first"><Plus className="w-4 h-4" />{__t("Crear mi primera serie")}</button>
+            </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{mine.map((s) => <SeriesCard key={s.id} s={s} onOpen={open} />)}</div>
           )}
@@ -75,7 +90,7 @@ export default function SeriesGrid({ token }) {
         <h2 className="text-base font-bold mb-2">{__t("Series publicadas")}</h2>
         {pub === null ? <div className="grid place-items-center py-16" data-testid="series-loading"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
           : error ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="series-error">{__t("No pudimos cargar las series. Inténtalo de nuevo.")}</p>
-          : pub.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="series-empty">{__t("Aún no hay series publicadas.")} {token ? __t("¡Crea la primera!") : __t("Inicia sesión para crear la tuya.")}</p>
+          : pub.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="series-empty">{category || q ? __t("No hay series con ese filtro.") : <>{__t("Aún no hay series publicadas.")} {token ? __t("¡Crea la primera!") : __t("Inicia sesión para crear la tuya.")}</>}</p>
           : <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{pub.map((s) => <SeriesCard key={s.id} s={s} onOpen={open} />)}</div>}
       </section>
     </div>

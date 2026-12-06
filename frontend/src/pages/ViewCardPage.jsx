@@ -12,7 +12,8 @@ import { Share2, QrCode, Globe, ArrowLeft, Pencil, Copy, ExternalLink, Minimize2
 import { ListenButton } from "@/components/tts/ListenButton";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { renderCardImage } from "@/lib/cardShareImage";
-import ShareImageSheet from "@/components/bruno/ShareImageSheet";
+import ShareImageSheet, { CARD_SHARE_FORMATS } from "@/components/bruno/ShareImageSheet";
+import { brunoToast } from "@/components/bruno/BrunoToast";
 import CardRenderer from "@/components/cards/CardRenderer";
 import { CardConnections } from "@/components/bruno/CardConnections";
 import { CARD_LANGS, CARD_LANG_KEY, detectCardLang, translateCardLabel } from "@/lib/cardLabels";
@@ -24,6 +25,7 @@ import { VisitorLanguageHint } from "@/components/cards/VisitorLanguageHint";
 import { CardStoreLink } from "@/components/mall/CardStoreLink";
 import { PremiumGiftButton } from "@/components/cards/PremiumGiftSheet";
 import { shareContent, shareUrlFor } from "@/lib/share";
+import { AntesalaDestination, isAntesala } from "@/components/cards/AntesalaDestination";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -43,6 +45,8 @@ const ViewCardPage = () => {
   const [error, setError] = useState("");
   const [showQR, setShowQR] = useState(false);
   const [qrData, setQrData] = useState(null);
+  const [qrDest, setQrDest] = useState("card"); // "card" = esta tarjeta · id de una Antesala del dueño = el QR lleva a la Antesala
+  const [myCards, setMyCards] = useState([]);
   const [copied, setCopied] = useState(false);
   const [shareSheet, setShareSheet] = useState(false);
 
@@ -108,20 +112,28 @@ const ViewCardPage = () => {
     return { blob, name: `bruno-${(card.title || "tarjeta").replace(/[^\w-]+/g, "_")}-${format}.png`, text: `${card.title} · Mi tarjeta BRUNO`, link, label: card.title, targetId: cardId };
   };
 
-  const fetchQRCode = async () => {
+  const fetchQRCode = async (dest = qrDest) => {
     try {
-      const response = await axios.get(`${API}/cards/${cardId}/qr`);
-      setQrData(response.data);
+      const target = dest && dest !== "card" ? dest : cardId;
+      const response = await axios.get(`${API}/cards/${target}/qr`);
+      setQrData({ ...response.data, dest });
+      setQrDest(dest);
       setShowQR(true);
     } catch (e) {
       console.warn("ViewCardPage: could not fetch QR", e);
+      brunoToast.error(__t("No se pudo generar el QR"));
     }
   };
+  // Dueño: sus Antesalas (destino alternativo del QR y de las etiquetas NFC)
+  useEffect(() => {
+    if (!isOwner || !token || isAntesala(card)) { setMyCards([]); return; }
+    axios.get(`${API}/cards`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setMyCards(Array.isArray(r.data) ? r.data : [])).catch(() => setMyCards([]));
+  }, [isOwner, token, card?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Un solo flujo de compartir (icono superior y botón inferior): nativo si existe; si no, la hoja web con WhatsApp · Facebook · X · Telegram · HIVE · Copiar · Imagen.
   const handleShare = async () => {
     const url = shareUrlFor.card(card.id);
-    await shareContent({ title: card.title, text: card.subtitle || "", url, kind: "card", onImage: () => setShareSheet(true) });
+    await shareContent({ title: card.title, text: card.subtitle || "", url, kind: "card", onImage: () => setShareSheet(true), onQr: () => fetchQRCode("card") });
   };
 
   const copyLink = () => {
@@ -274,7 +286,7 @@ const ViewCardPage = () => {
           <Button variant="outline" size="sm" onClick={() => setShareSheet(true)} data-testid="card-share-image-btn" className="border-primary/40 text-primary hover:bg-primary/10" title={__t("Historia 9:16 o cuadrada 1:1 · Instagram, WhatsApp, Facebook, TikTok, LinkedIn")}>
             <ImageDown className="w-3.5 h-3.5 mr-1.5" /> {__t("Imagen para redes")}
           </Button>
-          <ShareImageSheet open={shareSheet} onClose={() => setShareSheet(false)} title={__t("Imagen de tu tarjeta")} defaultColor={card.background_color || "#FF6A00"} defaultPhrase={card.description || ""} render={renderShareImage} kind="card" />
+          <ShareImageSheet open={shareSheet} onClose={() => setShareSheet(false)} title={__t("Imagen de tu tarjeta")} defaultColor={card.background_color || "#FF6A00"} defaultPhrase={card.description || ""} render={renderShareImage} kind="card" formats={CARD_SHARE_FORMATS} />
           {isOwner && (
             <Button size="sm" onClick={() => navigate(`/cards/${cardId}/transfer`)} className="rounded-full" data-testid="card-transfer-nfc-cta">
               <Nfc className="w-3.5 h-3.5 mr-1.5" /> {__t("Transferir por contacto")}
@@ -305,15 +317,26 @@ const ViewCardPage = () => {
                 <h3 className="text-lg font-semibold">{__t("Codigo QR")}</h3>
                 <button onClick={() => setShowQR(false)} className="text-muted-foreground hover:text-foreground text-lg">&times;</button>
               </div>
+              {isOwner && myCards.length > 0 && (
+                <div className="mb-3 space-y-2" data-testid="qr-destination">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{__t("Destino del QR")}</p>
+                  <button type="button" onClick={() => fetchQRCode("card")} className={`w-full flex items-center gap-3 rounded-xl border-2 p-2.5 text-left ${qrDest === "card" ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`} data-testid="qr-dest-card" aria-pressed={qrDest === "card"}>
+                    <span className="w-9 h-9 rounded-lg grid place-items-center text-white font-bold overflow-hidden shrink-0" style={{ backgroundColor: card.background_color || "#FF6A00" }}>{card.avatar_url ? <img src={card.avatar_url} alt="" className="w-full h-full object-cover" /> : (card.title?.charAt(0) || "B")}</span>
+                    <span className="flex-1 min-w-0"><span className="block text-sm font-medium truncate">{__t("Esta tarjeta")} · {card.title}</span></span>
+                  </button>
+                  <AntesalaDestination cards={myCards} selected={qrDest !== "card" ? qrDest : null} onSelect={(id) => fetchQRCode(id)} compact testid="qr-dest-antesala" />
+                </div>
+              )}
               <div className="p-6 bg-white rounded-xl mb-4 flex items-center justify-center">
-                <img src={qrData.qr_code} alt={__t("QR Code")} className="w-56 h-56" />
+                <img src={qrData.qr_code} alt={__t("QR Code")} className="w-56 h-56" data-testid="qr-image" />
               </div>
               <div className="p-2.5 bg-muted rounded-lg mb-3">
-                <p className="text-xs text-muted-foreground break-all text-center">{qrData.card_url}</p>
+                <p className="text-xs text-muted-foreground break-all text-center" data-testid="qr-url">{qrData.card_url}</p>
               </div>
               <Button
-                onClick={() => saveToDevice(qrData.qr_code, `bruno-qr-${cardId}.png`, { title: __t("Mi QR de BRUNO") }).catch(() => {})}
+                onClick={() => saveToDevice(qrData.qr_code, `bruno-qr-${qrDest !== "card" ? qrDest : cardId}.png`, { title: __t("Mi QR de BRUNO") }).catch(() => {})}
                 className="w-full"
+                data-testid="qr-download-btn"
               >
                 {__t("Descargar QR")}
               </Button>

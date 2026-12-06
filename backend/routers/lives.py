@@ -18,6 +18,8 @@ import secrets
 import string
 import httpx
 from utils.mentions import build_mentions, notify_mentions
+from utils.locale import current_lang
+from services import live_categories as LC
 
 router = APIRouter(tags=["lives"])
 
@@ -54,6 +56,8 @@ class CreateLiveRequest(BaseModel):
     cover_url: Optional[str] = None
     card_id: Optional[str] = None
     anti_capture: bool = True
+    category_meta: Optional[dict] = None  # campos propios de la categoría (juego/plataforma, productos, nivel…)
+    hashtags: Optional[List[str]] = None
 
 
 HOST_STALE_SECONDS = 120   # live sin latido del anfitrión → se cierra (sin sesiones fantasma)
@@ -342,7 +346,9 @@ async def create_live(request: CreateLiveRequest, current_user: dict = Depends(g
         "host_tier": current_user.get("subscription_tier", "free"),
         "title": request.title,
         "description": request.description,
-        "category": request.category,
+        "category": LC.normalize(request.category),
+        "category_meta": LC.clean_meta(request.category, request.category_meta),
+        "hashtags": LC.clean_hashtags(request.hashtags),
         "is_private": request.is_private,
         "ticket_price_minor": (int(round(request.ticket_price * 100)) if (request.is_private and request.ticket_price and request.ticket_price > 0) else None),
         "ticket_currency": (request.ticket_currency or "usd").lower(),
@@ -434,25 +440,88 @@ async def cancel_live(live_id: str, current_user: dict = Depends(get_current_use
     return {"cancelled": True, **refunds}
 
 
-@router.get("/api/lives")
-async def get_active_lives(category: Optional[str] = None, limit: int = 20, offset: int = 0):
-    if db is None:
-        raise HTTPException(status_code=500, detail="Database not configured")
-    await _reap_stale_lives()
-    query = {"status": "live", "is_private": False}
-    if category:
-        query["category"] = category
-    lives = await db.lives.find(query, {"_id": 0, "access_code": 0}).sort("viewer_count", -1).skip(offset).limit(limit).to_list(limit)
+def _decorate(lv: dict) -> dict:
+    """Mismo estado y conteo en listado y visor: espectadores reales por WS + anfitrión conectado."""
+    lv["category"] = LC.normalize(lv.get("category"))
+    if lv.get("status") == "live":
+        lv["viewer_count"] = _viewer_count(lv["id"], lv["host_id"])
+        lv["host_online"] = lv["host_id"] in live_connections.get(lv["id"], {})
+    lv.setdefault("hearts_count", 0)
+    lv["thumbnail_url"] = lv.get("thumbnail_url") or lv.get("cover_url")
+    return lv
+
+
+async def _with_badges(lives: list) -> list:
     from services.ranking_badge import badges_for
     badges = await badges_for([lv.get("host_id") for lv in lives])
     for lv in lives:
         lv["host_badge"] = badges.get(lv.get("host_id"))
+        _decorate(lv)
     return lives
+
+
+def _search_q(q: Optional[str]) -> dict:
+    if not (q or "").strip():
+        return {}
+    rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+    return {"$or": [{"title": rx}, {"host_name": rx}, {"description": rx}, {"hashtags": rx}, {"category_meta.game": rx}]}
+
+
+@router.get("/api/lives")
+async def get_active_lives(category: Optional[str] = None, q: Optional[str] = None, limit: int = 20, offset: int = 0, current_user: Optional[dict] = Depends(get_optional_user)):
+    if db is None:
+        raise HTTPException(status_code=500, detail="Database not configured")
+    await _reap_stale_lives()
+    query = {"status": "live", "is_private": False, **_search_q(q)}
+    if category:
+        query["category"] = {"$in": [LC.normalize(category)] + [k for k, v in LC.LEGACY.items() if v == LC.normalize(category)]}
+    lives = await db.lives.find(query, {"_id": 0, "access_code": 0, "access_code_hash": 0}).sort("viewer_count", -1).skip(offset).limit(limit).to_list(limit)
+    lives = await _with_badges(lives)
+    # Ranking v1 por afinidad de categoría (ver services/live_categories.rank_by_affinity)
+    return LC.rank_by_affinity(lives, await LC.affinity_for_user(db, current_user["id"] if current_user else None))
+
+
+@router.get("/api/lives/past")
+async def get_past_lives(category: Optional[str] = None, q: Optional[str] = None, limit: int = 20, current_user: Optional[dict] = Depends(get_optional_user)):
+    """Lives anteriores (finalizados, públicos), con repetición si el anfitrión la publicó."""
+    query = {"status": "ended", "is_private": {"$ne": True}, **_search_q(q)}
+    if category:
+        query["category"] = LC.normalize(category)
+    rows = await db.lives.find(query, {"_id": 0, "access_code": 0, "access_code_hash": 0, "muted_user_ids": 0, "banned_user_ids": 0, "blocked_words": 0}).sort("ended_at", -1).limit(max(1, min(limit, 50))).to_list(50)
+    rows = await _with_badges(rows)
+    return LC.rank_by_affinity(rows, await LC.affinity_for_user(db, current_user["id"] if current_user else None))
+
+
+@router.get("/api/lives/history")
+async def get_live_history(current_user: dict = Depends(get_current_user_from_token)):
+    """Lives en los que este usuario estuvo (en vivo o ya finalizados)."""
+    rows = await db.lives.find({"participant_ids": current_user["id"]}, {"_id": 0, "access_code": 0, "access_code_hash": 0, "muted_user_ids": 0, "banned_user_ids": 0, "blocked_words": 0}).sort("created_at", -1).limit(50).to_list(50)
+    return await _with_badges(rows)
+
+
+@router.get("/api/lives/search")
+async def search_lives(q: str = Query("", max_length=80), category: Optional[str] = None, current_user: Optional[dict] = Depends(get_optional_user)):
+    """Búsqueda unificada de lives: en vivo + próximos + anteriores (título, anfitrión, hashtags, juego)."""
+    base = {**_search_q(q)}
+    if category:
+        base["category"] = LC.normalize(category)
+    proj = {"_id": 0, "access_code": 0, "access_code_hash": 0, "muted_user_ids": 0, "banned_user_ids": 0, "blocked_words": 0}
+    live = await _with_badges(await db.lives.find({**base, "status": "live", "is_private": False}, proj).sort("viewer_count", -1).limit(30).to_list(30))
+    upcoming = await _with_badges(await db.lives.find({**base, "status": "scheduled", "is_private": {"$ne": True}}, proj).sort("scheduled_at", 1).limit(30).to_list(30))
+    past = await _with_badges(await db.lives.find({**base, "status": "ended", "is_private": {"$ne": True}}, proj).sort("ended_at", -1).limit(30).to_list(30))
+    return {"live": live, "upcoming": upcoming, "past": past}
+
+
+@router.get("/api/live-categories")
+async def live_categories_catalog():
+    """Catálogo de categorías vivas (B-Live y B-Series) con su kit: hashtags listos y campos propios."""
+    return LC.catalog(current_lang())
 
 
 @router.get("/api/lives/categories")
 async def get_live_categories():
-    return LIVE_CATEGORIES
+    lang = current_lang()
+    return [{"id": c["id"], "name": c["name"], "icon": c["icon"]} for c in LC.catalog(lang)]
 
 
 @router.get("/api/lives/following")
@@ -491,7 +560,9 @@ async def resolve_live_by_code(code: str):
 async def list_scheduled(current_user: Optional[dict] = Depends(get_optional_user)):
     q = {"status": "scheduled", "scheduled_at": {"$gt": datetime.fromtimestamp(time.time() - 3600, tz=timezone.utc).isoformat()}}
     q["$or"] = [{"is_private": {"$ne": True}}] + ([{"host_id": current_user["id"]}] if current_user else [])
-    items = await db.lives.find(q, {"_id": 0, "access_code": 0, "muted_user_ids": 0, "banned_user_ids": 0, "blocked_words": 0}).sort("scheduled_at", 1).to_list(50)
+    items = await db.lives.find(q, {"_id": 0, "access_code": 0, "access_code_hash": 0, "muted_user_ids": 0, "banned_user_ids": 0, "blocked_words": 0}).sort("scheduled_at", 1).to_list(50)
+    for it in items:
+        _decorate(it)
     if current_user:
         mine = {r["live_id"] async for r in db.live_reminders.find({"user_id": current_user["id"]}, {"_id": 0, "live_id": 1})}
         for it in items:
@@ -521,6 +592,8 @@ async def get_live_details(live_id: str, current_user: Optional[dict] = Depends(
     out["is_host"] = bool(current_user) and current_user["id"] == live["host_id"]
     out["is_moderator"] = bool(current_user) and _can_moderate(live, current_user["id"])
     out["viewer_count"] = _viewer_count(live_id, live["host_id"]) if live.get("status") == "live" else live.get("viewer_count", 0)
+    _decorate(out)
+    out["host_handle"] = (await db.users.find_one({"id": live["host_id"]}, {"_id": 0, "username": 1}) or {}).get("username")
     if not out["is_moderator"]:
         for k in ("muted_user_ids", "banned_user_ids", "blocked_words", "room_name", "room_url"):
             out.pop(k, None)
@@ -750,8 +823,10 @@ async def send_heart(live_id: str, count: int = 1, current_user: dict = Depends(
         raise HTTPException(status_code=403, detail="No puedes interactuar en este live")
     n = max(1, min(int(count), 30))
     await db.lives.update_one({"id": live_id, "status": "live"}, {"$inc": {"hearts_count": n}})
-    await _broadcast(live_id, {"type": "heart", "user_id": current_user["id"], "count": n})
-    return {"success": True}
+    fresh = await db.lives.find_one({"id": live_id}, {"_id": 0, "hearts_count": 1})
+    total = int((fresh or {}).get("hearts_count") or 0)
+    await _broadcast(live_id, {"type": "heart", "user_id": current_user["id"], "count": n, "hearts_count": total})
+    return {"success": True, "hearts_count": total}
 
 
 @router.post("/api/lives/{live_id}/gift")
@@ -870,7 +945,8 @@ async def live_ws(websocket: WebSocket, live_id: str, token: str = Query(None), 
                     continue
                 win[1] += n
                 await db.lives.update_one({"id": live_id}, {"$inc": {"hearts_count": n}})
-                await _broadcast(live_id, {"type": "heart", "user_id": user["id"], "count": n})
+                _fresh = await db.lives.find_one({"id": live_id}, {"_id": 0, "hearts_count": 1})
+                await _broadcast(live_id, {"type": "heart", "user_id": user["id"], "count": n, "hearts_count": int((_fresh or {}).get("hearts_count") or 0)})
     except WebSocketDisconnect:
         pass
     except Exception:
@@ -1377,6 +1453,31 @@ async def live_summary(live_id: str, current_user: dict = Depends(get_current_us
 
 class BirthDateBody(BaseModel):
     birth_date: str  # YYYY-MM-DD
+
+
+@router.get("/api/lives/{live_id}/related")
+async def live_related(live_id: str, current_user: Optional[dict] = Depends(get_optional_user)):
+    """«Más de esta categoría»: otros lives (en vivo/próximos), series de la misma categoría y creadores destacados de la categoría."""
+    live = await db.lives.find_one({"id": live_id}, {"_id": 0, "category": 1, "host_id": 1})
+    if not live:
+        raise HTTPException(status_code=404, detail="Live not found")
+    cat = LC.normalize(live.get("category"))
+    cats = [cat] + [k for k, v in LC.LEGACY.items() if v == cat]
+    proj = {"_id": 0, "access_code": 0, "access_code_hash": 0, "muted_user_ids": 0, "banned_user_ids": 0, "blocked_words": 0}
+    lives = await _with_badges(await db.lives.find({"id": {"$ne": live_id}, "category": {"$in": cats}, "is_private": {"$ne": True}, "status": {"$in": ["live", "scheduled"]}}, proj).sort([("status", 1), ("viewer_count", -1)]).limit(8).to_list(8))
+    series = await db.series.find({"category": {"$in": cats}, "visibility": "public", "video_ids.0": {"$exists": True}}, {"_id": 0, "id": 1, "title": 1, "cover_url": 1, "user_id": 1, "video_ids": 1}).sort("updated_at", -1).limit(8).to_list(8)
+    # Creadores destacados de la categoría: más lives recientes + series en la categoría
+    pipe = [{"$match": {"category": {"$in": cats}, "status": {"$in": ["live", "ended", "scheduled"]}}}, {"$group": {"_id": "$host_id", "n": {"$sum": 1}, "viewers": {"$sum": {"$ifNull": ["$peak_viewers", 0]}}}}, {"$sort": {"n": -1, "viewers": -1}}, {"$limit": 12}]
+    hosts = [r async for r in db.lives.aggregate(pipe)]
+    ids = [h["_id"] for h in hosts if h["_id"] != live["host_id"]][:6]
+    users = {u["id"]: u async for u in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "avatar_url": 1, "username": 1, "is_official": 1})}
+    following = set()
+    if current_user and ids:
+        following = {f["following_id"] async for f in db.follows.find({"follower_id": current_user["id"], "following_id": {"$in": ids}}, {"_id": 0, "following_id": 1})}
+    creators = [{**users[i], "lives_count": next(h["n"] for h in hosts if h["_id"] == i), "is_following": i in following} for i in ids if i in users]
+    for sr in series:
+        sr["count"] = len(sr.pop("video_ids", []) or [])
+    return {"category": cat, "category_name": LC.BY_ID[cat]["name"][current_lang() if current_lang() in ("es", "en") else "es"], "lives": lives, "series": series, "creators": creators}
 
 
 @router.get("/api/users/me/age-status")

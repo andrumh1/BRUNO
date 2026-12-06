@@ -385,7 +385,10 @@ async def get_card(
 ):
     if card_id.startswith("example-"):
         # Tarjeta de ejemplo (ficticia): pública, no editable, sin contar vistas ni analítica
-        from routers.card_examples import build_card, find_example
+        from routers.card_examples import build_antesala, build_card, find_antesala_example, find_example
+        ax = find_antesala_example(card_id)
+        if ax:
+            return build_antesala(ax, lang if lang in ("es", "en") else "es")
         ex = find_example(card_id)
         if not ex:
             raise HTTPException(status_code=404, detail="Card not found")
@@ -640,12 +643,13 @@ async def get_card_qr(card_id: str, template: Optional[str] = None, lang: Option
     """Generate a branded QR code (PNG data-URL) that deep-links to the card."""
     frontend_url = os.environ.get('PUBLIC_BASE_URL') or os.environ.get('FRONTEND_URL')
     if card_id.startswith("example-"):
-        from routers.card_examples import find_example
+        from routers.card_examples import find_antesala_example, find_example
+        ax = find_antesala_example(card_id)
         ex = find_example(card_id)
-        if not ex:
+        if not ex and not ax:
             raise HTTPException(status_code=404, detail="Card not found")
         card_dict = {"background_color": "#474747"}
-        card_url = f"{frontend_url}/c/{card_id}?template={template or ex['presets'][0]}&lang={lang if lang in ('es', 'en') else 'es'}"
+        card_url = f"{frontend_url}/c/{card_id}?lang={lang if lang in ('es', 'en') else 'es'}" if ax else f"{frontend_url}/c/{card_id}?template={template or ex['presets'][0]}&lang={lang if lang in ('es', 'en') else 'es'}"
     else:
         card_dict = await db.cards.find_one({"id": card_id}, {"_id": 0})
         if not card_dict:

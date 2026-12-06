@@ -2653,6 +2653,13 @@ async def ultraprompt_v2_startup():
         await _subcard_flows_indexes()
     except Exception as e:
         logger.error(f"ultraprompt v2 startup failed: {e}")
+    try:  # B-MALL · comisión 2.5 % en todo el mall + piso/pasillo de cada tienda (edificio temático)
+        from services.financial import migrate_mall_fee_25
+        from services.mall_building import backfill_store_locations
+        await migrate_mall_fee_25()
+        await backfill_store_locations()
+    except Exception as e:
+        logger.error(f"b-mall startup failed: {e}")
 from routers.mall_commerce import router as mall_commerce_router  # noqa: E402
 api_router.include_router(mall_commerce_router)
 from routers.mall_wallet import router as mall_wallet_router  # noqa: E402

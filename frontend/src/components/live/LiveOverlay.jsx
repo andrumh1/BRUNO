@@ -57,9 +57,10 @@ export function LiveEvents({ events, hearts }) {
           <Heart key={h.id} className="live-heart absolute bottom-0 left-4 w-7 h-7 text-red-500 fill-red-500" style={{ "--dx": `${h.dx}px` }} />
         ))}
       </div>
-      <div ref={ref} className="absolute left-3 right-20 z-20 max-h-56 overflow-y-auto scrollbar-none space-y-1.5 pointer-events-none" style={{ bottom: "calc(var(--safe-bottom) + 76px)", maskImage: "linear-gradient(to bottom, transparent, black 18%)" }} data-testid="live-events">
+      <div ref={ref} className="absolute left-3 right-20 z-20 max-h-56 overflow-y-auto scrollbar-none space-y-1.5 pointer-events-auto flex flex-col" style={{ bottom: "calc(var(--nav-reserve, 0px) + var(--safe-bottom) + 76px)", maskImage: "linear-gradient(to bottom, transparent, black 18%)" }} data-testid="live-events" data-count={events.length}>
+        {events.length === 0 && <div className="inline-flex max-w-full items-start gap-2 rounded-2xl bg-black/35 backdrop-blur-sm px-3 py-1.5 text-white/70 text-[12px]" data-testid="live-events-empty">{__t("Aún no hay mensajes. ¡Saluda al anfitrión!")}</div>}
         {events.map((e) => (
-          <div key={e.id} className="inline-flex max-w-full items-start gap-2 rounded-2xl bg-black/35 backdrop-blur-sm px-3 py-1.5 text-white text-[12px]">
+          <div key={e.id} className="inline-flex max-w-full items-start gap-2 rounded-2xl bg-black/35 backdrop-blur-sm px-3 py-1.5 text-white text-[12px]" data-testid={e.kind === "comment" ? `live-msg-${e.id}` : undefined}>
             {e.kind === "join" && <span className="text-white/70">{e.user_name || "Alguien"} {__t("se unió 👋")}</span>}
             {e.kind === "gift" && <span><b className="text-amber-300">{e.user_name}</b> {__t("envió")} <GiftIcon e={e} className="w-4 h-4 mx-0.5" /> {e.name || ""} ×{e.amount}</span>}
             {e.kind === "comment" && <span className="break-words pointer-events-auto"><b className="text-white/80 mr-1">{e.user_name}</b><MentionText text={e.text} resolve={resolverFor(e.mentions_map, [])} linkClass="font-semibold text-amber-300 underline decoration-1 underline-offset-2" /></span>}
@@ -70,7 +71,7 @@ export function LiveEvents({ events, hearts }) {
   );
 }
 
-export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, allowLikes = true, onHeart, isHost }) {
+export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, allowLikes = true, onHeart, isHost, heartsCount }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [giftsOpen, setGiftsOpen] = useState(false);
@@ -87,7 +88,7 @@ export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, 
   };
 
   return (
-    <div className="absolute inset-x-0 z-30 px-3" style={{ bottom: "calc(var(--safe-bottom) + 14px)" }}>
+    <div className="absolute inset-x-0 z-[60] px-3" style={{ bottom: "calc(var(--nav-reserve, 0px) + var(--safe-bottom) + 14px)" }} data-testid="live-input-row">
       {giftsOpen && <LiveGiftSheet liveId={liveId} onClose={() => setGiftsOpen(false)} />}
       {mention.results.length > 0 && <div className="mb-1"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setText)} testid="live-comment-mention-picker" /></div>}
       <div className="flex items-center gap-2">
@@ -98,24 +99,27 @@ export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, 
         {!isHost && allowGifts && (
           <button onClick={() => setGiftsOpen((v) => !v)} className="w-11 h-11 rounded-full bruno-glass border grid place-items-center" data-testid="live-gift-btn" aria-label={__t("Regalos")}>{giftsOpen ? <X className="w-5 h-5" /> : <Gift className="w-5 h-5 text-amber-500" />}</button>
         )}
-        {allowLikes && <button onClick={onHeart} className="w-11 h-11 rounded-full bg-red-500 text-white grid place-items-center active:scale-90 transition-transform" data-testid="live-heart-btn" aria-label={__t("Corazón")}><Heart className="w-5 h-5 fill-white" /></button>}
+        {allowLikes && <button onClick={onHeart} className="relative w-11 h-11 rounded-full bg-red-500 text-white grid place-items-center active:scale-90 transition-transform shadow-lg shadow-red-500/40" data-testid="live-heart-btn" aria-label={__t("Corazón")}><Heart className="w-5 h-5 fill-white" />{heartsCount != null && <span className="absolute -top-2 -right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-white text-red-600 text-[10px] font-bold grid place-items-center tabular-nums" data-testid="live-heart-count">{heartsCount >= 1000 ? `${(heartsCount / 1000).toFixed(1)}K` : heartsCount}</span>}</button>}
       </div>
     </div>
   );
 }
 
-export function LiveTopBar({ live, viewerCount, hostOnline, onClose, right }) {
+export function LiveTopBar({ live, viewerCount, hostOnline, status, onClose, right, onHost }) {
+  // Un solo estado verdadero: live (video llegando) · connecting (anfitrión conectado, sin video aún) · paused (anfitrión desconectado)
+  const st = status || (hostOnline ? "live" : "paused");
+  const label = st === "live" ? __t("EN VIVO") : st === "connecting" ? __t("CONECTANDO") : __t("EN PAUSA");
   return (
     <div className="absolute inset-x-0 z-30 flex items-center gap-2 px-3" style={{ top: "calc(var(--safe-top) + 10px)" }}>
-      <div className="flex items-center gap-2 bruno-glass rounded-full border pl-1 pr-3 h-10 min-w-0">
+      <button type="button" onClick={onHost} className="flex items-center gap-2 bruno-glass rounded-full border pl-1 pr-3 h-10 min-w-0 text-left active:scale-[0.98] transition-transform" data-testid="live-host-pill" aria-label={__t("Ver perfil del anfitrión")}>
         <div className="w-8 h-8 rounded-full overflow-hidden bg-foreground/10 shrink-0">{live?.host_avatar && <img src={live.host_avatar} alt="" className="w-full h-full object-cover" />}</div>
         <div className="min-w-0 leading-tight">
           <p className="text-[12px] font-semibold truncate flex items-center gap-1">{live?.host_name || "Anfitrión"}<OfficialBadge show={live?.host_official} compact className="w-3.5 h-3.5" /><RankingBadge badge={live?.host_badge} compact /></p>
           <p className="text-[10px] text-muted-foreground truncate">{live?.title}</p>
         </div>
-      </div>
-      <span className={`inline-flex items-center gap-1 h-7 px-2 rounded-full text-white text-[10px] font-bold ${hostOnline ? "bg-red-500" : "bg-zinc-600"}`} data-testid="live-status-badge">
-        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {hostOnline ? __t("EN VIVO") : "PAUSA"}
+      </button>
+      <span className={`inline-flex items-center gap-1 h-7 px-2 rounded-full text-white text-[10px] font-bold ${st === "live" ? "bg-red-500" : st === "connecting" ? "bg-amber-500" : "bg-zinc-600"}`} data-testid="live-status-badge" data-status={st}>
+        {st === "live" && <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />}{label}
       </span>
       <span className="inline-flex items-center gap-1 h-7 px-2 rounded-full bg-black/45 text-white text-[10px]" data-testid="live-viewer-count"><Eye className="w-3 h-3" /> {viewerCount}</span>
       <div className="ml-auto flex items-center gap-2">{right}

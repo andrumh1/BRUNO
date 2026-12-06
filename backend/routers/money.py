@@ -774,6 +774,19 @@ async def _fulfil_marketplace_order(entry: dict):
             await db.marketplace_products.update_one({"id": it["product_id"], "stock": {"$lte": 0, "$ne": None}}, {"$set": {"status": "sold"}})
         asyncio.create_task(_notify_sale({**c, "kind": "marketplace", "status": "paid"}))
     await db.shopping_carts.delete_one({"user_id": entry["buyer_id"]})
+    await _hold_verified_delivery(entry)
+
+
+async def _hold_verified_delivery(entry: dict):
+    """Entrega verificada (B-MALL): retiene el neto del vendedor de cada pedido pagado hasta que el comprador confirme (services/verified_delivery)."""
+    if entry.get("kind") not in ("marketplace", "marketplace_order"):
+        return
+    from services import verified_delivery as VD
+    async for o in db.marketplace_orders.find({"$or": [{"ledger_id": entry["id"]}, {"order_id": entry["id"]}], "status": "paid"}, {"_id": 0}):
+        try:
+            await VD.hold(o)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"verified delivery hold failed {o.get('id')}: {e}")
 
 
 def _session_shipping(session: dict) -> Optional[dict]:
@@ -800,6 +813,7 @@ async def _mark_paid(session: dict) -> Optional[dict]:
     if entry:
         await _fulfil({**entry, "payment_intent": pi})
         await _ledger_credit({**entry, "payment_intent": pi})
+        await _hold_verified_delivery(entry)
         if entry.get("coupon_id"):
             await db.discount_codes.update_one({"id": entry["coupon_id"]}, {"$inc": {"uses_count": 1}, "$set": {"last_used_at": now_iso()}})
         asyncio.create_task(_send_receipt(entry, quiet=True))

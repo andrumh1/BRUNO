@@ -9,6 +9,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from utils.database import db
+from services import mall_building as MB
 
 logger = logging.getLogger(__name__)
 
@@ -263,6 +264,7 @@ def store_summary(s: Optional[dict]) -> Optional[dict]:
         return None
     out = {"id": s["id"], "owner_id": s.get("owner_id"), "name": s.get("name"), "slug": s.get("slug"), "handle": s.get("handle") or s.get("slug"), "logo_url": s.get("logo_url"), "banner_url": s.get("banner_url"),
            "kind": s.get("kind"), "kind_label": STORE_KIND_LABELS.get(s.get("kind"), "Tienda"), "category": s.get("category"), "location": s.get("location"),
+           "floor": s.get("floor"), "aisle": s.get("aisle"), "mall_location": MB.label(s.get("floor"), s.get("aisle")) if s.get("floor") else None,
            "is_confirmed": bool(s.get("is_confirmed")), "design": public_design(s.get("design")),
            "rating_avg": s.get("rating_avg"), "rating_count": int(s.get("rating_count") or 0)}
     if s.get("hours"):
@@ -273,13 +275,45 @@ def store_summary(s: Optional[dict]) -> Optional[dict]:
 
 
 STORE_SUMMARY_PROJ = {"_id": 0, "id": 1, "owner_id": 1, "name": 1, "slug": 1, "handle": 1, "logo_url": 1, "banner_url": 1, "kind": 1, "category": 1, "location": 1, "is_confirmed": 1, "design": 1, "hours": 1, "timezone": 1, "cuisine": 1,
-                      "special_hours": 1, "rating_avg": 1, "rating_count": 1}
+                      "special_hours": 1, "rating_avg": 1, "rating_count": 1, "floor": 1, "aisle": 1}
+
+
+def stock_status(p: dict) -> dict:
+    """ÚNICA fuente del estado de disponibilidad de una publicación (página de producto, tarjeta y reverso de la B-Card leen esto).
+    state: sold | paused | unavailable | soldout_today | out | low | in_stock | unlimited · qty: unidades (None = ilimitado)."""
+    st = p.get("status") or "active"
+    lt = p.get("listing_type") or "product"
+    qty = p.get("stock")
+    if st == "sold":
+        return {"state": "sold", "qty": 0, "label": "Vendido", "available": False}
+    if st == "paused":
+        return {"state": "paused", "qty": qty, "label": "Pausado", "available": False}
+    if st != "active":
+        return {"state": "unavailable", "qty": qty, "label": "No disponible", "available": False}
+    if lt == "dish":
+        if p.get("available_today") is False:
+            return {"state": "soldout_today", "qty": None, "label": "Agotado hoy", "available": False}
+        return {"state": "unlimited", "qty": None, "label": "Disponible", "available": True}
+    if lt in ("service", "rental"):
+        return {"state": "unlimited", "qty": None, "label": (p.get("availability") or "Disponible")[:60], "available": True}
+    variants = [v for v in (p.get("variants") or []) if isinstance(v, dict) and v.get("active", True)]
+    if variants and all(v.get("stock") is not None for v in variants):
+        qty = sum(max(0, int(v.get("stock") or 0)) for v in variants)
+    if qty is None:
+        return {"state": "unlimited", "qty": None, "label": "En stock", "available": True}
+    qty = int(qty)
+    if qty <= 0:
+        return {"state": "out", "qty": 0, "label": "Agotado", "available": False}
+    if qty <= 3:
+        return {"state": "low", "qty": qty, "label": f"Últimas {qty}" if qty > 1 else "Última unidad", "available": True}
+    return {"state": "in_stock", "qty": qty, "label": f"{qty} en stock", "available": True}
 
 
 def attach_store(p: dict, smap: dict) -> None:
     """Una publicación solo muestra su tienda si la tienda es del MISMO vendedor (nunca se mezclan dueños)."""
     st = smap.get(p.get("store_id")) if p.get("store_id") else None
     p["store"] = st if st and st.get("owner_id") == p.get("seller_id") else None
+    p["stock_status"] = stock_status(p)
 
 
 # ───────────── horario de atención (restaurantes) ─────────────
@@ -409,6 +443,7 @@ DELIVERY_PARTNER_SEED = [
     {"id": "pedidosya", "name": "PedidosYa", "type": "platform", "url_hint": "https://www.pedidosya.com/", "color": "#FA0050"},
     {"id": "ifood", "name": "iFood", "type": "platform", "url_hint": "https://www.ifood.com.br/", "color": "#EA1D2C"},
     {"id": "glovo", "name": "Glovo", "type": "platform", "url_hint": "https://glovoapp.com/", "color": "#FFC244"},
+    {"id": "doordash", "name": "DoorDash", "type": "platform", "url_hint": "https://www.doordash.com/", "color": "#FF3008"},
 ]
 PARTNER_TYPES = ("platform", "courier")  # plataforma de pedidos (enlace externo) · empresa local de mensajería/domicilios
 PHONE_RX = re.compile(r"^\+?[0-9 ()\-]{6,20}$")

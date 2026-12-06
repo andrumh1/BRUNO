@@ -8,7 +8,7 @@ import { MALL_TYPES } from "./mallCatalog";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const Chip = ({ on, onClick, children, testid }) => (
-  <button type="button" onClick={onClick} className={`px-3 py-1.5 rounded-full text-sm transition-colors ${on ? "bg-primary text-white" : "bg-muted hover:bg-muted/80"}`} data-testid={testid}>{children}</button>
+  <button type="button" onClick={onClick} aria-pressed={on} className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${on ? "bg-primary text-white shadow" : "bg-muted text-foreground hover:bg-muted/80"}`} data-testid={testid}>{children}</button>
 );
 
 /** Panel de filtros transversales del MALL: tipo, categoría, tienda, precio, ubicación; condición (productos) y período (arriendos). */
@@ -16,8 +16,8 @@ export const MallFilters = ({ isOpen, onClose, filters, setFilters, categories, 
   const [cities, setCities] = useState([]);
   useEffect(() => {
     if (!isOpen) return;
-    axios.get(`${API}/mall/locations`, { params: { q: filters.location || "" } }).then((r) => setCities(r.data.cities || [])).catch(() => {});
-  }, [isOpen, filters.location]);
+    axios.get(`${API}/mall/locations`, { params: { q: "" } }).then((r) => setCities(r.data.cities || [])).catch(() => {});
+  }, [isOpen]);
   if (!isOpen) return null;
   const set = (k, v) => setFilters({ ...filters, [k]: filters[k] === v ? null : v });
   return (
@@ -27,7 +27,7 @@ export const MallFilters = ({ isOpen, onClose, filters, setFilters, categories, 
         <div className="p-4 space-y-6 overflow-y-auto flex-1">
           <div>
             <label className="text-sm font-medium mb-2 block">{__t("Tipo")}</label>
-            <div className="flex flex-wrap gap-2">{MALL_TYPES.map((t) => <Chip key={t.id} on={filters.type === t.id} onClick={() => set("type", t.id)} testid={`filter-type-${t.id}`}>{t.icon} {__t(t.name)}</Chip>)}</div>
+            <div className="flex flex-wrap gap-2">{MALL_TYPES.map((t) => <Chip key={t.id} on={filters.type === t.id} onClick={() => set("type", t.id)} testid={`filter-type-${t.id}`}>{t.icon} {__t(t.name)}</Chip>)}<Chip on={filters.type === "dish"} onClick={() => set("type", "dish")} testid="filter-type-dish">🍽️ {__t("Restaurantes")}</Chip></div>
           </div>
           <div>
             <label className="text-sm font-medium mb-2 block">{__t("Categoría")}</label>
@@ -48,7 +48,12 @@ export const MallFilters = ({ isOpen, onClose, filters, setFilters, categories, 
           </div>
           <div>
             <label className="text-sm font-medium mb-2 block">{__t("Ubicación")}</label>
-            <Input list="mall-cities" placeholder={__t("Ciudad o país")} value={filters.location || ""} onChange={(e) => setFilters({ ...filters, location: e.target.value })} data-testid="filter-location" />
+            <select value={cities.includes(filters.location) ? filters.location : (filters.location ? "__custom" : "")} onChange={(e) => setFilters({ ...filters, location: e.target.value === "__custom" ? filters.location : (e.target.value || null) })} className="w-full p-2 rounded-lg bg-muted border-0 text-sm mb-2" data-testid="filter-location-select">
+              <option value="">{__t("Todas las ubicaciones")}</option>
+              {cities.map((c) => <option key={c} value={c}>{c}</option>)}
+              {filters.location && !cities.includes(filters.location) && <option value="__custom">{filters.location}</option>}
+            </select>
+            <Input list="mall-cities" placeholder={__t("Otra ciudad o país")} value={filters.location || ""} onChange={(e) => setFilters({ ...filters, location: e.target.value })} data-testid="filter-location" />
             <datalist id="mall-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
           </div>
           {(!filters.type || filters.type === "product") && (

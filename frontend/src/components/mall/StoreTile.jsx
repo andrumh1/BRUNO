@@ -5,6 +5,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 import { ConfirmedBadge } from "./ConfirmedBadge";
 import { RatingBadge } from "./StoreReviews";
 import { STORE_KIND_LABELS } from "./mallCatalog";
+import { MallLocationBadge } from "./MallBuilding";
 
 const KIND_ICON = { restaurant: UtensilsCrossed, services: Wrench, rentals: KeyRound };
 
@@ -29,8 +30,9 @@ export const StoreTile = ({ store, compact = false }) => {
       <div className="pt-6 px-3 pb-3">
         <p className="font-bold text-sm flex items-center gap-1 min-w-0"><span className="truncate min-w-0">{store.name}</span><ConfirmedBadge store={store} size="icon" /><RatingBadge store={store} /></p>
         <p className="text-[11px] text-muted-foreground truncate">@{store.handle || store.slug}{isRest && store.cuisine ? ` · ${store.cuisine}` : ` · ${kindLabel}`}</p>
+        <MallLocationBadge store={store} className="mt-1 max-w-full truncate" />
         <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground min-w-0">
-          {store.listings_count ? <span className="shrink-0">{store.listings_count} {isRest ? __t("platos") : __t("publicaciones")}</span> : null}
+          {store.listings_count ? <span className="shrink-0">{store.listings_count} {isRest ? (store.listings_count === 1 ? __t("plato") : __t("platos")) : (store.listings_count === 1 ? __t("publicación") : __t("publicaciones"))}</span> : null}
           {store.location && <span className="inline-flex items-center gap-0.5 min-w-0"><MapPin className="w-3 h-3 shrink-0" /><span className="truncate">{store.location}</span></span>}
           {isRest && store.delivery_enabled && <span className="inline-flex items-center gap-0.5 text-emerald-600 shrink-0"><Bike className="w-3 h-3" />{__t("Domicilio")}</span>}
         </div>

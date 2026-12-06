@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { AntesalaDestination, isAntesala } from "@/components/cards/AntesalaDestination";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -221,8 +222,10 @@ const ActivateNFCPage = () => {
           <Button variant="outline" size="sm" onClick={() => navigate("/cards/new")}>{__t("Crear Tarjeta")}</Button>
         </div>
       ) : (
-        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-          {cards.map((card) => (
+        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          <AntesalaDestination cards={cards} selected={selectedCard} onSelect={setSelectedCard} compact testid="nfc-antesala-destination" />
+          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide pt-1">{__t("O una tarjeta")}</p>
+          {cards.filter((c) => !isAntesala(c)).map((card) => (
             <label
               key={card.id}
               className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition-all ${

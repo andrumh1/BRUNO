@@ -4,6 +4,7 @@ import { Radio, Lock, Globe, ShieldCheck, Loader2, Camera, CalendarClock, Messag
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
+import { CategoryKit } from "@/components/live/CategoryKit";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const CURRENCIES = ["usd", "eur", "mxn", "cop", "brl", "gbp", "cad"];
@@ -69,9 +70,7 @@ export default function LiveSetupCard({ form, setForm, categories, videoRef, onS
             <label className="text-[11px] text-primary font-semibold cursor-pointer">{__t("Elegir portada de la galería")}<input type="file" accept="image/*" className="hidden" onChange={(e) => pickCover(e.target.files?.[0])} data-testid="live-cover-file" /></label>
           </div>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-          {categories.map((c) => <button key={c.id} onClick={() => set("category")(c.id)} className={`shrink-0 h-8 px-3 rounded-full text-xs font-medium ${form.category === c.id ? "bg-primary text-white" : "bg-foreground/[0.06]"}`} data-testid={`live-category-${c.id}`}>{c.name}</button>)}
-        </div>
+        <CategoryKit testid="live-category-kit" category={form.category} meta={form.category_meta} onCategory={(c) => set("category")(c)} onMeta={(m) => set("category_meta")(m)} description={form.description || ""} onDescription={(d) => set("description")(d)} />
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => set("is_private")(false)} className={`h-11 rounded-2xl flex items-center justify-center gap-2 text-sm font-semibold ${!form.is_private ? "bg-primary text-white" : "bg-foreground/[0.06]"}`} data-testid="live-visibility-public"><Globe className="w-4 h-4" /> {__t("Público")}</button>
           <button onClick={() => set("is_private")(true)} className={`h-11 rounded-2xl flex items-center justify-center gap-2 text-sm font-semibold ${form.is_private ? "bg-primary text-white" : "bg-foreground/[0.06]"}`} data-testid="live-visibility-private"><Lock className="w-4 h-4" /> {__t("Privado")}</button>

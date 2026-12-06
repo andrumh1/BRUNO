@@ -18,7 +18,7 @@ const Bubble = ({ size = "w-14 h-14", onClick, testid, label, children }) => (
  * ReelPlaybackControls — controles centrales (−10 s · Play/Pausa · +10 s) + sonido centrado debajo.
  * seekHint: { side: "left"|"right" } muestra el indicador de salto de 10 s.
  */
-export default function ReelPlaybackControls({ visible, isPlaying, muted, onToggle, onSeek, onToggleMute, seekHint, rate = 1, onCycleRate, boosting, landscape, fullscreen, onFullscreen }) {
+export default function ReelPlaybackControls({ visible, isPlaying, muted, onToggle, onSeek, onToggleMute, seekHint, rate = 1, onCycleRate, boosting, landscape, fullscreen, onFullscreen, pointerHandlers = {} }) {
   return (
     <>
       <AnimatePresence>
@@ -26,6 +26,7 @@ export default function ReelPlaybackControls({ visible, isPlaying, muted, onTogg
           <motion.div
             key="controls" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.18 }}
             className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-4 pointer-events-none reel-chrome" data-testid="reel-playback-controls"
+            {...pointerHandlers}
           >
             <div className="flex items-center gap-6">
               <Bubble onClick={() => onSeek(-10)} testid="reel-seek-back" label={__t("Retroceder 10 segundos")}>

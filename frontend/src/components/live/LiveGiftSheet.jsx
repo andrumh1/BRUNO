@@ -7,6 +7,12 @@ import { useBrunoCheckout, fmtMoney } from "@/hooks/useBrunoCheckout";
 import { t as __t } from "@/contexts/LanguageContext";
 import { OCTO_SHORT, fmtOcto } from "@/components/octo/octoFormat";
 
+// El nombre del regalo sigue la moneda de la pestaña: «Pulpo Dorado» (Oro) → «Pulpo Plateado» (Plata) → «Pulpo de Bronce» (Bronce). Precios y reparto no cambian.
+const ADJ = { A: ["Dorado", "Dorada", "de Oro"], B: ["Plateado", "Plateada", "de Plata"], C: ["de Bronce", "de Bronce", "de Bronce"] };
+export const giftNameFor = (name, cur) => {
+  if (!name || !ADJ[cur]) return name || "";
+  return name.replace(/\b(dorado|plateado|de bronce|de oro|de plata)\b/i, (w) => (/a$/i.test(w) && !/bronce|oro|plata/i.test(w) ? ADJ[cur][1] : /^de /i.test(w) ? ADJ[cur][2] : ADJ[cur][0])).replace(/\b(dorada|plateada)\b/i, ADJ[cur][1]);
+};
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 /** Regalos pagados con Octo Oro (100 Oro = 1 USD), Plata o Bronce: el creador recibe la misma moneda menos el corte de plataforma. Débito atómico en servidor. */
@@ -33,7 +39,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
     <button key={g.id} onClick={() => { setSel(g); setQty(1); }} disabled={!accepts(g)} title={accepts(g) ? g.name : `Solo acepta ${(g.accepted || []).map((c) => OCTO_SHORT[c]).join(", ")}`} className={`relative h-[74px] rounded-2xl flex flex-col items-center justify-center gap-0.5 disabled:opacity-35 ${sel?.id === g.id ? "bg-primary/20 ring-2 ring-primary" : g.featured ? "bg-amber-500/15 ring-1 ring-amber-400/60" : "bg-foreground/[0.05]"}`} data-testid={`gift-${g.id}`} aria-pressed={sel?.id === g.id}>
       {g.featured && <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 text-[8px] font-black bg-amber-400 text-black rounded-full px-1.5 leading-3" data-testid={`gift-featured-${g.id}`}>{__t("★ Destacado")}</span>}
       {g.image_url ? <img src={g.image_url} alt="" className="w-8 h-8 object-contain" /> : <span className="text-2xl leading-none">{g.emoji}</span>}
-      <span className="text-[10px] font-semibold leading-tight truncate max-w-full px-1">{g.name}</span>
+      <span className="text-[10px] font-semibold leading-tight truncate max-w-full px-1" data-testid={`gift-name-${g.id}`}>{giftNameFor(g.name, cur)}</span>
       <span className="text-[10px] font-bold text-foreground/90 bg-background/70 rounded-full px-1.5 leading-4" data-testid={`gift-price-${g.id}`}>{accepts(g) ? fmtOcto(priceOf(g), cur) : "—"}</span>
     </button>
   );
@@ -47,7 +53,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
     try {
       const r = await axios.post(`${API}/credits/gift`, { live_id: liveId, gift_id: sel.id, quantity: qty, currency: cur }, { headers });
       setWallet((w) => ({ ...w, balance_minor: r.data.balance_minor, octo: w?.octo ? { ...w.octo, A: { ...w.octo.A, amount: r.data.balances.A }, B: { ...w.octo.B, amount: r.data.balances.B }, C: { ...w.octo.C, amount: r.data.balances.C } } : w?.octo }));
-      brunoToast.success(`Enviaste ${sel.emoji || "🎁"} ${sel.name} ×${qty}`, { description: `${fmtOcto(r.data.total, cur)} · el creador recibe ${fmtOcto(r.data.creator_received, cur)} (${catalog?.creator_pct ?? 70} %)` });
+      brunoToast.success(`${__t("Enviaste")} ${sel.emoji || "🎁"} ${giftNameFor(sel.name, cur)} ×${qty}`, { description: `${fmtOcto(r.data.total, cur)} · ${__t("el creador recibe")} ${fmtOcto(r.data.creator_received, cur)} (${catalog?.creator_pct ?? 70} %)` });
       onSent?.(r.data); setSel(null); setQty(1);
     } catch (e) {
       const d = e?.response?.data?.detail;
@@ -104,7 +110,7 @@ export default function LiveGiftSheet({ liveId, onClose, onSent }) {
             <button onClick={send} disabled={busy || !enough} className="h-10 px-4 rounded-full bg-primary text-white text-xs font-bold disabled:opacity-50" data-testid="gift-send-btn">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : enough ? __t("Confirmar y enviar") : `Sin ${OCTO_SHORT[cur]} suficiente`}</button>
           </div>
         )}
-        {catalog && <p className="text-[10px] text-muted-foreground">{__t("El creador recibe el")} {catalog.creator_pct ?? 100 - catalog.bruno_fee_pct} % en el mismo Octo con el que pagas (Oro, Plata o Bronce); BRUNO retiene el {catalog.bruno_fee_pct} {__t("%. Cada regalo guarda el precio y la comisión del momento.")}</p>}
+        {catalog && <p className="text-[10px] text-muted-foreground" data-testid="gift-split-note">{__t("El creador recibe el {pct} % en el mismo Octo con el que pagas (Oro, Plata o Bronce); BRUNO retiene el {fee} %. Cada regalo guarda el precio y la comisión del momento.").replace("{pct}", String(catalog.creator_pct ?? 100 - catalog.bruno_fee_pct)).replace("{fee}", String(catalog.bruno_fee_pct))}</p>}
       </div>
     </div>
   );

@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field
 
 from models.user import User
 from services import mall as M
-from services.financial import is_admin
+from services import mall_building as MB
+from services.financial import is_admin, get_fees, mall_fee_pct
+from utils.locale import current_lang
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
 
@@ -54,6 +56,15 @@ class StoreBody(BaseModel):
     pickup_enabled: bool = True  # restaurante: recogida en el local
     external_links: List[dict] = Field(default_factory=list, max_length=8)  # [{name, url, partner_id}] «Pedir también en» (Uber Eats, Rappi… del catálogo admin)
     couriers: List[dict] = Field(default_factory=list, max_length=20)  # mensajeros / empresas locales de domicilio: [{id, name, phone, partner_id}]
+    # Edificio temático: piso y pasillo donde vive la tienda (se sugieren por tipo/categoría; el dueño elige entre los válidos, el admin puede moverla)
+    floor: Optional[int] = Field(default=None, ge=1, le=5)
+    aisle: Optional[str] = Field(default=None, max_length=40)
+
+
+class MoveBody(BaseModel):
+    floor: int = Field(ge=1, le=5)
+    aisle: str = Field(min_length=1, max_length=40)
+    note: Optional[str] = Field(default=None, max_length=200)
 
 
 class CollectionBody(BaseModel):
@@ -201,7 +212,20 @@ def _store_out(s: dict, viewer: Optional[User] = None, counts: Optional[dict] = 
     out["rating_avg"], out["rating_count"] = s.get("rating_avg"), int(s.get("rating_count") or 0)
     out["pickup_enabled"] = bool(s.get("pickup_enabled", True))
     out["map_category"] = M.MAP_CATEGORY_BY_KIND.get(s.get("kind"), "commerce")
+    out["floor"], out["aisle"] = s.get("floor"), s.get("aisle")
+    out["mall_location"] = MB.label(s.get("floor"), s.get("aisle"), current_lang()) if s.get("floor") and s.get("aisle") else None
+    out["location_pinned_by_admin"] = bool(s.get("location_pinned_by_admin"))
     return out
+
+
+def _location_fields(body: StoreBody, current: Optional[dict] = None) -> dict:
+    """Piso/pasillo de la tienda: lo fijado por el admin manda; si no, lo elegido por el dueño (si es válido); si no, la sugerencia por tipo/categoría."""
+    if current and current.get("location_pinned_by_admin"):
+        return {"floor": current.get("floor"), "aisle": current.get("aisle")}
+    if body.floor and body.aisle and MB.valid(body.floor, body.aisle):
+        return {"floor": int(body.floor), "aisle": body.aisle.strip()}
+    sug = MB.suggest(body.kind, body.category)
+    return {"floor": sug["floor"], "aisle": sug["aisle"]}
 
 
 async def _price_ranges(store_ids: list) -> dict:
@@ -235,10 +259,189 @@ def _frontend_url() -> str:
 @router.get("/catalog")
 async def catalog():
     from routers.marketplace import CATEGORIES
-    return {"types": MAIN_TYPES, "categories": CATEGORIES, "rental_periods": [{"id": "day", "name": "por día"}, {"id": "month", "name": "por mes"}],
+    from utils.locale import tr
+    lang = current_lang()
+    fees = await get_fees()
+    return {"types": MAIN_TYPES, "categories": [{**c, "name": tr(c["name"], lang)} for c in CATEGORIES], "rental_periods": [{"id": "day", "name": "por día"}, {"id": "month", "name": "por mes"}],
             "conditions": [{"id": "new", "name": "Nuevo"}, {"id": "used", "name": "Usado"}, {"id": "refurbished", "name": "Reacondicionado"}],
-            "store_kinds": [{"id": k, "name": v} for k, v in STORE_KIND_LABELS.items()], "cuisines": M.CUISINES, "extra_store_usd": M.EXTRA_STORE_USD_MINOR / 100, "max_stores": M.MAX_STORES_PER_USER,
-            "presets": list(M.PRESET_IDS), "payment_methods": [{"id": k, "name": v} for k, v in M.PAYMENT_LABELS.items()]}
+            "store_kinds": [{"id": k, "name": tr(v, lang)} for k, v in STORE_KIND_LABELS.items()], "cuisines": M.CUISINES, "extra_store_usd": M.EXTRA_STORE_USD_MINOR / 100, "max_stores": M.MAX_STORES_PER_USER,
+            "presets": list(M.PRESET_IDS), "payment_methods": [{"id": k, "name": tr(v, lang)} for k, v in M.PAYMENT_LABELS.items()],
+            "fee_pct": mall_fee_pct(fees), "fees": {k: mall_fee_pct(fees, store_kind=k) for k in M.STORE_KINDS}, "building": MB.public_floors(lang)}
+
+
+# ───────────── edificio temático: pisos → pasillos → vitrinas ─────────────
+def _featured_aisle_ok(a: dict) -> bool:
+    return a.get("kind") != "featured"
+
+
+DEFAULT_FLOOR_ORDER = [f["floor"] for f in MB.FLOORS]
+
+
+class FloorOrderBody(BaseModel):
+    order: Optional[List[int]] = None
+    locked: Optional[bool] = None
+
+
+async def _floor_prefs(user_id: Optional[str]) -> dict:
+    """Preferencia personal de visualización: orden de plantas + bloqueo. No toca la ubicación real de las tiendas."""
+    doc = await db.mall_floor_prefs.find_one({"user_id": user_id}, {"_id": 0}) if user_id else None
+    order = [int(x) for x in (doc or {}).get("order") or []]
+    valid = len(order) == len(DEFAULT_FLOOR_ORDER) and sorted(order) == sorted(DEFAULT_FLOOR_ORDER)
+    return {"order": order if valid else list(DEFAULT_FLOOR_ORDER), "locked": bool((doc or {}).get("locked")), "custom": valid and order != DEFAULT_FLOOR_ORDER, "default": list(DEFAULT_FLOOR_ORDER)}
+
+
+def _apply_floor_order(floors: list, order: List[int]) -> list:
+    pos = {f: i for i, f in enumerate(order)}
+    out = sorted(floors, key=lambda f: pos.get(f["floor"], 99))
+    for i, f in enumerate(out):
+        f["position"] = i + 1  # planta en LA VISTA de este usuario; f["floor"] sigue siendo el piso oficial
+    return out
+
+
+@router.get("/floor-order")
+async def get_floor_order(current_user: User = Depends(get_current_user)):
+    return await _floor_prefs(current_user.id)
+
+
+@router.put("/floor-order")
+async def put_floor_order(body: FloorOrderBody, current_user: User = Depends(get_current_user)):
+    cur = await _floor_prefs(current_user.id)
+    if body.order is not None:
+        if cur["locked"] and body.locked is not False:
+            raise HTTPException(status_code=409, detail="El orden está fijado. Desbloquéalo para moverlo.")
+        if sorted(body.order) != sorted(DEFAULT_FLOOR_ORDER):
+            raise HTTPException(status_code=400, detail="El orden debe incluir los 5 pisos una sola vez")
+    upd = {"user_id": current_user.id}
+    if body.order is not None:
+        upd["order"] = [int(x) for x in body.order]
+    if body.locked is not None:
+        upd["locked"] = bool(body.locked)
+    await db.mall_floor_prefs.update_one({"user_id": current_user.id}, {"$set": upd}, upsert=True)
+    return await _floor_prefs(current_user.id)
+
+
+@router.delete("/floor-order")
+async def reset_floor_order(current_user: User = Depends(get_current_user)):
+    await db.mall_floor_prefs.delete_one({"user_id": current_user.id})
+    return await _floor_prefs(None)
+
+
+@router.get("/building")
+async def building(current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Directorio por pisos y pasillos con conteo de tiendas (vista temática del B-MALL), en el orden personal del usuario."""
+    lang = current_lang()
+    pipe = [{"$match": {"status": "active", "is_test": {"$ne": True}}}, {"$group": {"_id": {"f": "$floor", "a": "$aisle"}, "n": {"$sum": 1}, "confirmed": {"$sum": {"$cond": [{"$eq": ["$is_confirmed", True]}, 1, 0]}}}}]
+    counts = {(r["_id"]["f"], r["_id"]["a"]): r async for r in db.mall_stores.aggregate(pipe)}
+    floors = MB.public_floors(lang)
+    for f in floors:
+        known = {a["id"] for a in f["aisles"]}
+        for a in f["aisles"]:
+            c = counts.get((f["floor"], a["id"]), {})
+            a["stores_count"], a["confirmed_count"] = int(c.get("n") or 0), int(c.get("confirmed") or 0)
+        # pasillos nacidos de categorías nuevas (solo en el piso de productos)
+        for (fl, ai), c in counts.items():
+            if fl == f["floor"] and ai and ai not in known:
+                f["aisles"].append({"id": ai, "name": str(ai).replace("_", " ").capitalize(), "icon": "📦", "kind": "stores", "categories": [ai], "stores_count": int(c.get("n") or 0), "confirmed_count": int(c.get("confirmed") or 0)})
+        f["stores_count"] = sum(a.get("stores_count", 0) for a in f["aisles"])
+    featured = await db.marketplace_products.find(M.public_filter(), {"_id": 0}).sort([("views", -1), ("created_at", -1)]).limit(8).to_list(8)
+    smap = await M.stores_by_ids([p.get("store_id") for p in featured])
+    for p in featured:
+        M.attach_store(p, smap)
+    prefs = await _floor_prefs(current_user.id if current_user else None)
+    return {"floors": _apply_floor_order(floors, prefs["order"]), "floor_order": prefs, "featured": featured, "stores_total": await db.mall_stores.count_documents({"status": "active", "is_test": {"$ne": True}})}
+
+
+@router.get("/building/floor/{floor}")
+async def floor_view(floor: int, q: Optional[str] = Query(None, max_length=80), confirmed: bool = False, open_now: bool = False, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Pantalla completa de un piso: sus pasillos como secciones y las vitrinas de cada tienda; buscador y filtros dentro del piso."""
+    lang = current_lang()
+    f = MB.FLOOR_BY_NUM.get(floor)
+    if not f:
+        raise HTTPException(status_code=404, detail="Piso no encontrado")
+    pub = next(x for x in MB.public_floors(lang) if x["floor"] == floor)
+    query: dict = {"status": "active", "is_test": {"$ne": True}, "floor": floor}
+    if confirmed:
+        query["is_confirmed"] = True
+    if (q or "").strip():
+        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+        query["$or"] = [{"name": rx}, {"handle": rx}, {"description": rx}, {"cuisine": rx}, {"category": rx}]
+    rows = await db.mall_stores.find(query, {"_id": 0}).sort([("is_confirmed", -1), ("followers_count", -1), ("created_at", -1)]).to_list(400)
+    ids = [s["id"] for s in rows]
+    counts = await _counts(ids)
+    showcase: dict = {}
+    if ids:
+        async for p in db.marketplace_products.find({**M.public_filter(), "store_id": {"$in": ids}}, {"_id": 0}).sort([("views", -1), ("created_at", -1)]):
+            lst = showcase.setdefault(p["store_id"], [])
+            if len(lst) < 4:
+                p["store"] = None
+                p["stock_status"] = M.stock_status(p)
+                lst.append(p)
+    by_aisle: dict = {}
+    for st in rows:
+        o = _store_out(st, current_user, counts)
+        if open_now and o.get("is_open") is False:
+            continue
+        o["showcase"] = showcase.get(st["id"], [])
+        by_aisle.setdefault(st.get("aisle") or "other", []).append(o)
+    known = {a["id"] for a in pub["aisles"]}
+    aisles = []
+    for a in pub["aisles"]:
+        stores = by_aisle.get(a["id"], [])
+        if a.get("kind") == "featured":
+            featured = await db.marketplace_products.find(M.public_filter(), {"_id": 0}).sort([("views", -1), ("created_at", -1)]).limit(12).to_list(12)
+            smap = await M.stores_by_ids([p.get("store_id") for p in featured])
+            for p in featured:
+                M.attach_store(p, smap)
+            aisles.append({**a, "label": MB.label(floor, a["id"], lang), "stores": [], "featured": featured, "stores_count": 0})
+        else:
+            aisles.append({**a, "label": MB.label(floor, a["id"], lang), "stores": stores, "featured": [], "stores_count": len(stores)})
+    for ai, stores in by_aisle.items():
+        if ai not in known:
+            aisles.append({"id": ai, "name": str(ai).replace("_", " ").capitalize(), "icon": "📦", "kind": "stores", "categories": [ai], "label": MB.label(floor, ai, lang), "stores": stores, "featured": [], "stores_count": len(stores)})
+    prefs = await _floor_prefs(current_user.id if current_user else None)
+    position = prefs["order"].index(floor) + 1 if floor in prefs["order"] else floor
+    return {"floor": floor, "position": position, "name": pub["name"], "short": pub["short"], "icon": pub["icon"], "aisles": aisles, "stores_count": sum(a["stores_count"] for a in aisles), "floor_order": prefs}
+
+
+@router.get("/building/{floor}/{aisle}")
+async def aisle_view(floor: int, aisle: str, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Vitrinas de un pasillo: cada tienda con sus mejores publicaciones (piso → pasillo → vitrina en tres toques)."""
+    lang = current_lang()
+    a = MB.find_aisle(floor, aisle)
+    if not a and not (floor == MB.PRODUCTS_FLOOR and aisle):
+        raise HTTPException(status_code=404, detail="Pasillo no encontrado")
+    if a and a.get("kind") == "featured":
+        featured = await db.marketplace_products.find(M.public_filter(), {"_id": 0}).sort([("views", -1), ("created_at", -1)]).limit(24).to_list(24)
+        smap = await M.stores_by_ids([p.get("store_id") for p in featured])
+        for p in featured:
+            M.attach_store(p, smap)
+        return {"floor": floor, "aisle": aisle, "label": MB.label(floor, aisle, lang), "kind": "featured", "stores": [], "featured": featured}
+    rows = await db.mall_stores.find({"status": "active", "is_test": {"$ne": True}, "floor": floor, "aisle": aisle}, {"_id": 0}).sort([("is_confirmed", -1), ("followers_count", -1), ("created_at", -1)]).to_list(200)
+    ids = [s["id"] for s in rows]
+    counts = await _counts(ids)
+    showcase: dict = {}
+    if ids:
+        async for p in db.marketplace_products.find({**M.public_filter(), "store_id": {"$in": ids}}, {"_id": 0}).sort([("views", -1), ("created_at", -1)]):
+            lst = showcase.setdefault(p["store_id"], [])
+            if len(lst) < 4:
+                p["store"] = None
+                p["stock_status"] = M.stock_status(p)
+                lst.append(p)
+    out = []
+    for st in rows:
+        o = _store_out(st, current_user, counts)
+        o["showcase"] = showcase.get(st["id"], [])
+        out.append(o)
+    return {"floor": floor, "aisle": aisle, "label": MB.label(floor, aisle, lang), "kind": (a or {}).get("kind", "stores"), "stores": out, "featured": []}
+
+
+@router.get("/building/suggest")
+async def building_suggest(kind: str = Query("products"), category: Optional[str] = Query(None)):
+    """Piso/pasillo sugerido para una tienda por tipo y categoría + opciones válidas."""
+    sug = MB.suggest(kind, category)
+    lang = current_lang()
+    options = [{"floor": f["floor"], "aisle": a["id"], "label": MB.label(f["floor"], a["id"], lang)} for f in MB.FLOORS for a in f["aisles"] if a.get("kind") in ("stores", "restaurants", "piup")]
+    return {**sug, "label": MB.label(sug["floor"], sug["aisle"], lang), "options": options}
 
 
 @router.get("/locations")
@@ -289,6 +492,7 @@ async def search(q: str = Query(..., min_length=1, max_length=80), limit: int = 
 @router.get("/stores")
 async def list_stores(q: Optional[str] = Query(None, max_length=80), kind: Optional[str] = None, category: Optional[str] = None, location: Optional[str] = Query(None, max_length=80),
                       cuisine: Optional[str] = Query(None, max_length=40), open_now: bool = False, delivery: bool = False, confirmed: bool = False,
+                      floor: Optional[int] = Query(None, ge=1, le=5), aisle: Optional[str] = Query(None, max_length=40),
                       min_price: Optional[float] = Query(None, ge=0), max_price: Optional[float] = Query(None, ge=0),
                       skip: int = Query(0, ge=0), limit: int = Query(24, ge=1, le=60), current_user: Optional[User] = Depends(get_current_user_optional)):
     query: dict = {"status": "active", "is_test": {"$ne": True}}
@@ -302,6 +506,10 @@ async def list_stores(q: Optional[str] = Query(None, max_length=80), kind: Optio
         query["delivery_enabled"] = True
     if confirmed:
         query["is_confirmed"] = True
+    if floor:
+        query["floor"] = floor
+    if aisle:
+        query["aisle"] = aisle
     if location:
         lrx = {"$regex": re.escape(location), "$options": "i"}
         query["$and"] = [{"$or": [{"location": lrx}, {"address": lrx}, {"delivery_coverage": lrx}]}]
@@ -346,8 +554,8 @@ async def create_store(body: StoreBody, current_user: User = Depends(get_current
     M.rate_limit(f"store_create:{current_user.id}", 5)
     if body.kind not in M.STORE_KINDS:
         raise HTTPException(status_code=400, detail="Tipo de tienda no válido")
-    from routers.marketplace import CATEGORIES
-    if body.category not in {c["id"] for c in CATEGORIES}:
+    from routers.marketplace import CATEGORY_IDS
+    if body.category not in CATEGORY_IDS:
         raise HTTPException(status_code=400, detail="Categoría principal no válida")
     mine = await db.mall_stores.count_documents({"owner_id": current_user.id, "status": {"$ne": "deleted"}})
     if mine >= M.MAX_STORES_PER_USER:
@@ -362,7 +570,7 @@ async def create_store(body: StoreBody, current_user: User = Depends(get_current
     doc = {"id": str(uuid.uuid4()), "owner_id": current_user.id, "owner_name": current_user.name, "name": body.name.strip(), "slug": slug, "handle": handle,
            "description": (body.description or "").strip() or None, "logo_url": _https(body.logo_url), "banner_url": _https(body.banner_url),
            "kind": body.kind, "category": body.category, "location_city": city, "location_country": country,
-           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **(await _kind_fields(body)), "design": M.validate_design(body.design), "collections": [], "featured_ids": [],
+           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **(await _kind_fields(body)), **_location_fields(body), "design": M.validate_design(body.design), "collections": [], "featured_ids": [],
            "is_confirmed": False, "confirmation": {"status": "none"}, "followers_count": 0,
            "status": "active" if first else "pending_payment", "free": first, "fee_paid": None if first else False, "fee_minor": 0 if first else M.EXTRA_STORE_USD_MINOR,
            "is_test": M.is_test_actor(udoc), "created_at": M.now_iso(), "updated_at": M.now_iso()}
@@ -441,7 +649,8 @@ async def store_qr(store_id: str):
 
 @router.get("/listings/{listing_id}/qr")
 async def listing_qr(listing_id: str):
-    p = await db.marketplace_products.find_one({"id": listing_id, **M.public_filter()}, {"_id": 0, "id": 1})
+    # El QR de la B-Card de producto se genera para publicaciones activas, pausadas o vendidas (la vista pública muestra el estado real)
+    p = await db.marketplace_products.find_one({"id": listing_id, "status": {"$in": ["active", "paused", "sold"]}}, {"_id": 0, "id": 1})
     if not p:
         raise HTTPException(status_code=404, detail="Publicación no disponible")
     url = f"{_frontend_url()}/mall/card/{p['id']}"
@@ -457,7 +666,7 @@ async def update_store(store_id: str, body: StoreBody, current_user: User = Depe
     handle = await _unique_handle(M.validate_handle(body.handle, s.get("handle") or s.get("slug", "tienda").replace("-", ".")), exclude_id=s["id"])
     upd = {"name": body.name.strip(), "handle": handle, "description": (body.description or "").strip() or None, "logo_url": _https(body.logo_url), "banner_url": _https(body.banner_url),
            "kind": body.kind, "category": body.category, "location_city": city, "location_country": country,
-           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **(await _kind_fields(body)), "updated_at": M.now_iso()}
+           "location": ", ".join(x for x in (city, country) if x) or None, **_geo(body), **(await _kind_fields(body)), **_location_fields(body, s), "updated_at": M.now_iso()}
     if body.design is not None:
         upd["design"] = M.validate_design(body.design)
         if upd["design"]["preset"] in M._PREMIUM_IDS:
@@ -631,6 +840,36 @@ async def admin_review(store_id: str, body: ReviewBody, current_user: User = Dep
     except Exception:  # noqa: BLE001
         pass
     return {"ok": True, "is_confirmed": approved, "confirmation": conf}
+
+
+@router.post("/admin/stores/{store_id}/move")
+async def admin_move_store(store_id: str, body: MoveBody, current_user: User = Depends(get_current_user)):
+    """Admin: mueve una tienda a otro piso/pasillo (queda fijada; el dueño ya no la cambia al editar)."""
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    s = await db.mall_stores.find_one({"id": store_id, "status": {"$ne": "deleted"}}, {"_id": 0})
+    if not s:
+        raise HTTPException(status_code=404, detail="Tienda no encontrada")
+    if not MB.valid(body.floor, body.aisle):
+        raise HTTPException(status_code=400, detail="Piso o pasillo no válido")
+    upd = {"floor": body.floor, "aisle": body.aisle.strip(), "location_pinned_by_admin": True, "location_moved_by": current_user.id, "location_moved_at": M.now_iso(), "location_note": body.note, "updated_at": M.now_iso()}
+    await db.mall_stores.update_one({"id": store_id}, {"$set": upd})
+    return _store_out({**s, **upd}, current_user)
+
+
+@router.get("/admin/stores")
+async def admin_stores(q: Optional[str] = Query(None, max_length=80), floor: Optional[int] = Query(None, ge=1, le=5), limit: int = Query(100, ge=1, le=300), current_user: User = Depends(get_current_user)):
+    """Admin: listado de tiendas con su ubicación en el edificio (para moverlas)."""
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    query: dict = {"status": {"$ne": "deleted"}}
+    if floor:
+        query["floor"] = floor
+    if q:
+        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+        query["$or"] = [{"name": rx}, {"handle": rx}]
+    rows = await db.mall_stores.find(query, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return {"stores": [_store_out(r, current_user) for r in rows], "building": MB.public_floors(current_lang())}
 
 
 @router.get("/admin/integrity")

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
+import { useAuth } from "@/contexts/AuthContext";
 import { ArrowLeft, Search, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,14 +21,18 @@ export default function StoresDirectoryPage() {
   const [data, setData] = useState(null);
   const [q, setQ] = useState(sp.get("q") || "");
   const kind = sp.get("kind") || "";
+  const floorSel = sp.get("floor") || "", aisleSel = sp.get("aisle") || "";
+  const [building, setBuilding] = useState(null);
+  const { token: authToken } = useAuth();
+  useEffect(() => { axios.get(`${API}/mall/building`, { headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} }).then((r) => setBuilding(r.data.floors)).catch(() => {}); }, [authToken]);
   const f = { cuisine: sp.get("cuisine") || "", open_now: sp.get("open_now") === "1", delivery: sp.get("delivery") === "1", location: sp.get("location") || "", min_price: sp.get("min_price") || "", max_price: sp.get("max_price") || "" };
   const setP = (k, v) => { const n = new URLSearchParams(sp); if (v === "" || v === false || v === null) n.delete(k); else n.set(k, v === true ? "1" : v); setSp(n); };
   const isRest = kind === "restaurant";
   useEffect(() => { axios.get(`${API}/mall/catalog`).then((r) => setCat(r.data)); }, []);
   useEffect(() => {
     setData(null);
-    const params = { q: q || undefined, kind: kind || undefined, cuisine: f.cuisine || undefined, open_now: f.open_now || undefined, delivery: f.delivery || undefined, location: f.location || undefined, min_price: f.min_price || undefined, max_price: f.max_price || undefined, limit: 60 };
-    const t = setTimeout(() => axios.get(`${API}/mall/stores`, { params }).then((r) => setData(r.data)).catch(() => setData({ stores: [], total: 0 })), 250);
+    const params = { floor: floorSel || undefined, aisle: aisleSel || undefined, q: q || undefined, kind: kind || undefined, cuisine: f.cuisine || undefined, open_now: f.open_now || undefined, delivery: f.delivery || undefined, location: f.location || undefined, min_price: f.min_price || undefined, max_price: f.max_price || undefined, limit: 60 };
+    const t = setTimeout(() => axios.get(`${API}/mall/stores`, { params }).then((r) => { setData(r.data); if (r.data.building && !building) setBuilding(r.data.building); }).catch(() => setData({ stores: [], total: 0 })), 250);
     return () => clearTimeout(t);
   }, [q, sp]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -41,6 +46,18 @@ export default function StoresDirectoryPage() {
             <Chip on={!kind} onClick={() => setP("kind", "")} testid="stores-kind-all">{__t("Todas")}</Chip>
             {[...STORE_KINDS, { id: "restaurant", name: "Restaurantes" }].map((k) => <Chip key={k.id} on={kind === k.id} onClick={() => setP("kind", k.id)} testid={`stores-kind-${k.id}`}>{k.id === "restaurant" ? "🍽️ " : ""}{__t(k.name)}</Chip>)}
           </div>
+          {building && (
+            <div className="flex gap-2 overflow-x-auto pb-1" data-testid="stores-floor-filter">
+              <select value={floorSel} onChange={(e) => { const n = new URLSearchParams(sp); if (e.target.value) n.set("floor", e.target.value); else n.delete("floor"); n.delete("aisle"); setSp(n); }} className="h-8 rounded-full bg-muted border-0 text-xs px-3" data-testid="stores-floor-select">
+                <option value="">{__t("Todos los pisos")}</option>
+                {building.map((fl, i) => <option key={fl.floor} value={fl.floor}>{__t("Piso")} {fl.position || i + 1} · {fl.name}</option>)}
+              </select>
+              {floorSel && <select value={aisleSel} onChange={(e) => setP("aisle", e.target.value)} className="h-8 rounded-full bg-muted border-0 text-xs px-3" data-testid="stores-aisle-select">
+                <option value="">{__t("Todos los pasillos")}</option>
+                {(building.find((fl) => String(fl.floor) === floorSel)?.aisles || []).filter((a) => a.kind !== "featured").map((a) => <option key={a.id} value={a.id}>{a.icon} {a.name}</option>)}
+              </select>}
+            </div>
+          )}
           {isRest && cat && (
             <div className="space-y-2" data-testid="restaurant-filters">
               <div className="flex gap-2 overflow-x-auto pb-1">

@@ -21,12 +21,12 @@ export const canNativeShare = () => typeof navigator !== "undefined" && typeof n
 
 /** Comparte {title, text, url}. Devuelve "native" | "cancelled" | "sheet".
  *  Con `onImage` (tarjetas) la hoja BRUNO se abre siempre: incluye «Imagen» (9:16 / 1:1 con QR) y «Más apps» (compartir nativo) cuando existe. */
-export async function shareContent({ title = "BRUNO", text = "", url, kind = "link", onImage }) {
+export async function shareContent({ title = "BRUNO", text = "", url, kind = "link", onImage, onQr }) {
   if (!url) return "sheet";
   if (!onImage && canNativeShare()) {
     try { await navigator.share({ title, text, url }); return "native"; } catch (e) { if (e?.name === "AbortError") return "cancelled"; }
   }
-  openShareSheet({ title, text, url, kind, onImage });
+  openShareSheet({ title, text, url, kind, onImage, onQr });
   return "sheet";
 }
 

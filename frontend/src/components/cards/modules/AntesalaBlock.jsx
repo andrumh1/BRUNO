@@ -34,12 +34,12 @@ export const AntesalaBlock = ({ cardId, data, design }) => {
   const [sent, setSent] = useState(null);
   const tx = design.colors.text;
   useEffect(() => {
-    if (!cardId || data?.is_example) return;
+    if (!cardId || data?.is_example) { if (data?.example_antesala) setRes(data.example_antesala); return; }
     let alive = true;
     axios.get(`${API}/subcard-flows/antesala/${cardId}`, { params: sent ? { pin: sent } : {}, headers: token ? { Authorization: `Bearer ${token}` } : {} }).then((r) => alive && setRes(r.data)).catch(() => alive && setRes({ enabled: false, cards: [] }));
     return () => { alive = false; };
-  }, [cardId, token, sent, data?.is_example]);
-  if (data?.is_example) return null;
+  }, [cardId, token, sent, data?.is_example, data?.example_antesala]);
+  if (data?.is_example && !data?.example_antesala) return null;
   if (!res) return <div className="py-6 grid place-items-center"><Loader2 className="w-5 h-5 animate-spin opacity-60" /></div>;
   if (!res.enabled) return null;
   if (res.locked) return (

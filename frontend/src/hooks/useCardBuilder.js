@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { ANTESALA_TEMPLATES } from "@/lib/antesala";
 import { DEFAULT_DESIGN, EMPTY_CUSTOM_FIELDS, applyPreset, deepMerge, resolveDesign } from "@/lib/cardDesign";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -59,6 +60,11 @@ const fromSelection = () => {
   try { localStorage.removeItem("bruno_pending_template"); } catch { /* ignore */ }
   const c = newCard(type || "personal");
   if (template) c.card_design = applyPreset(c.card_design, template);
+  const anteTpl = q.get("antesala");
+  if (type === "antesala" && anteTpl) {
+    const at = ANTESALA_TEMPLATES.find((x) => x.id === anteTpl);
+    if (at) c.card_design = { ...applyPreset(c.card_design, at.preset), antesala: { template: at.id, layout: at.layout } };
+  }
   // Recarga/corte antes del primer guardado en servidor: se restaura la copia local de la tarjeta nueva
   const b = readBackup(null);
   if (b?.card && hasUserContent(b.card) && (!type || b.card.card_type === type)) {

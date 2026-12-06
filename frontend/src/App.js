@@ -108,6 +108,8 @@ const MyProfilePage = lazyPage(() => import("@/pages/MyProfilePage"));
 const PointsPage = lazyPage(() => import("@/pages/PointsPage"));
 const BrunoWebsite = lazyPage(() => import("@/pages/BrunoWebsite"));
 const MallPage = lazyPage(() => import("@/pages/MallPage"));
+const MallAislePage = lazyPage(() => import("@/pages/MallAislePage"));
+const MallFloorPage = lazyPage(() => import("@/pages/MallFloorPage"));
 const MallStorePage = lazyPage(() => import("@/pages/MallStorePage"));
 const StoreEditorPage = lazyPage(() => import("@/pages/StoreEditorPage"));
 const MyStoresPage = lazyPage(() => import("@/pages/MyStoresPage"));
@@ -288,6 +290,8 @@ function AppRouter() {
       <Route path="/mall" element={<MallPage />} />
       <Route path="/mall/piup" element={<MarketplacePiupPage />} />
       <Route path="/mall/stores" element={<StoresDirectoryPage />} />
+      <Route path="/mall/floor/:floor" element={<MallFloorPage />} />
+      <Route path="/mall/floor/:floor/:aisle" element={<MallAislePage />} />
       <Route path="/mall/store/new" element={<ProtectedRoute><StoreEditorPage /></ProtectedRoute>} />
       <Route path="/mall/store/:storeId/edit" element={<ProtectedRoute><StoreEditorPage /></ProtectedRoute>} />
       <Route path="/mall/store/:storeId/design" element={<ProtectedRoute><StoreDesignPage /></ProtectedRoute>} />
@@ -376,6 +380,10 @@ function AppRouter() {
       {/* /@usuario → perfil (identidad OVC) */}
       <Route path="/:atHandle" element={<AtHandleRoute />} />
       {/* Fallback */}
+      {/* Comunidad/grupos: los grupos viven como chats grupales en /chat (no hay módulo de comunidad construido) */}
+      <Route path="/community" element={<Navigate to="/chat" replace />} />
+      <Route path="/comunidad" element={<Navigate to="/chat" replace />} />
+      <Route path="/groups" element={<Navigate to="/chat" replace />} />
       <Route path="*" element={<Navigate to="/reels" replace />} />
     </Routes>
     </RequireUsername>

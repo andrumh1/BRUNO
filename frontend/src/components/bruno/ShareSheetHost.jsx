@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link2, MessageSquare, Send, Layers, X as XIcon, Hexagon, Check, ImageDown, Share2 } from "lucide-react";
+import { Link2, MessageSquare, Send, Layers, X as XIcon, Hexagon, Check, ImageDown, Share2, QrCode } from "lucide-react";
 import { BottomSheet } from "@/components/reels/ReelSheets";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { SHARE_EVENT, shareTargets, canNativeShare } from "@/lib/share";
@@ -46,9 +46,10 @@ export default function ShareSheetHost() {
           {shareTargets(item).map((tgt) => <Target key={tgt.id} id={tgt.id} label={tgt.label} color={tgt.color} Icon={ICONS[tgt.id] || Link2} onClick={() => open(tgt)} />)}
           <Target id="copy" label={copied ? __t("Copiado") : __t("Copiar enlace")} Icon={copied ? Check : Link2} onClick={() => copy(false)} className="bg-foreground text-background" />
           {item.onImage && <Target id="image" label={__t("Imagen")} Icon={ImageDown} onClick={() => { close(); item.onImage(); }} className="bg-primary" />}
+          {item.onQr && <Target id="qr" label={__t("QR")} Icon={QrCode} onClick={() => { close(); item.onQr(); }} className="bg-foreground text-background" />}
           {canNativeShare() && <Target id="native" label={__t("Más apps")} Icon={Share2} onClick={native} className="bg-foreground/70 text-background" />}
         </div>
-        {item.onImage && <p className="text-[11px] text-muted-foreground text-center" data-testid="share-sheet-image-hint">{__t("Imagen: historia 9:16 o cuadrada 1:1 con QR, enlace y tu @usuario.")}</p>}
+        {item.onImage && <p className="text-[11px] text-muted-foreground text-center" data-testid="share-sheet-image-hint">{__t("Imagen: historia 9:16 o cuadrada 1:1 con QR, enlace y tu @usuario.")}{item.onQr ? ` ${__t("QR: elige si lleva a esta tarjeta o a tu Antesala.")}` : ""}</p>}
       </div>
     </BottomSheet>
   );

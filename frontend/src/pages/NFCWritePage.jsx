@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { AntesalaDestination, isAntesala } from "@/components/cards/AntesalaDestination";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -359,8 +360,10 @@ const NFCWritePage = () => {
                     </Button>
                   </div>
                 ) : (
-                  <div className="space-y-2 max-h-64 overflow-y-auto">
-                    {cards.map((card) => (
+                  <div className="space-y-2 max-h-80 overflow-y-auto">
+                    <AntesalaDestination cards={cards} selected={selectedCard} onSelect={setSelectedCard} compact testid="nfc-write-antesala-destination" />
+                    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide pt-1">{__t("O una tarjeta")}</p>
+                    {cards.filter((c) => !isAntesala(c)).map((card) => (
                       <label
                         key={card.id}
                         className={`flex items-center gap-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${

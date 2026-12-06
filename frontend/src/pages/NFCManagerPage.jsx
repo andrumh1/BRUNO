@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { AntesalaDestination, isAntesala } from "@/components/cards/AntesalaDestination";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -227,10 +228,11 @@ const NFCManagerPage = () => {
     if (field.type === "card_selector") {
       return (
         <div className="space-y-2">
+          <AntesalaDestination cards={userCards} selected={configData[field.key]} onSelect={(id) => setConfigData({ ...configData, [field.key]: id })} compact testid="nfc-manage-antesala-destination" />
           {userCards.length === 0 ? (
             <p className="text-sm text-muted-foreground">{__t("No tienes tarjetas. Crea una primero.")}</p>
           ) : (
-            userCards.map(card => (
+            userCards.filter((c) => !isAntesala(c)).map(card => (
               <label key={card.id} className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-colors ${configData[field.key] === card.id ? "border-primary bg-primary/5" : "border-border hover:border-primary/30"}`}>
                 <input
                   type="radio"

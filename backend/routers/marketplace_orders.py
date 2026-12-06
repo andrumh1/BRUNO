@@ -22,7 +22,8 @@ from models.user import User
 from routers import money
 from services import mall as M
 from services import octo as O
-from services.financial import mall_fee_pct
+from services.financial import mall_fee_pct, is_admin
+from services import verified_delivery as VD
 
 router = APIRouter(prefix="/marketplace", tags=["marketplace-orders"])
 
@@ -356,7 +357,7 @@ def _order_out(o: dict) -> dict:
     return {**o, "items": o.get("items") or [], "history": o.get("history") or [], "status_label": labels.get(o["status"], o["status"]), "status_labels": labels, "order_type": o.get("order_type") or "shop",
             "next_statuses": (RESTAURANT_TRANSITIONS if o.get("order_type") == "restaurant" else SELLER_TRANSITIONS).get(o["status"], []), "subtotal": money.fmt_minor(g("subtotal_minor") or g("total_minor"), cur),
             "shipping": money.fmt_minor(g("shipping_minor"), cur), "total": money.fmt_minor(g("total_minor"), cur), "bruno_fee": money.fmt_minor(g("bruno_fee_minor"), cur),
-            "seller_net": money.fmt_minor(g("seller_net_minor"), cur), "refunded": money.fmt_minor(g("refunded_minor"), cur)}
+            "seller_net": money.fmt_minor(g("seller_net_minor"), cur), "refunded": money.fmt_minor(g("refunded_minor"), cur), "verified_delivery": VD.view(o)}
 
 
 async def _with_people(orders: List[dict]) -> List[dict]:
@@ -482,6 +483,13 @@ async def update_status(order_id: str, body: StatusBody, current_user: User = De
     if final_status != "refunded":  # el reembolso con Octo ya dejó su propia línea en el historial
         ops["$push"] = {"history": {"status": final_status, "at": now_iso(), "by": current_user.id, "note": body.note}}
     await db.marketplace_orders.update_one({"id": order_id}, ops)
+    # Entrega verificada: el dinero se libera al confirmar el comprador; «Enviado/Listo» arranca el plazo de 7 días; cancelar con reembolso cierra la retención
+    if is_buyer and final_status == "delivered":
+        await VD.release({**o, "status": "delivered"}, "buyer_confirmed", current_user.id)
+    elif is_seller and final_status in ("shipped", "ready"):
+        await VD.mark_shipped_legacy(o)
+    elif final_status in ("refunded", "cancelled"):
+        await VD.unhold_for_refund(o, "seller_cancelled")
     try:
         target = o["buyer_id"] if is_seller else o["seller_id"]
         notif = {"id": str(uuid.uuid4()), "user_id": target, "actor_id": current_user.id, "type": "order_status", "message": f"Pedido {order_id[:8].upper()} · {labels.get(final_status, final_status)}",
@@ -494,6 +502,150 @@ async def update_status(order_id: str, body: StatusBody, current_user: User = De
     except Exception:
         pass
     return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+
+
+# ───────────── Entrega verificada (dinero retenido hasta «recibido») ─────────────
+class EvidenceBody(BaseModel):
+    photo_url: str = Field(min_length=8, max_length=600)
+    note: Optional[str] = Field(default=None, max_length=300)
+
+
+class ShipmentBody(BaseModel):
+    carrier: Optional[str] = Field(default=None, max_length=60)
+    tracking_number: Optional[str] = Field(default=None, max_length=80)
+    guide_photo_url: Optional[str] = Field(default=None, max_length=600)
+
+
+class ConfirmBody(BaseModel):
+    ok: bool = True
+    reason: Optional[str] = Field(default=None, max_length=600)
+    photos: List[str] = Field(default_factory=list, max_length=3)
+
+
+class ResolveBody(BaseModel):
+    action: str = Field(pattern="^(release|refund)$")
+    note: Optional[str] = Field(default=None, max_length=400)
+
+
+@router.get("/verified-delivery/rules")
+async def verified_delivery_rules():
+    """Explicación pública del flujo (se muestra a comprador y vendedor antes de la compra)."""
+    return {"rules": VD.RULES, "evidence_days": VD.EVIDENCE_DAYS, "confirm_days": VD.CONFIRM_DAYS, "reminders": list(VD.REMINDER_DAYS), "states": VD.STATES}
+
+
+async def _vd_order(order_id: str) -> dict:
+    o = await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})
+    if not o:
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    if not VD.applies(o):
+        raise HTTPException(status_code=400, detail="Este pedido no usa entrega verificada")
+    return o
+
+
+def _https_url(u: Optional[str]) -> Optional[str]:
+    if u is None or u == "":
+        return None
+    if not str(u).startswith("https://"):
+        raise HTTPException(status_code=400, detail="La foto debe ser un archivo subido a BRUNO (https)")
+    return u
+
+
+@router.post("/orders/{order_id}/evidence")
+async def vd_evidence(order_id: str, body: EvidenceBody, current_user: User = Depends(get_current_user)):
+    """Vendedor: foto del producto o del empaque (paso 1)."""
+    o = await _vd_order(order_id)
+    if o["seller_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo el vendedor puede subir la foto")
+    if o["status"] not in ("paid", "processing"):
+        raise HTTPException(status_code=400, detail="La foto se sube antes de enviar el pedido")
+    await VD.submit_evidence(o, _https_url(body.photo_url), body.note, current_user.id)
+    await VD.notify_buyer(o, f"El vendedor subió la foto de tu pedido {order_id[:8].upper()}: ya está en preparación.", f"vd_photo_{order_id}")
+    return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+
+
+@router.post("/orders/{order_id}/shipment")
+async def vd_shipment(order_id: str, body: ShipmentBody, current_user: User = Depends(get_current_user)):
+    """Vendedor: guía del transportista con tracking (paso 2) → Enviado; arranca el plazo de 7 días del comprador."""
+    o = await _vd_order(order_id)
+    if o["seller_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo el vendedor puede registrar el envío")
+    if o["status"] not in ("paid", "processing"):
+        raise HTTPException(status_code=400, detail="Este pedido ya fue enviado o cerrado")
+    if not (o.get("vd") or {}).get("evidence_photo"):
+        raise HTTPException(status_code=400, detail={"code": "photo_first", "message": "Sube primero la foto del producto o empaque"})
+    if o.get("delivery_mode") == "ship" and not (body.tracking_number or "").strip() and not body.guide_photo_url:
+        raise HTTPException(status_code=400, detail={"code": "tracking_required", "message": "Indica el número de seguimiento o sube la foto de la guía"})
+    await VD.submit_shipment(o, (body.carrier or "").strip() or None, (body.tracking_number or "").strip() or None, _https_url(body.guide_photo_url), current_user.id)
+    await VD.notify_buyer(o, f"Tu pedido {order_id[:8].upper()} va en camino{(' · guía ' + body.tracking_number) if body.tracking_number else ''}. Al recibirlo confírmalo en Mis compras.", f"vd_ship_{order_id}")
+    return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+
+
+@router.post("/orders/{order_id}/confirm")
+async def vd_confirm(order_id: str, body: ConfirmBody, current_user: User = Depends(get_current_user)):
+    """Comprador: «Recibido, todo bien» libera el dinero al instante; «Recibido con diferencia» abre disputa con el dinero retenido."""
+    o = await _vd_order(order_id)
+    if o["buyer_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo el comprador confirma la entrega")
+    if o["status"] not in ("shipped", "ready", "processing"):
+        raise HTTPException(status_code=400, detail="Este pedido todavía no fue enviado o ya está cerrado")
+    if not body.ok and not (body.reason or "").strip():
+        raise HTTPException(status_code=400, detail="Cuéntanos qué diferencia encontraste")
+    res = await VD.buyer_confirm(o, body.ok, body.reason, [_https_url(p) for p in body.photos if p], current_user.id)
+    if res == "delivered":
+        await VD.notify_seller(o, f"El comprador confirmó el pedido {order_id[:8].upper()}: tu dinero ya está disponible en Mis ingresos.", f"vd_ok_{order_id}")
+    else:
+        await VD.notify_seller(o, f"El comprador abrió una disputa en el pedido {order_id[:8].upper()}: el dinero queda retenido hasta resolverla.", f"vd_dispute_{order_id}")
+    return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+
+
+@router.post("/orders/{order_id}/cancel-no-evidence")
+async def vd_cancel_no_evidence(order_id: str, current_user: User = Depends(get_current_user)):
+    """Comprador: sin foto ni guía en 3 días → cancela con reembolso completo por la vía oficial (Stripe u Octo Oro)."""
+    o = await _vd_order(order_id)
+    if o["buyer_id"] != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo el comprador puede cancelar")
+    if not VD.buyer_can_cancel(o):
+        raise HTTPException(status_code=400, detail={"code": "not_yet", "message": "Podrás cancelar si el vendedor no sube foto ni guía en 3 días", "evidence_due_at": (o.get("vd") or {}).get("evidence_due_at")})
+    seller = await db.users.find_one({"id": o["seller_id"]}, {"_id": 0})
+    res = await money.refund(money.RefundBody(ledger_id=o["ledger_id"], reason="Sin foto ni guía en 3 días · cancelado por el comprador"), User(**seller) if seller else current_user)
+    final = "refunded" if (res or {}).get("via") == "octo_a" else "cancelled"
+    ts = now_iso()
+    await db.marketplace_orders.update_one({"id": order_id}, {"$set": {"status": final, "updated_at": ts}, "$push": {"history": {"status": final, "at": ts, "by": current_user.id, "note": "Sin foto ni guía en 3 días"}}})
+    await VD.unhold_for_refund(o, "buyer_cancelled_no_evidence")
+    await VD.notify_seller(o, f"El comprador canceló el pedido {order_id[:8].upper()} (sin foto ni guía en 3 días). Se reembolsó el total.", f"vd_cancelled_{order_id}")
+    return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+
+
+@router.post("/orders/{order_id}/dispute/resolve")
+async def vd_resolve(order_id: str, body: ResolveBody, current_user: User = Depends(get_current_user)):
+    """Admin: resuelve la disputa liberando el dinero al vendedor o reembolsando al comprador."""
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    o = await _vd_order(order_id)
+    if o["status"] != "disputed":
+        raise HTTPException(status_code=400, detail="Este pedido no está en disputa")
+    ts = now_iso()
+    if body.action == "release":
+        await db.marketplace_orders.update_one({"id": order_id}, {"$set": {"status": "delivered", "delivered_at": ts, "updated_at": ts, "vd.dispute.status": "resolved_release", "vd.dispute.note": body.note}, "$push": {"history": {"status": "delivered", "at": ts, "by": current_user.id, "note": body.note or "Disputa resuelta: se libera"}}})
+        await VD.release({**o, "status": "delivered"}, "admin_release", current_user.id)
+        await VD.notify_buyer(o, f"Disputa del pedido {order_id[:8].upper()} resuelta: el pago se liberó al vendedor.", f"vd_res_{order_id}")
+    else:
+        seller = await db.users.find_one({"id": o["seller_id"]}, {"_id": 0})
+        res = await money.refund(money.RefundBody(ledger_id=o["ledger_id"], reason=body.note or "Disputa resuelta a favor del comprador"), User(**seller) if seller else current_user)
+        final = "refunded" if (res or {}).get("via") == "octo_a" else "cancelled"
+        await db.marketplace_orders.update_one({"id": order_id}, {"$set": {"status": final, "updated_at": ts, "vd.dispute.status": "resolved_refund", "vd.dispute.note": body.note}, "$push": {"history": {"status": final, "at": ts, "by": current_user.id, "note": body.note or "Disputa resuelta: reembolso"}}})
+        await VD.unhold_for_refund(o, "admin_refund")
+        await VD.notify_buyer(o, f"Disputa del pedido {order_id[:8].upper()} resuelta: se reembolsó el total.", f"vd_res_{order_id}")
+    await VD.notify_seller(o, f"Disputa del pedido {order_id[:8].upper()} resuelta: {'dinero liberado' if body.action == 'release' else 'reembolso al comprador'}.", f"vd_res_s_{order_id}")
+    return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+
+
+@router.get("/admin/disputes")
+async def vd_disputes(current_user: User = Depends(get_current_user)):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores")
+    rows = await db.marketplace_orders.find({"status": "disputed"}, {"_id": 0}).sort("updated_at", -1).to_list(200)
+    return {"orders": await _with_people(rows)}
 
 
 async def _notify_buyer(o: dict, message: str, by: str, url: str = "/purchases?tab=orders", tag: str = "courier"):

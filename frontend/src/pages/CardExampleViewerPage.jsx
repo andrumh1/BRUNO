@@ -62,7 +62,8 @@ export default function CardExampleViewerPage() {
   const applyTemplate = () => {
     const sel = { type, template: card?.example_preset, lang: language };
     try { localStorage.setItem("bruno_pending_template", JSON.stringify(sel)); } catch { /* ignore */ }
-    navigate(token ? `/cards/new?type=${type}&template=${card?.example_preset}` : `/login`);
+    const ct = card?.card_type || type;
+    navigate(token ? (ct === "antesala" ? `/cards/new?type=antesala&antesala=${card?.example_preset}` : `/cards/new?type=${type}&template=${card?.example_preset}`) : `/login`);
   };
   const actText = (href = "") => { const k = Object.keys(t.acts).find((k) => k !== "default" && href.includes(k)) || "default"; return t.acts[k]; };
 
@@ -105,7 +106,7 @@ export default function CardExampleViewerPage() {
               return (
                 <button key={p} role="tab" aria-selected={p === card?.example_preset} onClick={() => setParams({ template: p })} className={`shrink-0 flex flex-col items-center gap-1 rounded-xl p-1 transition-colors relative ${p === card?.example_preset ? "bg-primary/15 ring-2 ring-primary" : "hover:bg-foreground/[0.05]"} ${prem ? "border border-amber-400/50" : ""}`} data-testid={`example-template-${p}`} data-premium={prem ? "1" : undefined}>
                   {prem && <span className="absolute -top-1 -right-1 rounded-full bg-amber-400 text-black text-[8px] font-bold px-1 leading-4">✦</span>}
-                  <Swatch id={p} /><span className="text-[10px] font-medium">{(T[language] && (PRESETS.find((x) => x.id === p)?.name)) || p}</span>
+                  <Swatch id={p} /><span className="text-[10px] font-medium">{(T[language] && (PRESETS.find((x) => x.id === p)?.name)) || (card?.card_type === "antesala" && p === card?.example_preset ? card?.preset_name : p)}</span>
                 </button>
               );
             })}

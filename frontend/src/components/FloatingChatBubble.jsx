@@ -442,7 +442,8 @@ const FloatingChatBubble = () => {
   );
 
   const hiddenPaths = ['/camera', '/login', '/register', '/landing', '/website', '/bruno', '/chat/', '/video/', '/sso/', '/choose-username', '/stories/', '/servicios/'];
-  const shouldHide = hiddenPaths.some(p => location.pathname.startsWith(p)) || /^\/(marketplace|mall)\/.+/.test(location.pathname) || /^\/octo/.test(location.pathname);
+  // En el visor de un live y en una serie el chat visible es el del contenido (no los DM): la burbuja global se oculta.
+  const shouldHide = hiddenPaths.some(p => location.pathname.startsWith(p)) || /^\/(marketplace|mall)\/.+/.test(location.pathname) || /^\/octo/.test(location.pathname) || /^\/lives\/[^/]+/.test(location.pathname) || /^\/series\/[^/]+/.test(location.pathname);
 
   const fetchChats = useCallback(async () => {
     if (!token) return;
@@ -562,14 +563,13 @@ const FloatingChatBubble = () => {
             data-testid="chat-bubble-btn-minimized"
             aria-label={__t("Abrir mensajes")}
           >
-            <div className={`w-7 h-7 rounded-full shadow-lg flex items-center justify-center bg-gradient-to-br from-primary to-orange-600 transition-all hover:scale-110 active:scale-90 ${
+            <div title={__t("Mensajes")} className={`w-9 h-9 rounded-full shadow-lg flex items-center justify-center bg-gradient-to-br from-primary to-orange-600 transition-all hover:scale-110 active:scale-90 ${
               isOpen ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''
             }`}>
-              <MessageCircle className="w-3.5 h-3.5 text-white" strokeWidth={2.5} />
+              <MessageCircle className="w-4.5 h-4.5 w-[18px] h-[18px] text-white" strokeWidth={2.5} />
             </div>
-            {/* Type badge — matches the AI bubble pattern */}
             <div
-              className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-[1.5px] border-background shadow-sm bg-gradient-to-br from-primary to-orange-600"
+              className="hidden absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-[1.5px] border-background shadow-sm bg-gradient-to-br from-primary to-orange-600"
               data-testid="item-badge-chat"
             />
             {unreadTotal > 0 && (

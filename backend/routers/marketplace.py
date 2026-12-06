@@ -203,18 +203,22 @@ def available_stock(product: dict, variant: Optional[dict]) -> Optional[int]:
 
 
 # Product Categories
+# ÚNICA fuente de categorías del B-MALL (filtros, formulario de publicación, tiendas y pasillos del edificio la leen de aquí).
+# «Servicios» y «Arriendos» NO son categorías: son tipos de publicación / de tienda (MAIN_TYPES), por eso no se repiten aquí.
 CATEGORIES = [
     {"id": "electronics", "name": "Electrónica", "icon": "💻"},
     {"id": "clothing", "name": "Ropa y Accesorios", "icon": "👕"},
     {"id": "home", "name": "Hogar y Jardín", "icon": "🏠"},
-    {"id": "services", "name": "Servicios", "icon": "🔧"},
     {"id": "vehicles", "name": "Vehículos", "icon": "🚗"},
     {"id": "sports", "name": "Deportes", "icon": "⚽"},
     {"id": "beauty", "name": "Belleza y Salud", "icon": "💄"},
+    {"id": "pets", "name": "Mascotas", "icon": "🐾"},
     {"id": "food", "name": "Alimentos", "icon": "🍔"},
     {"id": "art", "name": "Arte y Colecciones", "icon": "🎨"},
     {"id": "other", "name": "Otros", "icon": "📦"}
 ]
+LEGACY_CATEGORY_IDS = {"services"}  # publicaciones/tiendas antiguas con categoría «services» siguen siendo válidas (se muestran como Servicios)
+CATEGORY_IDS = {c["id"] for c in CATEGORIES} | LEGACY_CATEGORY_IDS
 
 
 @router.get("/categories")
@@ -387,12 +391,10 @@ async def get_product(
             raise HTTPException(status_code=404, detail="Product not found")
     product.setdefault("listing_type", "product")
     M.attach_store(product, await M.stores_by_ids([product.get("store_id")]))
-    
-    # Increment views
-    await db.marketplace_products.update_one(
-        {"id": product_id},
-        {"$inc": {"views": 1}}
-    )
+
+    # Vistas públicas: las visitas del propio vendedor (o de un admin) no cuentan
+    if not owner_or_admin:
+        await db.marketplace_products.update_one({"id": product_id}, {"$inc": {"views": 1}})
     
     # Get seller info
     seller = await db.users.find_one(

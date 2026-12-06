@@ -47,6 +47,7 @@ import { PERIOD_LABEL, shareLink } from "@/components/mall/mallCatalog";
 import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { shareContent } from "@/lib/share";
 
+import { StockBadge, VerifiedDeliveryNote } from "@/components/mall/VerifiedDelivery";
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
 
 const CATEGORY_ICONS = {
@@ -359,6 +360,11 @@ const ProductDetailPage = () => {
             </div>
           )}
           <h1 className="text-xl font-semibold">{product.title}</h1>
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            {product.stock_status && <StockBadge status={product.stock_status} testid="product-stock-status" />}
+            <VerifiedDeliveryNote listingType={product.listing_type} />
+          </div>
+          {["service", "rental"].includes(product.listing_type) && <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-300 rounded-lg bg-amber-500/10 px-2.5 py-1.5" data-testid="service-rental-warning">{__t("Servicios y arriendos: acuerda fechas y condiciones por chat antes de pagar. BRUNO no retiene este pago como entrega verificada.")}</p>}
           
           {/* Stats */}
           <div className="flex items-center gap-4 mt-3 text-sm text-muted-foreground">

@@ -10,6 +10,7 @@ import { fmtMoney, detailMsg } from "@/hooks/useBrunoCheckout";
 import { OvcMark } from "@/components/brand/OvcAttribution";
 import { t as __t, dateLocale, numberLocale } from "@/contexts/LanguageContext";
 
+import { VerifiedDeliveryPanel } from "@/components/mall/VerifiedDelivery";
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 const STATUS_STYLE = {
@@ -208,6 +209,7 @@ export const MarketplaceOrderCard = ({ order, role, statuses: statusesProp, head
         <p className="text-[11px] text-muted-foreground flex items-start gap-1" data-testid={`order-address-${order.id}`}><MapPin className="w-3 h-3 mt-0.5 shrink-0" />{order.address.name} · {order.address.line1}{order.address.line2 ? `, ${order.address.line2}` : ""}, {order.address.city}{order.address.state ? `, ${order.address.state}` : ""} {order.address.postal_code || ""} · {order.address.country}{order.address.phone ? ` · ${order.address.phone}` : ""}</p>
       )}
       <Timeline history={order.history} statuses={statuses} />
+      <VerifiedDeliveryPanel order={order} role={role} headers={headers} onChange={onChange} />
       {readyQuickReply}
       <div className="flex flex-wrap items-center gap-2">
         {sellerActions}{buyerActions}

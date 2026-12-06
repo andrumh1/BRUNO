@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout } from "@/hooks/useBrunoCheckout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MallLocationPicker } from "@/components/mall/MallBuilding";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -85,7 +86,7 @@ export default function StoreEditorPage() {
   const [geoBusy, setGeoBusy] = useState(false);
   const [f, setF] = useState({ name: "", handle: "", description: "", logo_url: "", banner_url: "", kind: "products", category: "", location_city: "", location_country: "", address: "", show_on_map: false, geo: null, coverage_radius_km: "",
     cuisine: "", hours: null, special_hours: [], pickup_enabled: true, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Bogota", delivery_enabled: false, delivery_coverage: "", delivery_zones: [], external_links: [], couriers: [],
-    contact: { phone: "", whatsapp: "", email: "", website: "" }, payment_methods: ["bruno"] });
+    contact: { phone: "", whatsapp: "", email: "", website: "" }, payment_methods: ["bruno"], floor: null, aisle: null });
   const H = { headers: { Authorization: `Bearer ${token}` } };
   const isRest = f.kind === "restaurant";
   const set = (k, v) => setF((p) => ({ ...p, [k]: v }));
@@ -100,7 +101,7 @@ export default function StoreEditorPage() {
     setStore(s);
     setF({ name: s.name || "", handle: s.handle || "", description: s.description || "", logo_url: s.logo_url || "", banner_url: s.banner_url || "", kind: s.kind || "products", category: s.category || "", location_city: s.location_city || "", location_country: s.location_country || "", address: s.address || "", show_on_map: !!s.show_on_map, geo: s.geo || null, coverage_radius_km: s.coverage_radius_km || "",
       cuisine: s.cuisine || "", hours: s.hours || null, special_hours: s.special_hours || [], pickup_enabled: s.pickup_enabled !== false, timezone: s.timezone || "America/Bogota", delivery_enabled: !!s.delivery_enabled, delivery_coverage: s.delivery_coverage || "", delivery_zones: s.delivery_zones || [], external_links: s.external_links || [], couriers: s.couriers || [],
-      contact: { phone: "", whatsapp: "", email: "", website: "", ...(s.contact || {}) }, payment_methods: s.payment_methods || [] });
+      contact: { phone: "", whatsapp: "", email: "", website: "", ...(s.contact || {}) }, payment_methods: s.payment_methods || [], floor: s.floor || null, aisle: s.aisle || null });
   }).catch(() => navigate("/mall/my-stores"));
   useEffect(() => { if (isEdit && token) loadStore(); }, [isEdit, storeId, token]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -160,6 +161,11 @@ export default function StoreEditorPage() {
         <div>
           <label className="text-sm font-medium mb-1.5 block">{__t("Categoría principal")} *</label>
           <div className="grid grid-cols-2 gap-2">{categories.map((c) => <button type="button" key={c.id} onClick={() => set("category", c.id)} className={`p-2.5 rounded-xl text-sm text-left flex items-center gap-2 ${f.category === c.id ? "bg-primary text-white" : "bg-muted hover:bg-muted/80"}`} data-testid={`store-category-${c.id}`}><span>{c.icon}</span><span className="truncate">{c.name}</span></button>)}</div>
+        </div>
+        <MallLocationPicker kind={f.kind} category={f.category} value={{ floor: f.floor, aisle: f.aisle }} onChange={(v) => setF((p) => ({ ...p, floor: v?.floor || null, aisle: v?.aisle || null }))} />
+        <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs" data-testid="store-fee-note">
+          <p className="font-semibold text-sm">{__t("Comisión B-MALL: 2.5 % por venta")}</p>
+          <p className="text-muted-foreground mt-0.5">{__t("Recibes el 97.5 % del precio (antes de la tarifa de la pasarela). Ejemplo: vendes a $100 → BRUNO retiene $2.50 y tú recibes $97.50.")}</p>
         </div>
         <div><label className="text-sm font-medium mb-1.5 block">{__t("Descripción")}</label><textarea value={f.description} onChange={(e) => set("description", e.target.value)} rows={3} maxLength={600} className="w-full p-3 bg-muted rounded-lg resize-none text-sm" data-testid="store-description-input" /></div>
         <div className="space-y-2">

@@ -56,10 +56,10 @@ export const PointsWidget = ({ className = "" }) => {
   if (!user || loading) return null;
   if (!points) return null;
 
-  const progress = points.next_level 
-    ? ((points.total_points - points.level.min_points) / 
-       (points.next_level.min_points - points.level.min_points)) * 100
+  const rawProgress = points.next_level
+    ? ((points.total_points - points.level.min_points) / Math.max(1, points.next_level.min_points - points.level.min_points)) * 100
     : 100;
+  const progress = Math.min(100, Math.max(0, Number.isFinite(rawProgress) ? rawProgress : 0));
 
   return (
     <div className={`bg-gradient-to-r from-primary/10 to-primary/5 rounded-xl p-3 ${className}`}>
@@ -235,8 +235,7 @@ export const PointsPage = () => {
                   <div 
                     className="h-full bg-white rounded-full transition-all duration-500"
                     style={{ 
-                      width: `${((points.total_points - points.level.min_points) / 
-                              (points.next_level.min_points - points.level.min_points)) * 100}%` 
+                      width: `${progress}%` 
                     }}
                   />
                 </div>

@@ -17,6 +17,8 @@ from models.user import User
 from utils.database import db
 from utils.series_index import index_series as _index_series
 from utils.security import get_current_user, get_current_user_optional
+from utils.locale import current_lang
+from services import live_categories as LC
 
 router = APIRouter(tags=["series"])
 logger = logging.getLogger("bruno.series")
@@ -31,9 +33,10 @@ def _is_long(post: dict) -> bool:
     return any((m or {}).get("type") == "video" and (m.get("duration") or 0) >= LONG_MIN for m in post.get("media") or [])
 
 
-async def _video_cards(ids: List[str]) -> list:
+async def _video_cards(ids: List[str], ep_meta: Optional[dict] = None) -> list:
     if not ids:
         return []
+    ep_meta = ep_meta or {}
     posts = {p["id"]: p async for p in db.posts.find({"id": {"$in": ids}, "is_deleted": {"$ne": True}}, {"_id": 0, "id": 1, "content": 1, "media": 1, "user_id": 1, "likes_count": 1, "views_count": 1, "created_at": 1, "chapters": 1, "visibility": 1})}
     out = []
     for i in ids:
@@ -41,13 +44,14 @@ async def _video_cards(ids: List[str]) -> list:
         if not p:
             continue
         m = (p.get("media") or [{}])[0]
-        out.append({"id": p["id"], "title": (p.get("content") or "").split("\n")[0][:120], "thumb": m.get("poster_url") or m.get("thumbnail_url"), "duration": m.get("duration"), "likes": p.get("likes_count", 0), "views": p.get("views_count", 0), "created_at": p.get("created_at"), "visibility": p.get("visibility", "public")})
+        em = ep_meta.get(p["id"]) or {}
+        out.append({"id": p["id"], "title": (em.get("title") or (p.get("content") or "").split("\n")[0][:120]), "episode_description": em.get("description") or "", "auto_title": not em.get("title"), "thumb": m.get("poster_url") or m.get("thumbnail_url"), "duration": m.get("duration"), "likes": p.get("likes_count", 0), "views": p.get("views_count", 0), "created_at": p.get("created_at"), "visibility": p.get("visibility", "public")})
     return out
 
 
 async def _series_out(s: dict, viewer_id: Optional[str]) -> dict:
     owner = await db.users.find_one({"id": s["user_id"]}, {"_id": 0, "id": 1, "name": 1, "avatar_url": 1})
-    videos = await _video_cards(s.get("video_ids") or [])
+    videos = await _video_cards(s.get("video_ids") or [], s.get("episodes_meta") or {})
     if viewer_id != s["user_id"]:
         videos = [v for v in videos if v["visibility"] == "public"]
     total = sum((v.get("duration") or 0) for v in videos)
@@ -70,7 +74,8 @@ async def _series_out(s: dict, viewer_id: Optional[str]) -> dict:
     is_following = bool(viewer_id and await db.series_follows.find_one({"series_id": s["id"], "user_id": viewer_id}, {"_id": 1}))
     return {**{k: v for k, v in s.items() if k != "video_ids"}, "videos": videos, "count": len(videos), "total_duration": total, "owner": owner or {"id": s["user_id"], "name": "Creador"},
             "cover_url": s.get("cover_url") or next((v["thumb"] for v in videos if v.get("thumb")), None), "is_owner": viewer_id == s["user_id"],
-            "featured": featured, "watched_count": watched, "resume": resume, "followers_count": followers, "is_following": is_following}
+            "featured": featured, "watched_count": watched, "resume": resume, "followers_count": followers, "is_following": is_following,
+            "category": LC.normalize(s.get("category")), "category_meta": s.get("category_meta") or {}, "hashtags": s.get("hashtags") or []}
 
 
 
@@ -82,6 +87,20 @@ class SeriesBody(BaseModel):
     visibility: Optional[str] = "public"
     video_ids: Optional[List[str]] = None
     featured_video_id: Optional[str] = None
+    category: Optional[str] = None
+    category_meta: Optional[dict] = None
+    hashtags: Optional[List[str]] = None
+    episodes_meta: Optional[dict] = None  # {post_id: {title, description}}
+
+
+def _clean_episodes_meta(meta: Optional[dict], ids: List[str]) -> dict:
+    out = {}
+    for pid, m in (meta or {}).items():
+        if pid in ids and isinstance(m, dict):
+            t, d = str(m.get("title") or "").strip()[:120], str(m.get("description") or "").strip()[:500]
+            if t or d:
+                out[pid] = {"title": t, "description": d}
+    return out
 
 
 @router.post("/series")
@@ -91,7 +110,8 @@ async def create_series(body: SeriesBody, current_user: User = Depends(get_curre
         raise HTTPException(status_code=400, detail="El título debe tener entre 2 y 80 caracteres")
     ids = await _own_long_ids(current_user.id, body.video_ids or [])
     s = {"id": str(uuid.uuid4()), "user_id": current_user.id, "title": title, "description": (body.description or "")[:500], "cover_url": body.cover_url, "visibility": body.visibility if body.visibility in ("public", "private") else "public", "video_ids": ids,
-         "featured_video_id": body.featured_video_id if body.featured_video_id in ids else None, "created_at": _now(), "updated_at": _now()}
+         "featured_video_id": body.featured_video_id if body.featured_video_id in ids else None, "created_at": _now(), "updated_at": _now(),
+         "category": LC.normalize(body.category), "category_meta": LC.clean_meta(body.category, body.category_meta), "hashtags": LC.clean_hashtags(body.hashtags), "episodes_meta": _clean_episodes_meta(body.episodes_meta, ids)}
     await db.series.insert_one(s)
     s.pop("_id", None)
     await _index_series(s)
@@ -110,12 +130,18 @@ async def _own_long_ids(user_id: str, ids: List[str]) -> List[str]:
 
 
 @router.get("/series/public")
-async def public_series(skip: int = 0, limit: int = 30, current_user: Optional[User] = Depends(get_current_user_optional)):
-    """Series publicadas (visibilidad pública) con al menos un capítulo público, más recientes primero."""
+async def public_series(skip: int = 0, limit: int = 30, category: Optional[str] = None, q: Optional[str] = None, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Series publicadas (visibilidad pública) con al menos un capítulo público; filtro por categoría/búsqueda y ranking v1 por afinidad."""
     viewer = current_user.id if current_user else None
-    rows = await db.series.find({"visibility": "public", "video_ids.0": {"$exists": True}}, {"_id": 0}).sort("updated_at", -1).skip(max(0, skip)).limit(max(1, min(limit, 60))).to_list(60)
+    query: dict = {"visibility": "public", "video_ids.0": {"$exists": True}}
+    if category:
+        query["category"] = LC.normalize(category)
+    if (q or "").strip():
+        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+        query["$or"] = [{"title": rx}, {"description": rx}, {"hashtags": rx}]
+    rows = await db.series.find(query, {"_id": 0}).sort("updated_at", -1).skip(max(0, skip)).limit(max(1, min(limit, 60))).to_list(60)
     out = [await _series_out(s, viewer) for s in rows]
-    return [s for s in out if s["count"]]
+    return LC.rank_by_affinity([s for s in out if s["count"]], await LC.affinity_for_user(db, viewer))
 
 
 @router.get("/series/mine")
@@ -251,6 +277,15 @@ async def update_series(series_id: str, body: SeriesBody, current_user: User = D
         upd["featured_video_id"] = body.featured_video_id if body.featured_video_id in ids_after else None
     elif s.get("featured_video_id") and s["featured_video_id"] not in ids_after:
         upd["featured_video_id"] = None
+    if body.category is not None:
+        upd["category"] = LC.normalize(body.category)
+        upd["category_meta"] = LC.clean_meta(body.category, body.category_meta if body.category_meta is not None else s.get("category_meta"))
+    elif body.category_meta is not None:
+        upd["category_meta"] = LC.clean_meta(s.get("category"), body.category_meta)
+    if body.hashtags is not None:
+        upd["hashtags"] = LC.clean_hashtags(body.hashtags)
+    if body.episodes_meta is not None:
+        upd["episodes_meta"] = _clean_episodes_meta(body.episodes_meta, ids_after)
     await db.series.update_one({"id": series_id}, {"$set": upd})
     fresh = await db.series.find_one({"id": series_id}, {"_id": 0})
     await _index_series(fresh)
@@ -404,3 +439,49 @@ async def suggest_chapters_background(post_id: str):
         await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": post["user_id"], "actor_id": post["user_id"], "type": "system", "message": "BRUNO IA preparó capítulos para tu video largo. Revísalos en el reproductor.", "target_id": post_id, "target_type": "post", "is_read": False, "created_at": _now()})
     except Exception as e:  # noqa: BLE001
         logger.warning("auto chapters failed for %s: %s", post_id, e)
+
+
+@router.get("/series/{series_id}/related")
+async def series_related(series_id: str, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """«Más de esta categoría» para una serie: otras series y lives de la misma categoría + creadores destacados."""
+    s = await db.series.find_one({"id": series_id}, {"_id": 0, "category": 1, "user_id": 1})
+    if not s:
+        raise HTTPException(status_code=404, detail="Serie no encontrada")
+    cat = LC.normalize(s.get("category"))
+    rows = await db.series.find({"id": {"$ne": series_id}, "category": cat, "visibility": "public", "video_ids.0": {"$exists": True}}, {"_id": 0, "id": 1, "title": 1, "cover_url": 1, "user_id": 1, "video_ids": 1}).sort("updated_at", -1).limit(8).to_list(8)
+    for r in rows:
+        r["count"] = len(r.pop("video_ids", []) or [])
+    lives = await db.lives.find({"category": cat, "is_private": {"$ne": True}, "status": {"$in": ["live", "scheduled"]}}, {"_id": 0, "id": 1, "title": 1, "host_name": 1, "host_avatar": 1, "status": 1, "cover_url": 1, "viewer_count": 1, "scheduled_at": 1}).limit(6).to_list(6)
+    pipe = [{"$match": {"category": cat, "visibility": "public"}}, {"$group": {"_id": "$user_id", "n": {"$sum": 1}}}, {"$sort": {"n": -1}}, {"$limit": 10}]
+    owners = [r async for r in db.series.aggregate(pipe)]
+    ids = [o["_id"] for o in owners if o["_id"] != s["user_id"]][:6]
+    users = {u["id"]: u async for u in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "avatar_url": 1, "username": 1, "is_official": 1})}
+    following = set()
+    if current_user and ids:
+        following = {f["following_id"] async for f in db.follows.find({"follower_id": current_user.id, "following_id": {"$in": ids}}, {"_id": 0, "following_id": 1})}
+    creators = [{**users[i], "series_count": next(o["n"] for o in owners if o["_id"] == i), "is_following": i in following} for i in ids if i in users]
+    lang = current_lang() if current_lang() in ("es", "en") else "es"
+    return {"category": cat, "category_name": LC.BY_ID[cat]["name"][lang], "series": rows, "lives": lives, "creators": creators}
+
+
+class MediaDurationBody(BaseModel):
+    duration: float
+
+
+@router.post("/posts/{post_id}/media-duration")
+async def set_media_duration(post_id: str, body: MediaDurationBody, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Completa la duración real del video (metadatos leídos por el reproductor) cuando el post no la tiene guardada."""
+    dur = float(body.duration or 0)
+    if not (0.5 <= dur <= 86400):
+        raise HTTPException(status_code=400, detail="Duración inválida")
+    p = await db.posts.find_one({"id": post_id, "is_deleted": {"$ne": True}}, {"_id": 0, "media": 1})
+    if not p:
+        raise HTTPException(status_code=404, detail="Video no encontrado")
+    media = p.get("media") or []
+    idx = next((i for i, m in enumerate(media) if (m or {}).get("type") == "video"), None)
+    if idx is None:
+        raise HTTPException(status_code=400, detail="El post no tiene video")
+    if (media[idx].get("duration") or 0) > 0:
+        return {"updated": False, "duration": media[idx]["duration"]}
+    await db.posts.update_one({"id": post_id}, {"$set": {f"media.{idx}.duration": round(dur, 2)}})
+    return {"updated": True, "duration": round(dur, 2)}

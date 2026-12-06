@@ -21,8 +21,7 @@ import {
   Loader2,
   Info,
   ChevronDown,
-  Zap
-} from "lucide-react";
+  Zap, ShieldCheck } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + '/api';
@@ -687,6 +686,12 @@ const NewProductPage = () => {
           )}
         </div>}
 
+        <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs space-y-1" data-testid="listing-fee-note">
+          <p className="font-semibold text-sm">{__t("Comisión B-MALL: 2.5 % por venta")} · {__t("recibes el 97.5 %")}</p>
+          <p className="text-muted-foreground">{__t("Ejemplo: vendes a $100 → recibes $97.50 (antes de la tarifa de la pasarela de pago).")}</p>
+          {["product", "dish"].includes(formData.listing_type || "product") && <p className="text-emerald-700 dark:text-emerald-300 flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" />{__t("Entrega verificada: el dinero se libera cuando el comprador confirma «recibido». Sube foto del pedido y registra el envío.")}</p>}
+          {["service", "rental"].includes(formData.listing_type) && <p className="text-amber-700 dark:text-amber-300">{__t("Servicios y arriendos no usan entrega verificada: el comprador y tú acuerdan condiciones por chat antes del pago.")}</p>}
+        </div>
         {/* Submit */}
         <Button type="submit" className="w-full" size="lg" disabled={loading} data-testid="product-submit-btn">
           {loading ? (

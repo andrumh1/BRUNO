@@ -10,6 +10,7 @@ import { ConfirmedBadge } from "./ConfirmedBadge";
 import { CardQrSheet } from "./CardQrSheet";
 import { shareContent } from "@/lib/share";
 
+import { StockBadge } from "./VerifiedDelivery";
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 /** Tarjeta de producto / servicio / arriendo estilo BRUNO: foto real, nombre, precio y a quién pertenece (tienda o vendedor); se voltea, se guarda, se comparte con enlace propio + QR y se envía al chat. */
@@ -80,6 +81,7 @@ export const MallCard = ({ product, saved: savedProp, onToggleSave, size = "grid
           <div className="relative h-[62%] bg-muted">
             {img ? <img src={img} alt={product.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" /> : <div className="w-full h-full grid place-items-center text-4xl">{CATEGORY_ICONS[product.category] || "📦"}</div>}
             <span className="absolute top-2 left-2 rounded-full bg-black/60 text-white text-[10px] font-semibold px-2 py-0.5 backdrop-blur" data-testid={`mall-card-type-${product.id}`}>{type === "service" ? <Wrench className="inline w-3 h-3 mr-0.5 -mt-0.5" /> : type === "rental" ? <KeyRound className="inline w-3 h-3 mr-0.5 -mt-0.5" /> : null}{__t(TYPE_LABEL[type])}</span>
+            {product.stock_status && !["unlimited", "in_stock"].includes(product.stock_status.state) && <StockBadge status={product.stock_status} className="absolute bottom-2 left-2 shadow" testid={`mall-card-stock-${product.id}`} />}
             <div className="absolute top-2 right-2 flex gap-1">
               <button onClick={save} className="p-1.5 rounded-full bg-white/85 hover:bg-white shadow" title={__t("Guardar")} data-testid={`mall-card-save-${product.id}`}><Heart className={`w-3.5 h-3.5 ${saved ? "fill-red-500 text-red-500" : "text-gray-700"}`} /></button>
               <button onClick={share} className="p-1.5 rounded-full bg-white/85 hover:bg-white shadow" title={__t("Compartir")} data-testid={`mall-card-share-${product.id}`}><Share2 className="w-3.5 h-3.5 text-gray-700" /></button>
