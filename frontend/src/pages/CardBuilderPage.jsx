@@ -9,7 +9,8 @@ import VersionsSheet from "@/components/cards/builder/VersionsSheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { useCardBuilder } from "@/hooks/useCardBuilder";
+import { useCardBuilder, hasUserContent, readBackup } from "@/hooks/useCardBuilder";
+import AntesalaTemplatePicker from "@/components/cards/builder/AntesalaTemplatePicker";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import CardRenderer from "@/components/cards/CardRenderer";
@@ -121,8 +122,9 @@ export default function CardBuilderPage() {
   const packageId = q0.get("package");
   const localPos = readPos(cardId);
   const [tab, setTab] = useState(() => (TAB_IDS.includes(q0.get("tab")) ? q0.get("tab") : localPos?.tab && TAB_IDS.includes(localPos.tab) ? localPos.tab : "content"));
-  const [typeStep, setTypeStep] = useState(() => (cardId ? localPos?.step === "type" : !q0.get("type") && !orderId && !packageId && !localStorage.getItem("bruno_pending_template")));
-  const [styleStep, setStyleStep] = useState(() => (cardId ? localPos?.step === "style" : true));
+  const newRestored = !cardId && hasUserContent(readBackup(null)?.card); // tarjeta nueva recuperada tras un corte: vuelve al mismo paso, no al inicio
+  const [typeStep, setTypeStep] = useState(() => (cardId || newRestored ? localPos?.step === "type" : !q0.get("type") && !orderId && !packageId && !localStorage.getItem("bruno_pending_template")));
+  const [styleStep, setStyleStep] = useState(() => (cardId || newRestored ? localPos?.step === "style" : true));
   const posRef = useRef({ tab, step: "edit" });
   posRef.current = { tab, step: typeStep ? "type" : styleStep ? "style" : "edit" };
   const getPos = useCallback(() => posRef.current, []);
@@ -211,7 +213,7 @@ export default function CardBuilderPage() {
   const saveDraft = async () => { window.__brunoLastAction = "save_draft"; const id = await b.save(); if (id) brunoToast.success(__t("Borrador guardado")); };
   const exit = async () => {
     window.__brunoLastAction = "exit";
-    if (b.isDirty() && (b.id || b.card?.title?.trim())) await b.save(); // sale tranquilo: el borrador queda guardado (sin crear tarjetas vacías)
+    if (b.isDirty() && (b.id || hasUserContent(b.card))) await b.save(); // sale tranquilo: el borrador queda guardado (sin crear tarjetas vacías)
     if (orderId) navigate(`/admin/pedidos/${orderId}`); else if (packageId) navigate(`/asesores/paquete/${packageId}`); else navigate("/my-profile");
   };
   const discard = async () => {
@@ -298,6 +300,14 @@ export default function CardBuilderPage() {
         <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10 grid lg:grid-cols-[1fr_380px] gap-8 items-start" data-testid="style-step">
           <div>
             <EditorErrorBoundary scope="style-step" getContext={errCtx}>
+              {card.card_type === "antesala" && (
+                <div className="mb-8" data-testid="style-step-antesala">
+                  <h2 className="text-lg font-bold">{__t("Plantillas de Antesala")}</h2>
+                  <p className="text-sm text-muted-foreground mb-3">{__t("Elige cómo se verán las tarjetas incluidas en tu antesala.")}</p>
+                  <AntesalaTemplatePicker design={card.card_design} setPreset={(p) => { window.__brunoLastAction = `pick_preset:${p}`; b.setPreset(p); }} updateDesign={b.updateDesign} />
+                  <p className="text-xs font-semibold text-muted-foreground mt-8 mb-2">{__t("Más estilos")}</p>
+                </div>
+              )}
               <PresetPicker value={card.card_design.preset} onPick={(p) => { window.__brunoLastAction = `pick_preset:${p}`; b.setPreset(p); }} data={card} licenses={licenses.map((l) => l.template_id)} />
             </EditorErrorBoundary>
             <div className="mt-6 flex items-center gap-3">

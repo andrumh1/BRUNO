@@ -11,14 +11,14 @@ export const CardConnections = ({ cardId, items: given, title = "Conexiones", cu
   const navigate = useNavigate();
   const location = useLocation();
   useEffect(() => { if (given) setItems(given); else if (cardId) api.connections(cardId).then((r) => setItems(r.items || [])).catch(() => setItems([])); }, [cardId, given]);
-  useEffect(() => { if (current) pushTrail({ path: location.pathname, title: current }); }, [location.pathname, current]);
+  useEffect(() => { if (current && (!cardId || location.pathname.endsWith(`/${cardId}`))) pushTrail({ path: location.pathname, title: current }); }, [location.pathname, current, cardId]);
   const prev = peekTrail(location.pathname);
   if (!items.length && !prev) return null;
   const go = (it) => navigate(it.type === "event" ? `/e/${it.id}` : `/c/${it.id}`);
   return (
     <section className="mt-5 space-y-2" data-testid="card-connections">
       {prev && (
-        <button type="button" onClick={() => { const p = popTrail(location.pathname); navigate(p?.path || -1); }} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" data-testid="connections-back-btn">
+        <button type="button" onClick={() => { const p = popTrail(location.pathname); if (p?.path) navigate(p.path); else navigate(-1); }} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" data-testid="connections-back-btn" data-target={prev.path}>
           <ArrowLeft className="w-3.5 h-3.5" /> Volver a {prev.title || "la tarjeta anterior"}
         </button>
       )}

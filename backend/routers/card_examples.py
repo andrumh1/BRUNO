@@ -9,7 +9,7 @@ import qrcode
 from fastapi import APIRouter, HTTPException, Response
 
 from utils.card_design import DEFAULT_DESIGN, PRESETS, _deep_merge
-from utils.card_examples_seed import CONTACT, EXAMPLES, EXAMPLE_USER_ID, LOC, PRESET_NAMES, PREMIUM_NAMES, SOCIAL, TYPE_NAMES
+from utils.card_examples_seed import CONTACT, EXAMPLES, EXAMPLE_USER_ID, LOC, PRESET_NAMES, PREMIUM_NAMES, SOCIAL, TYPE_NAMES, SHOWCASE_TYPES, compat_for
 from utils.premium_templates import PREMIUM_TEMPLATES, PRICE_USD_MINOR, PRICE_OCTO_A, is_premium
 from utils.database import db
 
@@ -58,8 +58,9 @@ def find_example(type_or_id: str) -> Optional[dict]:
 async def list_examples(lang: str = "es"):
     lang = _lang(lang)
     return {"lang": lang, "items": [{"type": e["type"], "id": f"example-{e['type']}", "name": TYPE_NAMES[e["type"]][lang], "title": e["title"], "description": e["cover_desc"][lang], "cover": e["banner"], "avatar": e["avatar"],
-                                     "presets": [{"id": p, "name": PRESET_NAMES[p][lang]} for p in e["presets"]], "modules": _modules(e)} for e in EXAMPLES],
-            "presets": [{"id": p, "name": PRESET_NAMES[p][lang]} for p in PRESET_NAMES],
+                                     "presets": [{"id": p, "name": PRESET_NAMES[p][lang]} for p in e["presets"]], "premium_count": len(PREMIUM_TEMPLATES),
+                                     "template_count": len(e["presets"]) + len(PREMIUM_TEMPLATES), "modules": _modules(e)} for e in EXAMPLES],
+            "presets": [{"id": p, "name": PRESET_NAMES[p][lang], "compat": compat_for(p)} for p in PRESET_NAMES], "showcase_types": SHOWCASE_TYPES,
             "premium": [{"id": k, "name": PREMIUM_NAMES[k][lang], "desc": v["desc"], "kind": v["kind"], "price_usd": PRICE_USD_MINOR / 100, "price_octo_a": PRICE_OCTO_A, "palette": {**v["bg"], **v["colors"]}} for k, v in PREMIUM_TEMPLATES.items()]}
 
 
@@ -105,7 +106,7 @@ async def seed_examples() -> dict:
     types = set(TYPE_NAMES)
     covered = {e["type"] for e in EXAMPLES}
     presets_covered = {p for e in EXAMPLES for p in e["presets"]}
-    return {"examples": len(EXAMPLES), "missing_types": sorted(types - covered), "missing_presets": sorted(set(PRESETS) - presets_covered)}
+    return {"examples": len(EXAMPLES), "missing_types": sorted(types - covered), "missing_presets": sorted(set(PRESETS) - presets_covered - set(PREMIUM_TEMPLATES))}
 
 
 @router.get("/coverage/report")

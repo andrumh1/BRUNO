@@ -32,6 +32,6 @@ export const api = {
 
 /* Rastro de navegación entre tarjetas/eventos para "volver a la tarjeta anterior". */
 const TRAIL = "bruno_card_trail";
-export const pushTrail = (entry) => { try { const t = JSON.parse(sessionStorage.getItem(TRAIL) || "[]"); if (t[t.length - 1]?.path !== entry.path) t.push(entry); sessionStorage.setItem(TRAIL, JSON.stringify(t.slice(-12))); } catch { /* ignore */ } };
+export const pushTrail = (entry) => { try { const t = JSON.parse(sessionStorage.getItem(TRAIL) || "[]"); if (t[t.length - 1]?.path !== entry.path) t.push(entry); else t[t.length - 1] = { ...t[t.length - 1], ...entry }; sessionStorage.setItem(TRAIL, JSON.stringify(t.slice(-12))); } catch { /* ignore */ } };
 export const popTrail = (currentPath) => { try { const t = JSON.parse(sessionStorage.getItem(TRAIL) || "[]"); while (t.length && t[t.length - 1].path === currentPath) t.pop(); const prev = t.pop(); sessionStorage.setItem(TRAIL, JSON.stringify(t)); return prev || null; } catch { return null; } };
 export const peekTrail = (currentPath) => { try { const t = JSON.parse(sessionStorage.getItem(TRAIL) || "[]").filter((x) => x.path !== currentPath); return t[t.length - 1] || null; } catch { return null; } };

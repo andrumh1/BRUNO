@@ -26,7 +26,7 @@ export const wrap = (ctx, text, maxW, maxLines) => {
 };
 export const cover = (ctx, im, x, y, w, h) => { const s = Math.max(w / im.width, h / im.height); const dw = im.width * s, dh = im.height * s; ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); };
 
-export async function renderCardImage(card, { qr, url, dark = false, format = "story", bgColor, phrase, design } = {}) {
+export async function renderCardImage(card, { qr, url, dark = false, format = "story", bgColor, phrase, design, handle } = {}) {
   // Diseño real de la tarjeta (ONE CARD ENGINE) + overrides de la plantilla de compartir.
   let d = design || resolveDesign(card);
   if (bgColor) d = deepMerge(d, { background: { color: bgColor, type: ["image", "fullimage"].includes(d.background.type) ? d.background.type : d.background.type === "animated" ? "gradient" : d.background.type }, colors: { text: lum(bgColor) > 0.72 ? GRAY : "#ffffff" } });
@@ -68,9 +68,10 @@ export async function renderCardImage(card, { qr, url, dark = false, format = "s
   const maxW = cx + cw - tx;
   if (url) {
     ctx.font = `600 ${sq ? 26 : 30}px Inter, system-ui, sans-serif`; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-    let short = url.replace(/^https?:\/\//, "");
+    const shown = url.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\?.*$/, ""); // enlace corto legible (el QR conserva el ?ref= de estadísticas)
+    let short = shown;
     while (short.length > 4 && ctx.measureText(`${short}…`).width > maxW - 48) short = short.slice(0, -1);
-    const label = short === url.replace(/^https?:\/\//, "") ? short : `${short}…`; const tw = ctx.measureText(label).width;
+    const label = short === shown ? short : `${short}…`; const tw = ctx.measureText(label).width;
     ctx.save(); rr(ctx, tx, rowY + 8, tw + 48, 56, 28); ctx.fillStyle = dark ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.9)"; ctx.fill(); ctx.restore();
     ctx.fillStyle = sealFg; ctx.fillText(label, tx + 24, rowY + 36);
   }
@@ -79,7 +80,9 @@ export async function renderCardImage(card, { qr, url, dark = false, format = "s
   if (bear) { const bh = 30, bw = bh * bear.width / bear.height; ctx.drawImage(tint(bear, ORANGE), px + 28, py + 13, bw, bh); }
   ctx.fillStyle = sealFg; ctx.textBaseline = "middle"; ctx.fillText(label, px + 78, py + 29); ctx.restore();
   drawSeal(ctx, seal, tx, py - 6, 68, sealFg);
-  if (card.subtitle || card.title) { ctx.font = `500 ${sq ? 24 : 28}px Inter, system-ui, sans-serif`; ctx.fillStyle = sealFg; ctx.globalAlpha = .75; ctx.textBaseline = "top"; ctx.textAlign = "left"; const who = `${card.title || ""}${card.subtitle ? ` · ${card.subtitle}` : ""}`; ctx.fillText(wrap(ctx, who, maxW, 1)[0] || "", tx, py + 72); ctx.globalAlpha = 1; }
+  // Quién: título · @usuario (siempre que haya handle) · subtítulo — misma fila en 9:16 y 1:1
+  const at = handle ? `@${String(handle).replace(/^@/, "")}` : (card.owner_username ? `@${card.owner_username}` : "");
+  if (card.subtitle || card.title || at) { ctx.font = `500 ${sq ? 24 : 28}px Inter, system-ui, sans-serif`; ctx.fillStyle = sealFg; ctx.globalAlpha = .75; ctx.textBaseline = "top"; ctx.textAlign = "left"; const who = [card.title || "", at, card.subtitle || ""].filter(Boolean).join(" · "); ctx.fillText(wrap(ctx, who, maxW, 1)[0] || "", tx, py + 72); ctx.globalAlpha = 1; }
 
   // Pie: logotipo
   const fy = H - footerH;
@@ -154,6 +157,14 @@ export async function renderReelCover(reel, { url, phrase, bgColor } = {}) {
   ctx.font = "500 26px Inter, system-ui, sans-serif"; ctx.fillStyle = "#ffffff"; ctx.globalAlpha = .75; ctx.textBaseline = "top";
   const short = (url || "").replace(/^https?:\/\//, ""); ctx.fillText(short.length > 40 ? `${short.slice(0, 39)}…` : short, 70, H - 70); ctx.globalAlpha = 1;
   return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
+}
+
+/** Descarga directa (sin menú nativo): en app guarda en el dispositivo; en web dispara la descarga del PNG. */
+export async function downloadBlob(blob, name, { title, text } = {}) {
+  if (isNative()) return saveToDevice(blob, name, { title, text });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return "downloaded";
 }
 
 export async function shareBlob(blob, name, text) {

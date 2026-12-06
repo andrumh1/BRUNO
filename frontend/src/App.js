@@ -172,6 +172,7 @@ const AdminMoneyPage = lazyPage(() => import("@/pages/AdminMoneyPage"));
 const HashtagPage = lazyPage(() => import("@/pages/HashtagPage"));
 const UsernameRedirect = lazyPage(() => import("@/pages/UsernameRedirect"));
 const AtHandleRoute = lazyPage(() => import("@/pages/UsernameRedirect").then((m) => ({ default: m.AtHandleRoute })));
+const ShortLinkRoute = lazyPage(() => import("@/pages/UsernameRedirect").then((m) => ({ default: m.ShortLinkRoute })));
 const ChooseUsernamePage = lazyPage(() => import("@/pages/ChooseUsernamePage"));
 const PhonePage = lazyPage(() => import("@/pages/PhonePage"));
 const StoryPage = lazyPage(() => import("@/pages/StoryPage"));
@@ -307,6 +308,7 @@ function AppRouter() {
       <Route path="/profile/:userId" element={<UserProfilePage />} />
       <Route path="/hashtag/:tag" element={<HashtagPage />} />
       <Route path="/u/:username" element={<UsernameRedirect />} />
+      <Route path="/l/:code" element={<ShortLinkRoute />} />
       
       {/* Protected routes */}
       <Route path="/map" element={<ProtectedRoute><MapPage /></ProtectedRoute>} />

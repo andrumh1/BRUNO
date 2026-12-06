@@ -2,7 +2,10 @@
  * El enlace compartido es siempre el público con vista previa (OG) del servidor. */
 const BACKEND = process.env.REACT_APP_BACKEND_URL;
 export const SHARE_EVENT = "bruno:share";
-export const HIVE_SHARE_URL = "https://hivemsn.com/share?url=";
+/* HIVE (hivemsn.com) solo enruta "/", "/login", "/auth/callback" y "/u/:handle" (cualquier otra ruta redirige a "/" perdiendo la query).
+ * Por eso el deep-link va en la raíz: HIVE recibe url + text en la propia dirección y, además, el enlace queda copiado al portapapeles. */
+export const HIVE_SHARE_URL = "https://hivemsn.com/?share=1&url=";
+export const hiveShareLink = (url, text = "") => `${HIVE_SHARE_URL}${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
 
 export const shareUrlFor = {
   post: (id) => `${BACKEND}/api/share/p/${id}`,
@@ -14,13 +17,16 @@ export const shareUrlFor = {
 
 export const openShareSheet = (detail) => window.dispatchEvent(new CustomEvent(SHARE_EVENT, { detail }));
 
-/** Comparte {title, text, url}. Devuelve "native" | "cancelled" | "sheet". */
-export async function shareContent({ title = "BRUNO", text = "", url, kind = "link" }) {
+export const canNativeShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+/** Comparte {title, text, url}. Devuelve "native" | "cancelled" | "sheet".
+ *  Con `onImage` (tarjetas) la hoja BRUNO se abre siempre: incluye «Imagen» (9:16 / 1:1 con QR) y «Más apps» (compartir nativo) cuando existe. */
+export async function shareContent({ title = "BRUNO", text = "", url, kind = "link", onImage }) {
   if (!url) return "sheet";
-  if (typeof navigator !== "undefined" && navigator.share) {
+  if (!onImage && canNativeShare()) {
     try { await navigator.share({ title, text, url }); return "native"; } catch (e) { if (e?.name === "AbortError") return "cancelled"; }
   }
-  openShareSheet({ title, text, url, kind });
+  openShareSheet({ title, text, url, kind, onImage });
   return "sheet";
 }
 
@@ -32,6 +38,6 @@ export const shareTargets = ({ title, text, url }) => {
     { id: "fb", label: "Facebook", color: "#1877F2", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` },
     { id: "x", label: "X", color: "#111111", href: `https://twitter.com/intent/tweet?url=${enc(url)}&text=${enc(msg)}` },
     { id: "tg", label: "Telegram", color: "#229ED9", href: `https://t.me/share/url?url=${enc(url)}&text=${enc(msg)}` },
-    { id: "hive", label: "HIVE", color: "#ff6a00", href: `${HIVE_SHARE_URL}${enc(url)}&text=${enc(msg)}` },
+    { id: "hive", label: "HIVE", color: "#ff6a00", href: hiveShareLink(url, msg) },
   ];
 };

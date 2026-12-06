@@ -41,21 +41,21 @@ def state():
 def test_features():
     d = requests.get(f"{API}/features").json()
     assert d.get("paid_cards") is True and d.get("subcards") is True
-    assert d.get("antesala") is False and d.get("affiliations") is False
+    assert d.get("antesala") is True and d.get("affiliations") is False  # Antesala encendida en Preview (QA B-Card punto 18)
 
 
 def test_activation_catalog():
     d = requests.get(f"{API}/card-activation/catalog").json()
     items = {i["id"]: i for i in d["items"]}
-    assert "antesala" not in items  # flag off
-    for t in ("evento", "invitacion", "empresarial", "oferta_trabajo", "busqueda_personal", "solicitud_servicio"):
+    assert "antesala" in items and items["antesala"]["paid"] is True  # Antesala encendida en Preview
+    for t in ("evento", "invitacion", "empresarial", "oferta_trabajo", "busqueda_personal", "solicitud_servicio", "antesala"):
         assert items[t]["paid"] is True
         assert items[t]["price"]["usd_minor"] == 500 and items[t]["price"]["octo_a"] == 500
         assert items[t]["price"]["usd_label"] == "US$5.00"
     for t in ("personal", "negocio", "servicios"):
         assert items[t]["paid"] is False
     for t in ("negocio", "empresarial", "evento", "invitacion", "oferta_trabajo", "busqueda_personal", "solicitud_servicio"):
-        assert items[t]["subcards"] == 10
+        assert items[t]["subcards"] >= 10  # Negocio/Empresa suman membresía y afiliaciones (Fase 5)
     assert items["personal"]["subcards"] == 0
 
 
@@ -66,9 +66,8 @@ def test_premium_templates_unchanged():
 
 def test_subcards_types_and_catalog():
     d = requests.get(f"{API}/subcards/types").json()
-    # NOTA: el requisito dice 8 tipos x 10 (80); la implementación tiene 7 tipos x 10 (70). Se reporta al agente principal.
-    assert all(v == 10 for v in d["types"].values())
-    assert len(d["types"]) == 7, f"tipos con subtarjetas: {len(d['types'])}"
+    assert all(v >= 10 for v in d["types"].values())
+    assert len(d["types"]) == 8, f"tipos con subtarjetas: {len(d['types'])}"  # 7 tipos + Antesala
     assert requests.get(f"{API}/subcards/catalog/negocio").status_code == 200
     assert requests.get(f"{API}/subcards/catalog/personal").status_code == 404
 

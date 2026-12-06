@@ -45,6 +45,22 @@ export default function SearchPage() {
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); window.addEventListener("online", on); window.addEventListener("offline", off); return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); }; }, []);
   useEffect(() => { setAnswer(null); }, [s.q, s.type]);
 
+  // Cerrar: Escape (primero oculta sugerencias; después sale) y toque fuera del contenido (fondo de la página).
+  const [hideSug, setHideSug] = useState(false);
+  useEffect(() => { setHideSug(false); }, [s.q]);
+  const close = () => { if (window.history.length > 1) navigate(-1); else navigate("/reels"); };
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      if (s.suggestions.length > 0 && s.status === "typing" && !hideSug) { setHideSug(true); inputRef.current?.blur(); return; }
+      close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+  const onBackdrop = (e) => { if (e.target === e.currentTarget) { if (s.suggestions.length > 0 && !hideSug) setHideSug(true); else close(); } };
+
   // Carga por lotes al llegar al final (listas por categoría)
   useEffect(() => {
     if (!sentinelRef.current || s.type === "all") return;
@@ -71,7 +87,7 @@ export default function SearchPage() {
   const showHome = s.status === "idle" || (s.status === "typing" && !s.result);
 
   return (
-    <div className="min-h-screen bg-background" data-testid="search-page" style={{ paddingBottom: "calc(var(--content-bottom, 96px) + 16px)" }}>
+    <div className="min-h-screen bg-background" data-testid="search-page" style={{ paddingBottom: "calc(var(--content-bottom, 96px) + 16px)" }} onClick={onBackdrop}>
       <header className="sticky top-0 z-40 bruno-glass border-b border-border/40">
         <div className="max-w-2xl mx-auto px-3 pt-2 pb-2">
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); s.submit(); inputRef.current?.blur(); }} role="search">
@@ -96,8 +112,8 @@ export default function SearchPage() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-3 pt-3 space-y-3">
-        {s.suggestions.length > 0 && s.status === "typing" && (
+      <main className="max-w-2xl mx-auto px-3 pt-3 space-y-3 min-h-[60vh]" onClick={(e) => { if (e.target === e.currentTarget && s.suggestions.length > 0 && !hideSug) setHideSug(true); }}>
+        {s.suggestions.length > 0 && s.status === "typing" && !hideSug && (
           <div className="rounded-2xl bg-card/70 border border-border/40 overflow-hidden" data-testid="search-suggestions">
             {s.suggestions.map((sg) => (
               <button key={`${sg.kind}-${sg.id}`} onClick={() => { if (sg.kind === "user" || sg.kind === "hashtag") { onOpen(); navigate(sg.url); } else s.submit(sg.label); }} className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-foreground/[0.04]" data-testid={`search-suggestion-${sg.kind}-${sg.id}`}>

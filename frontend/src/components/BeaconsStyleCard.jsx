@@ -17,6 +17,7 @@ import {
   Globe
 } from "lucide-react";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
+import { ensureHttp } from "@/lib/cardLinks";
 
 const BeaconsStyleCard = ({ 
   card, 
@@ -159,7 +160,7 @@ const BeaconsStyleCard = ({
               </a>
             )}
             {card.contact_info.website && (
-              <a href={card.contact_info.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs hover:scale-[1.03] transition-transform" style={{ backgroundColor: `${fg}12` }}>
+              <a href={ensureHttp(card.contact_info.website)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs hover:scale-[1.03] transition-transform" style={{ backgroundColor: `${fg}12` }}>
                 <Globe className="w-3 h-3 shrink-0" />
                 <span>{__t("Web")}</span>
               </a>

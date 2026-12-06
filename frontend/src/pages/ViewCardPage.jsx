@@ -44,6 +44,7 @@ const ViewCardPage = () => {
   const [showQR, setShowQR] = useState(false);
   const [qrData, setQrData] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [shareSheet, setShareSheet] = useState(false);
 
   const isOwner = user && card && user.id === card.user_id && !card.is_example;
   const [demo, setDemo] = useState(null);
@@ -57,6 +58,7 @@ const ViewCardPage = () => {
   const [giftDone] = useState(() => new URLSearchParams(window.location.search).get("gift") === "1");
 
   const fetchCard = useCallback(async () => {
+    setLoading(true); setError(""); setCard(null); setShowQR(false); setQrData(null); setShareSheet(false);
     try {
       const response = await axios.get(`${API}/cards/${cardId}${cardId.startsWith("example-") ? window.location.search : ""}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
       setCard(response.data);
@@ -90,10 +92,19 @@ const ViewCardPage = () => {
     }).catch(() => {});
   }, [cardId, token]);
 
-  const [shareSheet, setShareSheet] = useState(false);
+  const shortRef = React.useRef({});
+  const shortLinkFor = async () => {
+    if (card.is_example) return `${window.location.origin}/c/${cardId}`;
+    if (shortRef.current[cardId]) return shortRef.current[cardId];
+    try {
+      const r = await axios.get(`${API}/cards/${cardId}/short`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+      const u = `${window.location.origin}${r.data.path}`; shortRef.current[cardId] = u; return u;
+    } catch { return `${window.location.origin}/c/${cardId}`; }
+  };
   const renderShareImage = async ({ format = "story", bgColor, phrase, withRef } = {}) => {
-    const link = withRef ? withRef(`${window.location.origin}/c/${cardId}`) : `${window.location.origin}/c/${cardId}`;
-    const blob = await renderCardImage(card, { url: link, dark: isDark, format, bgColor, phrase, design });
+    const base = await shortLinkFor();
+    const link = withRef ? withRef(base) : base;
+    const blob = await renderCardImage(card, { url: link, dark: isDark, format, bgColor, phrase, design, handle: card.owner_username });
     return { blob, name: `bruno-${(card.title || "tarjeta").replace(/[^\w-]+/g, "_")}-${format}.png`, text: `${card.title} · Mi tarjeta BRUNO`, link, label: card.title, targetId: cardId };
   };
 
@@ -107,13 +118,10 @@ const ViewCardPage = () => {
     }
   };
 
+  // Un solo flujo de compartir (icono superior y botón inferior): nativo si existe; si no, la hoja web con WhatsApp · Facebook · X · Telegram · HIVE · Copiar · Imagen.
   const handleShare = async () => {
     const url = shareUrlFor.card(card.id);
-    const r = await shareContent({ title: card.title, text: card.subtitle || "", url, kind: "card" });
-    if (r === "sheet") {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    await shareContent({ title: card.title, text: card.subtitle || "", url, kind: "card", onImage: () => setShareSheet(true) });
   };
 
   const copyLink = () => {
@@ -260,7 +268,7 @@ const ViewCardPage = () => {
           <Button variant="outline" size="sm" onClick={copyLink} data-testid="card-copy-link">
             {copied ? "Copiado!" : <><Copy className="w-3.5 h-3.5 mr-1.5" /> {__t("Copiar enlace")}</>}
           </Button>
-          <Button variant="outline" size="sm" onClick={handleShare}>
+          <Button variant="outline" size="sm" onClick={handleShare} data-testid="card-share-bottom-btn">
             <ExternalLink className="w-3.5 h-3.5 mr-1.5" /> {__t("Compartir")}
           </Button>
           <Button variant="outline" size="sm" onClick={() => setShareSheet(true)} data-testid="card-share-image-btn" className="border-primary/40 text-primary hover:bg-primary/10" title={__t("Historia 9:16 o cuadrada 1:1 · Instagram, WhatsApp, Facebook, TikTok, LinkedIn")}>

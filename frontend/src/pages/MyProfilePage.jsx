@@ -14,6 +14,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { SeriesList } from "@/components/series/SeriesList";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import { CardRowActions } from "@/components/cards/CardRowActions";
+import { cardTypeLabel } from "@/lib/cardDesign";
+import { brunoToast } from "@/components/bruno/BrunoToast";
+import { useFeatures } from "@/hooks/useFeatures";
 import { Input } from "@/components/ui/input";
 import PostCard from "@/components/PostCard";
 import CardPreviewModal from "@/components/CardPreviewModal";
@@ -66,7 +70,6 @@ import {
   Moon,
   Sun,
   FileText,
-  Trash2,
   FolderOpen,
   Plus,
   Eye,
@@ -138,6 +141,7 @@ const MyProfilePage = () => {
     if (Date.now() - pressStartTime.current < 500 && !previewCard) navigate(card.is_draft || card.has_draft ? `/cards/${card.id}/edit` : `/c/${card.id}`);
   };
   const [listLoading, setListLoading] = useState(false);
+  const features = useFeatures();
 
   // Fetch profile data
   const fetchProfile = useCallback(async () => {
@@ -241,13 +245,14 @@ const MyProfilePage = () => {
     }
   }, [token]);
 
-  const handleDeleteCard = async (cardId) => {
-    if (!window.confirm("Eliminar esta tarjeta?")) return;
+  const handleDeleteCard = async (card) => {
+    const cardId = typeof card === "string" ? card : card.id;
     try {
       await axios.delete(`${API}/cards/${cardId}`, { headers: { Authorization: `Bearer ${token}` } });
       setCards(prev => prev.filter(c => c.id !== cardId));
+      brunoToast.success(__t("Tarjeta eliminada"));
     } catch (err) {
-      // error handled
+      brunoToast.error(err?.response?.data?.detail || __t("No se pudo eliminar la tarjeta"));
     }
   };
 
@@ -269,12 +274,8 @@ const MyProfilePage = () => {
   };
 
   const handleShareCard = async (card) => {
-    const url = `${window.location.origin}/c/${card.id}`;
-    if (navigator.share) {
-      try { await navigator.share({ title: card.title, text: card.subtitle || "", url }); } catch (_) {}
-    } else {
-      navigator.clipboard.writeText(url);
-    }
+    if (card.is_draft) { brunoToast.error(__t("Publica la tarjeta antes de compartirla")); return; }
+    await shareContent({ title: card.title, text: card.subtitle || "", url: shareUrlFor.card(card.id), kind: "card" });
   };
 
   const handleReorder = async (newCards) => {
@@ -760,7 +761,7 @@ const MyProfilePage = () => {
                 <p className="text-[10px] text-muted-foreground">{__t("Vistas")}</p>
               </div>
               <div className="glass-card rounded-xl p-3 text-center">
-                <p className="text-2xl font-bold">{cards.filter(c => c.is_public).length}</p>
+                <p className="text-2xl font-bold" data-testid="cards-public-count">{cards.filter(c => c.is_public && !c.is_draft).length}</p>
                 <p className="text-[10px] text-muted-foreground">{__t("Publicas")}</p>
               </div>
             </div>
@@ -772,6 +773,12 @@ const MyProfilePage = () => {
                 <Plus className="w-3.5 h-3.5 mr-1" />
                 {__t("Nueva Tarjeta")}
               </Button>
+              {features.antesala && (
+                <Button size="sm" variant="outline" onClick={() => { const a = cards.find((c) => c.card_type === "antesala"); navigate(a ? `/cards/${a.id}/edit` : "/cards/new?type=antesala"); }} className="rounded-full" title={__t("Varias tarjetas en un solo enlace y QR")} data-testid="antesala-entry-btn">
+                  <Layers className="w-3.5 h-3.5 mr-1" />
+                  {cards.some((c) => c.card_type === "antesala") ? __t("Mi Antesala") : __t("Antesala")}
+                </Button>
+              )}
               <ServicePromoBubble variant="icon" from="/my-profile?tab=cards" />
               <Button size="sm" variant="outline" onClick={() => navigate("/nfc/manage")} className="rounded-full">
                 <Nfc className="w-3.5 h-3.5 mr-1" />
@@ -841,14 +848,7 @@ const MyProfilePage = () => {
                       <h4 className="text-[10px] font-bold truncate">{card.title || (card.is_draft ? __t("Sin título") : __t("Tarjeta"))}</h4>
                       <div className="flex items-center justify-between mt-1">
                         <span className="text-[8px] text-muted-foreground flex items-center gap-0.5"><Eye className="w-2 h-2" />{card.views || 0}</span>
-                        <div className="flex gap-0.5">
-                          <button onClick={(e) => { e.stopPropagation(); navigate(`/cards/${card.id}/edit`); }} className="p-0.5 rounded hover:bg-muted">
-                            <Edit3 className="w-2.5 h-2.5" />
-                          </button>
-                          <button onClick={(e) => { e.stopPropagation(); handleDeleteCard(card.id); }} className="p-0.5 rounded hover:bg-red-50 text-destructive">
-                            <Trash2 className="w-2.5 h-2.5" />
-                          </button>
-                        </div>
+                        <CardRowActions card={card} size="xs" onEdit={(c) => navigate(`/cards/${c.id}/edit`)} onShare={handleShareCard} onDelete={handleDeleteCard} />
                       </div>
                     </div>
                   </div>
@@ -872,7 +872,7 @@ const MyProfilePage = () => {
                         <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${card.background_color || '#f97316'}, ${card.background_color || '#ea580c'}dd)` }} />
                       )}
                       <div className="absolute top-2 left-2 flex items-center gap-1 max-w-[94%]">
-                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-white bg-black/40 capitalize">{card.card_type}</span>
+                        <span className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-white bg-black/40" data-testid={`card-type-label-${card.id}`}>{__t(cardTypeLabel(card.card_type))}</span>
                         <DraftBadge card={card} className="truncate" />
                       </div>
                     </div>
@@ -884,17 +884,7 @@ const MyProfilePage = () => {
                           <span className="flex items-center gap-0.5"><Eye className="w-2.5 h-2.5" />{card.views || 0}</span>
                           <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? __t("Pub") : __t("Priv")}</span>
                         </div>
-                        <div className="flex gap-1">
-                          <button onClick={(e) => { e.stopPropagation(); navigate(`/cards/${card.id}/edit`); }} className="p-1 rounded hover:bg-muted" data-testid={`edit-card-${card.id}`}>
-                            <Edit3 className="w-3 h-3" />
-                          </button>
-                          <button onClick={(e) => { e.stopPropagation(); handleShareCard(card); }} className="p-1 rounded hover:bg-muted">
-                            <Share2 className="w-3 h-3" />
-                          </button>
-                          <button onClick={(e) => { e.stopPropagation(); handleDeleteCard(card.id); }} className="p-1 rounded hover:bg-red-50 text-destructive">
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
+                        <CardRowActions card={card} onEdit={(c) => navigate(`/cards/${c.id}/edit`)} onShare={handleShareCard} onDelete={handleDeleteCard} />
                       </div>
                     </div>
                   </div>
@@ -926,7 +916,7 @@ const MyProfilePage = () => {
                       <div className="flex-1 min-w-0">
                         <h3 className="font-bold text-xs truncate flex items-center gap-1.5">{card.title}<DraftBadge card={card} /></h3>
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                          <span className="capitalize">{card.card_type}</span>
+                          <span data-testid={`card-type-label-${card.id}`}>{__t(cardTypeLabel(card.card_type))}</span>
                           <span><Eye className="w-2.5 h-2.5 inline" /> {card.views || 0}</span>
                           <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? __t("Pub") : __t("Priv")}</span>
                         </div>
@@ -957,19 +947,12 @@ const MyProfilePage = () => {
                       <div className="flex-1 min-w-0">
                         <h3 className="font-bold text-xs truncate flex items-center gap-1.5">{card.title}<DraftBadge card={card} /></h3>
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                          <span className="capitalize">{card.card_type}</span>
+                          <span data-testid={`card-type-label-${card.id}`}>{__t(cardTypeLabel(card.card_type))}</span>
                           <span><Eye className="w-2.5 h-2.5 inline" /> {card.views || 0}</span>
                           <span className={card.is_public ? "text-green-500" : "text-yellow-500"}>{card.is_public ? __t("Pub") : __t("Priv")}</span>
                         </div>
                       </div>
-                      <div className="flex gap-1 flex-shrink-0">
-                        <button onClick={(e) => { e.stopPropagation(); navigate(`/cards/${card.id}/edit`); }} className="p-1.5 rounded-lg hover:bg-muted">
-                          <Edit3 className="w-3 h-3" />
-                        </button>
-                        <button onClick={(e) => { e.stopPropagation(); handleDeleteCard(card.id); }} className="p-1.5 rounded-lg hover:bg-red-50 text-destructive">
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
+                      <CardRowActions card={card} size="lg" onEdit={(c) => navigate(`/cards/${c.id}/edit`)} onShare={handleShareCard} onDelete={handleDeleteCard} />
                     </div>
                   ))}
                 </div>

@@ -16,6 +16,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Search, Eye, MapPin, Grid3X3, List, LayoutGrid, Briefcase, Users, HandHelping, Navigation, Loader2 } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
+import { cardTypeLabel } from "@/lib/cardDesign";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const JOB_TYPES = ["oferta_trabajo", "busqueda_personal", "solicitud_servicio"];
@@ -186,7 +187,7 @@ export default function CardsExplorer({ compact = false }) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0"><h3 className="text-sm font-bold truncate">{card.title}</h3>{card.subtitle && <p className="text-xs text-muted-foreground truncate">{card.subtitle}</p>}</div>
-                    <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-[10px] font-medium flex-shrink-0 capitalize">{card.card_type}</span>
+                    <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-[10px] font-medium flex-shrink-0">{__t(cardTypeLabel(card.card_type))}</span>
                   </div>
                   {card.description && <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{card.description}</p>}
                   <div className="flex items-center gap-3 mt-1 text-[10px] text-muted-foreground">

@@ -55,10 +55,11 @@ export const AntesalaBlock = ({ cardId, data, design }) => {
   if (!res.cards?.length) return <Surface design={design} className="p-4 text-center text-sm opacity-70" data-testid="antesala-empty">{__t("Esta antesala aún no tiene tarjetas incluidas.")}</Surface>;
   const feat = res.cards.find((c) => c.id === res.featured);
   const rest = res.cards.filter((c) => c.id !== res.featured);
+  const layout = design?.antesala?.layout || res.layout;
   return (
-    <div data-testid="antesala-block">
+    <div data-testid="antesala-block" data-layout={layout}>
       <SectionTitle design={design}>{__t("Tarjetas en esta antesala")} · {res.cards.length}</SectionTitle>
-      <div className={res.layout === "list" ? "grid gap-2" : "grid grid-cols-2 gap-2"}>
+      <div className={layout === "list" ? "grid gap-2" : "grid grid-cols-2 gap-2"}>
         {feat && <MiniCard c={feat} featured tx={tx} reason={res.featured_reason} />}
         {rest.map((c) => <MiniCard key={c.id} c={c} tx={tx} />)}
       </div>

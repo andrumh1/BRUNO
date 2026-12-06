@@ -1096,6 +1096,39 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
     );
   }
 
+  // EVENTO / INVITACIÓN: datos propios del acontecimiento (las entradas, RSVP, agenda y álbum van como subtarjetas)
+  if (cardType === "evento" || cardType === "invitacion") {
+    const inv = cardType === "invitacion";
+    const F = [
+      ["eventDate", inv ? __t("Fecha") : __t("Fecha del evento"), "date"], ["eventTime", __t("Hora"), "time"],
+      ["venue", __t("Lugar"), "text", __t("Salón, teatro, finca…")], ["venueAddress", __t("Dirección"), "text", __t("Calle, ciudad")],
+      ["host", inv ? __t("Anfitrión / anfitriones") : __t("Organiza"), "text", inv ? __t("Ana y Carlos") : __t("Empresa o persona")],
+      ["dressCode", __t("Código de vestimenta"), "text", __t("Formal, casual, temático…")],
+      ["rsvpDeadline", __t("Confirmar antes de"), "date"], ["capacity", __t("Aforo / cupos"), "number", "100"],
+    ];
+    return (
+      <Card className="glass-card" data-testid={`type-fields-${cardType}`}>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Clock className="w-5 h-5 text-primary" />
+            <CardTitle>{inv ? __t("Detalles de la invitación") : __t("Detalles del evento")}</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {F.map(([k, label, type, ph]) => (
+              <div key={k} className="space-y-2">
+                <label className="text-sm font-medium">{label}</label>
+                <Input type={type} placeholder={ph} value={customFields[k] || ""} onChange={(e) => updateField(k, e.target.value)} data-testid={`field-${k}`} />
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-muted-foreground">{__t("Entradas QR, confirmación de asistencia, agenda, menú/mesa y álbum colaborativo se activan en la pestaña Subtarjetas.")}</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return null;
 };
 

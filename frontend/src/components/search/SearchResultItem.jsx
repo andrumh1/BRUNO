@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { Play, Hash, Store, MessageSquare, Sparkles, Building2, BadgeCheck, Lock, CreditCard, Clock } from "lucide-react";
 import { t as __t, dateLocale, numberLocale } from "@/contexts/LanguageContext";
+import { cardTypeLabel } from "@/lib/cardDesign";
 
 const fmtDuration = (s) => { if (!s) return null; const m = Math.floor(s / 60); const r = Math.round(s % 60); return `${m}:${String(r).padStart(2, "0")}`; };
 const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
@@ -54,7 +55,7 @@ export function SearchResultItem({ item, onOpen, onFollow }) {
         <Row onClick={open} testid={tid}>
           <div className="w-16 h-10 rounded-lg shrink-0 grid place-items-center text-[10px] font-bold overflow-hidden" style={{ background: item.bg || "#FF6B35", color: item.fg || "#fff" }}>{item.avatar ? <img src={item.avatar} alt="" className="w-full h-full object-cover" loading="lazy" /> : <CreditCard className="w-4 h-4" />}</div>
           <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{item.title}</p><p className="text-xs text-muted-foreground truncate">{[item.subtitle, item.owner?.name].filter(Boolean).join(" · ")}</p></div>
-          <span className="text-[10px] uppercase tracking-wide text-muted-foreground shrink-0">{item.card_type}</span>
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground shrink-0">{__t(cardTypeLabel(item.card_type))}</span>
         </Row>
       );
     case "series":

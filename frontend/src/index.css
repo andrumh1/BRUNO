@@ -1776,7 +1776,8 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
 .premium-enter-wave { animation: premiumWave 1s cubic-bezier(.2,.8,.2,1) both; }
 .premium-enter-curtain { animation: premiumCurtain 1.1s ease both; }
 .premium-enter-flicker { animation: premiumFlicker 1.1s steps(1, end) both; }
-.premium-card > .relative { animation: premiumContent 1s .15s ease both; }
+.premium-card.premium-enter-fade > .relative, .premium-card.premium-enter-rise > .relative, .premium-card.premium-enter-zoom > .relative, .premium-card.premium-enter-wave > .relative, .premium-card.premium-enter-curtain > .relative, .premium-card.premium-enter-flicker > .relative { animation: premiumContent 1s .15s ease both; }
+.premium-card.premium-entered, .premium-card.premium-entered > .relative { animation: none; opacity: 1; transform: none; }
 .premium-pulse { animation: premiumPulse .7s ease !important; }
 .premium-pulse .premium-sparkles::after { animation-duration: .7s; opacity: 1; }
 .premium-sparkles { background-image: radial-gradient(circle, var(--spark) 0 1px, transparent 1.6px), radial-gradient(circle, var(--spark) 0 .8px, transparent 1.4px); background-size: 140px 140px, 90px 90px; background-position: 0 0, 40px 60px; opacity: .55; animation: premiumSparkDrift 14s linear infinite; }

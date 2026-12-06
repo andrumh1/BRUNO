@@ -51,7 +51,17 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
   const premium = design.background?.type === "premium" ? design.premium || {} : null;
   const [pulse, setPulse] = useState(false);
   const pulseT = useRef(null);
-  const onTap = premium ? () => { clearTimeout(pulseT.current); setPulse(false); requestAnimationFrame(() => setPulse(true)); pulseT.current = setTimeout(() => setPulse(false), 700); } : undefined;
+  const tapRef = useRef(null);
+  // Animación de entrada: UNA vez por entrada a la pantalla (clase retirada al terminar: ni scroll ni re-renders la repiten).
+  const [entering, setEntering] = useState(true);
+  useEffect(() => { setEntering(true); const t = setTimeout(() => setEntering(false), 1400); return () => clearTimeout(t); }, [data?.id]);
+  // El pulso premium solo responde a un toque real (sin desplazamiento): el scroll táctil ya no lo dispara.
+  const onDown = premium ? (e) => { tapRef.current = { x: e.clientX, y: e.clientY, t: Date.now() }; } : undefined;
+  const onUp = premium ? (e) => {
+    const d = tapRef.current; tapRef.current = null;
+    if (!d || Date.now() - d.t > 400 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+    clearTimeout(pulseT.current); setPulse(false); requestAnimationFrame(() => setPulse(true)); pulseT.current = setTimeout(() => setPulse(false), 700);
+  } : undefined;
 
   return (
     <CardLangContext.Provider value={cardLang}>
@@ -59,8 +69,10 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
       ref={ref}
       data-card-renderer
       data-narrow={narrow ? "1" : "0"}
-      className={`relative overflow-hidden ${className} ${premium ? `premium-card premium-enter-${premium.entrance || "fade"}` : ""} ${pulse ? "premium-pulse" : ""}`}
-      onPointerDownCapture={onTap}
+      className={`relative overflow-hidden ${className} ${premium ? `premium-card ${entering ? `premium-enter-${premium.entrance || "fade"}` : "premium-entered"}` : ""} ${pulse ? "premium-pulse" : ""}`}
+      onPointerDownCapture={onDown}
+      onPointerUpCapture={onUp}
+      data-entering={entering ? "1" : "0"}
       style={{ borderRadius: design.layout.radius, color: t, fontFamily: bodyFont(design), boxShadow: depthShadow(design), border: `1px solid ${rgba(t, 0.08)}`, ...style }}
       data-testid="card-container"
       data-premium={premium ? "1" : undefined}

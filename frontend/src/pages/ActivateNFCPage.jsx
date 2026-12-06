@@ -49,7 +49,8 @@ const ActivateNFCPage = () => {
   const fetchCards = async () => {
     try {
       const res = await axios.get(`${API}/cards`, { headers: { Authorization: `Bearer ${token}` } });
-      setCards(res.data);
+      // Destino de la etiqueta: Antesalas primero (varias tarjetas en un solo toque), después el resto
+      setCards([...res.data].sort((a, b) => (b.card_type === "antesala") - (a.card_type === "antesala")));
     } catch (err) {
       // error handled
     }
@@ -250,7 +251,7 @@ const ActivateNFCPage = () => {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm truncate">{card.title}</p>
+                <p className="font-medium text-sm truncate flex items-center gap-1.5">{card.title}{card.card_type === "antesala" && <span className="rounded-full bg-primary/15 text-primary text-[9px] font-bold px-1.5 py-0.5 shrink-0" data-testid={`nfc-dest-antesala-${card.id}`}>{__t("Antesala")}</span>}</p>
                 {card.subtitle && <p className="text-xs text-muted-foreground truncate">{card.subtitle}</p>}
               </div>
               {selectedCard === card.id && <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />}

@@ -106,7 +106,7 @@ export default function EventManagePage() {
         </div>
 
         <section className="rounded-2xl border border-border bg-card p-4 space-y-3" data-testid="activation-section">
-          <h2 className="font-bold text-sm">{__t("Activación de la tarjeta de evento")}</h2>
+          <h2 className="font-bold text-sm">{__t("Activación del álbum de evento")}</h2>
           {active ? (
             <>
               <p className="text-xs text-emerald-700 font-semibold" data-testid="activation-active">Activa · {d.activation.status === "granted" ? __t("habilitada por BRUNO") : `pagada (${d.activation.provider})`}</p>

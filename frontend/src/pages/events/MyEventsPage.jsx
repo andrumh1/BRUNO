@@ -29,10 +29,11 @@ export default function MyEventsPage() {
       <div className="max-w-2xl mx-auto space-y-5">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label={__t("Volver")} data-testid="events-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
-          <h1 className="text-xl font-black">{__t("Mis tarjetas de evento")}</h1>
+          <h1 className="text-xl font-black">{__t("Álbumes de evento")}</h1>
         </div>
         <section className="rounded-2xl border border-primary/30 bg-card p-4 space-y-3" data-testid="create-event">
-          <p className="text-sm"><span className="font-semibold">{__t("Crea una tarjeta de evento")}</span> {__t("con álbum colaborativo e invitaciones. Activación única")}{settings ? ` (${settings.activation.labels[market]})` : ""}{__t(", sin suscripción. Verla y conectar es gratis para todos.")}</p>
+          <p className="text-sm"><span className="font-semibold">{__t("Crea un álbum de evento")}</span> {__t("colaborativo con invitaciones. Activación única")}{settings ? ` (${settings.activation.labels[market]})` : ""}{__t(", sin suscripción. Verlo y conectar es gratis para todos.")}</p>
+          <p className="text-[11px] rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2" data-testid="events-product-note">{__t("Producto aparte: no es la tarjeta tipo «Evento» del creador de tarjetas (esa se crea en Crear tarjeta → Evento y se activa con su propio precio).")}</p>
           {settings && <p className="text-[11px] text-muted-foreground">Incluye {fmtBytes(settings.storage.included_bytes)} · {settings.storage.max_photos} fotos · {Math.round(settings.storage.retention_days / 30)} {__t("meses de conservación.")}</p>}
           <div className="flex gap-2">
             <Input placeholder={__t("Nombre del evento")} value={title} onChange={(e) => setTitle(e.target.value)} data-testid="new-event-title" />

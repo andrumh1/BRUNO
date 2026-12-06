@@ -33,7 +33,8 @@ export const ScaledPreview = ({ data, design, width = 390, className = "", lazy 
   );
 };
 
-/** Compatibilidad de cada plantilla con los tipos de tarjeta (las plantillas son de diseño: todas sirven; las «showcase» se recomiendan para tipos con foto protagonista). */
+/** Compatibilidad de cada plantilla con los tipos de tarjeta. ÚNICA regla, idéntica a backend utils/card_examples_seed.SHOWCASE_TYPES
+ *  (la galería de ejemplos usa la misma lista: si Glamour dice ser compatible con Guardián, aparece en la tira de Guardián; y viceversa). */
 export const SHOWCASE_TYPES = ["personal", "curriculum", "servicios", "mascotas", "guardian"];
 export const compatFor = (p) => (p.showcase ? SHOWCASE_TYPES : "all");
 export const CompatChip = ({ preset, cardType, compact }) => {

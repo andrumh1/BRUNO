@@ -4,6 +4,7 @@ import { cva } from "class-variance-authority";
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import useDragToClose from "@/hooks/useDragToClose";
 
 const Sheet = SheetPrimitive.Root
 
@@ -43,11 +44,17 @@ const sheetVariants = cva(
   }
 )
 
-const SheetContent = React.forwardRef(({ side = "right", className, children, closeTestId, ...props }, ref) => (
+const SheetContent = React.forwardRef(({ side = "right", className, children, closeTestId, ...props }, ref) => {
+  const closeRef = React.useRef(null);
+  // Hojas inferiores: arrastrar hacia abajo cierra (además de la X, Escape y el fondo)
+  const drag = useDragToClose(() => closeRef.current?.click(), { enabled: side === "bottom" });
+  return (
   <SheetPortal>
     <SheetOverlay />
-    <SheetPrimitive.Content ref={ref} className={cn(sheetVariants({ side }), className)} {...props}>
+    <SheetPrimitive.Content ref={ref} className={cn(sheetVariants({ side }), className)} {...props} {...(side === "bottom" ? drag : {})}>
+      {side === "bottom" && <div className="mx-auto mt-1 mb-1 h-1 w-9 rounded-full bg-foreground/20" aria-hidden data-testid="sheet-drag-handle" />}
       <SheetPrimitive.Close
+        ref={closeRef}
         data-testid={closeTestId}
         className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
         <X className="h-4 w-4" />
@@ -56,7 +63,8 @@ const SheetContent = React.forwardRef(({ side = "right", className, children, cl
       {children}
     </SheetPrimitive.Content>
   </SheetPortal>
-))
+  );
+})
 SheetContent.displayName = SheetPrimitive.Content.displayName
 
 const SheetHeader = ({

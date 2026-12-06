@@ -16,10 +16,12 @@ import { canWatermarkInBrowser, watermarkVideo } from "@/lib/videoWatermark";
 import { getCustomSeal } from "@/lib/shareHistory";
 import { t as __t } from "@/contexts/LanguageContext";
 import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
+import useDragToClose from "@/hooks/useDragToClose";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 export function BottomSheet({ open, onClose, title, children, testid, height = "62vh" }) {
+  const drag = useDragToClose(onClose);
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -28,10 +30,11 @@ export function BottomSheet({ open, onClose, title, children, testid, height = "
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 400, damping: 36 }}
             className="bruno-glass absolute inset-x-0 bottom-0 rounded-t-[28px] border flex flex-col overflow-hidden"
             style={{ height, paddingBottom: "var(--safe-bottom)", maxWidth: 560, marginInline: "auto" }}
-            onClick={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}
-            data-testid={testid}
+            onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => { e.stopPropagation(); drag.onTouchStart(e); }} onTouchMove={drag.onTouchMove} onTouchEnd={(e) => { e.stopPropagation(); drag.onTouchEnd(e); }} onTouchCancel={drag.onTouchCancel}
+            data-testid={testid} data-drag-close="1"
           >
-            <div className="flex justify-center pt-2"><div className="h-1 w-9 rounded-full bg-foreground/20" /></div>
+            <div className="flex justify-center pt-2"><div className="h-1 w-9 rounded-full bg-foreground/20" data-testid={`${testid}-handle`} /></div>
             <div className="flex items-center justify-between px-4 py-2">
               <span className="w-8" />
               <h3 className="text-[15px] font-semibold tracking-tight">{title}</h3>

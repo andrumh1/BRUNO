@@ -2,6 +2,7 @@ import React from "react";
 import { RotateCcw, Sparkles, Coins, CreditCard } from "lucide-react";
 import { Section, Choice, ColorField, SliderField, ToggleRow } from "./controls";
 import PresetPicker from "./PresetPicker";
+import AntesalaTemplatePicker from "./AntesalaTemplatePicker";
 import { FONT_FAMILIES, FONT_LABELS } from "@/lib/cardDesign";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
@@ -13,7 +14,12 @@ const DesignPanel = ({ card, design, setPreset, updateDesign, resetDesign, premi
   const lics = premium?.licenses || [];
   return (
     <div className="space-y-3" data-testid="panel-design">
-      <Section title={__t("Estilo inicial")} testId="section-preset">
+      {card?.card_type === "antesala" && (
+        <Section title={__t("Plantillas de Antesala")} testId="section-antesala-templates">
+          <AntesalaTemplatePicker design={d} setPreset={setPreset} updateDesign={updateDesign} />
+        </Section>
+      )}
+      <Section title={card?.card_type === "antesala" ? __t("Más estilos") : __t("Estilo inicial")} testId="section-preset" defaultOpen={card?.card_type !== "antesala"}>
         <PresetPicker value={d.preset} onPick={setPreset} data={card} compact licenses={lics.map((l) => l.template_id)} />
         {premium?.active && !premium.licensed && <button type="button" onClick={premium.onBuy} className="w-full rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2 text-xs text-left flex items-center gap-2" data-testid="design-premium-buy"><Sparkles className="w-4 h-4 text-amber-600 shrink-0" /><span className="flex-1">{__t("Plantilla premium en vista previa: cómprala para publicarla en esta tarjeta")}</span><span className="font-bold">{__t("Comprar")}</span></button>}
         <button type="button" onClick={resetDesign} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" data-testid="reset-design-btn"><RotateCcw className="w-3.5 h-3.5" />{__t("Restablecer diseño (conserva tu información)")}</button>

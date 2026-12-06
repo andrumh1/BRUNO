@@ -60,7 +60,7 @@ export function ExamplesGrid({ compact = false }) {
       {data.items.map((it) => (
         <Link key={it.type} to={`/cards/examples/${it.type}`} onClick={() => { try { sessionStorage.setItem("bruno_examples_last", it.type); } catch { /* ignore */ } }} className="group relative rounded-2xl overflow-hidden border border-border/40 bg-card/55 backdrop-blur-md hover:-translate-y-0.5 transition-transform focus-visible:ring-2 focus-visible:ring-primary outline-none" data-testid={`example-tile-${it.type}`} aria-label={`${t.see}: ${it.name}`}>
           <div className="relative aspect-[16/10] bg-black/50"><img src={it.cover} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" /><img src={it.avatar} alt="" className="absolute -bottom-4 left-3 w-11 h-11 rounded-xl object-cover ring-2 ring-background shadow" loading="lazy" /><span className="absolute top-2 right-2 rounded-full bg-black/55 text-white text-[9px] font-semibold px-2 py-0.5">{t.fict}</span></div>
-          <div className="pt-6 px-3 pb-3"><p className="text-sm font-bold leading-tight">{it.name}</p>{!compact && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{it.description}</p>}<p className="text-[11px] text-primary font-semibold mt-1.5 inline-flex items-center gap-0.5">{t.see} · {it.presets.length} {t.templates}<ChevronRight className="w-3 h-3" /></p></div>
+          <div className="pt-6 px-3 pb-3"><p className="text-sm font-bold leading-tight">{it.name}</p>{!compact && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{it.description}</p>}<p className="text-[11px] text-primary font-semibold mt-1.5 inline-flex items-center gap-0.5" data-testid={`example-count-${it.type}`}>{t.see} · {it.template_count ?? it.presets.length} {t.templates}{it.premium_count ? <span className="text-amber-600 dark:text-amber-300 font-bold">&nbsp;· ✦ {it.premium_count} premium</span> : null}<ChevronRight className="w-3 h-3" /></p></div>
         </Link>
       ))}
     </div>
@@ -71,6 +71,11 @@ export default function CardExamplesPage() {
   const { language } = useLanguage();
   const t = exT(language);
   const navigate = useNavigate();
+  // Ejemplo premium sin tipo elegido (/cards/examples?template=aurora o #premium-aurora) → tarjeta de PERSONA por defecto
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("template") || (window.location.hash.match(/^#premium-([a-z]+)$/i) || [])[1];
+    if (q) navigate(`/cards/examples/personal?template=${encodeURIComponent(q)}`, { replace: true });
+  }, [navigate]);
   useEffect(() => { const last = sessionStorage.getItem("bruno_examples_last"); if (last) setTimeout(() => document.querySelector(`[data-testid="example-tile-${last}"]`)?.scrollIntoView({ block: "center" }), 150); }, []);
   return (
     <div className="min-h-screen bg-background" data-testid="card-examples-page" style={{ paddingBottom: "calc(var(--content-bottom, 96px) + 16px)" }}>

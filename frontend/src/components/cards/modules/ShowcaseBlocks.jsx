@@ -5,9 +5,7 @@ import { ActionButton } from "./ActionBlocks";
 import { rgba, contrastText } from "@/lib/cardDesign";
 import { useCardT } from "@/lib/cardLabels";
 import { t as __t } from "@/contexts/LanguageContext";
-
-const ensureHttp = (u) => (/^(https?:|mailto:|tel:|sms:)/i.test(u) ? u : `https://${u}`);
-const hrefFor = (v) => { const s = (v || "").trim(); if (!s) return null; if (s.includes("@") && !/^https?:/i.test(s)) return `mailto:${s}`; if (/^\+?[\d\s()-]{7,}$/.test(s)) return `tel:${s.replace(/[^\d+]/g, "")}`; return ensureHttp(s); };
+import { ensureHttp, hrefFor } from "@/lib/cardLinks";
 
 // Ordered list of featured links → stacked pills (link-in-bio style). Empty titles/urls are never rendered.
 export const LinksBlock = ({ data, design }) => {

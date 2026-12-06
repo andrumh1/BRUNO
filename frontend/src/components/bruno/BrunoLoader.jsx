@@ -87,7 +87,7 @@ export default function BrunoLoader({ message, fullScreen = true, className = ""
     if (!chained) return 0;
     // Si el loader anterior sigue en pantalla, continúa desde su porcentaje visible
     const live = typeof document !== "undefined" ? parseFloat(document.querySelector('[data-testid="bruno-loader-pct"]')?.textContent || "0") : 0;
-    return Math.max(lastFull.pct || 0, Number.isFinite(live) ? live : 0);
+    return Math.min(100, Math.max(0, lastFull.pct || 0, Number.isFinite(live) ? live : 0));
   });
   const rootRef = useRef(null);
   const pctRef = useRef(pct);
@@ -98,7 +98,8 @@ export default function BrunoLoader({ message, fullScreen = true, className = ""
     const start = performance.now() - offset * 1000; let raf; let lastSet = 0;
     // El progreso se actualiza en React ~8 veces por segundo (la barra interpola con CSS): a 60 fps el re-render del loader
     // interrumpía sin fin el render de la página que esperaba Suspense y la pantalla se quedaba en el loader.
-    const tick = (t) => { const s = (t - start) / 1000; const v = Math.min(92, 92 * (1 - Math.exp(-s / 1.1))); pctRef.current = v; if (t - lastSet > 120) { lastSet = t; setPct(v); } raf = requestAnimationFrame(tick); };
+    // El timestamp del primer frame puede ser anterior a performance.now(): sin el clamp el porcentaje salía negativo.
+    const tick = (t) => { const s = Math.max(0, (t - start) / 1000); const v = Math.min(92, Math.max(0, 92 * (1 - Math.exp(-s / 1.1)))); pctRef.current = v; if (t - lastSet > 120) { lastSet = t; setPct(v); } raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     const node = rootRef.current;
     return () => {
@@ -134,11 +135,11 @@ export default function BrunoLoader({ message, fullScreen = true, className = ""
         <img src={orange ? "/brand/logo-h-white.png" : "/brand/logo-h-orange.png"} alt="BRUNO" draggable={false} className="h-5 mt-4 opacity-90" />
         <div className="w-full mt-6" data-testid="bruno-loader-progress">
           <div className={`h-2 w-full rounded-full ${track} overflow-hidden`}>
-            <div data-bar className={`h-full rounded-full ${fill} transition-[width] duration-150 ease-out`} style={{ width: `${pct}%` }} />
+            <div data-bar className={`h-full rounded-full ${fill} transition-[width] duration-150 ease-out`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
           </div>
           <div className={`flex items-center justify-between mt-2 text-[11px] font-semibold tracking-wide ${sub}`}>
             <span data-testid="bruno-loader-message">{message || pose.hint}</span>
-            <span data-pct data-testid="bruno-loader-pct">{Math.round(pct)}%</span>
+            <span data-pct data-testid="bruno-loader-pct">{Math.min(100, Math.max(0, Math.round(pct)))}%</span>
           </div>
         </div>
       </div>

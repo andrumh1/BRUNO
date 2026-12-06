@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MapPin, MessageCircle, Eye, Star, Verified } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { t as __t } from "@/contexts/LanguageContext";
+import { socialHref } from "@/lib/cardLinks";
 
 // Mini Card - Para mapas y selecciones rápidas
 export const MiniCard = ({ card, onClick, showDistance, distance }) => {
@@ -258,7 +259,7 @@ export const LargeCard = ({ card, onChat, onShare, onSave }) => {
             {card.social_links.map((link, index) => (
               <a
                 key={`link-${index}`}
-                href={link.url}
+                href={socialHref(link)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2 bg-muted rounded-full hover:bg-muted/80 transition-colors"

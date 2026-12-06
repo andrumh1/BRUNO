@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
+// Tope de espera: el borde de producción corta a ~45 s sin respuesta; antes de eso avisamos y permitimos reintentar.
+export const TTS_TIMEOUT_MS = 25000;
 // Un solo reproductor para toda la app: al empezar uno, el anterior (cargando o sonando) se detiene.
 let current = null;
 let seq = 0;
@@ -27,15 +29,18 @@ export default function useSpeaker() {
     stopCurrent();
     const id = ++seq;
     const abort = new AbortController();
-    let url = null;
+    let url = null; let timedOut = false;
     const entry = { abort, audio: null, onStop: () => { if (url) URL.revokeObjectURL(url); if (mine.current === entry) { mine.current = null; setState("idle"); } } };
     mine.current = entry; current = entry;
     setState("loading");
+    const timer = setTimeout(() => { timedOut = true; try { abort.abort(); } catch { /* ignore */ } }, TTS_TIMEOUT_MS);
     try {
       const res = await fetch(`${API}${path}${query}`, { method: "POST", signal: abort.signal, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), "Content-Type": "application/json" }, body: JSON.stringify(body || { text }) });
       if (!res.ok) throw new Error(`tts_${res.status}`);
       const blob = await res.blob();
+      clearTimeout(timer);
       if (id !== seq || current !== entry) return false; // cancelado o superado por otro
+      if (!blob || blob.size < 200 || !/audio|octet/.test(blob.type || "audio")) throw new Error("tts_empty");
       url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       entry.audio = audio;
@@ -46,9 +51,11 @@ export default function useSpeaker() {
       setState("playing");
       return true;
     } catch (e) {
+      clearTimeout(timer);
       if (current === entry) current = null;
       entry.onStop();
-      if (e?.name === "AbortError") return false;
+      if (e?.name === "AbortError" && !timedOut) return false;
+      if (timedOut) throw new Error("tts_timeout");
       throw e;
     }
   }, [token]);

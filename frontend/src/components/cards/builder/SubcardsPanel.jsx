@@ -12,6 +12,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { t as __t } from "@/contexts/LanguageContext";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
 import SubcardActivitySheet from "./SubcardActivitySheet";
+import CardRefPicker from "./CardRefPicker";
 import { Activity } from "lucide-react";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -23,12 +24,15 @@ const FLOW_KINDS = new Set(["promocion", "combos", "cupon", "sellos_compra", "se
 const inputCls = "flex w-full rounded-xl border border-input bg-background/60 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Campo genérico según el esquema del catálogo */
-const SchemaField = ({ f, value, onChange, token, L }) => {
+const SchemaField = ({ f, value, onChange, token, L, kind, cardId, cfg }) => {
   const [uploading, setUploading] = useState(false);
   const label = L(f.label);
   const hint = f.hint ? L(f.hint) : null;
   const tid = `subcard-field-${f.key}`;
   const wrap = (child) => <div className="space-y-1.5"><div className="flex items-baseline justify-between"><label className="text-xs font-semibold text-foreground/80">{label}{f.required && <span className="text-destructive"> *</span>}</label>{hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}</div>{child}</div>;
+  // Antesala: las referencias a tarjetas se eligen con un selector (propias) o pegando /c/… (autorizadas); la destacada solo entre las incluidas
+  if (kind === "tarjetas_incluidas" && f.key === "cards") return wrap(<CardRefPicker value={value} onChange={onChange} token={token} excludeId={cardId} multi testId={tid} />);
+  if (kind === "destacada" && f.key === "card") return wrap(<CardRefPicker value={value} onChange={onChange} token={token} excludeId={cardId} multi={false} only={cfg?.__included || null} testId={tid} />);
   if (f.type === "textarea") return wrap(<textarea rows={3} value={value || ""} onChange={(e) => onChange(e.target.value)} className={inputCls} data-testid={tid} />);
   if (f.type === "number") return wrap(<Input type="number" value={value ?? ""} onChange={(e) => onChange(e.target.value)} className="rounded-xl bg-background/60" data-testid={tid} />);
   if (f.type === "datetime") return wrap(<Input type="datetime-local" value={value ? String(value).slice(0, 16) : ""} onChange={(e) => onChange(e.target.value ? new Date(e.target.value).toISOString() : "")} className="rounded-xl bg-background/60" data-testid={tid} />);
@@ -51,15 +55,16 @@ const SchemaField = ({ f, value, onChange, token, L }) => {
 };
 
 /** Formulario de una subtarjeta (crear o editar) */
-const SubcardForm = ({ defn, initial, token, onSave, onCancel, saving }) => {
+const SubcardForm = ({ defn, initial, token, onSave, onCancel, saving, cardId, included }) => {
   const { language } = useLanguage();
   const L = (o) => (o ? o[language === "en" ? "en" : "es"] || o.es : "");
   const [cfg, setCfg] = useState(() => { const base = {}; defn.fields.forEach((f) => { base[f.key] = initial?.[f.key] ?? f.default ?? (f.type === "toggle" ? false : f.type === "list" ? [] : ""); }); return base; });
   const set = (k, v) => setCfg((p) => ({ ...p, [k]: v }));
+  const ctx = { ...cfg, __included: included };
   return (
     <div className="space-y-3" data-testid="subcard-form">
       <div><p className="font-bold">{L(defn.name)}</p><p className="text-xs text-muted-foreground">{L(defn.desc)}</p></div>
-      <div className="grid gap-3">{defn.fields.map((f) => <SchemaField key={f.key} f={f} value={cfg[f.key]} onChange={(v) => set(f.key, v)} token={token} L={L} />)}</div>
+      <div className="grid gap-3">{defn.fields.map((f) => <SchemaField key={f.key} f={f} value={cfg[f.key]} onChange={(v) => set(f.key, v)} token={token} L={L} kind={defn.id} cardId={cardId} cfg={ctx} />)}</div>
       <div className="flex flex-wrap gap-2 pt-2">
         <Button className="rounded-full" onClick={() => onSave(cfg, "published")} disabled={saving} data-testid="subcard-save-publish">{saving ? <Loader2 className="w-4 h-4 animate-spin mr-1.5" /> : <Eye className="w-4 h-4 mr-1.5" />}{__t("Guardar y publicar")}</Button>
         <Button variant="secondary" className="rounded-full" onClick={() => onSave(cfg, "draft")} disabled={saving} data-testid="subcard-save-draft"><EyeOff className="w-4 h-4 mr-1.5" />{__t("Guardar borrador")}</Button>
@@ -180,7 +185,7 @@ export default function SubcardsPanel({ cardId, cardType, token, onChange, saveC
       <Sheet open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <SheetContent side="bottom" className="rounded-t-3xl p-5 pb-8 max-w-2xl mx-auto max-h-[92vh] overflow-y-auto" data-testid="subcard-editor">
           <button type="button" onClick={() => setEditing(null)} className="absolute right-4 top-4 w-8 h-8 rounded-full grid place-items-center hover:bg-muted" aria-label={__t("Cerrar")} data-testid="subcard-editor-close"><X className="w-4 h-4" /></button>
-          {editing && <SubcardForm key={editing.item?.id || editing.defn.id} defn={editing.defn} initial={editing.item?.config} token={token} onSave={save} onCancel={() => setEditing(null)} saving={saving} />}
+          {editing && <SubcardForm key={editing.item?.id || editing.defn.id} defn={editing.defn} initial={editing.item?.config} token={token} onSave={save} onCancel={() => setEditing(null)} saving={saving} cardId={cardId} included={(data.items.find((i) => i.kind === "tarjetas_incluidas" && i.status !== "closed")?.config?.cards || []).map((r) => (String(r).match(/\/c\/([A-Za-z0-9-]+)/) || [])[1] || String(r).trim())} />}
         </SheetContent>
       </Sheet>
     </div>

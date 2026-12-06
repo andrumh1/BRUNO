@@ -6,6 +6,21 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const SAVE_FIELDS = ["card_type", "title", "subtitle", "description", "avatar_url", "banner_url", "gallery_photos", "gallery_videos", "social_links", "contact_info", "location", "locations", "custom_fields", "is_public", "show_in_feed", "is_animated", "is_draft", "card_design", "background_color", "text_color", "links", "showcase", "banner_credit", "gallery_credits"];
 const BACKUP_TTL = 30 * 24 * 3600 * 1000; // la copia local del borrador se conserva 30 días
 const RETRY_STEPS = [3000, 6000, 12000, 30000];
+const hasText = (v) => typeof v === "string" && v.trim().length > 0;
+/** Una tarjeta nueva solo se crea en el servidor cuando ya tiene contenido real (no al elegir tipo o plantilla). */
+export const hasUserContent = (c) => {
+  if (!c) return false;
+  if (hasText(c.title) || hasText(c.subtitle) || hasText(c.description) || hasText(c.avatar_url) || hasText(c.banner_url)) return true;
+  if ((c.gallery_photos || []).length || (c.gallery_videos || []).length || (c.links || []).some((l) => hasText(l?.url) || hasText(l?.title))) return true;
+  if ((c.social_links || []).some((l) => hasText(l?.url))) return true;
+  if (Object.values(c.contact_info || {}).some(hasText)) return true;
+  const stable = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, k) => { o[k] = x[k]; return o; }, {}) : x));
+  const cf = c.custom_fields || {};
+  return Object.entries(cf).some(([k, v]) => {
+    if (k in EMPTY_CUSTOM_FIELDS) return stable(v) !== stable(EMPTY_CUSTOM_FIELDS[k]); // solo cuenta si cambió respecto al vacío por defecto
+    return Array.isArray(v) ? v.length > 0 : v && typeof v === "object" ? Object.values(v).some((x) => hasText(x) || (Array.isArray(x) && x.length)) : hasText(v);
+  });
+};
 
 export const newCard = (type = "personal") => ({
   card_type: type, title: "", subtitle: "", description: "", avatar_url: "", banner_url: "", gallery_photos: [], gallery_videos: [], social_links: [], links: [], showcase: {},
@@ -44,6 +59,13 @@ const fromSelection = () => {
   try { localStorage.removeItem("bruno_pending_template"); } catch { /* ignore */ }
   const c = newCard(type || "personal");
   if (template) c.card_design = applyPreset(c.card_design, template);
+  // Recarga/corte antes del primer guardado en servidor: se restaura la copia local de la tarjeta nueva
+  const b = readBackup(null);
+  if (b?.card && hasUserContent(b.card) && (!type || b.card.card_type === type)) {
+    const merged = { ...c, ...b.card, editor_pos: b.pos || null };
+    if (template) merged.card_design = applyPreset(merged.card_design, template);
+    return merged;
+  }
   // Prefill desde un lugar recomendado del Mapa (Guardar lugares → "Crear tarjeta")
   try {
     const place = JSON.parse(localStorage.getItem("bruno_pending_place") || "null");
@@ -64,10 +86,11 @@ export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
   const [status, setStatus] = useState(cardId ? "loading" : "idle"); // loading | idle | dirty | saving | saved | error | offline
   const [error, setError] = useState("");
   const [savedAt, setSavedAt] = useState(null);
-  const [meta, setMeta] = useState({ has_draft: false, draft_updated_at: null, editor_pos: null, restored: false });
+  const newRestored = !cardId && hasUserContent(readBackup(null)?.card);
+  const [meta, setMeta] = useState({ has_draft: false, draft_updated_at: null, editor_pos: newRestored ? (readBackup(null)?.pos || null) : null, restored: newRestored });
   const [, bump] = useState(0);
   const hist = useRef({ past: [], future: [], lastPush: 0 });
-  const dirty = useRef(false);
+  const dirty = useRef(newRestored);
   const saving = useRef(false);
   const failures = useRef(0);
   const latest = useRef(card);
@@ -166,6 +189,7 @@ export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
   // autoguardado: 1.2 s tras el último cambio; si falló, reintento con espera creciente (3 s → 30 s) sin perder nada
   useEffect(() => {
     if (!dirty.current || status === "loading" || status === "saving") return;
+    if (!id && !hasUserContent(latest.current)) return; // elegir tipo/plantilla todavía no crea borrador en «Mis tarjetas»
     const delay = failures.current ? RETRY_STEPS[Math.min(failures.current - 1, RETRY_STEPS.length - 1)] : 1200;
     const t = setTimeout(() => { if (dirty.current && !saving.current) save(); }, delay);
     return () => clearTimeout(t);

@@ -95,6 +95,8 @@ class Card(BaseModel):
     has_draft: bool = False  # tarjeta publicada con cambios sin publicar (copia de trabajo en `draft`)
     draft_updated_at: Optional[str] = None
     editor_pos: Optional[dict] = None  # {tab, step}: dónde iba el dueño en el editor
+    owner_username: Optional[str] = None  # @usuario del dueño (solo lectura; para la imagen de compartir)
+    short_code: Optional[str] = None  # enlace corto /l/<code> (se crea bajo demanda)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     views: int = 0
@@ -410,7 +412,52 @@ async def get_card(
         card_dict['views'] = card_dict.get('views', 0) + 1
     card_dict = _owner_view(card_dict) if (is_owner and preview) else _public_view(card_dict)
     card_dict = await _gate_one(card_dict, current_user.id if current_user else None, preview=bool(preview))
+    owner = await db.users.find_one({"id": card_dict.get("user_id")}, {"_id": 0, "username": 1})
+    card_dict["owner_username"] = (owner or {}).get("username")
     return Card(**_deserialize(card_dict))
+
+
+_SHORT_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"  # sin 0/o/1/l para leerse bien
+
+
+async def _ensure_short_code(card: dict) -> str:
+    """Código corto estable por tarjeta (7 chars); se genera una vez y se guarda en la tarjeta."""
+    import secrets
+    if card.get("short_code"):
+        return card["short_code"]
+    for _ in range(8):
+        code = "".join(secrets.choice(_SHORT_ALPHABET) for _ in range(7))
+        if await db.cards.find_one({"short_code": code}, {"_id": 0, "id": 1}):
+            continue
+        r = await db.cards.update_one({"id": card["id"], "$or": [{"short_code": {"$exists": False}}, {"short_code": None}]}, {"$set": {"short_code": code}})
+        if r.modified_count:
+            return code
+        fresh = await db.cards.find_one({"id": card["id"]}, {"_id": 0, "short_code": 1})
+        if fresh and fresh.get("short_code"):
+            return fresh["short_code"]
+    raise HTTPException(status_code=500, detail="No se pudo generar el enlace corto")
+
+
+@router.get("/l/{code}")
+async def resolve_short_link(code: str):
+    """Resuelve /l/<code> → id de la tarjeta (solo tarjetas públicas y publicadas)."""
+    card = await db.cards.find_one({"short_code": code.lower()}, {"_id": 0, "id": 1, "is_public": 1, "is_draft": 1, "title": 1})
+    if not card or not card.get("is_public") or card.get("is_draft"):
+        raise HTTPException(status_code=404, detail="Enlace no encontrado")
+    return {"card_id": card["id"], "path": f"/c/{card['id']}", "title": card.get("title")}
+
+
+@router.get("/{card_id}/short")
+async def get_card_short_link(card_id: str, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Enlace corto de la tarjeta (brunocard.com/l/<code>). Lo crea la primera vez que se pide."""
+    card = await db.cards.find_one({"id": card_id}, {"_id": 0, "id": 1, "user_id": 1, "is_public": 1, "is_draft": 1, "short_code": 1})
+    if not card:
+        raise HTTPException(status_code=404, detail="Card not found")
+    if (not card.get("is_public", False) or card.get("is_draft")) and (not current_user or card["user_id"] != current_user.id):
+        raise HTTPException(status_code=403, detail="Access denied")
+    code = await _ensure_short_code(card)
+    base = (os.environ.get("PUBLIC_BASE_URL") or os.environ.get("FRONTEND_URL") or "").rstrip("/")
+    return {"code": code, "path": f"/l/{code}", "url": f"{base}/l/{code}" if base else f"/l/{code}"}
 
 
 @router.put("/{card_id}", response_model=Card)

@@ -11,7 +11,7 @@ EMAIL = "newtest@bruno.com"
 PASS = TEST_PASSWORD
 
 EXPECTED_TYPES = {"personal", "empresarial", "negocio", "servicios", "lugares", "guardian",
-                  "curriculum", "mascotas", "oferta_trabajo", "busqueda_personal", "solicitud_servicio"}
+                  "curriculum", "mascotas", "oferta_trabajo", "busqueda_personal", "solicitud_servicio", "evento", "invitacion"}
 
 
 @pytest.fixture(scope="module")
@@ -39,17 +39,21 @@ class TestList:
         data = r.json()
         assert data["lang"] == "en"
         items = data["items"]
-        assert len(items) == 11
+        assert len(items) == 13
         assert {i["type"] for i in items} == EXPECTED_TYPES
         by = {i["type"]: i for i in items}
         for i in items:
             for k in ("name", "description", "cover", "avatar", "presets"):
                 assert i.get(k), f"missing {k} in {i['type']}"
-        # preset counts
-        assert len(by["personal"]["presets"]) == 11
-        for t in ("guardian", "oferta_trabajo", "busqueda_personal", "solicitud_servicio"):
+        # preset counts: regla única de compatibilidad (showcase solo para personal/curriculum/servicios/mascotas/guardian)
+        for t in ("personal", "curriculum", "servicios", "mascotas", "guardian"):
+            assert len(by[t]["presets"]) == 11, f"{t} expected 11 presets, got {len(by[t]['presets'])}"
+        for t in ("empresarial", "negocio", "lugares", "oferta_trabajo", "busqueda_personal", "solicitud_servicio", "evento", "invitacion"):
             assert len(by[t]["presets"]) == 7, f"{t} expected 7 presets, got {len(by[t]['presets'])}"
-        assert len(by["curriculum"]["presets"]) == 8
+        for i in items:
+            assert i["template_count"] == len(i["presets"]) + i["premium_count"]
+        glam = next(p for p in data["presets"] if p["id"] == "glamour")
+        assert set(glam["compat"]) == {"personal", "curriculum", "servicios", "mascotas", "guardian"}
 
     def test_list_es(self, s):
         r = s.get(f"{API}/card-examples", params={"lang": "es"})
@@ -91,8 +95,13 @@ class TestGetExample:
         # falls back to first preset for negocio (classic)
         assert d["card_design"]["preset"] == "classic"
 
-    def test_guardian_glamour_falls_back(self, s):
+    def test_guardian_glamour_is_compatible(self, s):
         r = s.get(f"{API}/card-examples/guardian", params={"template": "glamour", "lang": "es"})
+        assert r.status_code == 200
+        assert r.json()["card_design"]["preset"] == "glamour"
+
+    def test_empresarial_glamour_falls_back(self, s):
+        r = s.get(f"{API}/card-examples/empresarial", params={"template": "glamour", "lang": "es"})
         assert r.status_code == 200
         d = r.json()
         assert d["card_design"]["preset"] != "glamour"

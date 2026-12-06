@@ -35,6 +35,7 @@ MAX_CHARS = 4000
 CHUNK = 3800
 CACHE_DIR = Path(os.environ.get("TTS_CACHE_DIR") or "/tmp/bruno_tts_cache")
 CACHE_MAX_FILES = 600
+PROVIDER_TIMEOUT_S = 25  # el borde de producción corta a ~45 s: respondemos 504 limpio antes
 _usage: dict = defaultdict(deque)
 
 
@@ -130,7 +131,10 @@ async def synthesize(text: str, prefs: Optional[dict] = None, *, voice: Optional
     from emergentintegrations.llm.openai import OpenAITextToSpeech
     tts = OpenAITextToSpeech(api_key=api_key)
     try:
-        parts = await asyncio.gather(*[tts.generate_speech(text=c, model=model, voice=p["voice"], speed=p["speed"], response_format="mp3") for c in _chunks(clean)])
+        parts = await asyncio.wait_for(asyncio.gather(*[tts.generate_speech(text=c, model=model, voice=p["voice"], speed=p["speed"], response_format="mp3") for c in _chunks(clean)]), timeout=PROVIDER_TIMEOUT_S)
+    except asyncio.TimeoutError as e:
+        logger.error(f"TTS timeout ({model}/{p['voice']}) after {PROVIDER_TIMEOUT_S}s")
+        raise HTTPException(status_code=504, detail="La voz tardó demasiado en generarse. Inténtalo de nuevo.") from e
     except Exception as e:  # noqa: BLE001
         logger.error(f"TTS error ({model}/{p['voice']}): {e}")
         raise HTTPException(status_code=502, detail="No se pudo generar la voz") from e
@@ -175,7 +179,7 @@ def card_script(card: dict, lang: str = "es") -> str:
         parts.append(t["email_biz" if biz else "email"].format(email=_spell_email(ci["email"]) if lang != "en" else ci["email"]))
     if ci.get("phone"):
         parts.append(t["phone_biz" if biz else "phone"].format(phone=" ".join(re.sub(r"\D", "", str(ci["phone"])))))
-    nets = [str(s.get("platform") or "").capitalize() for s in (card.get("social_links") or []) if s.get("platform")]
+    nets = [str(s.get("type") or s.get("platform") or "").capitalize() for s in (card.get("social_links") or []) if (s.get("type") or s.get("platform")) and str(s.get("type") or s.get("platform")).lower() not in ("email", "phone", "website", "custom", "location")]
     if nets:
         parts.append(t["social_biz" if biz else "social"].format(nets=", ".join(nets[:4])))
     parts.append(t["bye"])

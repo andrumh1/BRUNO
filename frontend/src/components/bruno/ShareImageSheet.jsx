@@ -7,7 +7,7 @@ import { Loader2, ImageDown, Sparkles, Trash2, Share2 } from "lucide-react";
 import BrunoLogo from "@/components/bruno/BrunoLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { shareBlob } from "@/lib/cardShareImage";
+import { shareBlob, downloadBlob } from "@/lib/cardShareImage";
 import { listHistory, saveToHistory, removeFromHistory } from "@/lib/shareHistory";
 import { newShareRef, withRef, NETWORK_LABELS } from "@/lib/shareStats";
 import MusicPicker from "@/components/bruno/MusicPicker";
@@ -73,9 +73,13 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
     if (res?.scheduled) brunoToast.success(__t("Historia programada"), { description: `Se publicará el ${new Date(res.scheduled_at).toLocaleString()}` });
     else brunoToast.publish("¡Historia publicada en BRUNO!", { description: music ? `Con “${music.track.title}” de fondo.` : __t("Ya la pueden ver tus seguidores.") });
   };
+  const doDownload = async (out) => {
+    await downloadBlob(out.blob, out.name, { title: out.label || out.text, text: out.link || out.text });
+    brunoToast.success(__t("Imagen descargada"), { description: __t("Con QR, enlace corto y tu @usuario.") });
+  };
   const run = async (mode) => {
     if (busy) return; setBusy(mode);
-    try { const out = await produce(); if (mode === "story") await doStory(out); else await doShare(out); onClose(); }
+    try { const out = await produce(); if (mode === "story") await doStory(out); else if (mode === "download") await doDownload(out); else await doShare(out); onClose(); }
     catch (e) { brunoToast.error(__t("No se pudo generar la imagen"), { description: e?.response?.data?.detail || e?.message }); }
     finally { setBusy(null); }
   };
@@ -123,8 +127,11 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
               <div className={`${format === "square" ? "w-14 h-14" : "w-11 h-[76px]"} rounded-lg bg-white/85 grid place-items-center`}><BrunoLogo variant="icon" tone="orange" className="w-6" /></div>
             </div>
             <div className="flex-1 grid gap-2">
-              <Button onClick={() => run("share")} disabled={!!busy} className="rounded-full h-11 shadow-lg shadow-primary/25" data-testid="share-generate-btn">
-                {busy === "share" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ImageDown className="w-4 h-4 mr-2" />} Generar y compartir
+              <Button onClick={() => run("download")} disabled={!!busy} className="rounded-full h-11 shadow-lg shadow-primary/25" data-testid="share-download-btn">
+                {busy === "download" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <ImageDown className="w-4 h-4 mr-2" />} {__t("Descargar imagen")} · {format === "square" ? "1:1" : "9:16"}
+              </Button>
+              <Button onClick={() => run("share")} disabled={!!busy} variant="outline" className="rounded-full h-11" data-testid="share-generate-btn">
+                {busy === "share" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Share2 className="w-4 h-4 mr-2" />} {__t("Generar y compartir")}
               </Button>
               {format === "story" && (
                 <Button onClick={() => run("story")} disabled={!!busy} variant="outline" className="rounded-full h-11 border-primary/40 text-primary hover:bg-primary/10" data-testid="share-story-btn">

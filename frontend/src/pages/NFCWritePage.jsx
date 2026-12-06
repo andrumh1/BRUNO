@@ -81,7 +81,7 @@ const NFCWritePage = () => {
       const response = await axios.get(`${API}/cards`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setCards(response.data);
+      setCards([...response.data].sort((a, b) => (b.card_type === "antesala") - (a.card_type === "antesala")));
     } catch (error) {
       // error handled
     }
@@ -388,7 +388,7 @@ const NFCWritePage = () => {
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="font-medium truncate">{card.title}</div>
+                          <div className="font-medium truncate flex items-center gap-1.5">{card.title}{card.card_type === "antesala" && <span className="rounded-full bg-primary/15 text-primary text-[9px] font-bold px-1.5 py-0.5 shrink-0" data-testid={`nfc-dest-antesala-${card.id}`}>{__t("Antesala")}</span>}</div>
                           {card.subtitle && (
                             <div className="text-sm text-muted-foreground truncate">{card.subtitle}</div>
                           )}
