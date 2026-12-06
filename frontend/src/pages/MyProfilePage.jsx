@@ -200,10 +200,14 @@ const MyProfilePage = () => {
   const fetchCards = useCallback(async () => {
     if (!token) return;
     try {
-      const response = await axios.get(`${API}/cards`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setCards(response.data);
+      // todas las tarjetas del usuario (el servidor pagina a 50 por defecto): sin esto no se ven ni cuentan las que pasan de 50
+      const all = [];
+      for (let skip = 0; skip < 2000; skip += 200) {
+        const response = await axios.get(`${API}/cards`, { params: { skip, limit: 200 }, headers: { Authorization: `Bearer ${token}` } });
+        all.push(...response.data);
+        if (response.data.length < 200) break;
+      }
+      setCards(all);
     } catch (error) {
       // error handled
     }

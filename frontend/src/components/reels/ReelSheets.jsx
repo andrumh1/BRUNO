@@ -22,6 +22,12 @@ const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 export function BottomSheet({ open, onClose, title, children, testid, height = "62vh" }) {
   const drag = useDragToClose(onClose);
+  useEffect(() => { // Escape cierra la hoja (además del fondo y el arrastre hacia abajo)
+    if (!open) return;
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); onClose?.(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   return createPortal(
     <AnimatePresence>
       {open && (

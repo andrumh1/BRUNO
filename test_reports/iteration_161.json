@@ -1,0 +1,77 @@
+{
+  "summary": "Iteración 161: QA 'CORRECCIONES B-CARD' P1–P24 en Preview. Backend: 18/18 pytest pasan (14 nuevos + 4 del webhook Stripe); la prueba de la tarjeta QA_Enlaces se omite porque esa tarjeta no existe. Frontend: probados con Playwright P1, P2 (incluido el camino de error con 500 simulado y el reintento), P3, P4, P5, P6, P7, P8, P9, P10 (evento, invitacion, antesala), P11, P12, P13, P14, P15, P16, P17, P18, P19 (descargas 1080x1920 y 1080x1080), P21 (hoja de compartir) y P22. P20 y P23 solo regresión ligera: se ve la clase premium-entered; no conté eventos animationstart. Hallazgos principales: (1) Mis tarjetas solo carga las primeras 50 tarjetas: la lista y cards-public-count salen mal cuando el usuario tiene más de 50. (2) La hoja de compartir (BottomSheet) NO se cierra con Escape. (3) La píldora fija 'Ver en español' (visitor-lang-hint) tapa card-share-bottom-btn. (4) El destino HIVE usa https://hivemsn.com/?share=1&url=…, no /share?url=… como pedía el briefing. (5) El texto 'Volver a <título>' está en connections-back-btn; card-back-btn es solo un icono que hace navigate(-1). (6) Varias cadenas en español con la UI en inglés.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/cards", "issue": "El límite por defecto es 50 (routers/cards.py:344). @viewerdos tiene 68 tarjetas: sin ?limit solo se devuelven 50. Es la causa del fallo de P8 en el frontend."},
+      {"endpoint": "POST /api/subcards/cards/{id} kind=destacada", "issue": "not_included solo se valida con status=published. Como borrador se acepta una destacada que no está en «Tarjetas incluidas». Puede ser intencionado, pero conviene confirmarlo."},
+      {"endpoint": "Datos de prueba", "issue": "La tarjeta 'QA_Enlaces_B-Card' citada en el briefing no existe para @viewerdos, @viewer.tres ni @testc.admin. Para probar P1 creé y luego borré 'TEST_QA Enlaces'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MyProfilePage › pestaña B-Cards (fetchCards)", "issue": "axios.get(`${API}/cards`) va sin limit: solo se ven 50 de 68 tarjetas (50 iconos share-card-*). cards-public-count mostró 28 cuando la API tiene 39 tarjetas publicadas (is_public y no borrador). Las tarjetas que faltan no se pueden gestionar desde Mis tarjetas.", "selector": "[data-testid=cards-public-count]", "priority": "HIGH"},
+      {"component": "BottomSheet (components/reels/ReelSheets.jsx) usado por ShareSheetHost", "issue": "Escape no cierra la hoja de compartir (probado en escritorio y en móvil 390x844, con el foco en el body y también dentro de la hoja). No hay listener de keydown. El clic en el fondo y el arrastre hacia abajo sí la cierran.", "selector": "[data-testid=share-sheet]", "priority": "MEDIUM"},
+      {"component": "ViewCardPage › visitor-lang-hint", "issue": "La píldora fija 'Ver en español' queda encima de los botones inferiores. elementFromPoint en el centro de card-share-bottom-btn devuelve visitor-lang-hint. Se ve en escritorio y en móvil, donde tapa 'Copy link' y 'Share'.", "selector": "[data-testid=visitor-lang-hint]", "priority": "MEDIUM"},
+      {"component": "CardConnections › trail", "issue": "Al pasar de A a B por Conexiones y volver con card-back-btn (navigate(-1)), A muestra 'Volver a <B>': el trail no se recorta al volver con el historial.", "selector": "[data-testid=connections-back-btn]", "priority": "LOW"},
+      {"component": "ShareSheetHost › share-hive", "issue": "La URL abierta es https://hivemsn.com/?share=1&url=<codificada>&text=…, no /share?url=…. El comentario de lib/share.js dice que HIVE solo enruta '/'. Lleva url y text, así que no es solo la raíz, pero no coincide con lo pedido en P6; hay que confirmar con HIVE.", "selector": "[data-testid=share-hive]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "P3 Volver a <nombre>", "issue": "El texto 'Volver a <título de A>' y el regreso funcionan en connections-back-btn. card-back-btn (barra superior) es solo un icono (aria-label 'Back') que hace navigate(-1) y no muestra el nombre, a diferencia de lo que dice el briefing.", "affected_selectors": ["[data-testid=card-back-btn]", "[data-testid=connections-back-btn]"]},
+      {"flow": "P18 Antesala en la tarjeta pública", "issue": "Si «Tarjetas incluidas» se guarda con subcard-save-draft, la Antesala pública sale vacía ('This waiting room doesn't have any B-Cards yet'). Tras publicar la subtarjeta (POST /api/subcards/{sid}/status {action:'publish'}) aparecen las incluidas. Conviene avisar en la UI de que hay que publicar la subtarjeta.", "affected_selectors": ["[data-testid=antesala-empty]", "[data-testid=subcard-save-draft]"]},
+      {"flow": "P17 Usar esta plantilla (premium)", "issue": "Lleva a /cards/new?type=personal&template=aurora con el banner premium (US$3 / 300 Gold) y la vista previa en Aurora. Aun así se muestra otra vez el paso 'Start with a style' sin ninguna tarjeta resaltada como Aurora, lo que confunde.", "affected_selectors": ["[data-testid=example-use-template]"]}
+    ],
+    "design_issues": [
+      {"screen": "i18n con la UI en EN", "issues": [
+        "CardConnections: el título 'Conexiones', 'Volver a …' y las etiquetas del backend ('Más del mismo perfil', 'Organiza', 'Asiste a') aparecen en español",
+        "CardTypeCatalog: type-price-negocio dice 'Usa su configuración comercial actual'",
+        "Visor de ejemplos: los nombres de plantilla en example-template-bar salen en español (Clásico, Minimalista, Moderno, Cristal…)",
+        "/nfc/write: las viñetas de compatibilidad están en español",
+        "Vista previa del constructor: el texto de relleno es 'Tu nombre'"
+      ]},
+      {"screen": "Mis tarjetas", "issues": ["Una tarjeta en borrador muestra a la vez la insignia 'Draft · Dec 06' y la etiqueta verde 'Pub' (is_public), que se contradicen"]},
+      {"screen": "Tarjeta pública", "issues": ["Un enlace social personalizado con valor relativo '/c/abc' se convierte en 'https://c/abc' (URL rota, aunque nunca relativa)", "La etiqueta 'CONNECT WITH ME' va alineada a la izquierda y los iconos centrados", "La galería de la tarjeta premium 2f8c1773 muestra recuadros negros vacíos (miniaturas de vídeo sin póster)"]},
+      {"screen": "Sugerencias del buscador", "issues": ["El encabezado 'B-Cards · 7' queda pegado a la caja 'Ask BRUNO AI', sin espacio"]}
+    ]
+  },
+  "passed_items": {
+    "P1": "11 href correctos: wa.me, tel:, sms:, mailto:, https://. Ninguno relativo, en claro, en oscuro y tras cambiar a EN.",
+    "P2": "Pasa a loading y suena en unos 2 s. Con un 500 simulado queda data-state=error, se ve un toast con 'Retry' y al reintentar vuelve a sonar. POST /api/ai/speak/card/{id} devuelve audio; un id desconocido devuelve 404.",
+    "P4": "Al cambiar de A a B se ve el loader y luego B; no aparece contenido de A durante la carga.",
+    "P5": "Los botones de arriba y de abajo abren la misma hoja (wa, fb, x, tg, hive, copy, image). share-copy copia la URL con toast. La URL es /api/share/c/<id> (proxy OG).",
+    "P7": "Cancelar no borra (la API devuelve 200). Confirmar borra (la API devuelve 404), la fila desaparece y el contador baja en 1.",
+    "P9": "share-card-<id> abre la hoja con la URL de esa tarjeta.",
+    "P10/P11": "Elegir estilo no crea borrador ni cambia la URL. El título crea el borrador una sola vez ('Draft saved · hh:mm'). Publicar abre activation-sheet con US$5.00 · 500 Gold y los botones de compra por tarjeta y por Octo. Catálogo: evento e invitacion muestran US$5.00 · 500 Gold.",
+    "P12": "En EN, Mis tarjetas y el catálogo no muestran ids crudos (Personal, Invitation, Business, Job offer, Event, Company, Lobby).",
+    "P13": "Escape y el clic fuera cierran search-suggestions.",
+    "P14": "Valores leídos del loader de 0 a 100; ninguno negativo.",
+    "P15/P16": "13 tiles con imágenes que cargan. Los conteos coinciden con la barra: personal 19, negocio 15, evento 15, invitacion 15.",
+    "P18": "5 plantillas y layouts grid y list. El borrador se crea. El selector de tarjetas excluye la propia Antesala. Guardar envía card_ids. API: self_ref devuelve 400, not_included devuelve 400 y publicar devuelve 402 activation_required. En /nfc/write la Antesala sale primero con la etiqueta 'Lobby'.",
+    "P19": "Formatos 9:16 y 1:1: descargas PNG de 1080x1920 y 1080x1080. El enlace corto /l/<code> es estable.",
+    "P21": "El arrastre por touch con CDP de 150 px y el clic en el fondo cierran share-sheet; Escape no.",
+    "P22": "Las tres rutas redirigen a /cards/examples/personal.",
+    "P24": "checkout_url de checkout.stripe.com, status initiated, entitled=false, PUT is_draft:false devuelve 402, webhook sin firma devuelve 400, y test_activation_stripe_webhook pasa (4 de 4)."
+  },
+  "test_report_links": ["/app/backend/tests/test_qa_bcard_corrections_iter161.py", "/app/backend/tests/test_activation_stripe_webhook.py", "/app/test_reports/pytest/iter161.xml"],
+  "action_items": [
+    "MyProfilePage.fetchCards: paginar o pedir limit=500, o bien obtener del backend un total o contador de públicas. Así se ven todas las tarjetas y cards-public-count es correcto (P8).",
+    "BottomSheet (ReelSheets.jsx): añadir un listener de keydown para Escape que llame a onClose mientras esté abierto (P21, hoja de compartir).",
+    "Recolocar o desplazar visitor-lang-hint para que no tape card-share-bottom-btn, Copy link ni Share image (escritorio y móvil).",
+    "P3: decidir si card-back-btn debe mostrar 'Volver a <título>' o usar el trail. Recortar el trail al volver con el historial.",
+    "Confirmar el formato de la URL de HIVE (/?share=1&url= frente a /share?url=).",
+    "Traducir CardConnections (y las etiquetas que manda el backend), la nota de precio de negocio, los nombres de plantilla del visor y las viñetas de /nfc/write.",
+    "Crear la tarjeta 'QA_Enlaces_B-Card' para @viewerdos si se va a seguir usando en las pruebas."
+  ],
+  "critical_code_review_comments": [
+    "useDragToClose llama a e.preventDefault() en onTouchMove a través de los handlers de React, que son pasivos: el preventDefault no tiene efecto y el navegador puede hacer scroll durante el arrastre.",
+    "MyProfilePage cuenta las públicas con is_public && !is_draft sobre la lista truncada; no tiene en cuenta las tarjetas pausadas.",
+    "CardConnections.jsx tiene texto en español sin __t().",
+    "ShareSheetHost.copy: al pulsar HIVE se copia en silencio y se muestra un toast; si window.open falla (bloqueador de popups), el usuario no recibe aviso."
+  ],
+  "updated_files": ["/app/backend/tests/test_qa_bcard_corrections_iter161.py"],
+  "success_rate": {"backend": "100% (18/18 de pytest; la prueba del dato QA_Enlaces ausente se omite)", "frontend": "~82% (14 de 17 puntos totalmente correctos; P8 falla y P3/P21 fallan en parte)"},
+  "seed_data_creation": "Creadas y borradas (verificado 404): TEST_QA Enlaces 14ea9e66, TEST_QA ToDelete ce3af632 (borrada desde la UI), TEST_QA UI evento 2f614eac, TEST_QA UI invitacion d7ab8447, TEST_QA UI Antesala abd522ab y la tarjeta e08ed27f que creó la re-ejecución de test_activation_stripe_webhook. Las tarjetas creadas por test_qa_bcard_corrections_iter161.py se borran en el teardown. Quedan muchas TEST_QA* de iteraciones anteriores en @viewerdos (68 tarjetas); no las toqué.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: POST /api/auth/login {identifier:'@viewerdos'}. Poner el token en localStorage NO inicia sesión en la UI: hay que usar login-email-input, login-password-input y login-submit. La pestaña de tarjetas en /my-profile es [data-testid=tab-cards] (click() de Playwright sobre el texto queda interceptado; usar el testid o un click por JS). TTS: POST /api/ai/speak/card/{id}. La Antesala pública solo muestra subtarjetas publicadas (POST /api/subcards/{sid}/status {action:'publish'}). Repetir: P8 con más de 50 tarjetas, Escape en share-sheet y el solapamiento de visitor-lang-hint."
+}
