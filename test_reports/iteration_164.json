@@ -1,0 +1,29 @@
+{
+  "summary": "Tested the HIVE shortcuts (bottom nav, profile card, chat list pill, conversation header, floating chat), the fix that keeps the Welcome Tour off /sso/ pages, and the backend OIDC discovery, logo and status endpoints. Backend: 4/4 pass. Every HIVE element is present and visible with the correct logo: the logo loads (naturalWidth 128), the bottom nav has 8 cells, the conversation header shows the logo instead of an svg and it is the first icon, and all floating-chat buttons are still there. SSO consent with a new user shows no tour; the tour does appear later on /my-profile. Mobile 390: all 8 nav cells fit (16 to 374px). CRITICAL BUG: the way the HIVE link is opened is broken. window.open(url,'_blank','noopener,noreferrer') ALWAYS returns null (HTML spec), so: (a) openHiveApp in lib/hive.js always runs its fallback window.location.assign(url). The BRUNO tab itself goes to hivemsn.com/login, and a new tab also opens. Reproduced for nav-hive (desktop and mobile), profile-open-hive-btn and chat-list-open-hive. (b) ChatPage.openInHive and FloatingChatBubble.openInHive call window.open('', '_blank','noopener,noreferrer'), which returns null, so an empty about:blank tab is left behind. After the axios call, a SECOND window.open(url) runs outside the click gesture. Result in testing: 2 extra tabs (about:blank + hivemsn.com/login). In real browsers that second async popup is likely to be popup-blocked, which would leave the user with only a blank tab.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "lib/hive.js openHiveApp (nav-hive, profile-open-hive-btn, chat-list-open-hive)", "issue": "window.open with 'noopener' returns null, so the fallback window.location.assign(url) always runs. The BRUNO tab is navigated away to hivemsn.com while a new tab also opens. The user loses BRUNO.", "selector": "[data-testid='nav-hive'], [data-testid='profile-open-hive-btn'], [data-testid='chat-list-open-hive']", "priority": "CRITICAL"},
+      {"component": "ChatPage.jsx openInHive (~l.156) / FloatingChatBubble openInHive", "issue": "window.open('', '_blank', 'noopener,noreferrer') returns null and leaves an empty about:blank tab. A second window.open runs after the await, outside the click gesture, so it can be popup-blocked. Observed: about:blank tab + hivemsn.com tab. The catch path does nothing when win is null.", "selector": "[data-testid='chat-open-hive-btn'], [data-testid='floating-chat-open-hive']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/my-profile mobile 390px", "issues": ["profile-groups-btn ('Grupos') overflows to the right (right=416px > 390). The page scrolls sideways (scrollWidth 416). This is in the profile action row, not the HIVE card; the HIVE card itself fits (16-374)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_hive_shortcuts.py", "/app/test_reports/pytest/hive_shortcuts.xml"],
+  "action_items": [
+    "Fix openHiveApp: open the tab synchronously without 'noopener' in features, then set win.opener = null. Only fall back to location.assign if win is truly null. Alternative: use an <a href target=_blank rel='noopener noreferrer'> click.",
+    "Fix ChatPage/FloatingChatBubble openInHive: const w = window.open('about:blank','_blank'); if (w) w.opener = null; then set w.location.href = url after the API call. Do not call window.open a second time after the await, and handle catch when w is null.",
+    "Optional: fix mobile overflow of profile-groups-btn on /my-profile."
+  ],
+  "critical_code_review_comments": [
+    "'noopener' in window.open features makes the return value null by spec. Every null check in hive.js, ChatPage and FloatingChatBubble is therefore wrong."
+  ],
+  "updated_files": ["/app/backend/tests/test_hive_shortcuts.py"],
+  "success_rate": {"backend": "100%", "frontend": "~70% (all elements and layout pass; the click-to-open behavior is broken on all 5 entry points)"},
+  "seed_data_creation": "Created user tstqwsuzmz (TEST_tstqwsuzmz@example.com) via /api/auth/register for the SSO/tour test, then deleted via DELETE /api/profile/delete-account (scheduled for deletion).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login viewerdos/Test1234!. To check the fix: after clicking each HIVE entry, confirm the original page.url stays on the preview domain and that context.pages has exactly 1 extra tab whose URL starts with hivemsn.com (no about:blank). Headless Chromium allows async popups, so it does not show popup blocking."
+}

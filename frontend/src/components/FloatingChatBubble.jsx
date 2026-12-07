@@ -13,6 +13,7 @@ import {
   File, Play, Pause, MapPin
 } from "lucide-react";
 import { HiveLogo } from "@/components/hive/HiveLogo";
+import { HIVE_URL, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
@@ -179,13 +180,12 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
   // HIVE (hivemsn.com): mismo botón que en la página de chat — misma conversación si la sincronía lo permite; si no, su bandeja con el @contacto.
   const openInHive = async () => {
     setHiveLoading(true);
-    const win = window.open("", "_blank", "noopener,noreferrer");
+    const win = reserveHiveTab();
     try {
       const r = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } });
-      const url = r.data?.url || "https://hivemsn.com/chat";
-      if (win) win.location.href = url; else window.open(url, "_blank", "noopener,noreferrer");
+      sendToHiveTab(win, r.data?.url || `${HIVE_URL}/chat`);
     } catch {
-      if (win) win.location.href = "https://hivemsn.com/chat";
+      sendToHiveTab(win, `${HIVE_URL}/chat`);
     } finally { setHiveLoading(false); }
   };
 
