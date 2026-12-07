@@ -10,8 +10,9 @@ import axios from "axios";
 import {
   MessageCircle, X, Minimize2, Send, ArrowLeft, Search, Plus, BellOff,
   Phone, Video, Paperclip, Check, CheckCheck, Loader2, Mic, MicOff,
-  File, Play, Pause, MapPin, Hexagon
+  File, Play, Pause, MapPin
 } from "lucide-react";
+import { HiveLogo } from "@/components/hive/HiveLogo";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
@@ -247,12 +248,12 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
         <button
           onClick={(e) => { e.stopPropagation(); openInHive(); }}
           disabled={hiveLoading}
-          className="p-1 hover:bg-orange-100 dark:hover:bg-orange-900/30 rounded-full disabled:opacity-60"
+          className="p-1 hover:bg-[#F4B701]/20 rounded-full disabled:opacity-60"
           title={__t("Abrir en HIVE")}
           aria-label={__t("Abrir en HIVE")}
           data-testid="floating-chat-open-hive"
         >
-          {hiveLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-500" /> : <Hexagon className="w-3.5 h-3.5 text-orange-500" strokeWidth={2.4} />}
+          {hiveLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F4B701]" /> : <HiveLogo className="w-4 h-4" />}
         </button>
         <button
           onClick={(e) => { e.stopPropagation(); setShowLocationSheet(true); }}

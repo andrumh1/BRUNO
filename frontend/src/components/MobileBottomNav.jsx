@@ -15,6 +15,8 @@ import {
   ChevronDown
 } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
+import { HiveLogo } from "@/components/hive/HiveLogo";
+import { openHiveApp } from "@/lib/hive";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -69,11 +71,12 @@ const MobileBottomNav = () => {
 
   if (shouldHide) return null;
 
-  // Orden: Reels · Tienda · Mapa · Crear (+) · Buscar · Notificaciones · Perfil
+  // Orden: Reels · Tienda · Mapa · HIVE · Crear (+) · Buscar · Notificaciones · Perfil
   const navItems = [
     { id: 'reels', icon: Film, label: 'Reels', path: '/reels', matchPaths: ['/', '/feed', '/reels', '/lives', '/video'], hasIndicator: true },
     { id: 'marketplace', icon: ShoppingBag, label: 'B-MALL', path: '/mall', matchPaths: ['/mall', '/marketplace', '/store'] },
     { id: 'map', icon: Map, label: 'B-Map', path: '/map', matchPaths: ['/map'] },
+    { id: 'hive', icon: HiveLogo, label: 'HIVE', isHive: true },
     { id: 'create', icon: Plus, label: '', path: '/camera', isCreate: true },
     { id: 'search', icon: Search, label: 'Buscar', path: '/search', matchPaths: ['/search', '/hashtag'] },
     { id: 'notifications', icon: Bell, label: 'Notificaciones', path: '/notifications', matchPaths: ['/notifications', '/settings/notifications'], hasBadge: true },
@@ -155,12 +158,12 @@ const MobileBottomNav = () => {
           {/* Fondo de la pill: vidrio ultra transparente */}
           <div className="absolute inset-0 bg-background/45 dark:bg-background/35 backdrop-blur-2xl rounded-2xl border border-white/40 dark:border-white/10 shadow-xl shadow-black/[0.08] pointer-events-none" />
 
-          {/* Iconos: solo iconos, 7 celdas iguales, centrados */}
-          <div className="relative grid grid-cols-7 items-center px-1" style={{ height: 'var(--nav-h, 48px)' }}>
+          {/* Iconos: solo iconos, 8 celdas iguales, centrados */}
+          <div className="relative grid grid-cols-8 items-center px-1" style={{ height: 'var(--nav-h, 48px)' }}>
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active = !item.isCreate && isActive(item);
-              const go = () => { triggerHaptic("light"); if (item.isCreate) setPublishMenuOpen(true); else navigate(item.path); };
+              const active = !item.isCreate && !item.isHive && isActive(item);
+              const go = () => { triggerHaptic("light"); if (item.isCreate) setPublishMenuOpen(true); else if (item.isHive) openHiveApp("/"); else navigate(item.path); };
               return (
                 <button
                   key={item.id}
@@ -187,6 +190,8 @@ const MobileBottomNav = () => {
                       <span className="w-7 h-7 rounded-full border border-foreground/30 dark:border-white/30 flex items-center justify-center bg-foreground/[0.03]">
                         <Icon className="w-4 h-4 text-foreground/75" strokeWidth={2} />
                       </span>
+                    ) : item.isHive ? (
+                      <HiveLogo className="w-[24px] h-[24px] drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)] transition-transform duration-200 group-hover:scale-110" />
                     ) : item.showAvatar && user?.avatar_url ? (
                       <span className={`block w-6 h-6 rounded-full overflow-hidden ${active ? 'ring-2 ring-zinc-600/70 dark:ring-zinc-200/70 ring-offset-1 ring-offset-background' : ''}`}>
                         <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />

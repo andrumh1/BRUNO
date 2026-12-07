@@ -68,7 +68,8 @@ import ReactorsSheet from "@/components/chat/ReactorsSheet";
 import ReadBySheet from "@/components/chat/ReadBySheet";
 import PinnedBanner from "@/components/chat/PinnedBanner";
 import ShareCardToChatSheet from "@/components/chat/ShareCardToChatSheet";
-import { Pin, Forward, FileText, Hexagon } from "lucide-react";
+import { Pin, Forward, FileText } from "lucide-react";
+import { HiveLogo } from "@/components/hive/HiveLogo";
 import TranslateButton from "@/components/TranslateButton";
 import GroupSummaryCard from "@/components/chat/GroupSummaryCard";
 import { PollMessage, CreatePollSheet } from "@/components/chat/Poll";
@@ -701,14 +702,14 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           {/* HIVE primero: nunca queda recortado en pantallas estrechas */}
           <Button
             variant="ghost" size="icon"
-            className="rounded-full h-9 w-9 text-[#ff6a00] hover:bg-[#ff6a00]/10 hover:text-[#ff6a00]"
+            className="rounded-full h-9 w-9 hover:bg-[#F4B701]/15"
             onClick={openInHive}
             disabled={hiveLoading}
             aria-label={__t("Abrir en HIVE")}
             title={__t("Abrir en HIVE")}
             data-testid="chat-open-hive-btn"
           >
-            {hiveLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Hexagon className="w-4 h-4" strokeWidth={2.4} />}
+            {hiveLoading ? <Loader2 className="w-4 h-4 animate-spin text-[#F4B701]" /> : <HiveLogo className="w-[22px] h-[22px]" />}
           </Button>
           <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${showSearch ? "text-primary bg-primary/10" : "hover:bg-muted"}`} onClick={() => setShowSearch((v) => !v)} aria-label={__t("Buscar en el chat")} data-testid="chat-search-toggle">
             <Search className="w-4 h-4" />

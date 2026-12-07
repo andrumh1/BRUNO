@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { 
@@ -110,9 +110,9 @@ export const TourProvider = ({ children }) => {
       const now = new Date();
       const hoursSinceCreation = (now - userCreatedAt) / (1000 * 60 * 60);
       
-      // Auto-show tour if user was created less than 24 hours ago
+      // Auto-show tour if user was created less than 24 hours ago (nunca encima de la pantalla de permisos SSO: popup de HIVE/DEAL)
       if (isNewUser && hoursSinceCreation < 24) {
-        setTimeout(() => setIsActive(true), 1000);
+        setTimeout(() => { if (!window.location.pathname.startsWith("/sso/")) setIsActive(true); }, 1000);
       }
     } else {
       setIsActive(false);
@@ -168,12 +168,14 @@ export const TourProvider = ({ children }) => {
 // Tour Overlay Component
 export const TourOverlay = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { isActive, currentStep, totalSteps, step, endTour, nextStep, prevStep } = useTour();
   const [spot, setSpot] = useState(null);
+  const blocked = pathname.startsWith("/sso/");  // consentimiento SSO (popup de otra app): el tour no debe taparlo ni navegar
 
   // Interactive: each step navigates to its screen and spotlights its nav button
   useEffect(() => {
-    if (!isActive || !step) return undefined;
+    if (!isActive || !step || blocked) return undefined;
     if (step.target) navigate(step.target);
     setSpot(null);
     if (!step.highlight) return undefined;
@@ -188,7 +190,7 @@ export const TourOverlay = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive, currentStep]);
 
-  if (!isActive || !step) return null;
+  if (!isActive || !step || blocked) return null;
 
   const Icon = step.icon;
   const progress = ((currentStep + 1) / totalSteps) * 100;

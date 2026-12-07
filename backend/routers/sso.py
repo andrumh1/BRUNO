@@ -138,7 +138,8 @@ async def openid_configuration(request: Request):
     return JSONResponse({
         "issuer": iss, "authorization_endpoint": f"{base}/sso/authorize", "token_endpoint": f"{iss}/token", "userinfo_endpoint": f"{iss}/userinfo",
         "jwks_uri": f"{iss}/.well-known/jwks.json", "end_session_endpoint": f"{iss}/logout", "revocation_endpoint": f"{iss}/revoke", "check_session_endpoint": f"{iss}/session",
-        "response_types_supported": ["code"], "response_modes_supported": ["query"], "grant_types_supported": ["authorization_code", "refresh_token"],
+        "response_types_supported": ["code"], "response_modes_supported": ["query", "web_message"], "grant_types_supported": ["authorization_code", "refresh_token"],
+        "prompt_values_supported": ["none", "login", "consent"],
         "subject_types_supported": ["public"], "id_token_signing_alg_values_supported": ["RS256"], "scopes_supported": list(SCOPES.keys()),
         "token_endpoint_auth_methods_supported": ["none", "client_secret_post"], "code_challenge_methods_supported": ["S256"],
         "claims_supported": ["sub", "username", "handle", "preferred_username", "name", "picture", "email", "email_verified", "phone_number", "phone_number_verified", "locale", "theme", "sid", "auth_time", "nonce"],

@@ -26,6 +26,7 @@ import { PointsWidget } from "@/components/PointsSystem";
 import QuickStoryButton from "@/components/bruno/QuickStoryButton";
 import { CommunityManageSheet } from "@/components/community/CommunityManageSheet";
 import { TopFansStrip } from "@/components/community/TopFansStrip";
+import { HiveQuickCard } from "@/components/hive/HiveQuickCard";
 import { Users as UsersIcon } from "lucide-react";
 import BrunoAvatar from "@/components/bruno/BrunoAvatar";
 import HighlightsSection from "@/components/bruno/HighlightsSection";
@@ -654,6 +655,9 @@ const MyProfilePage = () => {
         <div className="mt-4">
           <PointsWidget />
         </div>
+
+        {/* Acceso directo a HIVE (misma sesión vía SSO de BRUNO) */}
+        <HiveQuickCard className="mt-3" />
       </div>
 
       <div className="px-4 pt-3 empty:hidden"><EmailVerifyBanner /></div>
