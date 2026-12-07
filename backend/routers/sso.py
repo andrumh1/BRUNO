@@ -186,7 +186,10 @@ async def authorize_prepare(request: Request, client_id: str, redirect_uri: str,
                                             "code_challenge": code_challenge, "scope": " ".join(scopes), "nonce": nonce, "bruno_fam": bruno_payload.get("fam"), "response_mode": response_mode,
                                             "expires_at": _now() + timedelta(minutes=10), "created_at": _iso()})
     consent = await db.sso_consents.find_one({"user_id": user.id, "client_id": client_id, "revoked_at": None}, {"_id": 0})
-    auto = bool(client.get("first_party")) or bool(consent and client.get("allow_silent", True) and set(scopes) <= set(consent.get("scopes") or []) and prompt != "consent")
+    covered = bool(consent and set(scopes) <= set(consent.get("scopes") or []))
+    # `wallet` (billetera Octo) siempre se concede de forma explícita, también en apps de primera parte: la primera vez se muestra la pantalla de permisos.
+    sensitive_pending = "wallet" in scopes and not covered
+    auto = (bool(client.get("first_party")) and not sensitive_pending) or bool(consent and client.get("allow_silent", True) and covered and prompt != "consent")
     if prompt == "none" and not auto:
         return {"redirect": f"{redirect_uri}?{urlencode({'error': 'consent_required', 'state': state})}"}
     info = await _userinfo(user.id, ["profile"])

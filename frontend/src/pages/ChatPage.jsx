@@ -697,22 +697,23 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
         </Link>
         )}
         
-        <div className="flex gap-0.5 shrink-0">
-          <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${showSearch ? "text-primary bg-primary/10" : "hover:bg-muted"}`} onClick={() => setShowSearch((v) => !v)} aria-label={__t("Buscar en el chat")} data-testid="chat-search-toggle">
-            <Search className="w-4 h-4" />
-          </Button>
-          <MuteMenu chatId={chat.id} token={token} muted={muted} mutedUntil={muteState.until} onChange={handleMuteChange} autoTranslate={autoTranslate} onAutoTranslate={toggleAutoTranslate} />
+        <div className="flex gap-0.5 shrink-0 flex-nowrap">
+          {/* HIVE primero: nunca queda recortado en pantallas estrechas */}
           <Button
             variant="ghost" size="icon"
-            className="rounded-full h-9 w-9 hover:bg-[#ff6a00]/10 hover:text-[#ff6a00]"
+            className="rounded-full h-9 w-9 text-[#ff6a00] hover:bg-[#ff6a00]/10 hover:text-[#ff6a00]"
             onClick={openInHive}
             disabled={hiveLoading}
             aria-label={__t("Abrir en HIVE")}
             title={__t("Abrir en HIVE")}
             data-testid="chat-open-hive-btn"
           >
-            {hiveLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Hexagon className="w-4 h-4" />}
+            {hiveLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Hexagon className="w-4 h-4" strokeWidth={2.4} />}
           </Button>
+          <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${showSearch ? "text-primary bg-primary/10" : "hover:bg-muted"}`} onClick={() => setShowSearch((v) => !v)} aria-label={__t("Buscar en el chat")} data-testid="chat-search-toggle">
+            <Search className="w-4 h-4" />
+          </Button>
+          <MuteMenu chatId={chat.id} token={token} muted={muted} mutedUntil={muteState.until} onChange={handleMuteChange} autoTranslate={autoTranslate} onAutoTranslate={toggleAutoTranslate} />
           <Button 
             variant="ghost" size="icon" 
             className="rounded-full h-9 w-9 hover:bg-green-500/10 hover:text-green-500"
