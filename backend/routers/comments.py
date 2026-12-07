@@ -53,6 +53,16 @@ async def delete_comment(comment_id: str, user: User = Depends(get_current_user)
     return await S.delete_comment(user.id, comment_id)
 
 
+class ReactIn(BaseModel):
+    reaction: str = "love"
+
+
+@router.post("/{comment_id}/react")
+async def react(comment_id: str, body: ReactIn, user: User = Depends(get_current_user)):
+    """Reacciona con la misma paleta de emojis que los posts (like/love/laugh/wow/sad/angry). Repetir la misma la quita."""
+    return await S.react(_u(user), comment_id, body.reaction)
+
+
 @router.post("/{comment_id}/like")
 async def like_comment(comment_id: str, user: User = Depends(get_current_user)):
     return await S.toggle_like(_u(user), comment_id)

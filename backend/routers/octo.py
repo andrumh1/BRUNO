@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from utils.security import get_current_user
@@ -59,7 +59,7 @@ async def public_rules():
 
 
 @router.get("/wallet")
-async def wallet(limit: int = 40, current_user: User = Depends(user_native_or_sso)):
+async def wallet(request: Request, response: Response, limit: int = 40, current_user: User = Depends(user_native_or_sso)):
     from utils.locale import recipient_lang, translate_cached, tr
     lang = await recipient_lang(current_user.id)
     cfg = await O.get_config()
@@ -77,7 +77,15 @@ async def wallet(limit: int = 40, current_user: User = Depends(user_native_or_ss
     return {"balances": bal, "history": hist, "config": _localize_config(_public_config(cfg), lang), "earned_today": today, "streak": await O.streak_info(current_user.id, cfg),
             "custom_gifts_count": await db.creator_gifts.count_documents({"creator_id": current_user.id}),
             "packs": [{"id": k, "usd": v["usd"], "octo_a": v["usd"], "name": tr(v["name"], lang)} for k, v in CREDIT_PACKS.items()],
-            "transfer_used_today": {c: await O.transferred_today(current_user.id, c) for c in O.CURRENCIES}, "username": getattr(current_user, "username", None)}
+            "transfer_used_today": {c: await O.transferred_today(current_user.id, c) for c in O.CURRENCIES}, "username": getattr(current_user, "username", None),
+            **({"warnings": [{"code": "wallet_scope_missing", "message": "Tu sesión de esta app no incluye el permiso «wallet»; vuelve a entrar con BRUNO para concederlo."}]} if _wallet_warn(request, response) else {})}
+
+
+def _wallet_warn(request: Request, response: Response) -> bool:
+    if getattr(request.state, "wallet_scope_warning", False):
+        response.headers["X-Octo-Warning"] = "wallet_scope_missing"
+        return True
+    return False
 
 
 @router.get("/history")

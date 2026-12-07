@@ -167,6 +167,8 @@ const MyEarningsPage = lazyPage(() => import("@/pages/MyEarningsPage"));
 const MyPurchasesPage = lazyPage(() => import("@/pages/MyPurchasesPage"));
 const AdminReportsPage = lazyPage(() => import("@/pages/AdminReportsPage"));
 const AdminCommunityPage = lazyPage(() => import("@/pages/AdminCommunityPage"));
+const GroupPage = lazyPage(() => import("@/pages/GroupPage"));
+const MyGroupsPage = lazyPage(() => import("@/pages/MyGroupsPage"));
 const AdminUserModerationPage = lazyPage(() => import("@/pages/AdminUserModerationPage"));
 const SearchPage = lazyPage(() => import("@/pages/SearchPage"));
 const SeriesPage = lazyPage(() => import("@/pages/SeriesPage"));
@@ -371,6 +373,8 @@ function AppRouter() {
       <Route path="/admin/rendimiento" element={<ProtectedRoute><AdminPerformancePage /></ProtectedRoute>} />
       <Route path="/admin/reports" element={<ProtectedRoute><AdminReportsPage /></ProtectedRoute>} />
       <Route path="/admin/comunidad" element={<ProtectedRoute><AdminCommunityPage /></ProtectedRoute>} />
+      <Route path="/g/:gid" element={<GroupPage />} />
+      <Route path="/grupos" element={<ProtectedRoute><MyGroupsPage /></ProtectedRoute>} />
       <Route path="/admin/users/:userId/moderation" element={<ProtectedRoute><AdminUserModerationPage /></ProtectedRoute>} />
       <Route path="/admin/users" element={<ProtectedRoute><AdminUserModerationPage /></ProtectedRoute>} />
       <Route path="/search" element={<SearchPage />} />

@@ -23,7 +23,7 @@ import {
   Package,
   Tag,
   Loader2,
-  Sparkles, QrCode, ListVideo, Wallet, Pin, Lock, ShieldAlert } from "lucide-react";
+  Sparkles, QrCode, ListVideo, Wallet, Pin, Lock, ShieldAlert, Users, SmilePlus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRealtimeNotifications } from "@/contexts/RealtimeNotificationContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
@@ -34,6 +34,11 @@ import { t as __t } from "@/contexts/LanguageContext";
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 const NOTIFICATION_ICONS = {
+  comment_reaction: SmilePlus,
+  group_post: Users,
+  group_join_request: Users,
+  group_joined: Users,
+  group_approved: Users,
   comment_pinned: Pin,
   comment_hearted: Heart,
   comment_featured: Star,
@@ -68,6 +73,11 @@ const NOTIFICATION_ICONS = {
 };
 
 const NOTIFICATION_COLORS = {
+  comment_reaction: "text-rose-500 bg-rose-500/10",
+  group_post: "text-primary bg-primary/10",
+  group_join_request: "text-amber-600 bg-amber-500/10",
+  group_joined: "text-primary bg-primary/10",
+  group_approved: "text-emerald-600 bg-emerald-500/10",
   comment_pinned: "text-primary bg-primary/10",
   comment_hearted: "text-rose-500 bg-rose-500/10",
   comment_featured: "text-amber-500 bg-amber-500/10",
@@ -115,7 +125,7 @@ const FILTERS = [
   { id: "all", label: __t("Todas") },
   { id: "unread", label: __t("No leídas") },
   { id: "mentions", label: __t("Menciones"), types: ["mention"] },
-  { id: "social", label: __t("Social"), types: ["like", "comment", "reply", "follow", "repost", "remix", "live_started", "live_replay", "post_like", "post_comment", "new_follower", "new_story", "series_episode", "comment_pinned", "comment_hearted", "comment_featured", "creator_post_followers"] },
+  { id: "social", label: __t("Social"), types: ["like", "comment", "reply", "follow", "repost", "remix", "live_started", "live_replay", "post_like", "post_comment", "new_follower", "new_story", "series_episode", "comment_pinned", "comment_hearted", "comment_featured", "creator_post_followers", "comment_reaction", "group_post", "group_join_request", "group_joined", "group_approved"] },
   { id: "deal", label: __t("DEAL"), types: ["deal_commission", "order_update", "product_favorited", "product_cart_added"] },
 ];
 

@@ -41,12 +41,31 @@ async def resolve_target(target_type: str, target_id: str) -> dict:
     """Devuelve {type, id, owner_id, url, title}. 404 si no existe."""
     t = norm_type(target_type)
     coll, owner_field, extra, url_fn = TARGETS[t]
-    doc = await db[coll].find_one({"id": target_id, **extra}, {"_id": 0, "id": 1, owner_field: 1, "title": 1, "content": 1, "name": 1, "user_id": 1, "visibility": 1, "is_public": 1, "status": 1})
+    doc = await db[coll].find_one({"id": target_id, **extra}, {"_id": 0, "id": 1, owner_field: 1, "title": 1, "content": 1, "name": 1, "user_id": 1, "visibility": 1, "is_public": 1, "status": 1, "group_id": 1})
     if not doc:
         raise HTTPException(status_code=404, detail="Contenido no encontrado")
     owner = doc.get(owner_field) or doc.get("user_id")
     title = (doc.get("title") or doc.get("name") or (doc.get("content") or "")[:60] or t)
     return {"type": t, "id": target_id, "owner_id": owner, "url": url_fn(doc), "title": title, "doc": doc}
+
+
+async def assert_can_view(tgt: dict, viewer_id: Optional[str]):
+    """Quien no puede ver el contenido tampoco ve ni escribe sus comentarios: posts de grupo → miembros; «solo seguidores» → seguidores."""
+    if tgt["type"] != "post" or viewer_id == tgt["owner_id"]:
+        return
+    doc = tgt["doc"]
+    if doc.get("group_id"):
+        from services import groups as GS  # noqa: PLC0415
+        if not await GS.is_member(doc["group_id"], viewer_id):
+            raise HTTPException(status_code=403, detail={"code": "group_members_only", "message": "Solo los miembros del grupo pueden ver esta publicación"})
+    elif (doc.get("visibility") or "public") == "followers":
+        if not (viewer_id and await db.follows.find_one({"follower_id": viewer_id, "following_id": tgt["owner_id"]}, {"_id": 1})):
+            raise HTTPException(status_code=403, detail="Esta publicación no está disponible")
+    elif (doc.get("visibility") or "public") == "private":
+        raise HTTPException(status_code=403, detail="Esta publicación no está disponible")
+
+
+REACTIONS = ("like", "love", "laugh", "wow", "sad", "angry", "fire")
 
 
 def _target_query(t: str, target_id: str) -> dict:
@@ -87,7 +106,8 @@ def _public(c: dict, viewer_id: Optional[str], liked: set, users: dict, badges: 
         "replies_count": int(c.get("replies_count") or 0), "is_edited": bool(c.get("is_edited")), "created_at": c.get("created_at"), "updated_at": c.get("updated_at"),
         "pinned": bool(c.get("pinned")), "featured": bool(c.get("featured")), "author_heart": bool(c.get("author_heart")), "status": status,
         "held_reason": c.get("held_reason") if c["user_id"] == viewer_id else None, "is_owner_comment": c["user_id"] == owner_id,
-        "liked": c["id"] in liked, "mentions": c.get("mentions") or [], "mentions_map": c.get("mentions_map") or {},
+        "liked": c["id"] in liked, "my_reaction": liked.get(c["id"]) if isinstance(liked, dict) else None, "reactions": c.get("reactions") or {},
+        "mentions": c.get("mentions") or [], "mentions_map": c.get("mentions_map") or {},
         "user": users.get(c["user_id"]) or {"id": c["user_id"], "username": "Usuario", "display_name": "Usuario"}, "badges": badges.get(c["user_id"], []),
         "can_edit": c["user_id"] == viewer_id, "can_delete": viewer_id is not None and (c["user_id"] == viewer_id or viewer_id == owner_id),
         "can_moderate": viewer_id is not None and viewer_id == owner_id,
@@ -107,8 +127,15 @@ def _visible_filter(viewer_id: Optional[str], owner_id: Optional[str], blocked: 
     return q
 
 
+async def _liked_map(viewer_id: Optional[str], ids: list) -> dict:
+    if not viewer_id or not ids:
+        return {}
+    return {lk["comment_id"]: lk.get("reaction_type") or "love" async for lk in db.comment_likes.find({"user_id": viewer_id, "comment_id": {"$in": ids}}, {"_id": 0, "comment_id": 1, "reaction_type": 1})}
+
+
 async def list_comments(target_type: str, target_id: str, viewer_id: Optional[str], skip: int = 0, limit: int = 50, replies_per: int = 3) -> dict:
     tgt = await resolve_target(target_type, target_id)
+    await assert_can_view(tgt, viewer_id)
     blocked = await C.blocked_ids(viewer_id)
     vis = _visible_filter(viewer_id, tgt["owner_id"], blocked)
     base = {"$and": [_target_query(tgt["type"], target_id), {"parent_id": None}, vis]}
@@ -123,9 +150,7 @@ async def list_comments(target_type: str, target_id: str, viewer_id: Optional[st
     uids = {r["user_id"] for r in all_rows}
     users = await _users_map(uids)
     badges = await C.badges_for(tgt["owner_id"], uids, viewer_id)
-    liked = set()
-    if viewer_id and all_rows:
-        liked = {lk["comment_id"] async for lk in db.comment_likes.find({"user_id": viewer_id, "comment_id": {"$in": [r["id"] for r in all_rows]}}, {"_id": 0, "comment_id": 1})}
+    liked = await _liked_map(viewer_id, [r["id"] for r in all_rows])
     out = []
     for r in rows:
         item = _public(r, viewer_id, liked, users, badges, tgt["owner_id"])
@@ -146,7 +171,7 @@ async def list_replies(comment_id: str, viewer_id: Optional[str]) -> list:
     uids = {r["user_id"] for r in rows}
     users = await _users_map(uids)
     badges = await C.badges_for(tgt["owner_id"], uids, viewer_id)
-    liked = {lk["comment_id"] async for lk in db.comment_likes.find({"user_id": viewer_id, "comment_id": {"$in": [r["id"] for r in rows]}}, {"_id": 0, "comment_id": 1})} if viewer_id and rows else set()
+    liked = await _liked_map(viewer_id, [r["id"] for r in rows])
     return [_public(r, viewer_id, liked, users, badges, tgt["owner_id"]) for r in rows]
 
 
@@ -173,6 +198,7 @@ async def create_comment(user: dict, target_type: str, target_id: str, content: 
     if len(content) > 2000:
         raise HTTPException(status_code=400, detail="Máximo 2000 caracteres")
     tgt = await resolve_target(target_type, target_id)
+    await assert_can_view(tgt, user["id"])
     # bloqueo mutuo: nadie comenta en el espacio de quien lo bloqueó (ni al revés)
     if await C.is_blocked_between(user["id"], tgt["owner_id"]):
         raise HTTPException(status_code=403, detail="No puedes comentar en este contenido")
@@ -296,21 +322,41 @@ async def delete_comment(user_id: str, comment_id: str, by_admin: bool = False) 
     return {"ok": True, "comments_count": n}
 
 
-async def toggle_like(user: dict, comment_id: str) -> dict:
-    c, tgt = await _get_with_target(comment_id)
+async def _reaction_counts(comment_id: str) -> dict:
+    counts = {r["_id"]: int(r["n"]) async for r in db.comment_likes.aggregate([{"$match": {"comment_id": comment_id}}, {"$group": {"_id": {"$ifNull": ["$reaction_type", "love"]}, "n": {"$sum": 1}}}])}
+    total = sum(counts.values())
+    await db.comments.update_one({"id": comment_id}, {"$set": {"likes_count": total, "reactions": counts}})
+    return {"likes_count": total, "reactions": counts}
+
+
+async def react(user: dict, comment_id: str, reaction: str = "love") -> dict:
+    """Una reacción por persona y comentario (la misma paleta que los posts). Repetir la misma la quita; otra distinta la sustituye."""
+    if reaction not in REACTIONS:
+        raise HTTPException(status_code=400, detail="Reacción no válida")
+    c = await db.comments.find_one({"id": comment_id}, {"_id": 0, "id": 1, "user_id": 1, "status": 1, "target_type": 1, "target_id": 1, "post_id": 1})
+    if not c or c.get("status") in ("removed", "held"):
+        raise HTTPException(status_code=404, detail="Comentario no encontrado")
     if await C.is_blocked_between(user["id"], c["user_id"]):
         raise HTTPException(status_code=403, detail="No disponible")
-    existing = await db.comment_likes.find_one({"comment_id": comment_id, "user_id": user["id"]}, {"_id": 1})
-    if existing:
+    tgt = await resolve_target(c.get("target_type") or "post", c.get("target_id") or c.get("post_id"))
+    await assert_can_view(tgt, user["id"])
+    existing = await db.comment_likes.find_one({"comment_id": comment_id, "user_id": user["id"]}, {"_id": 0, "reaction_type": 1})
+    if existing and (existing.get("reaction_type") or "love") == reaction:
         await db.comment_likes.delete_one({"comment_id": comment_id, "user_id": user["id"]})
-        await db.comments.update_one({"id": comment_id, "likes_count": {"$gt": 0}}, {"$inc": {"likes_count": -1}})
-        liked = False
+        mine = None
     else:
-        await db.comment_likes.insert_one({"id": str(uuid.uuid4()), "comment_id": comment_id, "user_id": user["id"], "created_at": now_iso()})
-        await db.comments.update_one({"id": comment_id}, {"$inc": {"likes_count": 1}})
-        liked = True
-    fresh = await db.comments.find_one({"id": comment_id}, {"_id": 0, "likes_count": 1})
-    return {"liked": liked, "likes_count": int((fresh or {}).get("likes_count") or 0)}
+        await db.comment_likes.update_one({"comment_id": comment_id, "user_id": user["id"]}, {"$set": {"reaction_type": reaction, "updated_at": now_iso()}, "$setOnInsert": {"id": str(uuid.uuid4()), "comment_id": comment_id, "user_id": user["id"], "created_at": now_iso()}}, upsert=True)
+        mine = reaction
+        if not existing and c["user_id"] != user["id"]:
+            emoji = {"like": "👍", "love": "❤️", "laugh": "😂", "wow": "😮", "sad": "😢", "angry": "😡", "fire": "🔥"}[reaction]
+            await _notify(c["user_id"], user, "comment_reaction", comment_id, "comment", f"{user.get('name') or 'Alguien'} reaccionó {emoji} a tu comentario", _deep_link(tgt, comment_id))
+    counts = await _reaction_counts(comment_id)
+    return {"liked": mine is not None, "my_reaction": mine, **counts}
+
+
+async def toggle_like(user: dict, comment_id: str) -> dict:
+    """Compat: el toque corto es el corazón (love)."""
+    return await react(user, comment_id, "love")
 
 
 async def owner_action(user: dict, comment_id: str, action: str) -> dict:

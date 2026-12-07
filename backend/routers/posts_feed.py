@@ -87,6 +87,7 @@ class PostCreate(BaseModel):
     source: Optional[str] = None  # "bruno_ai" cuando se publica una respuesta de BRUNO IA
     ai_question: Optional[str] = None
     place: Optional[dict] = None  # lugar guardado etiquetado {lat, lng, name, address, place_id}
+    group_id: Optional[str] = None  # publicación solo para los miembros de un grupo (Comunidades Fase 2)
 
 class Like(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -290,6 +291,14 @@ async def create_post(
 
     if len(post_data.media or []) > POST_MEDIA_MAX:
         raise HTTPException(status_code=400, detail={"code": "too_many_media", "message": f"Máximo {POST_MEDIA_MAX} fotos o videos por publicación", "max": POST_MEDIA_MAX})
+    group = None
+    if post_data.group_id:
+        from services import groups as GS  # noqa: PLC0415
+        group = await GS.assert_member(post_data.group_id, current_user.id)
+        if group.get("status") != "active":
+            raise HTTPException(status_code=403, detail="Este grupo está archivado")
+        post_data.visibility = "group"
+        post_data.scheduled_at = None
     post = Post(
         user_id=current_user.id,
         content=post_data.content,
@@ -315,6 +324,9 @@ async def create_post(
     if post_data.source == "bruno_ai":
         post_doc["source"] = "bruno_ai"
         post_doc["ai_question"] = (post_data.ai_question or "")[:300]
+    if group:
+        post_doc["group_id"] = group["id"]
+        post_doc["visibility"] = "group"
 
     # Scheduled publishing: hide under visibility="scheduled" until the cron flips it
     if post_data.scheduled_at:
@@ -348,11 +360,12 @@ async def create_post(
                 url=f"/reels?id={post_doc['id']}" if is_video else f"/post/{post_doc['id']}", tag=f"post_ready_{post_doc['id']}", data={"category": "my_activity"})))
     except Exception:
         pass
-    try:
-        await search_sync.index_post(post_doc)
-        await search_sync.index_hashtags()
-    except Exception:
-        pass
+    if not group:  # las publicaciones de grupo no se indexan en el buscador público
+        try:
+            await search_sync.index_post(post_doc)
+            await search_sync.index_hashtags()
+        except Exception:
+            pass
     if any((m or {}).get("type") == "video" and (m.get("duration") or 0) >= 180 for m in post_doc.get("media") or []):
         from routers.series import suggest_chapters_background
         asyncio.create_task(suggest_chapters_background(post_doc["id"]))
@@ -381,6 +394,9 @@ async def create_post(
     await _notify_mentions(post_data.content, current_user.id, current_user.name or "Alguien", post_doc["id"], "post")
     if post_doc.get("visibility") == "followers":
         asyncio.create_task(_notify_followers_only_post(current_user.id, current_user.name or "Alguien", post_doc))
+    if group:
+        from services import groups as GS  # noqa: PLC0415
+        asyncio.create_task(GS.notify_new_post(group, post_doc, {"id": current_user.id, "name": current_user.name}))
     
     return post_doc
 
@@ -994,9 +1010,9 @@ async def get_posts(
     
     if user_id:
         query["user_id"] = user_id
-        # If viewing own posts, show all visibility levels
+        # If viewing own posts, show all visibility levels (menos las publicaciones de grupo, que viven en su grupo)
         if current_user and current_user.id == user_id:
-            del query["visibility"]
+            query["visibility"] = {"$ne": "group"}
         elif current_user:
             from services import community as _C  # noqa: PLC0415
             if await _C.is_blocked_between(current_user.id, user_id):
@@ -1235,7 +1251,11 @@ async def get_post(post_id: str, current_user: Optional[User] = Depends(get_curr
     from services import community as _C  # noqa: PLC0415
     if me and me != post["user_id"] and await _C.is_blocked_between(me, post["user_id"]):
         raise HTTPException(status_code=404, detail="Post not found")
-    if vis != "public" and me != post["user_id"]:
+    if post.get("group_id"):
+        from services import groups as GS  # noqa: PLC0415
+        if not await GS.is_member(post["group_id"], me):
+            raise HTTPException(status_code=403, detail={"code": "group_members_only", "message": "Solo los miembros del grupo pueden ver esta publicación", "group_id": post["group_id"]})
+    elif vis != "public" and me != post["user_id"]:
         if not (vis == "followers" and me and await db.follows.find_one({"follower_id": me, "following_id": post["user_id"]}, {"_id": 1})):
             raise HTTPException(status_code=403, detail="Esta publicación no está disponible")
     
@@ -1656,6 +1676,8 @@ async def get_user_posts(
         if current_user and await db.follows.find_one({"follower_id": current_user.id, "following_id": user_id}, {"_id": 0}):
             allowed.append("followers")
         q["visibility"] = {"$in": allowed}
+    else:
+        q["visibility"] = {"$ne": "group"}  # las publicaciones de grupo viven en su grupo
     posts = await db.posts.find(q, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
     
     # Get user info

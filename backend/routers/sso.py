@@ -345,6 +345,20 @@ async def sso_user(claims: dict = Depends(sso_claims)) -> User:
     return User(**u)
 
 
+_WALLET_CUTOFF: dict = {}
+
+
+async def wallet_scope_cutoff() -> int:
+    """Epoch desde el que se exige el scope `wallet` (se fija una vez, al activar la regla; editable en sso_settings)."""
+    if "v" not in _WALLET_CUTOFF:
+        doc = await db.sso_settings.find_one({"key": "wallet_scope_enforced_from"}, {"_id": 0, "value": 1})
+        if not doc:
+            doc = {"value": int(time.time())}
+            await db.sso_settings.update_one({"key": "wallet_scope_enforced_from"}, {"$setOnInsert": {"key": "wallet_scope_enforced_from", "value": doc["value"], "created_at": _iso()}}, upsert=True)
+        _WALLET_CUTOFF["v"] = int(doc["value"])
+    return _WALLET_CUTOFF["v"]
+
+
 async def user_native_or_sso(request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))) -> User:
     """Sesión nativa de BRUNO (JWT/cookie, igual que get_current_user) **o** token SSO de una app de la familia (p. ej. «Entrar con BRUNO» en HIVE),
     validado exactamente como /api/sso/chat/conversations. El token solo representa a su dueño (`sub`): nunca da acceso a la billetera de otro @.
@@ -364,8 +378,14 @@ async def user_native_or_sso(request: Request, credentials: Optional[HTTPAuthori
         client = await db.sso_clients.find_one({"client_id": claims["azp"]}, {"_id": 0, "active": 1, "first_party": 1})
         if not client or not client.get("active"):
             raise HTTPException(status_code=401, detail="Could not validate credentials")
-        if not client.get("first_party") and "wallet" not in set((claims.get("scope") or "").split()):
-            raise HTTPException(status_code=403, detail={"error": "insufficient_scope", "scope": "wallet"})
+        if "wallet" not in set((claims.get("scope") or "").split()):
+            # Estricto desde el corte: los tokens emitidos después deben traer el scope `wallet`.
+            # Transición: las sesiones de apps de primera parte iniciadas ANTES del corte siguen funcionando con aviso, hasta que caduquen o vuelvan a entrar.
+            cutoff = await wallet_scope_cutoff()
+            if not client.get("first_party") or int(claims.get("iat") or 0) >= cutoff:
+                raise HTTPException(status_code=403, detail={"error": "insufficient_scope", "scope": "wallet", "message": "Esta app necesita el permiso «wallet» (Ver tu billetera Octo y enviar Octo en tu nombre). Vuelve a entrar con BRUNO para concederlo."},
+                                    headers={"WWW-Authenticate": 'Bearer error="insufficient_scope", scope="wallet"'})
+            request.state.wallet_scope_warning = True
         u = await db.users.find_one({"id": claims["sub"]}, {"_id": 0})
         if not u or u.get("is_active") is False:
             raise HTTPException(status_code=401, detail="Could not validate credentials")

@@ -147,3 +147,4 @@
 - Creador: @viewerdos / Test1234! (id 3636b29b-ae7d-49c4-8a1e-2312500d0eeb) · Seguidor antiguo (Fundador+Fiel+Top fan, sigue desde hace 400 días): @viewer.tres / Test1234! (id 720cfd5d-85fd-4c20-b167-bb91d16df904) · Admin moderación: testc.admin / Prueba1234! (/admin/reports, /admin/comunidad)
 - Script QA: `cd /app/backend && python3 tests/qa_community.py` (67 checks; registra una cuenta nueva qa.comm.<tag>@brunoqa.com por corrida para límites <24h; restaura palabras prohibidas al final)
 - Reel QA con comentarios: /reels/15ef2597-1935-42cd-b5c6-552ab43ab44c (de @viewerdos) · B-Card con sección de comentarios: /c/b74c7ca6-81f1-4cd0-8adf-1129ad14b129
+- Fase 2 (2026-12-06): grupo demo /g/551c5140-78ff-4e3b-b20b-1258cd9ea101 (dueño @viewerdos, con aprobación; @viewer.tres pendiente). Script QA: `python3 tests/qa_groups.py` (45 checks; baja temporalmente groups_min_followers a 1 y lo restaura a 100).

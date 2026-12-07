@@ -4,6 +4,21 @@ import { Heart, MoreHorizontal, Pin, PinOff, Star, Eye, EyeOff, Pencil, Trash2, 
 import TranslateButton from "@/components/TranslateButton";
 import { MentionText, resolverFor } from "@/components/mentions/Mentions";
 import { CommunityBadges } from "./CommunityBadge";
+import ReactionBubble, { useReactionTrigger, BRUNO_REACTIONS } from "@/components/bruno/ReactionBubble";
+
+const EMOJI = Object.fromEntries(BRUNO_REACTIONS.map((r) => [r.key, r.emoji]));
+EMOJI.fire = "🔥";
+
+function ReactionSummary({ reactions, testid }) {
+  const entries = Object.entries(reactions || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) return null;
+  const total = entries.reduce((a, [, n]) => a + n, 0);
+  return (
+    <span className="inline-flex items-center gap-0.5 rounded-full bg-foreground/[0.06] pl-1 pr-1.5 h-[18px] text-[10px] font-semibold" data-testid={testid}>
+      {entries.slice(0, 3).map(([k]) => <span key={k} className="text-[11px] leading-none">{EMOJI[k] || "❤️"}</span>)} {total}
+    </span>
+  );
+}
 import { t as __t } from "@/contexts/LanguageContext";
 
 export const ago = (iso) => {
@@ -42,8 +57,9 @@ function Menu({ c, viewerId, onAction, onClose }) {
   );
 }
 
-export function CommentItem({ c, viewerId, token, mentionPool, highlight, isReply = false, onAction, onReply, onToggleLike, children }) {
+export function CommentItem({ c, viewerId, token, mentionPool, highlight, isReply = false, onAction, onReply, onToggleLike, onReact, children }) {
   const [menu, setMenu] = useState(false);
+  const trigger = useReactionTrigger({ onReact: (r) => onReact?.(c, r.key), disabled: !token || c.status === "held" });
   const held = c.status === "held";
   const hidden = c.status === "hidden";
   return (
@@ -66,6 +82,7 @@ export function CommentItem({ c, viewerId, token, mentionPool, highlight, isRepl
         {held && <p className="text-[11px] text-orange-600 mt-0.5" data-testid={`comment-held-hint-${c.id}`}>{__t("Solo tú lo ves hasta que moderación lo revise.")}</p>}
         <div className="flex items-center gap-3 mt-1 text-[11px] text-muted-foreground">
           <span>{ago(c.created_at)}{c.is_edited ? ` · ${__t("editado")}` : ""}</span>
+          <ReactionSummary reactions={c.reactions} testid={`comment-reactions-${c.id}`} />
           {!held && token && <button type="button" onClick={() => onReply(c)} className="font-semibold hover:text-foreground" data-testid={`comment-reply-${c.id}`}>{__t("Responder")}</button>}
           {c.author_heart && <span className="inline-flex items-center gap-0.5 text-rose-500" title={__t("Al autor le encantó")} data-testid={`comment-author-heart-${c.id}`}><Heart className="w-3 h-3 fill-current" /> {__t("Autor")}</span>}
           <TranslateButton text={c.content} compact testId={`translate-comment-${c.id}`} />
@@ -73,8 +90,12 @@ export function CommentItem({ c, viewerId, token, mentionPool, highlight, isRepl
         {children}
       </div>
       <div className="flex flex-col items-center gap-1 shrink-0">
-        <button type="button" onClick={() => token && onToggleLike(c)} disabled={!token || held} className={`flex flex-col items-center text-[10px] ${c.liked ? "text-rose-500" : "text-muted-foreground"} disabled:opacity-40`} aria-pressed={!!c.liked} data-testid={`comment-like-${c.id}`}>
-          <Heart className={`w-4 h-4 ${c.liked ? "fill-current" : ""}`} /> {c.likes_count > 0 ? c.likes_count : ""}
+        <ReactionBubble bubble={trigger.bubble} hover={trigger.hover} onPick={(r) => trigger.close(r)} testId={`comment-reaction-bubble-${c.id}`} />
+        <button type="button" ref={trigger.triggerRef} {...trigger.handlers}
+          onClick={() => { if (trigger.longPressFired?.current) { trigger.longPressFired.current = false; return; } if (token) onToggleLike(c); }}
+          disabled={!token || held} title={__t("Toca: corazón · Mantén pulsado: más reacciones")}
+          className={`flex flex-col items-center text-[10px] select-none ${c.liked ? "text-rose-500" : "text-muted-foreground"} disabled:opacity-40`} aria-pressed={!!c.liked} data-reaction={c.my_reaction || ""} data-testid={`comment-like-${c.id}`}>
+          {c.my_reaction && c.my_reaction !== "love" ? <span className="text-[15px] leading-4">{EMOJI[c.my_reaction]}</span> : <Heart className={`w-4 h-4 ${c.liked ? "fill-current" : ""}`} />} {c.likes_count > 0 ? c.likes_count : ""}
         </button>
         {c.can_moderate && !held && (
           <button type="button" onClick={() => onAction("heart", c)} className={`text-[10px] ${c.author_heart ? "text-rose-500" : "text-muted-foreground/70"}`} title={__t("Corazón del autor")} aria-pressed={!!c.author_heart} data-testid={`comment-heart-${c.id}`}>

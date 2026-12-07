@@ -71,11 +71,13 @@ export function CommentThread({ targetType, targetId, ownerId, highlightId = nul
     } finally { setSending(false); }
   };
 
-  const toggleLike = async (c) => {
-    patch(c.id, (x) => ({ ...x, liked: !x.liked, likes_count: Math.max(0, (x.likes_count || 0) + (x.liked ? -1 : 1)) }));
-    try { const r = await axios.post(`${API}/comments/${c.id}/like`, {}, { headers }); patch(c.id, (x) => ({ ...x, liked: r.data.liked, likes_count: r.data.likes_count })); }
+  const react = async (c, reaction = "love") => {
+    const removing = c.my_reaction === reaction;
+    patch(c.id, (x) => ({ ...x, liked: !removing, my_reaction: removing ? null : reaction, likes_count: Math.max(0, (x.likes_count || 0) + (removing ? -1 : x.liked ? 0 : 1)) }));
+    try { const r = await axios.post(`${API}/comments/${c.id}/react`, { reaction }, { headers }); patch(c.id, (x) => ({ ...x, liked: r.data.liked, my_reaction: r.data.my_reaction, likes_count: r.data.likes_count, reactions: r.data.reactions })); }
     catch (e) { patch(c.id, () => c); brunoToast.error(errMsg(e, __t("No disponible"))); }
   };
+  const toggleLike = (c) => react(c, c.my_reaction && c.my_reaction !== "love" ? c.my_reaction : "love");
 
   const action = async (kind, c) => {
     try {
@@ -137,10 +139,10 @@ export function CommentThread({ targetType, targetId, ownerId, highlightId = nul
           : data.error ? <p className="text-center text-sm text-muted-foreground py-8" data-testid={`${testid}-error`}>{data.error}</p>
           : items.length === 0 ? <p className="text-center text-sm text-muted-foreground py-8 inline-flex items-center justify-center gap-2 w-full" data-testid={`${testid}-empty`}><MessageCircle className="w-4 h-4" /> {emptyText || __t("Sé el primero en comentar")}</p>
           : items.map((c) => (
-            <CommentItem key={c.id} c={c} viewerId={user?.id} token={token} mentionPool={mentionPool} highlight={highlightId === c.id} onAction={action} onReply={(x) => { setReplyTo(x); setEditing(null); inputRef.current?.focus(); }} onToggleLike={toggleLike}>
+            <CommentItem key={c.id} c={c} viewerId={user?.id} token={token} mentionPool={mentionPool} highlight={highlightId === c.id} onAction={action} onReply={(x) => { setReplyTo(x); setEditing(null); inputRef.current?.focus(); }} onToggleLike={toggleLike} onReact={react}>
               {(c.replies || []).length > 0 && (
                 <div className="mt-2 space-y-2" data-testid={`comment-replies-${c.id}`}>
-                  {c.replies.map((r) => <CommentItem key={r.id} c={r} isReply viewerId={user?.id} token={token} mentionPool={mentionPool} highlight={highlightId === r.id} onAction={action} onReply={() => { setReplyTo(c); setEditing(null); inputRef.current?.focus(); }} onToggleLike={toggleLike} />)}
+                  {c.replies.map((r) => <CommentItem key={r.id} c={r} isReply viewerId={user?.id} token={token} mentionPool={mentionPool} highlight={highlightId === r.id} onAction={action} onReply={() => { setReplyTo(c); setEditing(null); inputRef.current?.focus(); }} onToggleLike={toggleLike} onReact={react} />)}
                 </div>
               )}
               {(c.replies_total || 0) > (c.replies || []).length && <button type="button" onClick={() => loadReplies(c)} className="mt-1.5 text-[11px] font-semibold text-primary" data-testid={`comment-more-replies-${c.id}`}>{__t("Ver")} {c.replies_total - (c.replies || []).length} {__t("respuestas más")}</button>}

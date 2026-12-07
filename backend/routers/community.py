@@ -43,14 +43,27 @@ async def badges(creator_id: str, user_ids: str = "", viewer: Optional[User] = D
     return await C.badges_for(creator_id, ids, viewer.id if viewer else None)
 
 
+async def _fans_out(creator_id: str, doc: dict, viewer_id: Optional[str]) -> dict:
+    ids = [f["user_id"] for f in doc.get("fans", [])]
+    users = {u["id"]: u async for u in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "username": 1, "avatar_url": 1})}
+    profiles = {p["user_id"]: p async for p in db.user_profiles.find({"user_id": {"$in": ids}}, {"_id": 0, "user_id": 1, "display_name": 1, "avatar_url": 1})}
+    badges = await C.badges_for(creator_id, set(ids), viewer_id) if ids else {}
+    fans = []
+    for i, f in enumerate(doc.get("fans", [])):
+        u, p = users.get(f["user_id"]) or {}, profiles.get(f["user_id"]) or {}
+        fans.append({**f, "rank": i + 1, "user": {"id": f["user_id"], "name": p.get("display_name") or u.get("name") or "Usuario", "username": u.get("username"), "avatar_url": p.get("avatar_url") or u.get("avatar_url")}, "badges": badges.get(f["user_id"], [])})
+    return {"creator_id": creator_id, "days": doc.get("days", 30), "computed_at": doc.get("computed_at"), "fans": fans}
+
+
 @router.get("/top-fans/{creator_id}")
-async def top_fans(creator_id: str):
+async def top_fans(creator_id: str, window: str = "month", user: Optional[User] = Depends(get_current_user_optional)):
+    """Top fans del creador. `window=week` → «Top fans de la semana» (7 días, top 3, público para quien visite el perfil)."""
+    if window == "week":
+        return await _fans_out(creator_id, await C.weekly_topfans(creator_id), user.id if user else None)
     doc = await db.community_topfans.find_one({"creator_id": creator_id}, {"_id": 0})
     if not doc:
         doc = await C.compute_topfans(creator_id)
-    ids = [f["user_id"] for f in doc.get("fans", [])]
-    users = {u["id"]: u async for u in db.users.find({"id": {"$in": ids}}, {"_id": 0, "id": 1, "name": 1, "username": 1, "avatar_url": 1})}
-    return {"creator_id": creator_id, "computed_at": doc.get("computed_at"), "fans": [{**f, "user": users.get(f["user_id"])} for f in doc.get("fans", [])]}
+    return await _fans_out(creator_id, doc, user.id if user else None)
 
 
 @router.post("/top-fans/recompute")

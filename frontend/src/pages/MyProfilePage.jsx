@@ -25,6 +25,7 @@ import DraggableList from "@/components/DraggableList";
 import { PointsWidget } from "@/components/PointsSystem";
 import QuickStoryButton from "@/components/bruno/QuickStoryButton";
 import { CommunityManageSheet } from "@/components/community/CommunityManageSheet";
+import { TopFansStrip } from "@/components/community/TopFansStrip";
 import { Users as UsersIcon } from "lucide-react";
 import BrunoAvatar from "@/components/bruno/BrunoAvatar";
 import HighlightsSection from "@/components/bruno/HighlightsSection";
@@ -585,6 +586,7 @@ const MyProfilePage = () => {
             <h2 className="font-bold text-lg flex items-center gap-2 flex-wrap" data-testid="my-profile-name">{profile?.name || user.name}<OfficialBadge show={profile?.is_official || user?.is_official} /><RankingBadge badge={profile?.ranking_badge} /><RankingBadgeShare badge={profile?.ranking_badge} profile={profile} /></h2>
             {profile?.bio && <p className="text-sm text-muted-foreground mt-1">{profile.bio}</p>}
             <RankingHistoryStrip userId={user?.id} />
+            <TopFansStrip userId={user?.id} className="mt-3" />
             
             <div className="flex flex-wrap gap-3 mt-3 text-sm text-muted-foreground">
               {profile?.location && (
@@ -640,6 +642,9 @@ const MyProfilePage = () => {
             <QuickStoryButton variant="icon" testId="profile-quick-story" />
             <Button variant="outline" size="icon" onClick={() => setCommunityOpen(true)} title={__t("Mi comunidad: amigos cercanos y bloqueados")} data-testid="profile-community-btn">
               <UsersIcon className="w-4 h-4" />
+            </Button>
+            <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate("/grupos")} data-testid="profile-groups-btn">
+              <UsersIcon className="w-4 h-4 mr-1" /> {__t("Grupos")}
             </Button>
             <CommunityManageSheet open={communityOpen} onClose={() => setCommunityOpen(false)} />
           </div>

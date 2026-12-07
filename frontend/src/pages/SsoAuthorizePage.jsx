@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ShieldCheck, X, Loader2, AlertTriangle } from "lucide-react";
+import { ShieldCheck, X, Loader2, AlertTriangle, Wallet } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { BrunoHeaderMark } from "@/components/bruno/BrunoLogo";
@@ -134,8 +134,15 @@ export default function SsoAuthorizePage() {
               <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">{__t("Podrá ver")}</p>
               <ul className="space-y-1.5" data-testid="sso-consent-scopes">
                 {d.scopes.map((s) => (
-                  <li key={s.id} className="flex items-center gap-2 text-sm"><ShieldCheck className="w-4 h-4 text-primary shrink-0" />{__t(s.label)}</li>
+                  <li key={s.id} className={`flex items-center gap-2 text-sm ${s.id === "wallet" ? "font-semibold" : ""}`} data-testid={`sso-consent-scope-${s.id}`}>
+                    {s.id === "wallet" ? <Wallet className="w-4 h-4 text-amber-500 shrink-0" /> : <ShieldCheck className="w-4 h-4 text-primary shrink-0" />}{__t(s.label)}
+                  </li>
                 ))}
+                {d.scopes.some((s) => s.id === "wallet") && (
+                  <li className="mt-1 rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-200 px-3 py-2 text-xs leading-snug" data-testid="sso-consent-wallet-note">
+                    {__t("Octo: esta app podrá ver tus saldos y movimientos y enviar Octo desde tu billetera en tu nombre. Nunca podrá tocar la billetera de otra persona ni retirar dinero.")}
+                  </li>
+                )}
               </ul>
             </div>
 

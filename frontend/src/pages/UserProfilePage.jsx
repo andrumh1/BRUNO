@@ -42,6 +42,8 @@ import SeriesHighlights from "@/components/series/SeriesHighlights";
 import ProfileTabs from "@/components/profile/ProfileTabs";
 import { t as __t, getLanguage } from "@/contexts/LanguageContext";
 import { CommunityPanel } from "@/components/community/CommunityPanel";
+import { TopFansStrip } from "@/components/community/TopFansStrip";
+import { GroupsStrip } from "@/components/community/GroupsStrip";
 import ReportContentModal from "@/components/ReportContentModal";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -398,6 +400,8 @@ const UserProfilePage = () => {
           {profile.bio && <p className="text-sm mb-3">{profile.bio}</p>}
           <RankingHistoryStrip userId={userId} className="mb-3 !mt-0" />
           {!isOwnProfile && <CommunityPanel userId={userId} isFollowing={isFollowing} />}
+          <TopFansStrip userId={userId} className="mb-3" />
+          <GroupsStrip userId={userId} className="mb-3" />
 
           {/* Meta Info */}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground mb-3">

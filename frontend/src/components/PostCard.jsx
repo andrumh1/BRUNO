@@ -24,6 +24,7 @@ import {
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { MentionText } from "@/components/mentions/Mentions";
+import TranslateButton from "@/components/TranslateButton";
 import { CommentThread } from "@/components/community/CommentThread";
 import { Lock } from "lucide-react";
 import { shareContent, shareUrlFor } from "@/lib/share";
@@ -236,7 +237,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
                 <span className="font-semibold text-sm">{post.user?.display_name || post.user?.username}</span>
                 <InlineVerifiedBadge tier={post.user?.subscription_tier} />
               </div>
-              <span className="text-xs text-muted-foreground">{formatDate(post.created_at)}{post.visibility === "followers" && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-[1px] text-[10px] font-semibold align-middle" data-testid="post-followers-only-chip"><Lock className="w-2.5 h-2.5" /> {__t("Solo seguidores")}</span>}</span>
+              <span className="text-xs text-muted-foreground">{formatDate(post.created_at)}{post.visibility === "followers" && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-[1px] text-[10px] font-semibold align-middle" data-testid="post-followers-only-chip"><Lock className="w-2.5 h-2.5" /> {__t("Solo seguidores")}</span>}{post.group_id && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-[1px] text-[10px] font-semibold align-middle" data-testid="post-group-chip"><Lock className="w-2.5 h-2.5" /> {post.group?.name || __t("Grupo")}</span>}</span>
             </Link>
             {post.place?.name && (
               <Link to={`/map?lat=${post.place.lat}&lng=${post.place.lng}`} className="inline-flex items-center gap-1 text-xs text-primary font-medium max-w-[220px]" data-testid="post-place-badge">

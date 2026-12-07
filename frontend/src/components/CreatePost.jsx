@@ -31,7 +31,7 @@ import { handleOf } from "@/components/mentions/Mentions";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const CreatePost = ({ onPostCreated, userCards = [] }) => {
+const CreatePost = ({ onPostCreated, userCards = [], groupId = null, groupName = null }) => {
   ensureTextStyleFonts();
   const { user, token } = useAuth();
   const [content, setContent] = useState("");
@@ -216,6 +216,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
       const postData = {
         content: content.trim(),
         media: media,
+        group_id: groupId || undefined,
         post_type: selectedCard ? "card_share" : media.length > 0 ? (media[0].type === "video" ? "video" : "image") : "text",
         card_id: selectedCard?.id || null,
         visibility,
@@ -307,11 +308,15 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
               </div>
               
               {/* Audiencia: público o solo seguidores (comunidad) */}
+              {groupId ? (
+                <div className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-primary/10 text-primary text-xs font-semibold" data-testid="create-post-group-chip"><Lock className="w-3.5 h-3.5" /> {__t("Solo miembros de")} {groupName || __t("este grupo")}</div>
+              ) : (
               <div className="flex items-center gap-1.5" data-testid="create-post-visibility">
                 <button type="button" onClick={() => setVisibility("public")} className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${visibility === "public" ? "bg-foreground text-background" : "bg-foreground/[0.06]"}`} aria-pressed={visibility === "public"} data-testid="create-post-visibility-public"><Globe className="w-3.5 h-3.5" /> {__t("Público")}</button>
                 <button type="button" onClick={() => setVisibility("followers")} className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${visibility === "followers" ? "bg-primary text-white" : "bg-foreground/[0.06]"}`} aria-pressed={visibility === "followers"} data-testid="create-post-visibility-followers"><Lock className="w-3.5 h-3.5" /> {__t("Solo seguidores")}</button>
                 {visibility === "followers" && <span className="text-[11px] text-muted-foreground" data-testid="create-post-visibility-hint">{__t("Solo quienes te siguen lo verán; se les avisará.")}</span>}
               </div>
+              )}
 
               {/* Schedule */}
               {showSchedule && (

@@ -71,10 +71,12 @@ function Settings({ headers }) {
         <textarea value={words} onChange={(e) => setWords(e.target.value)} rows={6} className="w-full rounded-xl bg-foreground/[0.05] p-3 text-sm outline-none resize-y font-mono" data-testid="community-banned-words" />
       </div>
       <div className="rounded-2xl border border-border/60 p-3 space-y-2">
-        <p className="text-sm font-semibold">{__t("Límites anti-spam")}</p>
+        <p className="text-sm font-semibold">{__t("Límites anti-spam y grupos")}</p>
         {F({ k: "per_minute", label: __t("Comentarios por minuto (cuentas estándar)") })}
         {F({ k: "new_account_per_minute", label: __t("Comentarios por minuto (cuentas nuevas)") })}
         {F({ k: "new_account_hours", label: __t("Horas para considerar una cuenta «nueva»") })}
+        {F({ k: "groups_min_followers", label: __t("Seguidores mínimos para crear un grupo") })}
+        {F({ k: "groups_max_per_user", label: __t("Grupos máximos por usuario") })}
         <label className="flex items-center justify-between gap-3 text-sm"><span>{__t("Permitir enlaces en cuentas nuevas")}</span><input type="checkbox" checked={!!limits.new_account_links} onChange={(e) => setLimits((l) => ({ ...l, new_account_links: e.target.checked }))} className="w-5 h-5 accent-[var(--primary)]" data-testid="community-limit-new_account_links" /></label>
       </div>
       {s.updated_at && <p className="text-[11px] text-muted-foreground">{__t("Última actualización")}: {new Date(s.updated_at).toLocaleString()}</p>}

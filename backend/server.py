@@ -2708,8 +2708,10 @@ from routers.search import router as search_router
 api_router.include_router(search_router)
 from routers.comments import router as comments_router  # noqa: E402
 from routers.community import router as community_router  # noqa: E402
+from routers.groups import router as groups_router  # noqa: E402
 api_router.include_router(comments_router)
 api_router.include_router(community_router)
+api_router.include_router(groups_router)
 from routers.series import router as series_router
 api_router.include_router(series_router)
 from routers.card_examples import router as card_examples_router
@@ -2979,9 +2981,10 @@ async def admin_bootstrap_startup():
 @app.on_event("startup")
 async def community_startup():
     """Comunidades Fase 1: índices + migración idempotente de comentarios legacy al motor unificado."""
-    from services import community as _community, comments as _comments
+    from services import community as _community, comments as _comments, groups as _groups
     try:
         await _community.ensure_indexes()
+        await _groups.ensure_indexes()
         n = await _comments.migrate_legacy()
         if n:
             logger.info(f"comments migrated to unified engine: {n}")

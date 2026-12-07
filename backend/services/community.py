@@ -15,7 +15,7 @@ TOPFAN_STALE_DAYS = 7
 
 MOD_DEFAULTS = {
     "banned_words": ["estafa garantizada", "gana dinero rapido", "palabraprohibidaqa"],
-    "limits": {"per_minute": 10, "new_account_per_minute": 3, "new_account_hours": 24, "new_account_links": False},
+    "limits": {"per_minute": 10, "new_account_per_minute": 3, "new_account_hours": 24, "new_account_links": False, "groups_min_followers": 100, "groups_max_per_user": 5},
 }
 
 
@@ -90,9 +90,9 @@ async def _founder_cutoff(creator_id: str) -> Optional[str]:
     return rows[0]["created_at"] if rows else "~"
 
 
-async def compute_topfans(creator_id: str) -> dict:
-    """Top fans: interacciones (likes + comentarios + respuestas) con el contenido del creador en los últimos 30 días."""
-    since = (datetime.now(timezone.utc) - timedelta(days=TOPFAN_WINDOW_DAYS)).isoformat()
+async def compute_topfans(creator_id: str, days: int = TOPFAN_WINDOW_DAYS, n: int = TOPFAN_N, persist: bool = True) -> dict:
+    """Top fans: interacciones (likes + comentarios + respuestas) con el contenido del creador en los últimos `days` días (30 = insignia; 7 = franja semanal)."""
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
     scores: dict = {}
     post_ids = [p["id"] async for p in db.posts.find({"user_id": creator_id, "is_deleted": {"$ne": True}}, {"_id": 0, "id": 1})]
     card_ids = [c["id"] async for c in db.cards.find({"user_id": creator_id}, {"_id": 0, "id": 1})]
@@ -104,9 +104,26 @@ async def compute_topfans(creator_id: str) -> dict:
                                     {"_id": 0, "user_id": 1}):
         scores[c["user_id"]] = scores.get(c["user_id"], 0) + 2
     scores.pop(creator_id, None)
-    top = sorted(scores.items(), key=lambda kv: -kv[1])[:TOPFAN_N]
-    doc = {"creator_id": creator_id, "fans": [{"user_id": u, "score": s} for u, s in top if s > 0], "computed_at": now_iso()}
-    await db.community_topfans.update_one({"creator_id": creator_id}, {"$set": doc}, upsert=True)
+    blocked = await blocked_ids(creator_id)
+    for b in blocked:
+        scores.pop(b, None)
+    top = sorted(scores.items(), key=lambda kv: -kv[1])[:n]
+    doc = {"creator_id": creator_id, "days": days, "fans": [{"user_id": u, "score": s} for u, s in top if s > 0], "computed_at": now_iso()}
+    if persist:
+        await db.community_topfans.update_one({"creator_id": creator_id}, {"$set": doc}, upsert=True)
+    return doc
+
+
+WEEKLY_CACHE_MINUTES = 30
+
+
+async def weekly_topfans(creator_id: str) -> dict:
+    """«Top fans de la semana»: top 3 de los últimos 7 días, cacheado 30 min (community_topfans_week)."""
+    doc = await db.community_topfans_week.find_one({"creator_id": creator_id}, {"_id": 0})
+    fresh = doc and (_parse(doc.get("computed_at")) or datetime.min.replace(tzinfo=timezone.utc)) > datetime.now(timezone.utc) - timedelta(minutes=WEEKLY_CACHE_MINUTES)
+    if not fresh:
+        doc = await compute_topfans(creator_id, days=7, n=3, persist=False)
+        await db.community_topfans_week.update_one({"creator_id": creator_id}, {"$set": doc}, upsert=True)
     return doc
 
 
