@@ -9,8 +9,7 @@ import CallsHistory from "@/components/chat/CallsHistory";
 import { useStoryActivity } from "@/contexts/StoryActivityContext";
 import { ArrowLeft, Send, Plus, Search, Mic, Image as ImageIcon, Users, BellOff, MessageCircle, Phone, UserPlus } from "lucide-react";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
-import { HiveLogo } from "@/components/hive/HiveLogo";
-import { openHiveApp } from "@/lib/hive";
+import { HiveChatShortcut } from "@/components/hive/HiveChatShortcut";
 
 export const chatTitle = (chat) => {
   if (chat?.is_group) return chat.name || "Grupo";
@@ -83,16 +82,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
             <h2 className="text-xl font-bold tracking-tight">{__t("Mensajes")}</h2>
           </div>
           <div className="relative flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openHiveApp()}
-              className="h-10 pl-1.5 pr-3 rounded-full flex items-center gap-1.5 bg-[#F4B701]/15 hover:bg-[#F4B701]/25 border border-[#F4B701]/40 backdrop-blur-md text-xs font-semibold text-foreground transition-[background-color,transform] duration-200 active:scale-95"
-              title={__t("Abrir HIVE")}
-              aria-label={__t("Abrir HIVE")}
-              data-testid="chat-list-open-hive"
-            >
-              <HiveLogo className="w-7 h-7" /> HIVE
-            </button>
+            <HiveChatShortcut token={token} />
             <Button variant="default" size="icon" onClick={() => setShowCreate((s) => !s)} className="rounded-full h-10 w-10 shadow-lg shadow-primary/20" data-testid="new-chat-btn">
               <Plus className={`w-5 h-5 transition-transform ${showCreate ? "rotate-45" : ""}`} />
             </Button>

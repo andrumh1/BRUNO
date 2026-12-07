@@ -13,6 +13,7 @@ import {
   File, Play, Pause, MapPin
 } from "lucide-react";
 import { HiveLogo } from "@/components/hive/HiveLogo";
+import { HiveChatShortcut } from "@/components/hive/HiveChatShortcut";
 import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
@@ -356,7 +357,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
 };
 
 /* ─── Chat List Popup ─── */
-const ChatListPopup = ({ chats, onSelectChat, onNewChat, onClose }) => {
+const ChatListPopup = ({ chats, onSelectChat, onNewChat, onClose, token }) => {
   const [search, setSearch] = useState("");
   const filtered = chats.filter(c => {
     const p = c.other_participants?.[0];
@@ -366,7 +367,8 @@ const ChatListPopup = ({ chats, onSelectChat, onNewChat, onClose }) => {
     <div className="w-72 h-80 bg-card/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-border/50 flex flex-col overflow-hidden">
       <div className="px-3 py-2.5 border-b bg-gradient-to-r from-primary/5 to-transparent flex items-center justify-between">
         <h3 className="text-sm font-semibold">{__t("Mensajes")}</h3>
-        <div className="flex gap-0.5">
+        <div className="flex items-center gap-1">
+          <HiveChatShortcut token={token} compact testId="floating-chat-list-open-hive" />
           <button onClick={onNewChat} className="p-1.5 hover:bg-muted rounded-full"><Plus className="w-3.5 h-3.5" /></button>
           <button onClick={onClose} className="p-1.5 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-full"><X className="w-3.5 h-3.5 text-red-500" /></button>
         </div>
@@ -637,7 +639,7 @@ const FloatingChatBubble = () => {
       {/* Chat List Popup — only when not minimized to keep the strip clean */}
       {isOpen && !showNewChat && !minimized && (
         <div className="fixed bottom-24 right-2 z-[10001] animate-in slide-in-from-bottom-2">
-          <ChatListPopup chats={chats} onSelectChat={handleSelectChat} onNewChat={() => setShowNewChat(true)} onClose={() => setIsOpen(false)} />
+          <ChatListPopup chats={chats} onSelectChat={handleSelectChat} onNewChat={() => setShowNewChat(true)} onClose={() => setIsOpen(false)} token={token} />
         </div>
       )}
 

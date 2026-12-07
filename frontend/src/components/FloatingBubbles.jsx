@@ -164,7 +164,7 @@ const AIChatWindow = ({
         <span className="absolute top-1 left-1/2 -translate-x-1/2 h-1 w-10 rounded-full bg-foreground/15" />
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-full overflow-hidden ring-1 ring-[#FF6A00]/30 shadow-sm">
-            <img src="/bruno-app-icon.png" alt="BRUNO IA" className="w-full h-full object-cover" draggable={false} data-testid="ai-chat-header-logo" />
+            <img src="/bruno-bubble-512.png" alt="BRUNO IA" className="w-full h-full object-contain" draggable={false} data-testid="ai-chat-header-logo" />
           </div>
           <div className="relative">
             <h4 className="font-semibold text-xs">{__t("BRUNO IA")}</h4>
@@ -642,7 +642,7 @@ const FloatingBubbles = () => {
               <div className={`w-7 h-7 rounded-full bg-background/90 backdrop-blur-2xl border shadow-lg overflow-hidden grid place-items-center transition-all hover:scale-110 active:scale-90 ${
                 showAIChat ? 'border-[#FF6A00] ring-2 ring-[#FF6A00]/40' : 'border-border/50'
               }`}>
-                <img src="/bruno-app-icon.png" alt="BRUNO IA" className="w-full h-full object-cover" draggable={false} data-testid="floating-ai-logo-compact" />
+                <img src="/bruno-bubble-512.png" alt="BRUNO IA" className="w-full h-full object-contain" draggable={false} data-testid="floating-ai-logo-compact" />
               </div>
               {/* Type badge identical to other minimized items */}
               <div
@@ -666,10 +666,11 @@ const FloatingBubbles = () => {
             <div className={`absolute inset-[-3px] bg-gradient-to-r from-[#FF6A00]/35 to-amber-400/30 rounded-full blur-md transition-all duration-300 ${
               showAIChat ? 'opacity-90' : 'opacity-0 group-hover:opacity-60'
             }`} />
-            <div className={`relative w-10 h-10 rounded-full overflow-hidden shadow-md transition-all duration-300 shadow-[#FF6A00]/25 hover:shadow-[#FF6A00]/40 hover:scale-110 active:scale-90 ${
+            <div className={`relative w-10 h-10 rounded-full flex items-center justify-center bg-background/85 backdrop-blur-2xl border border-border/40 shadow-xl shadow-black/10 transition-all duration-300 hover:scale-110 active:scale-90 ${
               showAIChat ? 'ring-2 ring-[#FF6A00] ring-offset-1 ring-offset-background' : ''
             }`}>
-              <img src="/bruno-app-icon.png" alt={__t("Bruno IA")} className="w-full h-full object-cover" draggable={false} data-testid="floating-ai-logo" />
+              {/* Burbuja oficial de BRUNO (archivo del dueño «burbuja.png») */}
+              <img src="/bruno-bubble-512.png" alt={__t("Bruno IA")} className="w-9 h-9 object-contain" draggable={false} data-testid="floating-ai-logo" />
             </div>
             <div className="absolute -top-0.5 -right-0.5 px-1 py-0 text-[7px] bg-gradient-to-r from-amber-400 to-orange-500 rounded-full text-white font-bold shadow">
               IA
@@ -688,7 +689,7 @@ const FloatingBubbles = () => {
         >
           <span className="absolute inset-[-3px] rounded-full bg-gradient-to-br from-[#FF6A00]/45 to-amber-400/40 blur-md opacity-80 group-hover:opacity-100" />
           <span className="relative block w-12 h-12 rounded-full ring-2 ring-background shadow-lg overflow-hidden">
-            <img src="/bruno-app-icon.png" alt="BRUNO IA" className="w-full h-full object-cover" draggable={false} data-testid="ai-chat-minimized-logo" />
+            <img src="/bruno-bubble-512.png" alt="BRUNO IA" className="w-full h-full object-contain" draggable={false} data-testid="ai-chat-minimized-logo" />
           </span>
           <span
             onClick={(e) => { e.stopPropagation(); setShowAIChat(false); setAiMinimized(false); }}

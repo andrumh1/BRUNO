@@ -15,8 +15,6 @@ import {
   ChevronDown
 } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
-import { HiveLogo } from "@/components/hive/HiveLogo";
-import { openHiveApp } from "@/lib/hive";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -28,7 +26,6 @@ const MobileBottomNav = () => {
   const { open: openCamera, isOpen: cameraOpen } = useBrunoCamera();
   const [publishMenuOpen, setPublishMenuOpen] = useState(false);
   const [unread, setUnread] = useState(0);
-  const [hiveUnread, setHiveUnread] = useState(0);
 
   // Contador real de notificaciones (se refresca al navegar, cada 30 s y con eventos realtime)
   useEffect(() => {
@@ -39,20 +36,6 @@ const MobileBottomNav = () => {
     const iv = setInterval(load, 30000);
     window.addEventListener("bruno:notification", load);
     return () => { alive = false; clearInterval(iv); window.removeEventListener("bruno:notification", load); };
-  }, [token, location.pathname]);
-
-  // Respuestas llegadas desde HIVE sin leer (badge de la celda HIVE): cada 45 s, al volver a la pestaña y con cada mensaje nuevo
-  useEffect(() => {
-    if (!token) { setHiveUnread(0); return; }
-    let alive = true;
-    const load = () => axios.get(`${API}/ovc/hive/unread`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => { if (alive) setHiveUnread(r.data?.count || 0); }).catch(() => {});
-    load();
-    const iv = setInterval(load, 45000);
-    const onVis = () => { if (document.visibilityState === "visible") load(); };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("bruno:chat-message", load);
-    window.addEventListener("bruno:messages-read", load);
-    return () => { alive = false; clearInterval(iv); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("bruno:chat-message", load); window.removeEventListener("bruno:messages-read", load); };
   }, [token, location.pathname]);
   
   const hiddenPaths = ['/login', '/register', '/landing', '/website', '/bruno', '/sso/', '/choose-username', '/stories/', '/servicios/'];
@@ -86,12 +69,11 @@ const MobileBottomNav = () => {
 
   if (shouldHide) return null;
 
-  // Orden: Reels · Tienda · Mapa · HIVE · Crear (+) · Buscar · Notificaciones · Perfil
+  // Orden: Reels · Tienda · Mapa · Crear (+) · Buscar · Notificaciones · Perfil  (el acceso a HIVE vive dentro del chat)
   const navItems = [
     { id: 'reels', icon: Film, label: 'Reels', path: '/reels', matchPaths: ['/', '/feed', '/reels', '/lives', '/video'], hasIndicator: true },
     { id: 'marketplace', icon: ShoppingBag, label: 'B-MALL', path: '/mall', matchPaths: ['/mall', '/marketplace', '/store'] },
     { id: 'map', icon: Map, label: 'B-Map', path: '/map', matchPaths: ['/map'] },
-    { id: 'hive', icon: HiveLogo, label: 'HIVE', isHive: true },
     { id: 'create', icon: Plus, label: '', path: '/camera', isCreate: true },
     { id: 'search', icon: Search, label: 'Buscar', path: '/search', matchPaths: ['/search', '/hashtag'] },
     { id: 'notifications', icon: Bell, label: 'Notificaciones', path: '/notifications', matchPaths: ['/notifications', '/settings/notifications'], hasBadge: true },
@@ -173,12 +155,12 @@ const MobileBottomNav = () => {
           {/* Fondo de la pill: vidrio ultra transparente */}
           <div className="absolute inset-0 bg-background/45 dark:bg-background/35 backdrop-blur-2xl rounded-2xl border border-white/40 dark:border-white/10 shadow-xl shadow-black/[0.08] pointer-events-none" />
 
-          {/* Iconos: solo iconos, 8 celdas iguales, centrados */}
-          <div className="relative grid grid-cols-8 items-center px-1" style={{ height: 'var(--nav-h, 48px)' }}>
+          {/* Iconos: solo iconos, 7 celdas iguales, centrados */}
+          <div className="relative grid grid-cols-7 items-center px-1" style={{ height: 'var(--nav-h, 48px)' }}>
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active = !item.isCreate && !item.isHive && isActive(item);
-              const go = () => { triggerHaptic("light"); if (item.isCreate) setPublishMenuOpen(true); else if (item.isHive) openHiveApp(); else navigate(item.path); };
+              const active = !item.isCreate && isActive(item);
+              const go = () => { triggerHaptic("light"); if (item.isCreate) setPublishMenuOpen(true); else navigate(item.path); };
               return (
                 <button
                   key={item.id}
@@ -204,14 +186,6 @@ const MobileBottomNav = () => {
                     {item.isCreate ? (
                       <span className="w-7 h-7 rounded-full border border-foreground/30 dark:border-white/30 flex items-center justify-center bg-foreground/[0.03]">
                         <Icon className="w-4 h-4 text-foreground/75" strokeWidth={2} />
-                      </span>
-                    ) : item.isHive ? (
-                      <span className="relative flex flex-col items-center justify-center -my-1" data-testid="nav-hive-cell">
-                        <HiveLogo className="w-[22px] h-[22px] drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)] transition-transform duration-200 group-hover:scale-110" />
-                        <span className="mt-[1px] text-[8px] leading-none font-bold tracking-wide text-foreground/80" data-testid="nav-hive-label">HIVE</span>
-                        {hiveUnread > 0 && (
-                          <span className="absolute -top-1 -right-2.5 min-w-[14px] h-3.5 px-0.5 bg-[#F4B701] text-[#2a2a2a] rounded-full flex items-center justify-center text-[8px] leading-none font-bold shadow-[0_0_0_1.5px_rgba(255,255,255,0.9)] dark:shadow-[0_0_0_1.5px_rgba(0,0,0,0.6)] animate-[pulse_2.4s_ease-in-out_2]" title={__t("Respuestas nuevas desde HIVE")} data-testid="nav-hive-badge">{hiveUnread > 99 ? "99+" : hiveUnread}</span>
-                        )}
                       </span>
                     ) : item.showAvatar && user?.avatar_url ? (
                       <span className={`block w-6 h-6 rounded-full overflow-hidden ${active ? 'ring-2 ring-zinc-600/70 dark:ring-zinc-200/70 ring-offset-1 ring-offset-background' : ''}`}>
