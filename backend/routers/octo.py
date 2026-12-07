@@ -5,10 +5,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from utils.security import get_current_user
+from routers.sso import user_native_or_sso
 from utils.database import db
 from models.user import User
 from services.financial import CREDIT_PACKS, is_admin, now_iso
@@ -58,7 +59,7 @@ async def public_rules():
 
 
 @router.get("/wallet")
-async def wallet(limit: int = 40, current_user: User = Depends(get_current_user)):
+async def wallet(limit: int = 40, current_user: User = Depends(user_native_or_sso)):
     from utils.locale import recipient_lang, translate_cached, tr
     lang = await recipient_lang(current_user.id)
     cfg = await O.get_config()
@@ -80,7 +81,7 @@ async def wallet(limit: int = 40, current_user: User = Depends(get_current_user)
 
 
 @router.get("/history")
-async def history(currency: Optional[str] = None, limit: int = 100, current_user: User = Depends(get_current_user)):
+async def history(currency: Optional[str] = None, limit: int = 100, current_user: User = Depends(user_native_or_sso)):
     if currency and currency not in O.CURRENCIES:
         raise HTTPException(status_code=400, detail="Moneda no válida")
     rows = await O.history(current_user.id, limit=min(limit, 300), currency=currency)
@@ -105,8 +106,8 @@ class TransferBody(BaseModel):
 
 
 @router.post("/transfer")
-async def transfer(body: TransferBody, current_user: User = Depends(get_current_user)):
-    """Transferencia privada, sin corte, conserva la moneda. A en centavos (100 = 1 USD)."""
+async def transfer(body: TransferBody, request: Request, current_user: User = Depends(user_native_or_sso)):
+    """Transferencia privada, sin corte, conserva la moneda. A en centavos (100 = 1 USD). Acepta sesión nativa o token SSO (HIVE)."""
     sender = {"id": current_user.id, "username": getattr(current_user, "username", None), "name": current_user.name}
     idem = f"{current_user.id}:{body.idem}"  # la clave del cliente solo vale para su propia cuenta
     try:
@@ -118,11 +119,15 @@ async def transfer(body: TransferBody, current_user: User = Depends(get_current_
         raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente en {O.short(e.currency, cfg)}: tienes {O.fmt(e.balance, e.currency, cfg)} y necesitas {O.fmt(e.needed, e.currency, cfg)}", "currency": e.currency, "balance": e.balance, "needed": e.needed})
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    via = getattr(request.state, "sso_client_id", None)
+    if via:  # el remitente siempre es el dueño del token; queda rastro del origen (app SSO) en la auditoría
+        from routers.sso import _audit  # noqa: PLC0415
+        await _audit("octo.transfer", current_user.id, via, request, {"to": body.to_username, "currency": (body.currency or "").upper(), "amount": body.amount, "idem": body.idem, "duplicate": bool(out.get("duplicate") or out.get("idempotent"))})
     return {**out, "balances": {k: v["amount"] for k, v in (await O.balances(current_user.id)).items() if k in O.CURRENCIES}}
 
 
 @router.get("/resolve/{username}")
-async def resolve_user(username: str, current_user: User = Depends(get_current_user)):
+async def resolve_user(username: str, current_user: User = Depends(user_native_or_sso)):
     """Confirma a quién se va a transferir (nombre y avatar) antes de enviar."""
     u = await O.resolve_user(username)
     if not u:

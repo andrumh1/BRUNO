@@ -27,7 +27,8 @@ logger = logging.getLogger("bruno.sso")
 router = APIRouter(prefix="/sso", tags=["sso"])
 
 SCOPES = {"openid": "Identidad básica", "profile": "@usuario, nombre y foto", "email": "Correo verificado", "phone": "Teléfono verificado", "handle": "Crear tu @usuario si aún no existe",
-          "chat:read": "Leer tus chats", "chat:write": "Enviar mensajes en tu nombre", "ai:read": "Historial de Bruno IA", "offline_access": "Mantener la sesión"}
+          "chat:read": "Leer tus chats", "chat:write": "Enviar mensajes en tu nombre", "ai:read": "Historial de Bruno IA", "offline_access": "Mantener la sesión",
+          "wallet": "Ver tu billetera Octo y enviar Octo en tu nombre"}
 CODE_TTL = 60
 ACCESS_TTL = 15 * 60
 REFRESH_TTL = 30 * 86400
@@ -311,6 +312,11 @@ async def sso_claims(request: Request, credentials: Optional[HTTPAuthorizationCr
     tok = credentials.credentials if credentials else None
     if not tok:
         raise HTTPException(status_code=401, detail={"error": "invalid_token"}, headers={"WWW-Authenticate": "Bearer"})
+    return await verify_sso_token(request, tok)
+
+
+async def verify_sso_token(request: Request, tok: str) -> dict:
+    """Validación única de un token SSO de app (la misma de /api/sso/chat/*): firma RS256 + emisor, sesión SSO activa y consentimiento vigente."""
     claims = await sso_keys.verify(tok, issuer(request))
     if not claims or claims.get("sub") is None or not claims.get("azp"):
         raise HTTPException(status_code=401, detail={"error": "invalid_token"}, headers={"WWW-Authenticate": "Bearer error=\"invalid_token\""})
@@ -337,6 +343,38 @@ async def sso_user(claims: dict = Depends(sso_claims)) -> User:
     if not u:
         raise HTTPException(status_code=401, detail={"error": "invalid_token"})
     return User(**u)
+
+
+async def user_native_or_sso(request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(HTTPBearer(auto_error=False))) -> User:
+    """Sesión nativa de BRUNO (JWT/cookie, igual que get_current_user) **o** token SSO de una app de la familia (p. ej. «Entrar con BRUNO» en HIVE),
+    validado exactamente como /api/sso/chat/conversations. El token solo representa a su dueño (`sub`): nunca da acceso a la billetera de otro @.
+    Apps de terceros necesitan además el scope `wallet`; las de primera parte (HIVE, DEAL) ya lo tienen implícito."""
+    from utils.security import token_from_request, resolve_user_from_token, _username_exempt  # noqa: PLC0415
+    tok = token_from_request(request, credentials)
+    if not tok:
+        raise HTTPException(status_code=401, detail="Could not validate credentials", headers={"WWW-Authenticate": "Bearer"})
+    user = await resolve_user_from_token(tok)
+    if user is None:
+        try:
+            claims = await verify_sso_token(request, tok)
+        except HTTPException as e:
+            if e.status_code == 401:
+                raise HTTPException(status_code=401, detail="Could not validate credentials", headers={"WWW-Authenticate": "Bearer error=\"invalid_token\""})
+            raise
+        client = await db.sso_clients.find_one({"client_id": claims["azp"]}, {"_id": 0, "active": 1, "first_party": 1})
+        if not client or not client.get("active"):
+            raise HTTPException(status_code=401, detail="Could not validate credentials")
+        if not client.get("first_party") and "wallet" not in set((claims.get("scope") or "").split()):
+            raise HTTPException(status_code=403, detail={"error": "insufficient_scope", "scope": "wallet"})
+        u = await db.users.find_one({"id": claims["sub"]}, {"_id": 0})
+        if not u or u.get("is_active") is False:
+            raise HTTPException(status_code=401, detail="Could not validate credentials")
+        user = User(**u)
+        request.state.sso_client_id = claims["azp"]
+        await db.sso_sessions.update_one({"sid": claims.get("sid")}, {"$set": {"last_used_at": _iso()}})
+    if not user.username and not _username_exempt(request.url.path):
+        raise HTTPException(status_code=403, detail={"code": "username_required", "message": "Elige tu @usuario para continuar"})
+    return user
 
 
 @router.get("/userinfo")
@@ -571,7 +609,7 @@ async def logout_all_apps(request: Request, user: User = Depends(get_current_use
 
 # ---------------------------------------------------------------- admin: clientes y claves
 CLIENT_TEMPLATES = [
-    {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access"], "active": True, "first_party": True,
+    {"client_id": "hive", "name": "HIVE", "scopes": ["openid", "profile", "email", "handle", "chat:read", "chat:write", "ai:read", "offline_access", "wallet"], "active": True, "first_party": True,
      "default_redirect_uris": ["https://hivemsn.com/auth/callback"]},
     {"client_id": "deal", "name": "DEAL", "scopes": ["openid", "profile", "email", "phone", "handle", "offline_access"], "active": True, "confidential": True, "first_party": True,
      "credentials_grant": True, "default_redirect_uris": ["https://dealcrm.pro/api/auth/bruno/callback"],  # confirmada por el equipo de DEAL (sin www, sin barra final)
@@ -619,6 +657,8 @@ async def seed_clients() -> None:
                                              "post_logout_redirect_uris": post_logout or tpl.get("default_post_logout_uris") or redirect, "webhook_url": webhook or None, "backchannel_logout_uri": backchannel or None, "created_at": _iso()})
             continue
         upd = {"first_party": bool(t.get("first_party")) or bool(existing.get("first_party"))}
+        if "wallet" in t["scopes"] and "wallet" not in (existing.get("scopes") or []):
+            await db.sso_clients.update_one({"client_id": t["client_id"]}, {"$addToSet": {"scopes": "wallet"}})
         if not existing.get("active") and t["client_id"] != "hive":
             upd.update({"scopes": t["scopes"], "confidential": bool(t.get("confidential")), "name": t["name"], "credentials_grant": bool(t.get("credentials_grant", True))})
             if t.get("active") and not existing.get("admin_deactivated"):
