@@ -85,7 +85,7 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
           <div className="relative flex items-center gap-2">
             <button
               type="button"
-              onClick={() => openHiveApp("/")}
+              onClick={() => openHiveApp()}
               className="h-10 pl-1.5 pr-3 rounded-full flex items-center gap-1.5 bg-[#F4B701]/15 hover:bg-[#F4B701]/25 border border-[#F4B701]/40 backdrop-blur-md text-xs font-semibold text-foreground transition-[background-color,transform] duration-200 active:scale-95"
               title={__t("Abrir HIVE")}
               aria-label={__t("Abrir HIVE")}

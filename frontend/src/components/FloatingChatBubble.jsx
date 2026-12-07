@@ -13,7 +13,7 @@ import {
   File, Play, Pause, MapPin
 } from "lucide-react";
 import { HiveLogo } from "@/components/hive/HiveLogo";
-import { HIVE_URL, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
+import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
@@ -182,10 +182,10 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
     setHiveLoading(true);
     const win = reserveHiveTab();
     try {
-      const r = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } });
-      sendToHiveTab(win, r.data?.url || `${HIVE_URL}/chat`);
+      sendToHiveTab(win, await hiveAuthorizeUrl());  // HIVE ya logueado con tu usuario de BRUNO
     } catch {
-      sendToHiveTab(win, `${HIVE_URL}/chat`);
+      const r = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+      sendToHiveTab(win, r?.data?.url || `${HIVE_URL}/chat`);
     } finally { setHiveLoading(false); }
   };
 

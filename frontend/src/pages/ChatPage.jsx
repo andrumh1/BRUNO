@@ -70,7 +70,7 @@ import PinnedBanner from "@/components/chat/PinnedBanner";
 import ShareCardToChatSheet from "@/components/chat/ShareCardToChatSheet";
 import { Pin, Forward, FileText } from "lucide-react";
 import { HiveLogo } from "@/components/hive/HiveLogo";
-import { HIVE_URL, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
+import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
 import TranslateButton from "@/components/TranslateButton";
 import GroupSummaryCard from "@/components/chat/GroupSummaryCard";
 import { PollMessage, CreatePollSheet } from "@/components/chat/Poll";
@@ -157,13 +157,13 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const openInHive = async () => {
     setHiveLoading(true);
     const win = reserveHiveTab();
+    const link = axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } }).then((r) => r.data).catch(() => null);
     try {
-      const r = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } });
-      const url = r.data?.url || `${HIVE_URL}/chat`;
-      sendToHiveTab(win, url);
-      brunoToast.success(__t("Abriendo HIVE"), { description: r.data?.mode === "conversation" ? __t("Misma conversación en HIVE") : __t("Bandeja de HIVE con tu @contacto como pista") });
+      sendToHiveTab(win, await hiveAuthorizeUrl());  // HIVE ya logueado con tu usuario de BRUNO
+      const l = await link;
+      brunoToast.success(__t("Abriendo HIVE"), { description: l?.mode === "conversation" ? __t("Misma conversación en HIVE") : __t("Bandeja de HIVE con tu @contacto como pista") });
     } catch {
-      sendToHiveTab(win, `${HIVE_URL}/chat`);
+      sendToHiveTab(win, (await link)?.url || `${HIVE_URL}/chat`);
     } finally { setHiveLoading(false); }
   };
   const messagesEndRef = useRef(null);

@@ -163,7 +163,7 @@ const MobileBottomNav = () => {
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = !item.isCreate && !item.isHive && isActive(item);
-              const go = () => { triggerHaptic("light"); if (item.isCreate) setPublishMenuOpen(true); else if (item.isHive) openHiveApp("/"); else navigate(item.path); };
+              const go = () => { triggerHaptic("light"); if (item.isCreate) setPublishMenuOpen(true); else if (item.isHive) openHiveApp(); else navigate(item.path); };
               return (
                 <button
                   key={item.id}
@@ -191,7 +191,10 @@ const MobileBottomNav = () => {
                         <Icon className="w-4 h-4 text-foreground/75" strokeWidth={2} />
                       </span>
                     ) : item.isHive ? (
-                      <HiveLogo className="w-[24px] h-[24px] drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)] transition-transform duration-200 group-hover:scale-110" />
+                      <span className="flex flex-col items-center justify-center -my-1" data-testid="nav-hive-cell">
+                        <HiveLogo className="w-[22px] h-[22px] drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)] transition-transform duration-200 group-hover:scale-110" />
+                        <span className="mt-[1px] text-[8px] leading-none font-bold tracking-wide text-foreground/80" data-testid="nav-hive-label">HIVE</span>
+                      </span>
                     ) : item.showAvatar && user?.avatar_url ? (
                       <span className={`block w-6 h-6 rounded-full overflow-hidden ${active ? 'ring-2 ring-zinc-600/70 dark:ring-zinc-200/70 ring-offset-1 ring-offset-background' : ''}`}>
                         <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />

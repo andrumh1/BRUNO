@@ -9,7 +9,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 export const HiveQuickCard = ({ className = "" }) => (
   <button
     type="button"
-    onClick={() => { triggerHaptic("light"); openHiveApp("/"); }}
+    onClick={() => { triggerHaptic("light"); openHiveApp(); }}
     className={`group w-full flex items-center gap-3 px-3.5 py-3 rounded-2xl text-left bg-[#F4B701]/10 dark:bg-[#F4B701]/[0.08] border border-[#F4B701]/40 backdrop-blur-xl shadow-[0_8px_24px_-14px_rgba(244,183,1,0.6)] transition-[transform,box-shadow,background-color] duration-200 hover:bg-[#F4B701]/15 hover:shadow-[0_12px_28px_-14px_rgba(244,183,1,0.8)] active:scale-[0.99] ${className}`}
     aria-label={__t("Abrir HIVE")}
     data-testid="profile-open-hive-card"
