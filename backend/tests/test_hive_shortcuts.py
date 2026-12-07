@@ -21,18 +21,21 @@ def test_openid_configuration():
     assert d.get("authorization_endpoint")
 
 
-# Brand asset
-def test_hive_logo_asset():
-    r = requests.get(f"{BASE_URL}/brand/hive-icon-3d-128.png", timeout=20)
+# Brand assets (official owner icon)
+import pytest
+
+@pytest.mark.parametrize("path,min_size", [("hive-icon.png", 1_000_000), ("hive-icon-512.png", 10_000), ("hive-icon-128.png", 1_000)])
+def test_hive_logo_assets(path, min_size):
+    r = requests.get(f"{BASE_URL}/brand/{path}", timeout=30)
     assert r.status_code == 200
     assert r.headers.get("content-type", "").startswith("image/png")
-    assert len(r.content) > 100
+    assert len(r.content) > min_size
 
 
-def test_hive_logo_large_asset():
-    r = requests.get(f"{BASE_URL}/brand/hive-icon-3d.png", timeout=20)
-    assert r.status_code == 200
-    assert r.headers.get("content-type", "").startswith("image/png")
+@pytest.mark.parametrize("path", ["hive-icon-3d.png", "hive-icon-3d-128.png"])
+def test_old_3d_assets_removed(path):
+    r = requests.get(f"{BASE_URL}/brand/{path}", timeout=20)
+    assert r.status_code == 404 or not r.headers.get("content-type", "").startswith("image/png")
 
 
 # HIVE relay status
