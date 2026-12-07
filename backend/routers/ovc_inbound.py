@@ -245,6 +245,18 @@ async def hive_link(chat_id: Optional[str] = None, user=Depends(get_current_user
     return {"url": f"{base}/chat", "mode": "inbox", "handle": None}
 
 
+@router.get("/hive/unread")
+async def hive_unread(user=Depends(get_current_user)):
+    """Respuestas llegadas desde HIVE que aún no leí (badge de la celda HIVE): mensajes de otros con origen HIVE y sin mi lectura."""
+    chat_ids = [c["id"] for c in await db.chats.find({"participants": user.id}, {"_id": 0, "id": 1}).to_list(5000)]
+    if not chat_ids:
+        return {"count": 0, "chats": 0, "last_at": None}
+    q = {"chat_id": {"$in": chat_ids}, "sender_id": {"$ne": user.id}, "read_by": {"$nin": [user.id]}, "is_deleted": {"$ne": True},
+         "$or": [{"source_app": SOURCE_HIVE}, {"via_app": SOURCE_HIVE}]}
+    rows = await db.messages.find(q, {"_id": 0, "chat_id": 1, "created_at": 1}).sort("created_at", -1).limit(500).to_list(500)
+    return {"count": len(rows), "chats": len({r["chat_id"] for r in rows}), "last_at": rows[0]["created_at"] if rows else None}
+
+
 @router.get("/outbox/mine")
 async def outbox_mine(limit: int = 20, user=Depends(get_current_user)):
     """Mis mensajes relevados hacia HIVE (evidencia del envío saliente), sin secretos."""

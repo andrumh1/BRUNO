@@ -157,13 +157,12 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const openInHive = async () => {
     setHiveLoading(true);
     const win = reserveHiveTab();
-    const link = axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } }).then((r) => r.data).catch(() => null);
+    const link = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } }).then((r) => r.data).catch(() => null);
     try {
-      sendToHiveTab(win, await hiveAuthorizeUrl());  // HIVE ya logueado con tu usuario de BRUNO
-      const l = await link;
-      brunoToast.success(__t("Abriendo HIVE"), { description: l?.mode === "conversation" ? __t("Misma conversación en HIVE") : __t("Bandeja de HIVE con tu @contacto como pista") });
+      sendToHiveTab(win, await hiveAuthorizeUrl({ returnTo: "/", openHandle: link?.handle }));  // HIVE ya logueado con tu usuario de BRUNO
+      brunoToast.success(__t("Abriendo HIVE"), { description: link?.mode === "conversation" ? __t("Misma conversación en HIVE") : __t("Bandeja de HIVE con tu @contacto como pista") });
     } catch {
-      sendToHiveTab(win, (await link)?.url || `${HIVE_URL}/chat`);
+      sendToHiveTab(win, link?.url || `${HIVE_URL}/chat`);
     } finally { setHiveLoading(false); }
   };
   const messagesEndRef = useRef(null);

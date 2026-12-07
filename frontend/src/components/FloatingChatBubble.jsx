@@ -86,6 +86,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
     try {
       const r = await axios.get(`${API}/chats/${chat.id}/messages?limit=50`, { headers: { Authorization: `Bearer ${token}` } });
       setMessages(r.data);
+      window.dispatchEvent(new CustomEvent("bruno:messages-read", { detail: { chat_id: chat.id } }));
     } catch (e) { /* ignore */ }
     finally { setLoading(false); }
   }, [chat?.id, token]);
@@ -181,11 +182,11 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
   const openInHive = async () => {
     setHiveLoading(true);
     const win = reserveHiveTab();
+    const link = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } }).then((r) => r.data).catch(() => null);
     try {
-      sendToHiveTab(win, await hiveAuthorizeUrl());  // HIVE ya logueado con tu usuario de BRUNO
+      sendToHiveTab(win, await hiveAuthorizeUrl({ returnTo: "/", openHandle: link?.handle }));  // HIVE ya logueado con tu usuario de BRUNO
     } catch {
-      const r = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
-      sendToHiveTab(win, r?.data?.url || `${HIVE_URL}/chat`);
+      sendToHiveTab(win, link?.url || `${HIVE_URL}/chat`);
     } finally { setHiveLoading(false); }
   };
 
@@ -503,6 +504,7 @@ const FloatingChatBubble = () => {
           try {
             const data = JSON.parse(event.data);
             if (data.type === "new_message") {
+              if (data.message?.source_app === "hive" || data.message?.via_app === "hive") window.dispatchEvent(new CustomEvent("bruno:chat-message", { detail: data.message }));
               setChats(prev => {
                 const updated = prev.map(c => c.id === data.message.chat_id
                   ? { ...c, last_message: data.message, last_message_at: data.message.created_at, unread_count: (c.unread_count || 0) + 1 } : c

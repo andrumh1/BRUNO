@@ -41,6 +41,8 @@ import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import SeriesHighlights from "@/components/series/SeriesHighlights";
 import ProfileTabs from "@/components/profile/ProfileTabs";
 import { t as __t, getLanguage } from "@/contexts/LanguageContext";
+import { HiveLogo } from "@/components/hive/HiveLogo";
+import { openHiveChatWith } from "@/lib/hive";
 import { CommunityPanel } from "@/components/community/CommunityPanel";
 import { TopFansStrip } from "@/components/community/TopFansStrip";
 import { GroupsStrip } from "@/components/community/GroupsStrip";
@@ -354,6 +356,9 @@ const UserProfilePage = () => {
               <div className="flex items-center gap-1.5 sm:gap-2 ml-auto max-w-full flex-wrap justify-end" data-testid="profile-actions">
                 <Button variant="ghost" size="icon" onClick={handleStartChat} title={__t("Mensaje")} data-testid="profile-chat-btn">
                   <Mail className="w-5 h-5" />
+                </Button>
+                <Button variant="ghost" size="icon" onClick={() => openHiveChatWith(profile.username || profile.handle)} title={__t("Escribir en HIVE")} aria-label={__t("Escribir en HIVE")} className="hover:bg-[#F4B701]/15" data-testid="profile-hive-chat-btn">
+                  <HiveLogo className="w-[22px] h-[22px]" />
                 </Button>
                 <Button variant="ghost" size="icon" onClick={() => setLocShareOpen(true)} title={__t("Compartir ubicación")} data-testid="profile-share-location-btn">
                   <MapPin className="w-5 h-5" />

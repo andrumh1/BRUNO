@@ -12,11 +12,20 @@ export const HIVE_LOGO_ORIGINAL = "/brand/hive-icon.png";
 // solo (consentimiento únicamente la primera vez) → HIVE recibe el code en /auth/callback y aterriza ya logueado con ese @usuario.
 // Entrar desde BRUNO siempre manda al usuario activo en BRUNO (si HIVE tenía otro usuario, se sustituye); si no hay sesión en
 // BRUNO, BRUNO pide iniciar sesión y continúa el flujo. Si HIVE no responde, se abre su pantalla de login como respaldo.
-export async function hiveAuthorizeUrl() {
+//
+// Contrato de aterrizaje (lo envía BRUNO desde ya; HIVE lo honra cuando lo implemente — hoy lo ignora y aterriza en su bandeja):
+//   body.return_to   ruta relativa dentro de HIVE a la que volver tras el callback (p. ej. "/").
+//   body.open_handle "@usuario" cuyo hilo debe abrirse al aterrizar (HIVE ya soporta localStorage.hive_open_handle en su bandeja).
+const cleanHandle = (h) => String(h || "").replace(/^@/, "").trim().toLowerCase().replace(/[^a-z0-9_.]/g, "");
+
+export async function hiveAuthorizeUrl({ returnTo = "/", openHandle = null } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
+  const body = { mode: "redirect", return_to: returnTo };
+  const h = cleanHandle(openHandle);
+  if (h) body.open_handle = `@${h}`;
   try {
-    const r = await fetch(`${HIVE_URL}/api/auth/bruno/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "redirect" }), signal: ctrl.signal });
+    const r = await fetch(`${HIVE_URL}/api/auth/bruno/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
     if (!r.ok) throw new Error(`hive start ${r.status}`);
     const data = await r.json();
     if (!data?.authorize_url) throw new Error("hive start: sin authorize_url");
@@ -43,5 +52,16 @@ export async function openHiveApp() {
     sendToHiveTab(win, await hiveAuthorizeUrl());
   } catch {
     sendToHiveTab(win, `${HIVE_URL}/login`);
+  }
+}
+
+// «Escribir en HIVE» a un @usuario: HIVE logueado y, cuando HIVE honre el contrato, con ese hilo abierto.
+export async function openHiveChatWith(handle) {
+  const win = reserveHiveTab();
+  const h = cleanHandle(handle);
+  try {
+    sendToHiveTab(win, await hiveAuthorizeUrl({ returnTo: "/", openHandle: h }));
+  } catch {
+    sendToHiveTab(win, h ? `${HIVE_URL}/u/${h}` : `${HIVE_URL}/login`);
   }
 }

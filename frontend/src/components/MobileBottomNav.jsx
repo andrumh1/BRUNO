@@ -28,6 +28,7 @@ const MobileBottomNav = () => {
   const { open: openCamera, isOpen: cameraOpen } = useBrunoCamera();
   const [publishMenuOpen, setPublishMenuOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [hiveUnread, setHiveUnread] = useState(0);
 
   // Contador real de notificaciones (se refresca al navegar, cada 30 s y con eventos realtime)
   useEffect(() => {
@@ -38,6 +39,20 @@ const MobileBottomNav = () => {
     const iv = setInterval(load, 30000);
     window.addEventListener("bruno:notification", load);
     return () => { alive = false; clearInterval(iv); window.removeEventListener("bruno:notification", load); };
+  }, [token, location.pathname]);
+
+  // Respuestas llegadas desde HIVE sin leer (badge de la celda HIVE): cada 45 s, al volver a la pestaña y con cada mensaje nuevo
+  useEffect(() => {
+    if (!token) { setHiveUnread(0); return; }
+    let alive = true;
+    const load = () => axios.get(`${API}/ovc/hive/unread`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => { if (alive) setHiveUnread(r.data?.count || 0); }).catch(() => {});
+    load();
+    const iv = setInterval(load, 45000);
+    const onVis = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("bruno:chat-message", load);
+    window.addEventListener("bruno:messages-read", load);
+    return () => { alive = false; clearInterval(iv); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("bruno:chat-message", load); window.removeEventListener("bruno:messages-read", load); };
   }, [token, location.pathname]);
   
   const hiddenPaths = ['/login', '/register', '/landing', '/website', '/bruno', '/sso/', '/choose-username', '/stories/', '/servicios/'];
@@ -191,9 +206,12 @@ const MobileBottomNav = () => {
                         <Icon className="w-4 h-4 text-foreground/75" strokeWidth={2} />
                       </span>
                     ) : item.isHive ? (
-                      <span className="flex flex-col items-center justify-center -my-1" data-testid="nav-hive-cell">
+                      <span className="relative flex flex-col items-center justify-center -my-1" data-testid="nav-hive-cell">
                         <HiveLogo className="w-[22px] h-[22px] drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)] transition-transform duration-200 group-hover:scale-110" />
                         <span className="mt-[1px] text-[8px] leading-none font-bold tracking-wide text-foreground/80" data-testid="nav-hive-label">HIVE</span>
+                        {hiveUnread > 0 && (
+                          <span className="absolute -top-1 -right-2.5 min-w-[14px] h-3.5 px-0.5 bg-[#F4B701] text-[#2a2a2a] rounded-full flex items-center justify-center text-[8px] leading-none font-bold shadow-[0_0_0_1.5px_rgba(255,255,255,0.9)] dark:shadow-[0_0_0_1.5px_rgba(0,0,0,0.6)] animate-[pulse_2.4s_ease-in-out_2]" title={__t("Respuestas nuevas desde HIVE")} data-testid="nav-hive-badge">{hiveUnread > 99 ? "99+" : hiveUnread}</span>
+                        )}
                       </span>
                     ) : item.showAvatar && user?.avatar_url ? (
                       <span className={`block w-6 h-6 rounded-full overflow-hidden ${active ? 'ring-2 ring-zinc-600/70 dark:ring-zinc-200/70 ring-offset-1 ring-offset-background' : ''}`}>
