@@ -1,0 +1,44 @@
+{
+  "summary": "Tested Sign in with Apple (backend contract plus hiding the web button), account deletion (API and UI end to end) and login/IAP regression. Backend: 8/8 pytest pass against the public URL. Frontend: login and register correctly hide the Apple button, and Google is still there. In the deletion UI, steps 1 and 2 work (counts, ELIMINAR + password gating, wrong password shows 'Contraseña incorrecta' and nothing is deleted). One HIGH bug: after a successful deletion, the step-3 screen 'Tu cuenta fue eliminada' (delete-step-done) never shows. The user is sent straight to /login. The account itself IS deleted on the server.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DeleteAccountPage doDelete()", "issue": "Step 3 never shows. clearSession() is called before setStep(3). It emits a session change, AuthContext.user becomes null, and ProtectedRoute on /settings/delete-account redirects to /login, unmounting the page. So delete-step-done and delete-done-btn are never seen. Reproduced: tdelui71611, ELIMINAR + correct password → landed on /login right away. The API confirmed the account was deleted (login 401, handle taken).", "selector": "[data-testid='delete-step-done']", "priority": "HIGH"},
+      {"component": "LoginPage account picker (rememberedAccounts)", "issue": "After the deletion, /login still lists the deleted account under 'Choose your account' (TEST_tdelui71611 @tdelui71611). clearSession only drops the token (dropAccountToken). It does not call forgetAccount(uid).", "selector": "[data-testid='picked-account']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/settings/delete-account step 1 (390x844)", "issues": ["The 'Cancel' button (delete-cancel-btn) sits under the floating bottom nav and the bear/HIVE floating buttons, so it is hard to see or tap. Add bottom padding (pb-28) or hide the nav on this page."]},
+      {"screen": "/settings/delete-account step 2 (EN locale)", "issues": ["The backend error 'Contraseña incorrecta' shows in Spanish while the UI is in English. Wrap it with __t() or map the status codes to translated strings."]}
+    ]
+  },
+  "verified_ok": [
+    "GET /api/auth/apple/config → native_enabled true, native_client_id com.brunocard.app, web_enabled false",
+    "POST /api/auth/apple/challenge: web → 503, android → 400, ios → 200 with nonce and state",
+    "POST /api/auth/apple/login with a garbage id_token → 401. A second try with the same nonce → 401",
+    "/api/auth/apple/status and /link → 401 without auth",
+    "/login: login-google-btn present, no login-apple-btn. /register: no register-apple-btn",
+    "Deletion API: wrong confirm text → 400. Missing password → 400. Wrong password → 401 'Contraseña incorrecta' and the account stays. OK → 200 with username_retired. Afterwards: /auth/me with the old token → 401, profile → 404 (another user's token), login → 401, register with the same @ → 400/409, username/check → taken",
+    "Settings → settings-delete-account → /settings/delete-account. Step 1 shows the preview list with counts, the 'blocked forever' text and @username. Step 2 shows confirm-text and password. The execute button stays disabled until ELIMINAR and a password are entered",
+    "Regression: testa.qa logs in through the UI and reaches /my-profile → feed (/reels). newtest@bruno.com logs in OK but is sent to /choose-username because that account has no @ (existing state, not changed)",
+    "GET /api/iap/catalog with a normal user → 404 feature_off"
+  ],
+  "test_report_links": ["/app/backend/tests/test_apple_deletion_public.py", "/app/test_reports/pytest/pytest_apple_deletion_public.xml"],
+  "action_items": [
+    "DeleteAccountPage.jsx: show step 3 BEFORE the session is torn down. Option A: setResult + setStep(3) only, and call clearSession() in the delete-done-btn handler (the server session is already revoked). Option B: let the page render outside ProtectedRoute after deletion, e.g. a done flag in sessionStorage or navigate to a public /account-deleted route.",
+    "After a successful deletion, also call forgetAccount(user.id) (rememberedAccounts) so the deleted account is not offered on /login",
+    "Add bottom padding to DeleteAccountPage so the Cancel button is clear of the floating bottom nav",
+    "Translate the backend error strings on DeleteAccountPage"
+  ],
+  "critical_code_review_comments": [
+    "DeleteAccountPage preview fetch: on error it falls back to requires_password:true. Fine, but no loading or error state is shown (the counts show '…' forever).",
+    "Row testid is built with label.toLowerCase().replace(/[^a-z]+/g,'-'), so testids change with locale (es 'Publicaciones' vs en 'posts'). Use stable keys."
+  ],
+  "updated_files": ["/app/backend/tests/test_apple_deletion_public.py (new)"],
+  "success_rate": {"backend": "100%", "frontend": "85%"},
+  "seed_data_creation": "Created QA users through the API and deleted each one through the real deletion flow: tdelprobe1x, tdel*/tobs*/tiap* (pytest) and tdelui71611 (UI). Their handles are now permanently retired, which is expected. No existing accounts were changed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "New users see a welcome tour ('Skip tour' text) that blocks clicks. Dismiss it before clicking settings-delete-account. Login uses @username (testa.qa / Prueba1234!). newtest@bruno.com has no @ and goes to /choose-username. Do not pick a username for it. To retest step 3, register a fresh user with platform:'native' and run the UI flow.",
+  "rca of the issue": "doDelete() calls clearSession() and then setStep(3). clearSession emits → AuthContext.user = null → <ProtectedRoute> on /settings/delete-account renders a redirect to /login, which unmounts DeleteAccountPage before step 3 paints. Repro: register a user, log in through the UI, open Settings → Delete my account → Continue → ELIMINAR + password → you land on /login with no confirmation screen. Fix: defer clearSession until delete-done-btn, or move the done screen to a public route."
+}

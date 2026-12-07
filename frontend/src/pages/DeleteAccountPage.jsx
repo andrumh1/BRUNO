@@ -3,11 +3,12 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, ShieldAlert, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, ShieldAlert, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { clearSession } from "@/lib/session";
+import { forgetAccount } from "@/lib/rememberedAccounts";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -25,7 +26,6 @@ export default function DeleteAccountPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState(null);
 
   useEffect(() => {
     if (!token) return;
@@ -38,12 +38,13 @@ export default function DeleteAccountPage() {
     setLoading(true); setError("");
     try {
       const r = await axios.post(`${API}/account/delete`, { confirm_text: confirmText.trim(), password: password || null }, { headers: { Authorization: `Bearer ${token}` }, withCredentials: true });
-      setResult(r.data);
+      sessionStorage.setItem("bruno_account_deleted", "1");  // los 401 posteriores no deben mostrar «sesión expirada»
+      await forgetAccount(user?.id);  // ya no aparece en «Elige tu cuenta»
       clearSession();  // la sesión ya no existe en el servidor
-      setStep(3);
+      window.location.replace(`/cuenta-eliminada?u=${encodeURIComponent(r.data?.username_retired || "")}`);  // carga limpia: ningún guard de sesión puede desviar la pantalla final
     } catch (e) {
       const d = e?.response?.data?.detail;
-      setError(typeof d === "string" ? d : __t("No se pudo eliminar la cuenta. Inténtalo de nuevo."));
+      setError(typeof d === "string" ? __t(d) : __t("No se pudo eliminar la cuenta. Inténtalo de nuevo."));
     } finally { setLoading(false); }
   };
 
@@ -51,8 +52,8 @@ export default function DeleteAccountPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="max-w-md mx-auto px-4 py-6 space-y-5" data-testid="delete-account-page">
-        {step !== 3 && (
+      <div className="max-w-md mx-auto px-4 pt-6 pb-32 space-y-5" data-testid="delete-account-page">
+        {(
           <button type="button" onClick={() => (step === 2 ? setStep(1) : navigate(-1))} className="inline-flex items-center gap-1 text-sm text-muted-foreground" data-testid="delete-back-btn"><ArrowLeft className="w-4 h-4" /> {__t("Volver")}</button>
         )}
 
@@ -102,15 +103,6 @@ export default function DeleteAccountPage() {
           </section>
         )}
 
-        {step === 3 && (
-          <section className="text-center space-y-4 pt-10" data-testid="delete-step-done">
-            <span className="mx-auto w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-600 flex items-center justify-center"><CheckCircle2 className="w-8 h-8" /></span>
-            <h1 className="text-xl font-bold">{__t("Tu cuenta fue eliminada")}</h1>
-            <p className="text-sm text-muted-foreground">{__t("Tu perfil, tu contenido y tus sesiones ya no existen.")}{result?.username_retired ? ` ${__t("El @usuario")} @${result.username_retired} ${__t("queda bloqueado para siempre.")}` : ""}</p>
-            <p className="text-xs text-muted-foreground">{__t("Gracias por haber estado en BRUNO.")}</p>
-            <Button className="rounded-full" onClick={() => { window.location.replace("/login"); }} data-testid="delete-done-btn">{__t("Ir al inicio")}</Button>
-          </section>
-        )}
       </div>
     </div>
   );

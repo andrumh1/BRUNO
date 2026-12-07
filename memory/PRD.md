@@ -2368,3 +2368,21 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Testing iteration_166: backend 10/10; UI OK. El «bug» de open_handle con display name es dato de prueba: ese usuario tiene username literal "Test User" en la BD.
 - 2026-12-07 (edición visual) · Burbuja flotante de chat: el icono es ahora el logo oficial de HIVE (estado normal y minimizado; `chat-bubble-hive-logo` / `chat-bubble-min-hive-logo`), sin mini-insignia; tocarla sigue abriendo la lista de chats. SW v16.
 - 2026-12-07 (ediciones visuales) · (1) Celda HIVE RETIRADA de la barra inferior (vuelve a 7 celdas); el acceso HIVE vive dentro del chat: `components/hive/HiveChatShortcut.jsx` (pill + badge de respuestas HIVE, hook `hooks/useHiveUnread.js`) en la cabecera de la lista de chats (`chat-list-open-hive`) y en el popup de la burbuja flotante (`floating-chat-list-open-hive`). (2) Burbuja oficial de BRUNO («burbuja.png» del dueño, cristal con el oso naranja): `public/bruno-bubble.png` (original) y `bruno-bubble-512.png` → icono de la burbuja IA flotante (4 estados en `FloatingBubbles.jsx`); favicon.ico/favicon-256.png (transparente) y apple-touch-icon/bruno-app-icon-192/512 (fondo crema #F9F1EA con zona segura maskable) regenerados; index.html y manifest.json `?v=12`; SW v17.
+
+
+## 2026-12-07 · Sign in with Apple + Eliminar cuenta + StoreKit 2 (Preview; el dueño publica)
+- **Sign in with Apple** (extiende el auth propio, sin segundo login): `backend/services/apple_signin.py` (JWKS Apple, iss/aud/exp, nonce de un solo uso, state web) y `backend/routers/auth_apple.py`
+  (`GET /api/auth/apple/config`, `POST /challenge`, `POST /login`, `POST /link`, `GET /status`). Reglas: apple_sub conocido → entra; correo REAL ya registrado → `link_required` y se vincula SOLO tras iniciar sesión
+  en esa cuenta (misma persona); relay/nuevo → cuenta nueva que elige su @ una vez (/choose-username). Índice único parcial `users.apple_sub`.
+  Frontend: `lib/appleLogin.js`, `components/auth/AppleSignInButton.jsx` (login-apple-btn / register-apple-btn; iOS nativo con @capacitor-community/apple-sign-in; web solo si hay Services ID),
+  `App.entitlements` con `com.apple.developer.applesignin`, ruta pública `/auth/apple/callback`. Vínculo pendiente se completa en `AuthContext.login`.
+  Config: `APPLE_SIGNIN_BUNDLE_ID` (cae a `APPLE_IAP_BUNDLE_ID`), `APPLE_SIGNIN_SERVICES_ID` (web). Return URL web = `<origen>/auth/apple/callback`.
+- **Eliminar mi cuenta** (Ajustes → Eliminar mi cuenta → `/settings/delete-account`): `services/account_deletion.py` (borra contenido/credenciales/sesiones/SSO, anonimiza mensajes y registros ajenos,
+  conserva libros/Octo/pagos/derechos sin identidad, lápida en `users`, `retired_handles` bloquea el @ para siempre — `utils/handles.py` lo respeta). Endpoints `GET /api/account/delete/preview`,
+  `POST /api/account/delete {confirm_text:"ELIMINAR", password?}` (contraseña obligatoria si la cuenta tiene). Pantalla final pública `/cuenta-eliminada` (`AccountDeletedPage.jsx`), nav oculta en esas rutas,
+  `ApiStatusBanner` no muestra «sesión expirada» tras el borrado. Perfil público 404, login bloqueado, token viejo 401.
+- **StoreKit 2**: ya existía (routers/store_billing.py, services/store_billing.py, store_apple.py, native/storeBilling.js, useStoreBilling.js, RestorePurchasesRow). Consumibles `bruno.template.premium` (US$3) y
+  `bruno.activation.cardtype` (US$5); verificación JWS + App Store Server API; notificaciones V2 en `POST /api/iap/apple/notifications` (prod: https://brunocard.com/api/iap/apple/notifications);
+  REFUND/REVOKE revocan por `entitlements`. Flag `native_store_billing` sigue APAGADO. Claves IAP guardadas (tarjeta segura) y verificadas contra App Store Server API Sandbox (auth OK; 4040007 = falta URL Sandbox de notificaciones en App Store Connect). Services ID web `com.brunocard.web` guardado → botón Apple visible en web.
+- Tests: `backend/tests/test_apple_signin_and_deletion.py` (8 ✓), testing agent iteration_167 (borrado UI ✓ tras fix de pantalla final).
+- Pendiente del dueño: Services ID web con dominio brunocard.com + Return URL https://brunocard.com/auth/apple/callback; URL de notificaciones V2 Sandbox/Prod en App Store Connect; productos consumibles en App Store Connect; `npx cap sync ios` y capability Sign in with Apple en Xcode; pruebas Sandbox en dispositivo.

@@ -38,7 +38,7 @@ const MobileBottomNav = () => {
     return () => { alive = false; clearInterval(iv); window.removeEventListener("bruno:notification", load); };
   }, [token, location.pathname]);
   
-  const hiddenPaths = ['/login', '/register', '/landing', '/website', '/bruno', '/sso/', '/choose-username', '/stories/', '/servicios/'];
+  const hiddenPaths = ['/login', '/register', '/landing', '/website', '/bruno', '/sso/', '/choose-username', '/stories/', '/servicios/', '/settings/delete-account', '/cuenta-eliminada'];
   const shouldHide = hiddenPaths.some(path => location.pathname.startsWith(path)) || 
                      location.pathname.match(/^\/lives\/[^/]+$/) ||
                      location.pathname.startsWith('/chat/');

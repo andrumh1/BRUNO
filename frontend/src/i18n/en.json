@@ -6026,5 +6026,8 @@
   "El @usuario": "The username",
   "queda bloqueado para siempre.": "is blocked forever.",
   "Gracias por haber estado en BRUNO.": "Thank you for being part of BRUNO.",
-  "No se pudo eliminar la cuenta. Inténtalo de nuevo.": "The account could not be deleted. Please try again."
+  "No se pudo eliminar la cuenta. Inténtalo de nuevo.": "The account could not be deleted. Please try again.",
+  "Contraseña incorrecta": "Incorrect password",
+  "Escribe tu contraseña para confirmar": "Enter your password to confirm",
+  "La cuenta ya fue eliminada": "The account has already been deleted"
 }

@@ -13,7 +13,10 @@ export default function ApiStatusBanner() {
     const ok = () => setDown(null);
     const offline = () => setDown('offline');
     const online = () => setDown((d) => (d === 'offline' ? null : d));
-    const expired = () => { brunoToast.error('Tu sesión expiró. Inicia sesión de nuevo.'); navigate('/login', { replace: true }); };
+    const expired = () => {
+      if (sessionStorage.getItem('bruno_account_deleted')) return; // la cuenta se acaba de eliminar: se muestra la pantalla final, no «sesión expirada»
+      brunoToast.error('Tu sesión expiró. Inicia sesión de nuevo.'); navigate('/login', { replace: true });
+    };
     window.addEventListener('bruno:api-unreachable', unreachable);
     window.addEventListener('bruno:api-ok', ok);
     window.addEventListener('offline', offline);
