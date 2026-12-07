@@ -148,3 +148,8 @@
 - Script QA: `cd /app/backend && python3 tests/qa_community.py` (67 checks; registra una cuenta nueva qa.comm.<tag>@brunoqa.com por corrida para límites <24h; restaura palabras prohibidas al final)
 - Reel QA con comentarios: /reels/15ef2597-1935-42cd-b5c6-552ab43ab44c (de @viewerdos) · B-Card con sección de comentarios: /c/b74c7ca6-81f1-4cd0-8adf-1129ad14b129
 - Fase 2 (2026-12-06): grupo demo /g/551c5140-78ff-4e3b-b20b-1258cd9ea101 (dueño @viewerdos, con aprobación; @viewer.tres pendiente). Script QA: `python3 tests/qa_groups.py` (45 checks; baja temporalmente groups_min_followers a 1 y lo restaura a 100).
+
+## Cuentas QA en PRODUCCIÓN (brunocard.com) — creadas 2026-12-07 para la prueba en vivo del SSO HIVE (borrables desde admin)
+- @qa_bruno_sso / QaHive-2026!x  (email qa_bruno_sso@qa.brunocard.com)
+- @qa_bruno_sso2 / QaHive-2026!x (email qa_bruno_sso2@qa.brunocard.com) · chat directo entre ambas: b67b0aa4-a57b-4fa5-8645-2dfcc6b8cedc
+- Script: cd /app/backend && QA_PASS='QaHive-2026!x' LIVE_BASE=https://brunocard.com python3 tests/live_hive_sso.py

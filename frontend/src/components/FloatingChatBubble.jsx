@@ -10,7 +10,7 @@ import axios from "axios";
 import {
   MessageCircle, X, Minimize2, Send, ArrowLeft, Search, Plus, BellOff,
   Phone, Video, Paperclip, Check, CheckCheck, Loader2, Mic, MicOff,
-  File, Play, Pause, MapPin
+  File, Play, Pause, MapPin, Hexagon
 } from "lucide-react";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
@@ -174,6 +174,19 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
   });
 
   const [showLocationSheet, setShowLocationSheet] = useState(false);
+  const [hiveLoading, setHiveLoading] = useState(false);
+  // HIVE (hivemsn.com): mismo botón que en la página de chat — misma conversación si la sincronía lo permite; si no, su bandeja con el @contacto.
+  const openInHive = async () => {
+    setHiveLoading(true);
+    const win = window.open("", "_blank", "noopener,noreferrer");
+    try {
+      const r = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } });
+      const url = r.data?.url || "https://hivemsn.com/chat";
+      if (win) win.location.href = url; else window.open(url, "_blank", "noopener,noreferrer");
+    } catch {
+      if (win) win.location.href = "https://hivemsn.com/chat";
+    } finally { setHiveLoading(false); }
+  };
 
   if (isMinimized) {
     return (
@@ -231,6 +244,16 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
           <p className="text-xs font-semibold truncate hover:text-primary transition-colors">{participant.display_name || participant.username}</p>
           <p className="text-[10px] text-green-500">{__t("En linea")}</p>
         </Link>
+        <button
+          onClick={(e) => { e.stopPropagation(); openInHive(); }}
+          disabled={hiveLoading}
+          className="p-1 hover:bg-orange-100 dark:hover:bg-orange-900/30 rounded-full disabled:opacity-60"
+          title={__t("Abrir en HIVE")}
+          aria-label={__t("Abrir en HIVE")}
+          data-testid="floating-chat-open-hive"
+        >
+          {hiveLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-500" /> : <Hexagon className="w-3.5 h-3.5 text-orange-500" strokeWidth={2.4} />}
+        </button>
         <button
           onClick={(e) => { e.stopPropagation(); setShowLocationSheet(true); }}
           className="p-1 hover:bg-purple-100 dark:hover:bg-purple-900/30 rounded-full"

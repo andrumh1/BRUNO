@@ -1,5 +1,5 @@
-// BRUNO Service Worker v11 — PWA install prompt + cache refresh (auto-recarga al publicar)
-const SW_VERSION = 'v11';
+// BRUNO Service Worker v12 — PWA install prompt + cache refresh (auto-recarga al publicar)
+const SW_VERSION = 'v12';
 const CACHE_NAME = 'bruno-' + SW_VERSION;
 
 const NEVER_CACHE = ['/api/', '/ws/', 'chrome-extension', '/sockjs-node'];
