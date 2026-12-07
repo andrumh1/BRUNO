@@ -1,6 +1,6 @@
 /* Hoja del visitante para una subtarjeta: identidad (cuenta BRUNO o invitado con nombre y teléfono), estado real y flujo por tipo. */
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Loader2, LogIn } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";

@@ -16,6 +16,8 @@ _cache: dict = {"key": None, "verifier": None, "client": None}
 
 
 def _get(k: str) -> str:
+    if k == "APPLE_IAP_PRIVATE_KEY":  # el dueño guarda la .p8 como APPLE_IAP_PRIVATE_KEY_P8 (alias)
+        return (os.environ.get("APPLE_IAP_PRIVATE_KEY_P8") or os.environ.get(k) or "").strip().replace("\\n", "\n")
     return (os.environ.get(k) or "").strip()
 
 

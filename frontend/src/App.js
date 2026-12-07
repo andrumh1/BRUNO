@@ -238,6 +238,7 @@ function AppRouter() {
       {/* Public routes */}
       <Route path="/" element={<Navigate to="/reels" replace />} />
       <Route path="/choose-username" element={<ChooseUsernamePage />} />
+      <Route path="/auth/apple/callback" element={<div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground" data-testid="apple-callback-page">Puedes cerrar esta ventana y volver a BRUNO.</div>} />
       <Route path="/settings/phone" element={<ProtectedRoute><PhonePage /></ProtectedRoute>} />
       <Route path="/stories/:storyId" element={<StoryPage />} />
       <Route path="/feed" element={<Navigate to="/reels" replace />} />

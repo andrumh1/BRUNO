@@ -92,6 +92,12 @@ export function AuthProvider({ children }) {
     if (keepSession) { try { await rememberAccount(userData, refreshToken); } catch { /* ignore */ } }
     setIsLoading(false);
     await refreshUser(userToken);
+    // Apple: si veníamos de «Continuar con Apple» con un correo ya registrado, esta sesión demuestra que es la misma persona → vincular
+    try {
+      const { completePendingAppleLink } = await import("@/lib/appleLogin");
+      const linked = await completePendingAppleLink(userToken);
+      if (linked?.ok) { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.success("Apple vinculado a tu cuenta", { description: "Desde ahora puedes entrar con Apple con tu mismo @usuario." }); }
+    } catch { /* la vinculación nunca bloquea el login */ }
   };
 
   const updateUser = async (updates) => {

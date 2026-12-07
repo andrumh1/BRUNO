@@ -1607,7 +1607,7 @@ async def get_user_public_profile(user_id: str, request: Request = None, current
     """Get public profile of a user"""
     # Get user
     user = await db.users.find_one({"id": user_id}, {"_id": 0, "hashed_password": 0})
-    if not user:
+    if not user or user.get("is_deleted"):
         raise HTTPException(status_code=404, detail="User not found")
     
     # Get profile

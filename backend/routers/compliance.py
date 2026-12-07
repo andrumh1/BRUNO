@@ -3,7 +3,7 @@ Compliance Router - Handles account deletion, reports, and data export
 Required for Apple App Store compliance
 """
 
-from fastapi import APIRouter, HTTPException, Depends, Header
+from fastapi import APIRouter, HTTPException, Depends, Header, Response
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone, timedelta
@@ -27,7 +27,7 @@ class ReportRequest(BaseModel):
     additional_info: Optional[str] = ""
 
 class DeleteAccountRequest(BaseModel):
-    password: str
+    password: Optional[str] = None
     confirm_text: str
 
 # Helper to get current user from token
@@ -91,103 +91,66 @@ async def get_my_reports(current_user: dict = Depends(get_current_user_from_toke
     return reports
 
 # ============================================
-# ACCOUNT DELETION
+# ACCOUNT DELETION (Apple 5.1.1(v)): explicación → confirmación reforzada → borrado real e irreversible
 # ============================================
 
-@router.delete("/api/profile/delete-account")
-async def delete_account(
-    request: DeleteAccountRequest,
-    current_user: dict = Depends(get_current_user_from_token)
-):
-    """Delete user account and all associated data - Required by Apple"""
-    if db is None:
-        raise HTTPException(status_code=500, detail="Database not configured")
-    
-    if request.confirm_text != "ELIMINAR MI CUENTA":
-        raise HTTPException(status_code=400, detail="Confirmation text incorrect")
-    
-    # Verify password
+class DeleteAccountBody(BaseModel):
+    confirm_text: str
+    password: Optional[str] = None
+    reason: Optional[str] = None
+
+
+def _check_confirmation(user: dict, body) -> None:
     import bcrypt
-    user = await db.users.find_one({"id": current_user["id"]})
+    if (body.confirm_text or "").strip().upper() not in ("ELIMINAR", "ELIMINAR MI CUENTA", "DELETE"):
+        raise HTTPException(status_code=400, detail="Escribe ELIMINAR para confirmar")
+    hashed = user.get("hashed_password") or user.get("password") or ""
+    if hashed:  # cuentas con contraseña: también la contraseña. Cuentas solo Google/Apple: basta ELIMINAR.
+        if not body.password:
+            raise HTTPException(status_code=400, detail="Escribe tu contraseña para confirmar")
+        try:
+            ok = bcrypt.checkpw(body.password.encode(), hashed.encode())
+        except Exception:
+            ok = False
+        if not ok:
+            raise HTTPException(status_code=401, detail="Contraseña incorrecta")
+
+
+@router.get("/api/account/delete/preview")
+async def account_delete_preview(current_user: dict = Depends(get_current_user_from_token)):
+    from services import account_deletion as AD
+    user = await db.users.find_one({"id": current_user["id"]}, {"_id": 0, "hashed_password": 1, "password": 1, "username": 1, "email": 1})
+    out = await AD.preview(current_user["id"])
+    out["requires_password"] = bool((user or {}).get("hashed_password") or (user or {}).get("password"))
+    out["username"] = (user or {}).get("username")
+    return out
+
+
+async def _delete_now(body, current_user: dict, response):
+    from services import account_deletion as AD
+    from utils import security as _sec
+    user = await db.users.find_one({"id": current_user["id"]}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    
-    # Check password (if user has password - Google auth users may not)
-    if user.get("password"):
-        if not bcrypt.checkpw(request.password.encode(), user["password"].encode()):
-            raise HTTPException(status_code=401, detail="Incorrect password")
-    
-    user_id = current_user["id"]
-    
-    # Schedule deletion (for GDPR compliance, we mark for deletion first)
-    deletion_record = {
-        "user_id": user_id,
-        "email": current_user.get("email"),
-        "requested_at": datetime.now(timezone.utc).isoformat(),
-        "scheduled_deletion": datetime.now(timezone.utc).isoformat(),  # 30 days from now in production
-        "status": "scheduled"
-    }
-    await db.account_deletions.insert_one(deletion_record)
-    
-    # Immediately delete/anonymize data
-    try:
-        # Delete user's posts
-        await db.posts.delete_many({"author_id": user_id})
-        
-        # Delete user's cards
-        await db.cards.delete_many({"user_id": user_id})
-        
-        # Delete user's products
-        await db.products.delete_many({"seller_id": user_id})
-        
-        # Delete user's stories
-        await db.stories.delete_many({"user_id": user_id})
-        
-        # Delete user's comments
-        await db.comments.delete_many({"author_id": user_id})
-        
-        # Delete user's messages (keep conversations for other users but anonymize)
-        await db.messages.update_many(
-            {"sender_id": user_id},
-            {"$set": {"sender_id": "deleted_user", "sender_name": "Usuario eliminado"}}
-        )
-        
-        # Remove user from chats
-        await db.chats.update_many(
-            {"participants": user_id},
-            {"$pull": {"participants": user_id}}
-        )
-        
-        # Delete user's notifications
-        await db.notifications.delete_many({"user_id": user_id})
-        
-        # Delete user's points history
-        await db.points_history.delete_many({"user_id": user_id})
-        
-        # Cancel subscriptions
-        await db.subscriptions.update_many(
-            {"user_id": user_id},
-            {"$set": {"status": "cancelled", "cancelled_at": datetime.now(timezone.utc).isoformat()}}
-        )
-        
-        # Delete or anonymize the user account
-        await db.users.delete_one({"id": user_id})
-        
-        # Update deletion record
-        await db.account_deletions.update_one(
-            {"user_id": user_id},
-            {"$set": {"status": "completed", "completed_at": datetime.now(timezone.utc).isoformat()}}
-        )
-        
-    except Exception as e:
-        # Log error but don't fail - partial deletion is still valid
-        print(f"Error during account deletion: {e}")
-        await db.account_deletions.update_one(
-            {"user_id": user_id},
-            {"$set": {"status": "partial", "error": str(e)}}
-        )
-    
-    return {"success": True, "message": "Account scheduled for deletion"}
+    if user.get("is_deleted"):
+        raise HTTPException(status_code=410, detail="La cuenta ya fue eliminada")
+    _check_confirmation(user, body)
+    rec = await AD.execute(user, reason=body.reason or "user_request")
+    if response is not None:
+        _sec.clear_session_cookie(response); _sec.clear_refresh_cookie(response)
+    return {"success": True, "deleted": True, "deleted_at": rec.get("completed_at"), "username_retired": rec.get("username"),
+            "handle_rule": "blocked_forever", "stats": rec.get("stats", {})}
+
+
+@router.post("/api/account/delete")
+async def account_delete(body: DeleteAccountBody, response: Response, current_user: dict = Depends(get_current_user_from_token)):
+    return await _delete_now(body, current_user, response)
+
+
+@router.delete("/api/profile/delete-account")
+async def delete_account(request: DeleteAccountRequest, response: Response, current_user: dict = Depends(get_current_user_from_token)):
+    """Ruta antigua: misma lógica real."""
+    return await _delete_now(DeleteAccountBody(confirm_text=request.confirm_text, password=request.password), current_user, response)
 
 # ============================================
 # DATA EXPORT

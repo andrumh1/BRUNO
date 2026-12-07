@@ -193,11 +193,11 @@ const SettingsPage = () => {
     } catch { /* ignore */ }
   };
 
-  const OptionRow = ({ icon: Icon, label, value, onClick, danger }) => (
+  const OptionRow = ({ icon: Icon, label, value, onClick, danger, "data-testid": testId }) => (
     <button
       onClick={onClick}
       className={`w-full flex items-center gap-3 py-3.5 px-1 hover:bg-muted/50 rounded-lg transition-colors ${danger ? "text-destructive" : ""}`}
-      data-testid={`setting-${label.toLowerCase().replace(/\s/g, "-")}`}
+      data-testid={testId || `setting-${label.toLowerCase().replace(/\s/g, "-")}`}
     >
       <Icon className="w-5 h-5 shrink-0" />
       <span className="flex-1 text-sm text-left font-medium">{label}</span>
@@ -527,7 +527,7 @@ const SettingsPage = () => {
                 <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wide mb-2">{__t("Zona de peligro")}</h2>
                 <div className="divide-y">
                   <OptionRow icon={LogOut} label={__t("Cerrar sesion")} onClick={() => { logout(); navigate("/login"); }} />
-                  <OptionRow icon={Trash2} label={__t("Eliminar cuenta")} onClick={() => navigate("/settings/delete-account")} danger />
+                  <OptionRow icon={Trash2} label={__t("Eliminar mi cuenta")} value={__t("Definitivo")} onClick={() => navigate("/settings/delete-account")} danger data-testid="settings-delete-account" />
                 </div>
               </CardContent>
             </Card>

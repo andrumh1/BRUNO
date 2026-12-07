@@ -19,6 +19,8 @@ import HandleInput from "@/components/auth/HandleInput";
 import { normalizeIdentifier } from "@/lib/handle";
 import { t as __t } from "@/contexts/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { AppleSignInButton } from "@/components/auth/AppleSignInButton";
+import { pendingAppleLink } from "@/lib/appleLogin";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -32,6 +34,7 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({ identifier: normalizeIdentifier(new URLSearchParams(window.location.search).get("email") || new URLSearchParams(window.location.search).get("u") || ""), password: "" });
   const [error, setError] = useState("");
   const [closedNotice] = useState(() => takeSessionClosedNotice());
+  const [appleLink, setAppleLink] = useState(() => (new URLSearchParams(window.location.search).get("apple_link") === "1" ? pendingAppleLink() : null));
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -186,6 +189,12 @@ const LoginPage = () => {
                 <p className="text-xs text-muted-foreground mt-0.5">{closedNotice.by_device ? `${__t("Desde")} ${closedNotice.by_device}` : __t("Desde tus Dispositivos y sesiones")}{closedNotice.at ? ` · ${new Date(closedNotice.at).toLocaleString()}` : ""}. {__t("Si no fuiste tú, cambia tu contraseña al entrar.")}</p>
               </div>
             )}
+            {appleLink && !error && (
+              <div className="p-3 rounded-lg bg-foreground/[0.04] border border-border text-sm" role="status" data-testid="apple-link-notice">
+                <p className="font-semibold">{__t("Tu Apple ID usa el correo de una cuenta BRUNO que ya existe")}{appleLink.existing?.username ? ` (@${appleLink.existing.username})` : ""}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{__t("Inicia sesión en esa cuenta una sola vez para vincular Apple. Después entrarás con Apple directamente, con el mismo @usuario.")}</p>
+              </div>
+            )}
             {error && (
               <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm" role="alert" data-testid="login-error">
                 <AlertCircle className="w-4 h-4" />
@@ -305,6 +314,7 @@ const LoginPage = () => {
             {__t("Continuar con Google")}
           </Button>
           <div className="mt-3"><GoogleNativeStatus /></div>
+          <AppleSignInButton className="mt-3" testId="login-apple-btn" onLinkRequired={(d) => { setAppleLink({ token: d.link_token, existing: d.existing }); setFormData((p) => ({ ...p, identifier: d.existing?.username || p.identifier })); setShowPicker(false); }} />
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             {__t("¿No tienes una cuenta?")}{" "}

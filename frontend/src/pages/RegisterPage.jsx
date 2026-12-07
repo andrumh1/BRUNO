@@ -11,6 +11,7 @@ import { OvcAttribution } from "@/components/brand/OvcAttribution";
 import { startGoogleLogin } from "@/lib/googleLogin";
 import { describeAuthError } from "@/lib/authErrors";
 import GoogleNativeStatus from "@/components/auth/GoogleNativeStatus";
+import { AppleSignInButton } from "@/components/auth/AppleSignInButton";
 import UsernameField from "@/components/auth/UsernameField";
 import { Mail, Lock, User, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -213,6 +214,7 @@ const RegisterPage = () => {
             {__t("Continuar con Google")}
           </Button>
           <div className="mt-3"><GoogleNativeStatus /></div>
+          <AppleSignInButton className="mt-3" testId="register-apple-btn" />
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             {__t("¿Ya tienes una cuenta?")}{" "}

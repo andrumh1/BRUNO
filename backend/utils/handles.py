@@ -33,6 +33,9 @@ def _ci(h: str) -> dict:
 
 
 async def username_taken(h: str, exclude_user: Optional[str] = None) -> bool:
+    # @ de cuentas eliminadas: bloqueado para siempre en todo el ecosistema (BRUNO + apps SSO) — evita suplantaciones.
+    if await db.retired_handles.find_one({"username": _ci(h)}, {"_id": 0, "username": 1}):
+        return True
     q = {"username": _ci(h)}
     if exclude_user:
         q["id"] = {"$ne": exclude_user}
@@ -131,5 +134,6 @@ async def claim_username(user_id: str, value: str) -> dict:
 
 
 async def ensure_indexes() -> None:
+    await db.retired_handles.create_index("username", name="uniq_retired_handle", unique=True)
     await db.users.create_index("username", name="uniq_username", unique=True, partialFilterExpression={"username": {"$type": "string"}})
     await db.users.create_index("phone", name="uniq_verified_phone", unique=True, partialFilterExpression={"phone": {"$type": "string"}, "phone_verified": True})

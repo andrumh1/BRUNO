@@ -2775,6 +2775,9 @@ from routers.entitlements_admin import router as entitlements_admin_router  # no
 api_router.include_router(entitlements_admin_router)
 from routers.store_billing import router as store_billing_router  # noqa: E402
 api_router.include_router(store_billing_router)
+from routers.auth_apple import router as auth_apple_router  # noqa: E402
+api_router.include_router(auth_apple_router)
+from services import apple_signin as _apple_signin  # noqa: E402
 from routers.earnings import router as earnings_router, cron_router as money_cron_router  # noqa: E402
 from routers.billing import router as billing_router  # noqa: E402
 from services.ledger import ensure_indexes as _ledger_indexes  # noqa: E402
@@ -2926,6 +2929,7 @@ async def auth_hardening_startup():
         await _ENT.ensure_indexes()
         from services import store_billing as _SB
         await _SB.ensure_indexes()
+        await _apple_signin.ensure_indexes()
         await ensure_indexes()
     except Exception as e:
         logger.error(f"auth startup hardening failed: {e}")

@@ -5,6 +5,7 @@
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "9.1.2",
     "@aparajita/capacitor-secure-storage": "7.1.6",
+    "@capacitor-community/apple-sign-in": "7.1.0",
     "@capacitor-community/privacy-screen": "6.1.0",
     "@capacitor-community/safe-area": "^7",
     "@capacitor/android": "^7",
