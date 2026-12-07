@@ -97,7 +97,7 @@ export default function LivesHub({ token, navigate: nav }) {
   return (
     <div className="h-full overflow-y-auto px-4 pb-32" style={{ paddingTop: "calc(var(--safe-top) + 64px)" }} data-testid="lives-grid">
       <div className="flex items-center gap-2 mb-3">
-        <div className="flex-1 flex items-center gap-2 bruno-glass rounded-full border h-10 px-3"><Search className="w-4 h-4 text-muted-foreground shrink-0" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={__t("Buscar lives, anfitriones, #hashtags…")} className="flex-1 bg-transparent outline-none text-sm" data-testid="lives-search-input" /></div>
+        <div className="flex-1 flex items-center gap-2 bruno-glass rounded-full border h-10 px-3 dark:bg-white/10 dark:border-white/15 dark:[&_input::placeholder]:text-white/60 dark:[&_input]:text-white"><Search className="w-4 h-4 text-muted-foreground shrink-0" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={__t("Buscar lives, anfitriones, #hashtags…")} className="flex-1 bg-transparent outline-none text-sm" data-testid="lives-search-input" /></div>
         <button onClick={goLive} className="h-10 px-4 rounded-full bg-red-500 text-white text-sm font-bold inline-flex items-center gap-1.5 shadow-lg shadow-red-500/30 active:scale-95 transition-transform" data-testid="lives-go-live-btn"><Radio className="w-4 h-4" />{__t("Transmitir en vivo")}</button>
       </div>
       <div className="flex items-center gap-1 p-1 rounded-full bg-white/10 w-fit mb-2" data-testid="lives-scope-tabs">
@@ -107,7 +107,7 @@ export default function LivesHub({ token, navigate: nav }) {
       </div>
       <CategoryPills value={category} onChange={setCategory} testid="lives-category-filter" className="mb-3" />
       {scope === "all" && <UpcomingLives token={token} />}
-      <div className="bruno-glass rounded-[22px] border p-3 mb-4 flex items-center gap-2" data-testid="lives-private-join">
+      <div className="bruno-glass rounded-[22px] border p-3 mb-4 flex items-center gap-2 dark:bg-white/10 dark:border-white/15 dark:[&_input::placeholder]:text-white/60 dark:[&_input]:text-white" data-testid="lives-private-join">
         <Lock className="w-4 h-4 text-primary shrink-0" />
         <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 6))} placeholder={__t("Código de live privado")} maxLength={6} className="flex-1 bg-transparent outline-none text-sm tracking-[0.2em] font-mono placeholder:tracking-normal placeholder:font-sans" data-testid="lives-private-code-input" />
         <button onClick={joinPrivate} className="h-9 px-3 rounded-full bg-primary text-white text-xs font-semibold inline-flex items-center gap-1" data-testid="lives-private-join-btn"><KeyRound className="w-3.5 h-3.5" /> {__t("Entrar")}</button>

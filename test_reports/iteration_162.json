@@ -1,0 +1,44 @@
+{
+  "summary": "Iteration 162: tested B-Mall building (personal floor order, lock, reset, floor page), B-Live hub, viewer, StartLive, Series and the Create menu, and B-Card (Antesala examples and the 5-format share image). Backend: 15/15 pytest pass (tests/test_iter162_mall_lives_examples.py, heart test run against a temporary TEST_ live). Frontend: every requested flow works on desktop 1280x900 and mobile 390x844. Mall: down arrow moves the floor, toast 'Floor order saved', lock hides the arrows, order and lock survive a reload, and reset restores 1..5. Anonymous visitors see the official order. Floor page has aisles, signs and showcases; search filters, an empty-result message shows, and a store opens /mall/store/:id. /mall/floor/9 shows a friendly error. Lives: Go Live button, 3 sections and 11 category pills are present; the gamers filter and search work. Viewer shows PAUSED and never the text DAILY_API_KEY. Heart count goes 1→2 and stays after reload. Chat message appears and stays after reload. Share sheet has WhatsApp and Copy link. Report sheet (6 reasons) submits with a toast and POST /api/reports 200. Host pill opens /profile/:id. StartLive: picking Cooking shows #receta #cocina #foodie and the 'recipe' field. Series: category pills, search, 'My series' empty state with create button; the series page shows 7:00 and 10:00 with an orange 'Play series' button rgb(255,106,0); /series/mine shows 'Series not found' without crashing. Mobile + menu has publish-menu-type-live, which goes to /lives/start. Card examples: 3 Antesala tiles; vitrina viewer has type 'Antesala' and an antesala-block with 4 cards; /c/example-antesala-directorio has 5 cards; 'Use this template' as an anonymous user goes to /login. Share image: real image sizes all match (story 1080x1920, square 1080x1080, portrait 1080x1350, profile 1080x1080, landscape 1920x1080) and the download button is present. No page errors.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/lives/{id}/heart", "issue": "There is no like toggle or /like endpoint. /heart only adds hearts (count 1..30), cannot be undone, and returns 404 unless status=='live'. Not a bug if hearts are meant to be free taps; just noting it against the briefing's 'toggles'."},
+      {"endpoint": "GET /api/lives (and other list endpoints that run _reap_stale_lives)", "issue": "Live 'Gameplay QA Gamers' ccde63af was closed (status=ended, end_reason=host_lost) by my first GET /api/lives?category=gamers, because nothing from the host had arrived for more than 120s (HOST_STALE_SECONDS). So a live sits in the 'paused' state for only about 2 minutes before it is closed. This is by design, but QA needs a host sending heartbeats. I used a temporary TEST_ live with a background heartbeat loop."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "SeriesGrid (/reels?tab=series)", "issue": "Search and category filters do not apply to the 'Series I follow' section. With search 'zzzqqq' or the Cooking filter, the followed series 'Curso BRUNO completo' still shows (only the published list is filtered and shows series-empty).", "selector": "[data-testid='series-following-section']", "priority": "LOW"},
+      {"component": "CardExamplesPage tiles", "issue": "Plural bug: 'See examples · 1 templates'.", "selector": "[data-testid^='example-count-antesala']", "priority": "LOW"},
+      {"component": "ShareImageSheet", "issue": "Each 'preview' click saves an item to Recent history and calls POST /share-stats/register, even if the user never downloads or shares. Previews fill up history and stats (4 history items after 5 previews).", "selector": "[data-testid='share-preview-btn']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/reels?tab=lives, /reels?tab=series, live viewer", "issues": ["The search input (lives-search-input, series-search-input), the private code input (lives-private-code-input) and the chat input (live-comment-input) have a mid-grey fill on the dark theme. Their placeholder text is almost invisible (low contrast).", "Series cards and the 'My series' empty box are grey panels with dim grey text ('Test user', description); the 'My series' and 'Published series' headings are low contrast.", "Bottom nav icons are barely visible on the dark lives and series screens."]},
+      {"screen": "i18n with an English browser", "issues": ["Spanish text in the English UI: ShareImageSheet 'Download image · Perfil', '0/120 · vacío usa el texto original', '0 escaneos'; StartLive 'Falta: título', '(se abre aparte, no pierdes este formulario)'; SeriesPage header 'SERIE · 2 VIDEOS · 1 SEGUIDOR'."]},
+      {"screen": "/cards/examples/antesala-vitrina", "issues": ["The cover image and logo belong to Café Luma, but the title is 'Estudio Creativo Sur', so cover and title do not match."]},
+      {"screen": "Publish menu (mobile)", "issues": ["The 'Go Live' option's subtitle says 'Go Live · B-Live', which repeats the title. Subtitles are low contrast."]},
+      {"screen": "Floor page /mall/floor/1", "issues": ["Several product and dish showcases show a plain red or green block instead of an image (seed products have no image)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter162_mall_lives_examples.py", "/app/backend/tests/helper_keep_live_iter162.py", "/app/test_reports/pytest/iter162.xml"],
+  "action_items": [
+    "(Low) Apply the series search and category filters to the 'Series I follow' section too, or label it clearly as unfiltered.",
+    "(Low) Improve contrast of the input fills and placeholders on dark Reels/Lives/Series screens, and of the series card text.",
+    "(Low) Translate the leftover Spanish strings in ShareImageSheet, StartLivePage and the SeriesPage header.",
+    "(Low) Fix the plural 'templates' on the example tiles, and the mismatched cover/title in the antesala-vitrina example.",
+    "(Low) Only save share history and register share-stats when the user downloads or shares, not on preview."
+  ],
+  "critical_code_review_comments": [
+    "PUT /api/mall/floor-order: if the order is locked, a request with an order but no 'locked' field gets 409. A request with locked:false plus an order unlocks and reorders in one step. This is fine, but document it for clients.",
+    "Briefing test IDs differ from the code. Use these: lock = floor-order-lock, reset = floor-order-reset (shown only when the order is custom), floor search = floor-search-input, aisles = floor-aisle-<id>, signs = floor-sign-<id>, showcases = floor-showcase-<storeId>, open store = floor-store-open-<storeId>.",
+    "Anonymous floor order is kept in localStorage (LS_KEY). The arrows and Pin show for anonymous visitors, and their changes stay on the device only, while the server always returns the official order. This works as designed."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter162_mall_lives_examples.py", "/app/backend/tests/helper_keep_live_iter162.py"],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "100% of requested flows (only minor and design issues)"},
+  "seed_data_creation": "Created a temporary live 'TEST_Gameplay QA Gamers iter162' (id eb0ce7e4-70bd-49f3-bbdc-0f0c25cce980, host testa.qa, category gamers). It was started, kept alive with heartbeats, then ended (status ended); it cannot be deleted through the API. Wrote one chat comment 'TEST_hola iter162' and 2 hearts on that live. Submitted one report, then deleted it by _id. viewerdos floor order was reset to the official order (custom:false). Share previews added share-stats refs and local history for viewerdos's card 9a75edac. Original live ccde63af was closed by the backend itself (host_lost) when GET /api/lives ran; I did not change it.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login on the UI: /login, first input = identifier (viewerdos), second = password, press Enter. Lives stay 'live' only while the host sends POST /api/lives/{id}/heartbeat at least every 120s; to test the viewer, run `python tests/helper_keep_live_iter162.py <seconds>` (as testa.qa; creates a TEST_ live and writes its id to /tmp/test_live_id), then end it. Run the backend tests with TEST_LIVE_ID set to an active live id. Format test IDs: share-format-story/square/portrait/profile/landscape; the preview uses share-preview-btn → share-preview-ready → share-preview-image."
+}

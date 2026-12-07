@@ -92,7 +92,7 @@ export function LiveInputRow({ liveId, token, allowGifts, allowComments = true, 
       {giftsOpen && <LiveGiftSheet liveId={liveId} onClose={() => setGiftsOpen(false)} />}
       {mention.results.length > 0 && <div className="mb-1"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setText)} testid="live-comment-mention-picker" /></div>}
       <div className="flex items-center gap-2">
-        <div className="flex-1 flex items-center bruno-glass rounded-full border h-11 px-4">
+        <div className="flex-1 flex items-center bruno-glass rounded-full border h-11 px-4 bg-black/45 border-white/20 [&_input]:text-white [&_input::placeholder]:text-white/65">
           <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder={allowComments === false && !isHost ? __t("Comentarios desactivados por el anfitrión") : __t("Di algo… @ para mencionar")} disabled={allowComments === false && !isHost} className="flex-1 bg-transparent outline-none text-sm disabled:opacity-60" data-testid="live-comment-input" />
           <button onClick={send} disabled={sending || !text.trim()} className="text-primary disabled:opacity-40" data-testid="live-comment-send">{sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}</button>
         </div>

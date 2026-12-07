@@ -57,15 +57,17 @@ export default function SeriesGrid({ token }) {
   }, [token, category, q]);
 
   const open = (s) => navigate(`/series/${s.id}`);
+  const ql = q.trim().toLowerCase();
+  const followingShown = following.filter((s) => (!category || (s.category || "general") === category) && (!ql || `${s.title || ""} ${s.description || ""} ${s.owner?.username || ""} ${(s.hashtags || []).join(" ")}`.toLowerCase().includes(ql)));
 
   return (
     <div className="h-full overflow-y-auto px-4 pb-32" style={{ paddingTop: "calc(var(--safe-top) + 64px)" }} data-testid="series-grid">
-      <div className="flex items-center gap-2 bruno-glass rounded-full border h-10 px-3 mb-2"><Search className="w-4 h-4 text-muted-foreground shrink-0" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={__t("Buscar series…")} className="flex-1 bg-transparent outline-none text-sm" data-testid="series-search-input" /></div>
+      <div className="flex items-center gap-2 bruno-glass rounded-full border h-10 px-3 mb-2 dark:bg-white/10 dark:border-white/15 dark:[&_input::placeholder]:text-white/60 dark:[&_input]:text-white"><Search className="w-4 h-4 text-muted-foreground shrink-0" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={__t("Buscar series…")} className="flex-1 bg-transparent outline-none text-sm" data-testid="series-search-input" /></div>
       <CategoryPills value={category} onChange={setCategory} testid="series-category-filter" className="mb-3" />
-      {token && following.length > 0 && (
+      {token && followingShown.length > 0 && (
         <section className="mb-5" data-testid="series-following-section">
           <h2 className="text-base font-bold mb-2 flex items-center gap-1.5"><BellRing className="w-4 h-4 text-primary" />{__t("Series que sigo")}</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{following.map((s) => <SeriesCard key={s.id} s={s} onOpen={open} />)}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{followingShown.map((s) => <SeriesCard key={s.id} s={s} onOpen={open} />)}</div>
         </section>
       )}
       {token && (
