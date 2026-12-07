@@ -13,7 +13,7 @@ import {
   File, Play, Pause, MapPin
 } from "lucide-react";
 import { HiveLogo } from "@/components/hive/HiveLogo";
-import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
+import { HIVE_URL, hiveAuthorizeUrl, openHiveApp, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
@@ -623,6 +623,19 @@ const FloatingChatBubble = () => {
               isOpen ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''
             }`}>
               <MessageCircle className="w-4 h-4 text-primary" strokeWidth={2} />
+              {/* Logo de HIVE en la burbuja: tus chats también viven en HIVE; tocarlo abre HIVE con tu sesión */}
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => { e.stopPropagation(); openHiveApp(); }}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openHiveApp(); } }}
+                className="absolute -bottom-1 -left-1 w-5 h-5 rounded-full bg-background/95 border border-[#F4B701]/50 shadow-md flex items-center justify-center transition-transform duration-200 hover:scale-125"
+                title={__t("Abrir HIVE")}
+                aria-label={__t("Abrir HIVE")}
+                data-testid="chat-bubble-hive"
+              >
+                <HiveLogo className="w-3.5 h-3.5" />
+              </span>
             </div>
             {unreadTotal > 0 && (
               <div className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] bg-red-500 rounded-full text-white text-[8px] font-bold shadow flex items-center justify-center px-0.5">

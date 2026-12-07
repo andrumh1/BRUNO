@@ -1,0 +1,33 @@
+{
+  "summary": "Tested the HIVE unread badge (backend + UI), the «Escribir en HIVE» button on other users' profiles, and the HIVE landing contract on nav-hive, profile-open-hive-card, chat-open-hive-btn and profile-hive-chat-btn. Backend: 10/10 pytest pass. In the UI, everything works except one HIGH bug: the profile «Message on HIVE» button sends the wrong open_handle, because it uses the display name instead of the real @handle.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "UserProfilePage profile-hive-chat-btn (line ~360)", "issue": "Calls openHiveChatWith(profile.username || profile.handle). GET /api/users/{id}/profile returns `username` = DISPLAY NAME ('Viewer 3', 'Test User') and `handle` = real @usuario ('viewer.tres' or null). So for viewer.tres (720cfd5d-...) the POST carries open_handle '@viewer3' instead of '@viewer.tres'. For newtest (b6a3059d-..., no username) it sends a made-up '@testuser' (no such user exists) instead of leaving open_handle out. HIVE could open a thread with the wrong person or with nobody. Fix: use only profile.handle (openHiveChatWith(profile.handle)); with no handle, open_handle is left out.", "selector": "[data-testid='profile-hive-chat-btn']", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified_ok": [
+    "GET /api/ovc/hive/unread: 401 without a token; 200 {count, chats, last_at} with one. A source_app='hive' message adds +1 (chats>=1, last_at set). A message with no source_app/via_app does not count. via_app='hive' counts. is_deleted=true does not count. GET /api/chats/{id}/messages marks them read and count goes back down.",
+    "Badge: nav-hive-badge sits inside nav-hive-cell, yellow rgb(244,183,1). It showed 3 (my 2 + 1 earlier QA message), dropped to 1 after opening the affected chat, and is gone when there are 0 unread.",
+    "profile-actions order: profile-chat-btn, profile-hive-chat-btn, ... The button has title 'Message on HIVE' and contains img[data-testid=hive-logo].",
+    "Every HIVE access opens exactly 1 new tab at brunocard.com/login?next=%2Fsso%2Fauthorize... and the BRUNO tab stays on its route.",
+    "nav-hive and profile-open-hive-card POST {mode:'redirect', return_to:'/'} with no open_handle.",
+    "chat-open-hive-btn: the 1:1 chat with viewer.tres sends open_handle '@viewer.tres'. The chat with a contact who has no username sends none (correct). The 'Opening HIVE' toast shows.",
+    "Regression: nav-notifications-badge shows 42; the 8 nav cells (reels, marketplace, map, hive, create, search, notifications, profile) are visible at 390x844.",
+    "docs/HIVE_RETURN_TO_CONTRACT.md exists and mentions open_handle and return_to."
+  ],
+  "test_report_links": ["/app/backend/tests/test_hive_unread_badge.py", "/app/backend/tests/test_hive_shortcuts.py", "/app/backend/tests/hive_ui_seed_helper.py", "/app/test_reports/pytest/pytest_hive_unread.xml"],
+  "action_items": ["UserProfilePage.jsx: change openHiveChatWith(profile.username || profile.handle) to openHiveChatWith(profile.handle). Retest on /profile/720cfd5d-85fd-4c20-b167-bb91d16df904 (expect '@viewer.tres') and on /profile/b6a3059d-... (expect no open_handle)."],
+  "critical_code_review_comments": [
+    "cleanHandle() also turns display names into fake handles ('Test User' -> 'testuser'). Callers should only ever pass real usernames.",
+    "Opening a chat (GET messages) marks ALL of that chat's messages read, not only HIVE ones. That is expected behaviour, but in the shared test account it also marked the earlier QA message 'Respuesta desde HIVE #2 (QA badge)' (id 5723d8ac-..., chat 3bb5f1cb) as read while I was testing."
+  ],
+  "updated_files": ["/app/backend/tests/test_hive_unread_badge.py (new)", "/app/backend/tests/hive_ui_seed_helper.py (new)"],
+  "success_rate": {"backend": "100%", "frontend": "90%"},
+  "seed_data_creation": "TEST_hive_* and TEST_hiveui_* messages were inserted into viewerdos chats, then deleted by id (all removed). Side effect: viewerdos now has read_by on pre-existing messages in chats fe8ed855 and 3bb5f1cb (including QA message 5723d8ac).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "To seed for the UI: python /app/backend/tests/hive_ui_seed_helper.py insert, then run with 'cleanup' afterwards. The first chat for viewerdos is fe8ed855 (contact newtest, no username). Chat 3bb5f1cb is with viewer.tres (id 720cfd5d-85fd-4c20-b167-bb91d16df904). Capture the HIVE POST with page.context.on('request') because the call goes to hivemsn.com."
+}

@@ -2359,3 +2359,10 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Barra inferior: celda HIVE con icono + etiqueta «HIVE» (nav-hive-label). SW v14.
 - Verificado en PRODUCCIÓN con la misma lógica (page.evaluate): A entra sin login; logout en BRUNO → HIVE cierra sesión en ≤10 s; B 1ª vez consentimiento → dashboard @B; 2ª vez directo. Testing agent iteration_165: 7/7 backend, 5/5 accesos abren 1 pestaña y BRUNO no navega.
 - Nota HIVE: `silent_supported:false` en su config; con la nueva vía no hace falta (BRUNO inicia el flujo). El tour sobre /sso/ sigue en prod hasta publicar.
+
+## 2026-12-07 · HIVE: badge de respuestas, «Escribir en HIVE» en perfiles, contrato return_to/open_handle, logo en burbuja (Preview)
+- `GET /api/ovc/hive/unread` (auth): mensajes de otros con source_app/via_app = hive y sin mi lectura → {count, chats, last_at}. Badge amarillo en la celda HIVE (`nav-hive-badge`), refresco 45 s / foco / ruta / eventos `bruno:chat-message` (WS new_message de origen hive) y `bruno:messages-read` (ventana flotante).
+- `UserProfilePage`: botón `profile-hive-chat-btn` (icono HIVE, «Escribir en HIVE») → `openHiveChatWith(username)`.
+- Contrato: `hiveAuthorizeUrl({returnTo, openHandle})` envía `return_to` y `open_handle` (@ limpio [a-z0-9_.]) a `hivemsn.com/api/auth/bruno/start`; HIVE lo ignora hoy (aterriza en bandeja). Brief para el equipo HIVE en `docs/HIVE_RETURN_TO_CONTRACT.md` (usa su `localStorage.hive_open_handle` existente).
+- Burbuja flotante de chat: mini logo HIVE (`chat-bubble-hive`) que abre HIVE con la sesión. SW v15.
+- Testing iteration_166: backend 10/10; UI OK. El «bug» de open_handle con display name es dato de prueba: ese usuario tiene username literal "Test User" en la BD.
