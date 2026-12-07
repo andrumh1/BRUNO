@@ -2,7 +2,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Search, Filter, Plus, ShoppingCart, Package, ChevronRight, Store, UtensilsCrossed, BadgeCheck, Grid3X3, List } from "lucide-react";
+import { ArrowLeft, Search, Filter, Plus, ShoppingCart, Package, ChevronRight, Store, UtensilsCrossed, BadgeCheck, Grid3X3, List, X } from "lucide-react";
+import { useLiveSuggest, SuggestDropdown } from "@/components/search/SuggestDropdown";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,9 @@ const MallPage = () => {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(searchParams.get("q") || "");
+  const [sugOpen, setSugOpen] = useState(false);
+  const suggest = useLiveSuggest(searchQuery, { scope: "mall", token });
+  const clearSearch = () => { setSearchQuery(""); suggest.clear(); setSugOpen(false); };
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState({ category: searchParams.get("category") || null, type: searchParams.get("type") || null, sort: "newest" });
   const [favorites, setFavorites] = useState(new Set());
@@ -96,7 +100,12 @@ const MallPage = () => {
             </>)}
           </div>
           <div className="flex gap-2 mt-3">
-            <div className="flex-1 relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder={__t("Buscar productos, servicios y tiendas…")} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9" data-testid="mall-search-input" /></div>
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input placeholder={__t("Buscar productos, servicios y tiendas…")} value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setSugOpen(true); }} onFocus={() => setSugOpen(true)} onBlur={() => setTimeout(() => setSugOpen(false), 150)} className="pl-9 pr-9" data-testid="mall-search-input" />
+              {searchQuery && <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={clearSearch} className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-foreground/[0.08] grid place-items-center" aria-label={__t("Limpiar")} data-testid="mall-search-clear"><X className="w-3.5 h-3.5" /></button>}
+              {sugOpen && suggest.hasAny && <div className="absolute left-0 right-0 top-full mt-1 z-40"><SuggestDropdown groups={suggest.groups} testid="mall-suggestions" onPick={(it) => { setSugOpen(false); if (it.kind === "store" && it.url) navigate(it.url); else setSearchQuery(it.label); }} /></div>}
+            </div>
             <Button variant="outline" size="icon" onClick={() => setShowFilters(true)} data-testid="mall-filters-btn"><Filter className="w-4 h-4" /></Button>
             <Button variant="outline" size="icon" onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}>{viewMode === "grid" ? <List className="w-4 h-4" /> : <Grid3X3 className="w-4 h-4" />}</Button>
           </div>

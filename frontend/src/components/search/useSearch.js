@@ -5,7 +5,7 @@ const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const STATE_KEY = "bruno_search_state";
 export const FILTERS = [
   ["all", "Todo"], ["videos", "Videos"], ["posts", "Publicaciones"], ["people", "Personas"], ["businesses", "Empresas"],
-  ["cards", "Tarjetas"], ["hashtags", "Hashtags"], ["store", "Tienda"], ["comments", "Comentarios"], ["ai", "BRUNO IA"],
+  ["cards", "B-Cards"], ["stores", "Tiendas"], ["store", "Productos"], ["places", "Lugares"], ["lives", "Lives"], ["hashtags", "Hashtags"], ["comments", "Comentarios"], ["ai", "BRUNO IA"],
 ];
 
 const readState = (uid) => {
@@ -84,7 +84,7 @@ export function useSearch({ token, userId }) {
     if (!text) { setSuggestions([]); setStatus(result ? "results" : "idle"); return; }
     setStatus("typing");
     debounceRef.current = setTimeout(async () => {
-      try { const r = await axios.get(`${API}/search/suggest`, { params: { q: text }, headers }); setSuggestions(r.data || []); } catch { setSuggestions([]); }
+      try { const r = await axios.get(`${API}/search/suggest`, { params: { q: text, scope: "global", grouped: true }, headers }); setSuggestions(r.data?.groups || []); } catch { setSuggestions([]); }
       run(text, type, sort, 0, false, true);
     }, 380);
   };

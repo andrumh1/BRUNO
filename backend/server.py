@@ -2931,6 +2931,8 @@ async def auth_hardening_startup():
     try:  # OCTO: índices + migración saldo→Octo Oro (idempotente) + nombres definitivos + pares de transferencia a medias
         from services import octo as _octo
         await _octo.ensure_indexes()
+        from services import octo_guard as _octo_guard
+        await _octo_guard.ensure_indexes()
         if not await db.money_settings.find_one({"key": "octo_migration"}, {"_id": 0, "key": 1}):
             logger.info(f"octo migration: {await _octo.migrate_coins()}")
         logger.info(f"octo names: {await _octo.migrate_names()} · transfers: {await _octo.repair_transfers()}")
@@ -2968,6 +2970,13 @@ async def admin_bootstrap_startup():
             logger.error(f"admin bootstrap failed for {email}: {e}")
 
 
+
+
+@app.on_event("startup")
+async def hive_relay_startup():
+    """Relay saliente BRUNO → HIVE: índices + drenaje periódico del outbox (entrega sólo si HIVE_INBOUND_URL está configurada)."""
+    from services import hive_relay
+    asyncio.create_task(hive_relay.loop())
 
 
 @app.on_event("shutdown")

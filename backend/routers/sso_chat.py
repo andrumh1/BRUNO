@@ -22,7 +22,21 @@ def require_chat_sync():
         raise HTTPException(status_code=404, detail="Sincronización de chat con HIVE no habilitada")
 
 
-router = APIRouter(prefix="/sso", tags=["sso-chat"], dependencies=[Depends(require_chat_sync)])
+# Lectura (hilos + mensajes del dueño del token) siempre disponible con token SSO y scope chat:read;
+# la escritura/sincronía bidireccional sigue detrás de HIVE_CHAT_SYNC_ENABLED.
+router = APIRouter(prefix="/sso", tags=["sso-chat"])
+_sync_gate = [Depends(require_chat_sync)]
+
+
+def _contract_message(m: dict, handles: dict) -> dict:
+    """Campos del contrato de sincronía (id, @remitente, hilo, contenido, marca de tiempo, origen) sin perder los de BRUNO."""
+    origin = "HIVE" if (m.get("source_app") or "").lower() == "hive" else "BRUNO"
+    return {**m, "thread_id": m.get("chat_id"), "sender_handle": handles.get(m.get("sender_id")) or (m.get("sender") or {}).get("username"), "origin": origin, "timestamp": m.get("created_at")}
+
+
+async def _handles_for(ids: set) -> dict:
+    rows = await db.users.find({"id": {"$in": list(ids)}}, {"_id": 0, "id": 1, "username": 1}).to_list(len(ids) or 1)
+    return {r["id"]: r.get("username") for r in rows}
 
 
 def _iso():
@@ -49,7 +63,16 @@ async def _broadcast_new_message(chat: dict, msg: dict, sender_id: str):
 # ---------------------------------------------------------------- lectura
 @router.get("/chat/conversations")
 async def list_conversations(user: User = Depends(sso_user), _=Depends(need_scope("chat:read"))):
-    return {"conversations": await pf.get_chats(current_user=user)}
+    chats = await pf.get_chats(current_user=user)
+    ids = {p for c in chats for p in (c.get("participants") or [])}
+    handles = await _handles_for(ids)
+    out = []
+    for c in chats:
+        parts = [{"id": p, "handle": handles.get(p)} for p in (c.get("participants") or [])]
+        last = c.get("last_message")
+        out.append({**c, "thread_id": c["id"], "kind": "group" if c.get("is_group") else "direct", "participant_handles": parts,
+                    "last_message": _contract_message(last, handles) if isinstance(last, dict) else last, "origin": "BRUNO"})
+    return {"conversations": out, "owner_handle": user.username, "source_of_truth": "BRUNO"}
 
 
 @router.get("/chat/conversations/{chat_id}/messages")
@@ -59,8 +82,12 @@ async def list_messages(chat_id: str, skip: int = 0, limit: int = 50, before: Op
         if not chat:
             raise HTTPException(status_code=404, detail="Chat not found")
         rows = await db.messages.find({"chat_id": chat_id, "is_deleted": {"$ne": True}, "created_at": {"$lt": before}}, {"_id": 0}).sort("created_at", -1).limit(min(limit, 100)).to_list(min(limit, 100))
-        return {"messages": list(reversed(rows)), "next_before": rows[-1]["created_at"] if len(rows) == min(limit, 100) else None}
-    return {"messages": await pf.get_messages(chat_id=chat_id, skip=skip, limit=min(limit, 100), current_user=user)}
+        rows = list(reversed(rows))
+        handles = await _handles_for({m.get("sender_id") for m in rows if m.get("sender_id")})
+        return {"messages": [_contract_message(m, handles) for m in rows], "thread_id": chat_id, "next_before": rows[0]["created_at"] if len(rows) == min(limit, 100) else None}
+    rows = await pf.get_messages(chat_id=chat_id, skip=skip, limit=min(limit, 100), current_user=user)
+    handles = await _handles_for({m.get("sender_id") for m in rows if m.get("sender_id")})
+    return {"messages": [_contract_message(m, handles) for m in rows], "thread_id": chat_id}
 
 
 @router.get("/chat/presence")
@@ -80,25 +107,30 @@ class OutMessage(BaseModel):
     idempotency_key: Optional[str] = None
 
 
-@router.post("/chat/conversations")
+@router.post("/chat/conversations", dependencies=_sync_gate)
 async def open_direct(participant_id: str, user: User = Depends(sso_user), _=Depends(need_scope("chat:write"))):
     chat = await pf.create_or_get_chat(participant_id=participant_id, current_user=user)
     return chat
 
 
-@router.post("/chat/groups")
+@router.post("/chat/groups", dependencies=_sync_gate)
 async def create_group(data: cg.GroupCreate, user: User = Depends(sso_user), _=Depends(need_scope("chat:write"))):
     return await cg.create_group(data=data, current_user=user)
 
 
-@router.post("/chat/conversations/{chat_id}/messages")
+@router.post("/chat/conversations/{chat_id}/messages", dependencies=_sync_gate)
 async def send(chat_id: str, body: OutMessage, request: Request, user: User = Depends(sso_user), claims: dict = Depends(need_scope("chat:write"))):
     rate_limit(request, "sso_send", 120)
     if body.idempotency_key:
         dup = await db.messages.find_one({"chat_id": chat_id, "sender_id": user.id, "external_key": body.idempotency_key}, {"_id": 0})
         if dup:
             return dup
-    msg = await pf.send_message(chat_id=chat_id, message_data=pf.MessageCreate(content=body.content, message_type=body.message_type, attachments=body.attachments, reply_to_id=body.reply_to_id, mentions=body.mentions), current_user=user)
+    from services.hive_relay import suppress_relay  # noqa: PLC0415 — origen HIVE: sin eco hacia HIVE
+    _tok = suppress_relay.set(True)
+    try:
+        msg = await pf.send_message(chat_id=chat_id, message_data=pf.MessageCreate(content=body.content, message_type=body.message_type, attachments=body.attachments, reply_to_id=body.reply_to_id, mentions=body.mentions), current_user=user)
+    finally:
+        suppress_relay.reset(_tok)
     if body.idempotency_key:
         await db.messages.update_one({"id": msg["id"]}, {"$set": {"external_key": body.idempotency_key, "via_app": claims.get("azp")}})
     chat = await db.chats.find_one({"id": chat_id}, {"_id": 0})
@@ -107,7 +139,7 @@ async def send(chat_id: str, body: OutMessage, request: Request, user: User = De
     return msg
 
 
-@router.post("/chat/conversations/{chat_id}/read")
+@router.post("/chat/conversations/{chat_id}/read", dependencies=_sync_gate)
 async def mark_read(chat_id: str, user: User = Depends(sso_user), _=Depends(need_scope("chat:write"))):
     chat = await db.chats.find_one({"id": chat_id, "participants": user.id}, {"_id": 0})
     if not chat:
@@ -120,7 +152,7 @@ async def mark_read(chat_id: str, user: User = Depends(sso_user), _=Depends(need
     return {"ok": True}
 
 
-@router.post("/chat/conversations/{chat_id}/delivered")
+@router.post("/chat/conversations/{chat_id}/delivered", dependencies=_sync_gate)
 async def mark_delivered(chat_id: str, message_ids: List[str], user: User = Depends(sso_user), _=Depends(need_scope("chat:write"))):
     chat = await db.chats.find_one({"id": chat_id, "participants": user.id}, {"_id": 0, "participants": 1})
     if not chat:
@@ -130,7 +162,7 @@ async def mark_delivered(chat_id: str, message_ids: List[str], user: User = Depe
     return {"ok": True}
 
 
-@router.post("/chat/conversations/{chat_id}/typing")
+@router.post("/chat/conversations/{chat_id}/typing", dependencies=_sync_gate)
 async def typing(chat_id: str, is_typing: bool = True, user: User = Depends(sso_user), _=Depends(need_scope("chat:write"))):
     chat = await db.chats.find_one({"id": chat_id, "participants": user.id}, {"_id": 0, "participants": 1})
     if not chat:
@@ -152,7 +184,7 @@ async def delete_message(chat_id: str, message_id: str, user: User = Depends(sso
     return {"ok": True}
 
 
-@router.post("/chat/attachments")
+@router.post("/chat/attachments", dependencies=_sync_gate)
 async def upload_attachment(file: UploadFile = File(...), user: User = Depends(sso_user), _=Depends(need_scope("chat:write"))):
     from routers.uploads import upload_chat_file  # noqa: PLC0415
     return await upload_chat_file(file=file, current_user=user)
@@ -166,7 +198,7 @@ async def ai_conversations(limit: int = 50, user: User = Depends(sso_user), _=De
 
 
 # ---------------------------------------------------------------- ruta inversa (HIVE → BRUNO), firmada HMAC
-@router.post("/chat/inbound")
+@router.post("/chat/inbound", dependencies=_sync_gate)
 async def inbound(request: Request):
     """Body: {client_id, user_id, chat_id | participant_id, content, message_type, attachments, idempotency_key}. Firma: X-Bruno-Signature (t=,v1=) con el secreto del cliente."""
     require_enabled()

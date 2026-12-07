@@ -193,3 +193,79 @@ async def ovc_inbound(request: Request):
         raise HTTPException(status_code=500, detail="Error procesando el evento")
     await db.ovc_inbound_events.update_one({"event_id": event_id}, {"$set": {"status": status, "result": result, "processed_at": _now_iso()}})
     return {"status": status, "event_id": event_id, **result}
+
+
+# ---------------------------------------------------------------- relay saliente BRUNO → HIVE (outbox) + enlaces a HIVE
+from fastapi import Depends  # noqa: E402
+from utils.security import get_current_user, get_current_user_optional  # noqa: E402
+from services.financial import is_admin  # noqa: E402
+from services import hive_relay  # noqa: E402
+
+
+def _admin_or_403(user):
+    if not user or not is_admin(user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+
+
+@router.get("/hive/status")
+async def hive_status():
+    """Estado público del puente BRUNO ↔ HIVE (sin secretos): si el relay está configurado y a dónde abrir HIVE."""
+    cfg = hive_relay.config()
+    return {"relay_configured": cfg["configured"], "relay_enabled": cfg["enabled"], "chat_sync_enabled": _chat_sync_enabled(),
+            "web_url": hive_relay.web_url(), "inbound_endpoint": "/api/ovc/inbound", "read_api": "/api/sso/chat/conversations"}
+
+
+def _chat_sync_enabled() -> bool:
+    from utils.sso_webhooks import chat_sync_enabled  # noqa: PLC0415
+    return chat_sync_enabled()
+
+
+@router.get("/hive/link")
+async def hive_link(chat_id: Optional[str] = None, user=Depends(get_current_user)):
+    """URL para abrir HIVE desde un chat: la conversación exacta cuando la sincronía está activa, si no la bandeja con el @usuario como pista."""
+    base = hive_relay.web_url()
+    handle = None
+    if chat_id:
+        chat = await db.chats.find_one({"id": chat_id, "participants": user.id}, {"_id": 0, "participants": 1, "is_group": 1, "name": 1})
+        if not chat:
+            raise HTTPException(status_code=404, detail="Chat not found")
+        others = [p for p in chat.get("participants", []) if p != user.id]
+        if not chat.get("is_group") and others:
+            u = await db.users.find_one({"id": others[0]}, {"_id": 0, "username": 1})
+            handle = (u or {}).get("username")
+        synced = _chat_sync_enabled() and bool(await db.hive_outbox.find_one({"chat_id": chat_id, "status": "delivered"}, {"_id": 0, "id": 1}))
+        if synced:
+            return {"url": f"{base}/chat/{chat_id}", "mode": "conversation", "handle": handle}
+    if handle:
+        return {"url": f"{base}/chat?with=%40{handle}", "mode": "inbox_hint", "handle": handle}
+    return {"url": f"{base}/chat", "mode": "inbox", "handle": None}
+
+
+@router.get("/outbox/mine")
+async def outbox_mine(limit: int = 20, user=Depends(get_current_user)):
+    """Mis mensajes relevados hacia HIVE (evidencia del envío saliente), sin secretos."""
+    rows = await db.hive_outbox.find({"sender_id": user.id}, {"_id": 0, "envelope.payload.attachments": 0}).sort("created_at", -1).limit(min(limit, 100)).to_list(min(limit, 100))
+    return {"items": rows, "config": {k: v for k, v in hive_relay.config().items() if k != "url"} | {"endpoint_set": bool(hive_relay.config()["url"])}}
+
+
+@router.get("/outbox")
+async def outbox_list(status: Optional[str] = None, limit: int = 50, user=Depends(get_current_user)):
+    _admin_or_403(user)
+    q = {"status": status} if status else {}
+    rows = await db.hive_outbox.find(q, {"_id": 0}).sort("created_at", -1).limit(min(limit, 200)).to_list(min(limit, 200))
+    return {"items": rows, "stats": await hive_relay.stats()}
+
+
+@router.post("/outbox/{outbox_id}/retry")
+async def outbox_retry(outbox_id: str, user=Depends(get_current_user)):
+    _admin_or_403(user)
+    res = await hive_relay.deliver(outbox_id)
+    if not res:
+        raise HTTPException(status_code=404, detail="No existe")
+    return {k: v for k, v in res.items() if k != "_id"}
+
+
+@router.post("/outbox/drain")
+async def outbox_drain(user=Depends(get_current_user)):
+    _admin_or_403(user)
+    return await hive_relay.drain()

@@ -67,7 +67,7 @@ import ReactorsSheet from "@/components/chat/ReactorsSheet";
 import ReadBySheet from "@/components/chat/ReadBySheet";
 import PinnedBanner from "@/components/chat/PinnedBanner";
 import ShareCardToChatSheet from "@/components/chat/ShareCardToChatSheet";
-import { Pin, Forward, FileText } from "lucide-react";
+import { Pin, Forward, FileText, Hexagon } from "lucide-react";
 import TranslateButton from "@/components/TranslateButton";
 import GroupSummaryCard from "@/components/chat/GroupSummaryCard";
 import { PollMessage, CreatePollSheet } from "@/components/chat/Poll";
@@ -149,6 +149,20 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const [showVideoNoteRecorder, setShowVideoNoteRecorder] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
   const [callLoading, setCallLoading] = useState(false);
+  const [hiveLoading, setHiveLoading] = useState(false);
+  // HIVE (hivemsn.com): misma conversación cuando la sincronía lo permite; si no, su bandeja con el @usuario como pista.
+  const openInHive = async () => {
+    setHiveLoading(true);
+    const win = window.open("", "_blank", "noopener,noreferrer");
+    try {
+      const r = await axios.get(`${API}/ovc/hive/link`, { params: { chat_id: chat.id }, headers: { Authorization: `Bearer ${token}` } });
+      const url = r.data?.url || "https://hivemsn.com/chat";
+      if (win) win.location.href = url; else window.open(url, "_blank", "noopener,noreferrer");
+      brunoToast.success(__t("Abriendo HIVE"), { description: r.data?.mode === "conversation" ? __t("Misma conversación en HIVE") : __t("Bandeja de HIVE con tu @contacto como pista") });
+    } catch {
+      if (win) win.location.href = "https://hivemsn.com/chat";
+    } finally { setHiveLoading(false); }
+  };
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const navigate = useNavigate();
@@ -682,6 +696,17 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
             <Search className="w-4 h-4" />
           </Button>
           <MuteMenu chatId={chat.id} token={token} muted={muted} mutedUntil={muteState.until} onChange={handleMuteChange} autoTranslate={autoTranslate} onAutoTranslate={toggleAutoTranslate} />
+          <Button
+            variant="ghost" size="icon"
+            className="rounded-full h-9 w-9 hover:bg-[#ff6a00]/10 hover:text-[#ff6a00]"
+            onClick={openInHive}
+            disabled={hiveLoading}
+            aria-label={__t("Abrir en HIVE")}
+            title={__t("Abrir en HIVE")}
+            data-testid="chat-open-hive-btn"
+          >
+            {hiveLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Hexagon className="w-4 h-4" />}
+          </Button>
           <Button 
             variant="ghost" size="icon" 
             className="rounded-full h-9 w-9 hover:bg-green-500/10 hover:text-green-500"

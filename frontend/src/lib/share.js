@@ -5,7 +5,8 @@ export const SHARE_EVENT = "bruno:share";
 /* HIVE (hivemsn.com) solo enruta "/", "/login", "/auth/callback" y "/u/:handle" (cualquier otra ruta redirige a "/" perdiendo la query).
  * Por eso el deep-link va en la raíz: HIVE recibe url + text en la propia dirección y, además, el enlace queda copiado al portapapeles. */
 export const HIVE_SHARE_URL = "https://hivemsn.com/?share=1&url=";
-export const hiveShareLink = (url, text = "") => `${HIVE_SHARE_URL}${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+/* El enlace viaja TRES veces para que llegue sí o sí: en `url`, dentro de `text` y copiado al portapapeles al abrir. */
+export const hiveShareLink = (url, text = "") => `${HIVE_SHARE_URL}${encodeURIComponent(url)}&text=${encodeURIComponent(`${text ? `${text} ` : ""}${url}`)}&from=bruno&compose=1`;
 
 export const shareUrlFor = {
   post: (id) => `${BACKEND}/api/share/p/${id}`,
@@ -38,6 +39,6 @@ export const shareTargets = ({ title, text, url }) => {
     { id: "fb", label: "Facebook", color: "#1877F2", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` },
     { id: "x", label: "X", color: "#111111", href: `https://twitter.com/intent/tweet?url=${enc(url)}&text=${enc(msg)}` },
     { id: "tg", label: "Telegram", color: "#229ED9", href: `https://t.me/share/url?url=${enc(url)}&text=${enc(msg)}` },
-    { id: "hive", label: "HIVE", color: "#ff6a00", href: hiveShareLink(url, msg) },
+    { id: "hive", label: "Abrir en HIVE", color: "#ff6a00", href: hiveShareLink(url, msg) },
   ];
 };

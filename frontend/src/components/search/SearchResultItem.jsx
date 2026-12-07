@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Play, Hash, Store, MessageSquare, Sparkles, Building2, BadgeCheck, Lock, CreditCard, Clock } from "lucide-react";
+import { Play, Hash, Store, MessageSquare, Sparkles, Building2, BadgeCheck, Lock, CreditCard, Clock, MapPin, Radio } from "lucide-react";
 import { t as __t, dateLocale, numberLocale } from "@/contexts/LanguageContext";
 import { cardTypeLabel } from "@/lib/cardDesign";
 
@@ -78,6 +78,29 @@ export function SearchResultItem({ item, onOpen, onFollow }) {
           <div className="w-14 h-14 rounded-xl bg-foreground/[0.06] overflow-hidden shrink-0 grid place-items-center">{item.image ? <img src={item.image} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Store className="w-5 h-5 text-muted-foreground" />}</div>
           <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{item.title}</p><p className="text-xs text-muted-foreground truncate">{item.seller || "Vendedor"}</p></div>
           <span className="text-sm font-bold text-primary shrink-0">{Number(item.price || 0).toLocaleString(numberLocale(), { style: "currency", currency: item.currency || "USD" })}</span>
+        </Row>
+      );
+    case "store":
+      return (
+        <Row onClick={open} testid={tid}>
+          <div className="w-12 h-12 rounded-xl bg-foreground/[0.06] overflow-hidden shrink-0 grid place-items-center">{item.image ? <img src={item.image} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Store className="w-5 h-5 text-muted-foreground" />}</div>
+          <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{item.title}</p><p className="text-xs text-muted-foreground truncate">{[item.subtitle, item.floor ? `${__t("Piso")} ${item.floor}` : null].filter(Boolean).join(" · ") || __t("Tienda del B-Mall")}</p></div>
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground shrink-0">B-Mall</span>
+        </Row>
+      );
+    case "place":
+      return (
+        <Row onClick={open} testid={tid}>
+          <div className="w-10 h-10 rounded-full bg-emerald-500/10 grid place-items-center shrink-0 overflow-hidden">{item.image ? <img src={item.image} alt="" className="w-full h-full object-cover" loading="lazy" /> : <MapPin className="w-5 h-5 text-emerald-600" />}</div>
+          <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{item.title}</p><p className="text-xs text-muted-foreground truncate">{item.subtitle || __t("Ver en el mapa")}</p></div>
+          <span className="text-[10px] uppercase tracking-wide text-muted-foreground shrink-0">B-Map</span>
+        </Row>
+      );
+    case "live":
+      return (
+        <Row onClick={open} testid={tid}>
+          <div className="relative w-12 h-12 rounded-xl bg-black/70 overflow-hidden shrink-0 grid place-items-center">{item.image ? <img src={item.image} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Radio className="w-5 h-5 text-white" />}<span className={`absolute top-1 left-1 text-[8px] font-bold px-1 rounded ${item.status === "live" ? "bg-red-600 text-white" : "bg-white/80 text-black"}`}>{item.status === "live" ? "LIVE" : __t("Próximo")}</span></div>
+          <div className="min-w-0 flex-1"><p className="text-sm font-semibold truncate">{item.title}</p><p className="text-xs text-muted-foreground truncate">{item.host?.name || (item.host?.username ? `@${item.host.username}` : "")}{item.viewer_count ? ` · ${item.viewer_count} ${__t("viendo")}` : ""}</p></div>
         </Row>
       );
     case "comment":

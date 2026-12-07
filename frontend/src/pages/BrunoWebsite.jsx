@@ -29,7 +29,7 @@ const COPY = {
     serviceEyebrow: "BRUNO × OVC", serviceTitle: "Tu perfil completo + 3 B-Cards digitales. Lo creamos por ti.", serviceText: "Preparamos tu perfil BRUNO (presentación, foto y contacto) y 3 B-Cards digitales completas con sus enlaces y QR, con una ronda de ajustes. Un solo pago, sin suscripción: COP $30.000 en Colombia o US$30 en Estados Unidos.",
     priceTitle: "Gratis en su base. Opcional cuando quieras más.", priceText: "Crear tu cuenta, tu B-Card, publicar, vender y transmitir no tiene costo. Pagas solo por servicios opcionales:",
     priceItems: [["Plan A · B-Card BRUNO $30", "Perfil completo + 3 B-Cards digitales. COP $30.000 (Colombia) · US$30 (Estados Unidos). Pago único, no es suscripción."], ["Plan B · Tienda B-MALL $30", "Perfil + tienda en el B-MALL con hasta 20 productos (o solo la tienda). COP $30.000 · US$30. Pago único."], ["Productos NFC compatibles", "Disponibles en la tienda BRUNO según existencias."]],
-    store: "Ver tienda", contactTitle: "¿Hablamos?", contactText: "Escríbenos para pedidos, alianzas o soporte.", legal: ["Términos", "Privacidad", "Cookies", "Centro legal", "Ayuda", "Contacto"], owner: "BRUNO pertenece a Octopus Vision Company.",
+    store: "Ver tienda", contactTitle: "¿Hablamos?", contactText: "Escríbenos para pedidos, alianzas o soporte.", legal: ["Términos", "Privacidad", "Cookies", "Centro legal", "Ayuda", "Contacto", "Octocoins", "Términos de Octo"], owner: "BRUNO pertenece a Octopus Vision Company.",
   },
   en: {
     nav: ["B-Card", "B-MALL", "Reels", "Live", "B-Map"], service: "$30 plans", plansTitle: "Two services, one $30 payment", plansText: "Pick what you need: your BRUNO B-Card or your store in the B-MALL. We create it for you; one payment, no subscription.",
@@ -48,7 +48,7 @@ const COPY = {
     serviceEyebrow: "BRUNO × OVC", serviceTitle: "Your complete profile + 3 digital B-Cards. We create it for you.", serviceText: "We prepare your BRUNO profile (bio, photo and contact) and 3 complete digital B-Cards with their links and QR, with one round of adjustments. One payment, no subscription: COP $30.000 in Colombia or US$30 in the United States.",
     priceTitle: "Free at its core. Optional when you want more.", priceText: "Creating your account, your B-Card, publishing, selling and streaming is free. You only pay for optional services:",
     priceItems: [["Plan A · BRUNO B-Card $30", "Complete profile + 3 digital B-Cards. COP $30.000 (Colombia) · US$30 (United States). One-time payment, not a subscription."], ["Plan B · B-MALL Store $30", "Profile + B-MALL store with up to 20 products (or just the store). COP $30.000 · US$30. One-time payment."], ["Compatible NFC products", "Available in the BRUNO store while stocks last."]],
-    store: "Visit store", contactTitle: "Let's talk", contactText: "Write to us for orders, partnerships or support.", legal: ["Terms", "Privacy", "Cookies", "Legal center", "Help", "Contact"], owner: "BRUNO belongs to Octopus Vision Company.",
+    store: "Visit store", contactTitle: "Let's talk", contactText: "Write to us for orders, partnerships or support.", legal: ["Terms", "Privacy", "Cookies", "Legal center", "Help", "Contact", "Octocoins", "Octo Terms"], owner: "BRUNO belongs to Octopus Vision Company.",
   },
 };
 const FOCUS = [
@@ -58,7 +58,7 @@ const FOCUS = [
   { id: "envivo", icon: Radio, to: "/lives", img: "/brand/mascot-wave.webp" },
   { id: "mapa", icon: Map, to: "/map", img: "/servicios/tarjeta-bruno/assets/guardian.jpeg", extra: [Search] },
 ];
-const LEGAL = ["/terms", "/privacy", "/cookies", "/legal", "/help", "/contact"];
+const LEGAL = ["/terms", "/privacy", "/cookies", "/legal", "/help", "/contact", "/octocoins", "/octo/terminos"];
 const glass = "rounded-[32px] border border-white/70 bg-white/55 backdrop-blur-2xl shadow-[inset_0_1px_0_#fff,0_18px_50px_rgba(52,59,50,0.10)]";
 const reveal = { initial: { opacity: 0, y: 28 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-80px" }, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } };
 

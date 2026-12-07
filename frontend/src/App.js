@@ -86,6 +86,8 @@ const CardTransferPage = lazyPage(() => import("@/pages/CardTransferPage"));
 const TransferReceivePage = lazyPage(() => import("@/pages/TransferReceivePage"));
 const ReceivedCardsPage = lazyPage(() => import("@/pages/ReceivedCardsPage"));
 const OctoWalletPage = lazyPage(() => import("@/pages/OctoWalletPage"));
+const OctoCoinsPage = lazyPage(() => import("@/pages/OctoCoinsPage"));
+const OctoTermsPage = lazyPage(() => import("@/pages/OctoTermsPage"));
 const AdminOctoPage = lazyPage(() => import("@/pages/AdminOctoPage"));
 const MyGiftsPage = lazyPage(() => import("@/pages/MyGiftsPage"));
 const RankingPage = lazyPage(() => import("@/pages/RankingPage"));
@@ -280,6 +282,9 @@ function AppRouter() {
       <Route path="/purchases" element={<ProtectedRoute><MyPurchasesPage /></ProtectedRoute>} />
       <Route path="/my-purchases" element={<Navigate to="/purchases" replace />} />
       <Route path="/octo" element={<ProtectedRoute><OctoWalletPage /></ProtectedRoute>} />
+      <Route path="/octocoins" element={<OctoCoinsPage />} />
+      <Route path="/octo/terminos" element={<OctoTermsPage />} />
+      <Route path="/octo/terms" element={<OctoTermsPage />} />
       <Route path="/my-gifts" element={<ProtectedRoute><MyGiftsPage /></ProtectedRoute>} />
       <Route path="/ranking" element={<ProtectedRoute><RankingPage /></ProtectedRoute>} />
       <Route path="/admin/octo" element={<ProtectedRoute><AdminOctoPage /></ProtectedRoute>} />

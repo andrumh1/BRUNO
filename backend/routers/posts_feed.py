@@ -2300,6 +2300,12 @@ async def send_message(
     message_doc['updated_at'] = message_doc['updated_at'].isoformat()
     
     await db.messages.insert_one(message_doc)
+    try:
+        import asyncio as _aio
+        from services import hive_relay as _hive_relay
+        _aio.create_task(_hive_relay.enqueue_message(chat, {k: v for k, v in message_doc.items() if k != "_id"}))
+    except Exception:  # noqa: BLE001 — el relay nunca bloquea el envío
+        pass
     
     # Update chat's last message
     await db.chats.update_one(

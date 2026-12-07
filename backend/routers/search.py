@@ -265,6 +265,40 @@ async def hydrate(cands: list, parsed: dict, ctx: dict, business_only: bool = Fa
     return out
 
 
+LIVE_GROUP_KINDS = ("store", "place", "live")
+
+
+async def live_lookups(norm: str, kinds: tuple = LIVE_GROUP_KINDS, limit: int = 6) -> dict:
+    """Tiendas (B-Mall), Lugares (B-Cards con ubicación / pines del mapa) y Lives en curso o programados: búsqueda directa por prefijo o palabra."""
+    import re as _re
+    folds = {"a": "[aáàâäã]", "e": "[eéèêë]", "i": "[iíìîï]", "o": "[oóòôöõ]", "u": "[uúùûü]", "n": "[nñ]", "c": "[cç]"}
+    esc = "".join(folds.get(ch, _re.escape(ch)) for ch in norm.lower())
+    rx = {"$regex": f"(^|[^a-z0-9]){esc}", "$options": "i"}
+    out: dict = {}
+    if "store" in kinds:
+        rows = await db.mall_stores.find({"status": {"$nin": ["deleted", "suspended", "draft"]}, "$or": [{"name": rx}, {"slug": rx}, {"category": rx}, {"cuisine": rx}, {"description": rx}]},
+                                         {"_id": 0, "id": 1, "name": 1, "slug": 1, "logo_url": 1, "banner_url": 1, "category": 1, "cuisine": 1, "location_city": 1, "floor": 1, "aisle": 1, "kind": 1}).sort("updated_at", -1).limit(limit).to_list(limit)
+        out["store"] = [{"kind": "store", "id": r["id"], "title": r.get("name"), "subtitle": " · ".join([x for x in [r.get("category") or r.get("cuisine"), r.get("location_city")] if x]), "image": r.get("logo_url") or r.get("banner_url"),
+                         "floor": r.get("floor"), "aisle": r.get("aisle"), "url": f"/mall/store/{r['id']}"} for r in rows]
+    if "place" in kinds:
+        rows = await db.cards.find({"is_public": True, "location.lat": {"$exists": True}, "$or": [{"title": rx}, {"location.place_name": rx}, {"location.address": rx}, {"location.city": rx}]},
+                                   {"_id": 0, "id": 1, "title": 1, "card_type": 1, "location": 1, "avatar_url": 1, "logo_url": 1}).sort("updated_at", -1).limit(limit).to_list(limit)
+        out["place"] = [{"kind": "place", "id": r["id"], "title": r.get("location", {}).get("place_name") or r.get("title"), "subtitle": r.get("location", {}).get("address") or r.get("location", {}).get("city"), "card_type": r.get("card_type"),
+                         "lat": r["location"].get("lat"), "lng": r["location"].get("lng"), "image": r.get("avatar_url") or r.get("logo_url"), "card_url": f"/c/{r['id']}",
+                         "url": f"/map?lat={r['location'].get('lat')}&lng={r['location'].get('lng')}&card={r['id']}"} for r in rows]
+        pins = await db.map_pins.find({"is_public": {"$ne": False}, "$or": [{"title": rx}, {"address": rx}, {"subtitle": rx}]}, {"_id": 0, "id": 1, "title": 1, "subtitle": 1, "address": 1, "lat": 1, "lng": 1, "card_id": 1}).limit(limit).to_list(limit)
+        out["place"] += [{"kind": "place", "id": p["id"], "title": p.get("title"), "subtitle": p.get("address") or p.get("subtitle"), "lat": p.get("lat"), "lng": p.get("lng"), "image": None, "card_url": f"/c/{p['card_id']}" if p.get("card_id") else None,
+                          "url": f"/map?lat={p.get('lat')}&lng={p.get('lng')}" + (f"&card={p['card_id']}" if p.get("card_id") else "")} for p in pins][: max(0, limit - len(out["place"]))]
+    if "live" in kinds:
+        rows = await db.lives.find({"status": {"$in": ["live", "scheduled", "preparing"]}, "$or": [{"title": rx}, {"description": rx}, {"hashtags": rx}, {"category": rx}, {"host_username": rx}]},
+                                   {"_id": 0, "id": 1, "title": 1, "status": 1, "category": 1, "host_id": 1, "host_username": 1, "host_name": 1, "viewer_count": 1, "cover_url": 1, "thumbnail_url": 1, "scheduled_at": 1}).sort("viewer_count", -1).limit(limit).to_list(limit)
+        hosts = {u["id"]: u async for u in db.users.find({"id": {"$in": [r["host_id"] for r in rows if r.get("host_id")]}}, {"_id": 0, "id": 1, "username": 1, "name": 1, "avatar_url": 1})}
+        out["live"] = [{"kind": "live", "id": r["id"], "title": r.get("title") or "Live", "status": r.get("status"), "category": r.get("category"), "viewer_count": int(r.get("viewer_count") or 0),
+                        "host": {"username": (hosts.get(r.get("host_id")) or {}).get("username") or r.get("host_username"), "name": (hosts.get(r.get("host_id")) or {}).get("name") or r.get("host_name"), "avatar": (hosts.get(r.get("host_id")) or {}).get("avatar_url")},
+                        "image": r.get("cover_url") or r.get("thumbnail_url") or (hosts.get(r.get("host_id")) or {}).get("avatar_url"), "url": f"/live/{r['id']}"} for r in rows]
+    return out
+
+
 async def run_search(q: str, type_: str, sort: str, page: int, limit: int, user: Optional[User], date_from=None, date_to=None, fuzzy=True) -> dict:
     parsed = parse_query(q)
     ctx = await viewer_context(user)
@@ -284,11 +318,15 @@ async def run_search(q: str, type_: str, sort: str, page: int, limit: int, user:
     used_fuzzy = (cands[0].get("_fuzzy") if cands else []) or []
     if type_ == "all":
         groups: dict = {}
-        order = ["user", "business", "hashtag", "video", "series", "post", "card", "product", "comment", "ai_public", "ai_private"]
+        order = ["user", "business", "card", "store", "product", "place", "live", "series", "hashtag", "video", "post", "comment", "ai_public", "ai_private"]
         for it in items:
             groups.setdefault(it["kind"], []).append(it)
             if it["kind"] == "user" and it.get("is_business"):
                 groups.setdefault("business", []).append({**it, "kind": "business"})
+        if parsed["kind"] == "text":
+            for k, v in (await live_lookups(parsed["norm"], limit=GROUP_SIZE)).items():
+                if v:
+                    groups[k] = v
         out_groups = [{"kind": k, "total": len(v), "items": v[:GROUP_SIZE], "has_more": len(v) > GROUP_SIZE} for k in order for v in [groups.get(k, [])] if v]
         return {"q": q, "type": type_, "groups": out_groups, "total": len(items), "fuzzy_terms": used_fuzzy}
     start = page * limit
@@ -298,12 +336,19 @@ async def run_search(q: str, type_: str, sort: str, page: int, limit: int, user:
 
 # ───────────────────────── endpoints ─────────────────────────
 
+LIVE_TYPES = {"stores": "store", "places": "place", "lives": "live"}
+
+
 @router.get("")
 async def search(request: Request, q: str = Query(...), type: str = "all", sort: str = "relevance", page: int = 0, limit: int = 20,
                  date_from: Optional[str] = None, date_to: Optional[str] = None, fuzzy: bool = True, save: bool = True,
                  current_user: Optional[User] = Depends(get_current_user_optional)):
     q = _clean_q(q)
     _rate_limit(current_user.id if current_user else (request.client.host if request.client else "anon"))
+    if type in LIVE_TYPES:
+        rows = (await live_lookups(parse_query(q)["norm"], kinds=(LIVE_TYPES[type],), limit=40)).get(LIVE_TYPES[type], [])
+        start = max(0, page) * max(1, min(limit, 40))
+        return {"q": q, "type": type, "items": rows[start:start + limit], "page": page, "limit": limit, "total": len(rows), "has_more": start + limit < len(rows), "fuzzy_terms": []}
     if type not in TYPE_KINDS:
         raise HTTPException(status_code=400, detail="Filtro inválido")
     if sort not in ("relevance", "newest", "oldest"):
@@ -318,15 +363,25 @@ async def search(request: Request, q: str = Query(...), type: str = "all", sort:
     return res
 
 
+# Estándar compartido de sugerencias en vivo (buscador global, B-Mall y B-Map): mismos grupos, mismo orden.
+SUGGEST_SCOPES = {
+    "global": {"index": ["user", "hashtag", "card", "series", "product"], "live": ("store", "place", "live")},
+    "mall": {"index": ["product"], "live": ("store",)},
+    "map": {"index": ["card"], "live": ("place", "store")},
+}
+SUGGEST_ORDER = ["user", "card", "store", "product", "place", "live", "series", "hashtag", "video", "post"]
+
+
 @router.get("/suggest")
-async def suggest(request: Request, q: str = Query(...), current_user: Optional[User] = Depends(get_current_user_optional)):
+async def suggest(request: Request, q: str = Query(...), scope: str = "global", grouped: bool = False, current_user: Optional[User] = Depends(get_current_user_optional)):
     q = _clean_q(q)
     _rate_limit(("s:" + current_user.id) if current_user else ("s:" + (request.client.host if request.client else "anon")), limit=180)
     parsed = parse_query(q)
     import re
     esc = re.escape(parsed["norm"])
     ctx = await viewer_context(current_user)
-    kinds = ["user", "hashtag"] if parsed["kind"] != "text" else ["user", "hashtag", "video", "post", "card", "product"]
+    sc = SUGGEST_SCOPES.get(scope) or SUGGEST_SCOPES["global"]
+    kinds = ["user", "hashtag"] if parsed["kind"] != "text" else list(sc["index"])
     rows = await db.search_index.find({"kind": {"$in": kinds}, "$or": [{"title_norm": {"$regex": f"^{esc}"}}, {"handle": {"$regex": f"^{esc}"}}, {"title_norm": {"$regex": f"(^|[^a-z0-9]){esc}"}}]}, {"_id": 0}).sort("popularity", -1).limit(30).to_list(None)
     for r in rows:
         r["_score"] = _score(r, parsed, "relevance")
@@ -335,13 +390,25 @@ async def suggest(request: Request, q: str = Query(...), current_user: Optional[
     seen, out = set(), []
     for it in items:
         label = it.get("handle") and f"@{it['handle']}" if it["kind"] == "user" else (f"#{it['tag']}" if it["kind"] == "hashtag" else (it.get("title") or it.get("snippet") or ""))
-        if not label or label in seen:
+        if not label or (it["kind"], label) in seen:
             continue
-        seen.add(label)
-        out.append({"kind": it["kind"], "id": it["id"], "label": label, "sub": it.get("name") if it["kind"] == "user" else (f"{it.get('count')} publicaciones" if it["kind"] == "hashtag" else None), "avatar": it.get("avatar") or it.get("thumb") or it.get("image"), "url": it.get("url")})
-        if len(out) >= 8:
-            break
-    return out
+        seen.add((it["kind"], label))
+        sub = it.get("name") if it["kind"] == "user" else (f"{it.get('count')} publicaciones" if it["kind"] == "hashtag" else (it.get("subtitle") or (it.get("author") or {}).get("name") or it.get("seller")))
+        out.append({"kind": it["kind"], "id": it["id"], "label": label, "sub": sub, "avatar": it.get("avatar") or it.get("thumb") or it.get("image") or it.get("cover"), "url": it.get("url")})
+    if parsed["kind"] == "text" and sc["live"]:
+        for k, v in (await live_lookups(parsed["norm"], kinds=sc["live"], limit=4)).items():
+            for it in v:
+                if (k, it["title"]) in seen or not it.get("title"):
+                    continue
+                seen.add((k, it["title"]))
+                out.append({"kind": k, "id": it["id"], "label": it["title"], "sub": it.get("subtitle") or (it.get("host") or {}).get("name") or it.get("status"), "avatar": it.get("image"), "url": it["url"], "lat": it.get("lat"), "lng": it.get("lng")})
+    out.sort(key=lambda x: SUGGEST_ORDER.index(x["kind"]) if x["kind"] in SUGGEST_ORDER else 99)
+    if grouped:
+        groups: dict = {}
+        for it in out:
+            groups.setdefault(it["kind"], []).append(it)
+        return {"q": q, "scope": scope, "groups": [{"kind": k, "items": groups[k][:4]} for k in SUGGEST_ORDER if k in groups]}
+    return out[:10]
 
 
 @router.get("/trending")

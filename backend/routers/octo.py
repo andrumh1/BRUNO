@@ -13,6 +13,7 @@ from utils.database import db
 from models.user import User
 from services.financial import CREDIT_PACKS, is_admin, now_iso
 from services import octo as O
+from services import octo_guard as G
 
 router = APIRouter(prefix="/api/octo", tags=["octo"])
 logger = logging.getLogger(__name__)
@@ -40,6 +41,20 @@ def _localize_config(cfg: dict, lang: str) -> dict:
 async def public_config():
     from utils.locale import current_lang
     return _localize_config(_public_config(await O.get_config()), current_lang())
+
+
+@router.get("/public-rules")
+async def public_rules():
+    """Reglas económicas vigentes para la página pública /octocoins y los Términos de Octo (solo lectura, sin sesión)."""
+    from services.financial import get_fees, get_money_config  # noqa: PLC0415
+    from services.entitlements import PRODUCTS  # noqa: PLC0415
+    cfg, fees, money = await O.get_config(), await get_fees(), await get_money_config()
+    gift_fee = float(fees.get("gift_pct") or 30)
+    return {"a_per_usd": int(cfg["rates"]["a_per_usd"]), "creator_pct": round(100 - gift_fee, 2), "fee_pct": round(gift_fee, 2),
+            "min_withdrawal_minor": int(money.get("min_withdrawal_minor") or 1000), "withdrawal_fee_minor": int(money.get("withdrawal_fee_minor") or 300),
+            "premium_template_minor": int(PRODUCTS["premium_template"]["price_usd_minor"]), "activation_minor": int(PRODUCTS["card_activation"]["price_usd_minor"]),
+            "transfer_fee_pct": 0, "transfer_min": cfg["transfer"]["min"], "transfer_daily_caps": cfg["transfer"]["daily_caps"],
+            "names": cfg["names"], "views_to_money": bool(cfg.get("views_to_money_enabled"))}
 
 
 @router.get("/wallet")
@@ -86,16 +101,18 @@ class TransferBody(BaseModel):
     currency: str
     amount: int  # se valida en el servicio (0, negativos y no enteros → 400 sin tocar el libro)
     note: Optional[str] = Field(None, max_length=140)
-    idem: Optional[str] = Field(None, max_length=80)  # clave del cliente: reintentos y doble pulsación ejecutan UNA sola transferencia
+    idem: str = Field(..., min_length=8, max_length=80)  # OBLIGATORIA: reintentos y doble pulsación ejecutan UNA sola transferencia
 
 
 @router.post("/transfer")
 async def transfer(body: TransferBody, current_user: User = Depends(get_current_user)):
     """Transferencia privada, sin corte, conserva la moneda. A en centavos (100 = 1 USD)."""
     sender = {"id": current_user.id, "username": getattr(current_user, "username", None), "name": current_user.name}
-    idem = f"{current_user.id}:{body.idem}" if body.idem else None  # la clave del cliente solo vale para su propia cuenta
+    idem = f"{current_user.id}:{body.idem}"  # la clave del cliente solo vale para su propia cuenta
     try:
         out = await O.transfer(sender, body.to_username, (body.currency or "").upper(), body.amount, body.note or "", idem=idem)
+    except G.Blocked as e:
+        raise HTTPException(status_code=423, detail={"code": "octo_blocked", "rule": e.rule, "message": e.message, "alert_id": e.alert_id})
     except O.InsufficientFunds as e:
         cfg = await O.get_config()
         raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente en {O.short(e.currency, cfg)}: tienes {O.fmt(e.balance, e.currency, cfg)} y necesitas {O.fmt(e.needed, e.currency, cfg)}", "currency": e.currency, "balance": e.balance, "needed": e.needed})
@@ -378,3 +395,84 @@ async def admin_overview(current_user: User = Depends(get_current_user)):
     return {"circulation": {"B": int((agg or [{}])[0].get("B", 0)), "C": int((agg or [{}])[0].get("C", 0)), "users": int((agg or [{}])[0].get("users", 0))}, "platform_cut": {"B": int(plat.get("B") or 0), "C": int(plat.get("C") or 0)},
             "burned_b": {"amount": -int(burned[0]["b"]) if burned else 0, "orders": int(burned[0]["n"]) if burned else 0}, "a_purchased_minor": int(a_purchased[0]["s"]) if a_purchased else 0,
             "earn_by_event": [{"event": r["_id"]["event"], "currency": r["_id"]["currency"], "total": int(r["total"]), "count": int(r["n"])} for r in by_event]}
+
+
+# ───────────────────────── blindaje: libro mayor, alertas y ajustes auditados ─────────────────────────
+class AdjustBody(BaseModel):
+    username: Optional[str] = None
+    user_id: Optional[str] = None
+    currency: str
+    amount: int  # positivo abona, negativo es contra-asiento (débito)
+    reason: str = Field(..., min_length=10, max_length=500)
+
+
+class ResolveBody(BaseModel):
+    resolution: str = Field(..., min_length=3, max_length=500)
+
+
+def _admin(current_user: User):
+    if not is_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administración")
+
+
+@router.get("/admin/ledger/verify")
+async def admin_ledger_verify(limit: int = 5000, user_id: Optional[str] = None, current_user: User = Depends(get_current_user)):
+    """Recalcula los sellos HMAC de los asientos y reconcilia saldos contra el libro (solo lectura)."""
+    _admin(current_user)
+    return await G.verify_ledger(limit=min(limit, 20000), user_id=user_id)
+
+
+@router.get("/admin/alerts")
+async def admin_alerts(status: Optional[str] = "open", limit: int = 100, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    return {"items": await G.list_alerts(None if status in (None, "", "all") else status, limit=min(limit, 500)), "rules": await G.guard_config()}
+
+
+@router.post("/admin/alerts/{alert_id}/resolve")
+async def admin_alert_resolve(alert_id: str, body: ResolveBody, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    r = await G.resolve_alert(alert_id, {"id": current_user.id, "username": getattr(current_user, "username", None)}, body.resolution)
+    if not r:
+        raise HTTPException(status_code=404, detail="Alerta no encontrada o ya resuelta")
+    return r
+
+
+@router.post("/admin/adjust")
+async def admin_adjust(body: AdjustBody, current_user: User = Depends(get_current_user)):
+    """Ajuste manual auditado: crea un asiento nuevo (nunca edita saldos ni asientos) con quién, cuándo y por qué."""
+    _admin(current_user)
+    cur = (body.currency or "").upper()
+    if cur not in O.CURRENCIES:
+        raise HTTPException(status_code=400, detail="Moneda no válida")
+    target = None
+    if body.user_id:
+        target = await db.users.find_one({"id": body.user_id}, {"_id": 0, "id": 1, "username": 1})
+    elif body.username:
+        target = await O.resolve_user(body.username)
+    if not target:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    try:
+        return await G.admin_adjust({"id": current_user.id, "username": getattr(current_user, "username", None), "name": current_user.name}, target["id"], cur, body.amount, body.reason, O)
+    except O.InsufficientFunds as e:
+        raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "message": f"Saldo insuficiente para el contra-asiento ({e.balance} disponibles)"})
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/admin/adjustments")
+async def admin_adjustments(limit: int = 100, current_user: User = Depends(get_current_user)):
+    _admin(current_user)
+    return {"items": await G.list_adjustments(limit=min(limit, 500))}
+
+
+@router.post("/admin/ledger/seal-legacy")
+async def admin_ledger_seal_legacy(limit: int = 5000, current_user: User = Depends(get_current_user)):
+    """Línea base: sella (una sola vez) los asientos históricos sin sello para que cualquier alteración futura se detecte. No cambia montos."""
+    _admin(current_user)
+    rows = await db.octo_movements.find({"seal": {"$exists": False}}, {"_id": 0}).limit(min(limit, 20000)).to_list(min(limit, 20000))
+    n = 0
+    for m in rows:
+        r = await db.octo_movements.update_one({"id": m["id"], "seal": {"$exists": False}}, {"$set": {"seal": G.seal(m), "sealed_legacy_at": now_iso(), "sealed_by": current_user.id}})
+        n += r.modified_count
+    await db.octo_config_log.insert_one({"id": str(uuid.uuid4()), "action": "ledger_seal_legacy", "count": n, "admin_id": current_user.id, "created_at": now_iso()})
+    return {"sealed": n, "remaining": await db.octo_movements.count_documents({"seal": {"$exists": False}})}

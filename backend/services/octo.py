@@ -170,7 +170,8 @@ def _movement(*, idem: str, user_id: str, currency: str, amount: int, kind: str,
     doc = {"id": str(uuid.uuid4()), "idem": idem, "user_id": user_id, "currency": currency, "amount": int(amount), "kind": kind, "event": event, "ref": ref or {}, "note": note, "day": _day(), "created_at": now_iso()}
     if status:
         doc["status"] = status
-    return doc
+    from services.octo_guard import with_seal  # noqa: PLC0415 — libro mayor de solo anexar: cada asiento lleva sello HMAC
+    return with_seal(doc)
 
 
 async def _record(**kw) -> Optional[dict]:
@@ -352,7 +353,7 @@ def b_to_minor(b: int, cfg: dict) -> int:
 
 # ───────────────────────── transferencias (privadas, sin corte, conservan la moneda) ─────────────────────────
 async def transferred_today(user_id: str, currency: str) -> int:
-    r = await db.octo_movements.aggregate([{"$match": {"user_id": user_id, "kind": "transfer_out", "currency": currency, "day": _day()}}, {"$group": {"_id": None, "s": {"$sum": "$amount"}}}]).to_list(1)
+    r = await db.octo_movements.aggregate([{"$match": {"user_id": user_id, "kind": "transfer_out", "currency": currency, "day": _day(), "status": {"$ne": "voided"}}}, {"$group": {"_id": None, "s": {"$sum": "$amount"}}}]).to_list(1)
     return -int(r[0]["s"]) if r else 0
 
 
@@ -435,7 +436,7 @@ async def repair_transfers(older_than_s: int = 20) -> dict:
             r = await _settle_transfer(tid)
             done += 1 if r.get("ok") else 0
         except InsufficientFunds:
-            await db.octo_movements.delete_many({"ref.transfer_id": tid, "status": "pending"})
+            await db.octo_movements.update_many({"ref.transfer_id": tid, "status": "pending"}, {"$set": {"status": "voided", "voided_at": now_iso(), "void_reason": "insufficient_funds"}})
             voided += 1
         except Exception as e:  # noqa: BLE001
             logger.error(f"octo repair_transfers {tid}: {e}")
@@ -468,6 +469,8 @@ async def transfer(sender: dict, to_username: str, currency: str, amount, note: 
     bal = await balance_of(sender["id"], currency)
     if bal < amount:
         raise InsufficientFunds(currency, bal, amount)
+    from services.octo_guard import check_transfer  # noqa: PLC0415 — ráfagas / montos fuera de patrón: bloquea y deja alerta
+    await check_transfer(sender["id"], to["id"], currency, amount)
     tid = idem or str(uuid.uuid4())
     ref = {"transfer_id": tid, "to_user_id": to["id"], "to_username": to["username"], "from_user_id": sender["id"], "from_username": sender.get("username")}
     split = {}
@@ -489,7 +492,7 @@ async def transfer(sender: dict, to_username: str, currency: str, amount, note: 
     try:
         await _settle_transfer(tid)
     except InsufficientFunds:
-        await db.octo_movements.delete_many({"ref.transfer_id": tid, "status": "pending"})  # nada se movió
+        await db.octo_movements.update_many({"ref.transfer_id": tid, "status": "pending"}, {"$set": {"status": "voided", "voided_at": now_iso(), "void_reason": "insufficient_funds"}})  # nada se movió; el par queda anulado, no borrado
         raise
     except Exception as e:  # noqa: BLE001
         logger.error(f"octo transfer {tid} settle error, retrying: {e}")
@@ -514,7 +517,7 @@ async def transfer(sender: dict, to_username: str, currency: str, amount, note: 
 async def history(user_id: str, limit: int = 60, currency: Optional[str] = None) -> list:
     """Un solo historial: movimientos Octo (Oro/Plata/Bronce) + compras de Oro (credit_movements) + ingresos del libro (Oro) + retiros (Oro)."""
     items = []
-    q = {"user_id": user_id, "status": {"$ne": "pending"}}
+    q = {"user_id": user_id, "status": {"$nin": ["pending", "voided"]}}
     if currency:
         q["currency"] = currency
     for m in await db.octo_movements.find(q, {"_id": 0}).sort("created_at", -1).limit(limit).to_list(limit):

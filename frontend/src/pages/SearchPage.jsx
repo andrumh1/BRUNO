@@ -6,13 +6,14 @@ import { useVoiceSearch } from "@/components/search/useVoiceSearch";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useSearch, FILTERS, saveScroll, readScroll } from "@/components/search/useSearch";
+import { SuggestDropdown } from "@/components/search/SuggestDropdown";
 import { SearchResultItem } from "@/components/search/SearchResultItem";
 import { SearchHome, AskBrunoCard } from "@/components/search/SearchHome";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
-const GROUP_LABEL = { user: "Personas", business: "Empresas", hashtag: "Hashtags", video: "Videos", series: "Series", post: "Publicaciones", card: "Tarjetas", product: "Tienda", comment: "Comentarios", ai_public: "Respuestas públicas de BRUNO IA", ai_private: __t("Mis conversaciones con BRUNO IA") };
-const GROUP_FILTER = { user: "people", business: "businesses", hashtag: "hashtags", video: "videos", series: "videos", post: "posts", card: "cards", product: "store", comment: "comments", ai_public: "ai", ai_private: "ai" };
+const GROUP_LABEL = { user: "Personas", business: "Empresas", hashtag: "Hashtags", video: "Videos", series: "Series", post: "Publicaciones", card: "B-Cards", product: "Productos", store: "Tiendas", place: "Lugares", live: "Lives", comment: "Comentarios", ai_public: "Respuestas públicas de BRUNO IA", ai_private: __t("Mis conversaciones con BRUNO IA") };
+const GROUP_FILTER = { user: "people", business: "businesses", hashtag: "hashtags", video: "videos", series: "videos", post: "posts", card: "cards", product: "store", store: "stores", place: "places", live: "lives", comment: "comments", ai_public: "ai", ai_private: "ai" };
 const SORTS = [["relevance", __t("Relevancia")], ["newest", __t("Más recientes")], ["oldest", __t("Más antiguos")]];
 
 export default function SearchPage() {
@@ -114,14 +115,7 @@ export default function SearchPage() {
 
       <main className="max-w-2xl mx-auto px-3 pt-3 space-y-3 min-h-[60vh]" onClick={(e) => { if (e.target === e.currentTarget && s.suggestions.length > 0 && !hideSug) setHideSug(true); }}>
         {s.suggestions.length > 0 && s.status === "typing" && !hideSug && (
-          <div className="rounded-2xl bg-card/70 border border-border/40 overflow-hidden" data-testid="search-suggestions">
-            {s.suggestions.map((sg) => (
-              <button key={`${sg.kind}-${sg.id}`} onClick={() => { if (sg.kind === "user" || sg.kind === "hashtag") { onOpen(); navigate(sg.url); } else s.submit(sg.label); }} className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-foreground/[0.04]" data-testid={`search-suggestion-${sg.kind}-${sg.id}`}>
-                <div className="w-8 h-8 rounded-full bg-foreground/[0.06] overflow-hidden grid place-items-center shrink-0">{sg.avatar ? <img src={sg.avatar} alt="" className="w-full h-full object-cover" /> : <Search className="w-3.5 h-3.5 text-muted-foreground" />}</div>
-                <div className="min-w-0"><p className="text-sm truncate">{sg.label}</p>{sg.sub && <p className="text-[11px] text-muted-foreground truncate">{sg.sub}</p>}</div>
-              </button>
-            ))}
-          </div>
+          <SuggestDropdown groups={s.suggestions} testid="search-suggestions" onPick={(sg) => { if (["user", "hashtag", "store", "place", "live", "card", "series"].includes(sg.kind) && sg.url) { onOpen(); navigate(sg.url); } else s.submit(sg.label); }} />
         )}
 
         {!online && <div className="rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-300 px-3 py-2 text-sm flex items-center gap-2" data-testid="search-offline"><WifiOff className="w-4 h-4" />{__t("Sin conexión. Los resultados mostrados pueden no estar actualizados.")}</div>}

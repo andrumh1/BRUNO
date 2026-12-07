@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X, Flame, Gift, Trophy, HelpCircle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowDownToLine, ArrowLeftRight, Coins, Loader2, Receipt, Sparkles, TrendingUp, Wallet, Eye, Heart, MessageCircle, Bookmark, ShoppingBag, Share2, UserPlus, Video, Check, X, Flame, Gift, Trophy, HelpCircle, FileText, Globe } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -151,6 +151,8 @@ export default function OctoWalletPage() {
           <Button variant="ghost" className="rounded-full" onClick={() => navigate("/my-gifts")} data-testid="octo-my-gifts-link"><Gift className="w-4 h-4 mr-2" /> {__t("Mis regalos")}</Button>
           <Button variant="ghost" className="rounded-full" onClick={() => navigate("/ranking")} data-testid="octo-ranking-link"><Trophy className="w-4 h-4 mr-2 text-amber-500" /> {__t("Ranking")}</Button>
           <Button variant="ghost" className="rounded-full" onClick={() => setGuide(true)} data-testid="octo-guide-link"><HelpCircle className="w-4 h-4 mr-2 text-primary" /> {__t("¿Qué es Octo?")}</Button>
+          <Button variant="ghost" className="rounded-full" onClick={() => navigate("/octocoins")} data-testid="octo-info-page-link"><Globe className="w-4 h-4 mr-2 text-primary" /> Octocoins</Button>
+          <Button variant="ghost" className="rounded-full" onClick={() => navigate("/octo/terminos")} data-testid="octo-terms-link"><FileText className="w-4 h-4 mr-2" /> {__t("Términos de Octo")}</Button>
           <Button variant="ghost" className="rounded-full ml-auto" onClick={() => navigate("/purchases")} data-testid="octo-purchases-link"><Receipt className="w-4 h-4 mr-2" /> {__t("Mis compras")}</Button>
         </div>
         {streak && <StreakCard streak={streak} />}
@@ -161,6 +163,7 @@ export default function OctoWalletPage() {
               {packs.map((p) => <button key={p.id} onClick={() => checkout.pay({ kind: "credits", ref_id: "wallet", option: p.id })} disabled={checkout.busy} className="h-14 rounded-xl bg-muted hover:bg-muted/70 text-sm font-bold leading-tight" data-testid={`octo-pack-${p.id}`}>{fmtOcto(p.octo_a, "A")}<span className="block text-[11px] font-normal text-muted-foreground">{usdOfA(p.usd)}</span></button>)}
             </div>
             <p className="text-[11px] text-muted-foreground mt-2">{__t("100 Octo Oro = 1 USD. Lo que compras se gasta en regalos, plantillas y transferencias; lo que ganas vendiendo también se puede retirar a banco.")}</p>
+            <p className="text-[11px] text-muted-foreground mt-1" data-testid="octo-buy-terms-notice">{__t("Al comprar aceptas los")} <Link to="/octo/terminos" className="text-primary font-semibold hover:underline" data-testid="octo-buy-terms-link">{__t("Términos de Octo")}</Link>.</p>
           </div>
         )}
 

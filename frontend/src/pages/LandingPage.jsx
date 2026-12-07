@@ -193,6 +193,8 @@ const LandingPage = () => {
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li><Link to="/terms" className="hover:text-primary transition-colors">{__t("Términos")}</Link></li>
                 <li><Link to="/privacy" className="hover:text-primary transition-colors">{__t("Privacidad")}</Link></li>
+                <li><Link to="/octocoins" className="hover:text-primary transition-colors" data-testid="footer-octocoins-link">Octocoins</Link></li>
+                <li><Link to="/octo/terminos" className="hover:text-primary transition-colors" data-testid="footer-octo-terms-link">{__t("Términos de Octo")}</Link></li>
               </ul>
             </div>
           </div>
