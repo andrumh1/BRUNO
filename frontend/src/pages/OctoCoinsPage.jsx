@@ -39,6 +39,7 @@ export default function OctoCoinsPage() {
   const navigate = useNavigate();
   const es = getLanguage() === "es";
   const r = useOctoPublicRules();
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, []);
   useEffect(() => { const prev = document.title; document.title = "Octocoins · BRUNO"; return () => { document.title = prev; }; }, []);
   const T = (a, b) => (es ? a : b);
   return (

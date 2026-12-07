@@ -6,7 +6,7 @@ Required for Apple App Store compliance
 from fastapi import APIRouter, HTTPException, Depends, Header
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import uuid
 import os
 
@@ -54,9 +54,15 @@ async def create_report(
     if db is None:
         raise HTTPException(status_code=500, detail="Database not configured")
     
+    if report.content_type not in ("post", "reel", "video", "user", "profile", "comment", "product", "message", "live", "card", "event", "story", "series"):
+        raise HTTPException(status_code=400, detail="Tipo de contenido no válido")
+    ctype = {"reel": "post", "video": "post", "profile": "user"}.get(report.content_type, report.content_type)
+    dup = await db.reports.find_one({"reporter_id": current_user["id"], "content_type": ctype, "content_id": report.content_id, "status": {"$in": ["pending", "reviewing"]}}, {"_id": 1})
+    if dup:
+        return {"success": True, "report_id": str(dup["_id"]), "duplicate": True}
     report_doc = {
         "reporter_id": current_user["id"],
-        "content_type": report.content_type,
+        "content_type": ctype,
         "content_id": report.content_id,
         "reason": report.reason,
         "additional_info": report.additional_info,
@@ -333,9 +339,28 @@ async def get_pending_reports(
             if post:
                 d["target"] = {"kind": "post", "id": post["id"], "preview": (post.get("content") or "")[:120], "user_id": post.get("user_id"), "visibility": post.get("visibility")}
         elif d.get("content_type") == "user":
-            u = await db.users.find_one({"id": d.get("content_id")}, {"_id": 0, "id": 1, "name": 1, "is_active": 1})
+            u = await db.users.find_one({"id": d.get("content_id")}, {"_id": 0, "id": 1, "name": 1, "is_active": 1, "comment_banned": 1, "comment_ban_until": 1})
             if u:
                 d["target"] = {"kind": "user", **u}
+        elif d.get("content_type") == "comment":
+            c = await db.comments.find_one({"id": d.get("content_id")}, {"_id": 0, "id": 1, "content": 1, "user_id": 1, "status": 1, "target_type": 1, "target_id": 1, "post_id": 1})
+            if c:
+                cu = await db.users.find_one({"id": c.get("user_id")}, {"_id": 0, "name": 1, "username": 1, "comment_banned": 1, "comment_ban_until": 1}) or {}
+                d["target"] = {"kind": "comment", "id": c["id"], "preview": (c.get("content") or "")[:160], "user_id": c.get("user_id"), "author_name": cu.get("name"), "author_handle": cu.get("username"),
+                               "status": c.get("status") or "visible", "target_type": c.get("target_type") or "post", "target_id": c.get("target_id") or c.get("post_id"),
+                               "comment_banned": bool(cu.get("comment_banned")), "comment_ban_until": cu.get("comment_ban_until")}
+        elif d.get("content_type") == "card":
+            card = await db.cards.find_one({"id": d.get("content_id")}, {"_id": 0, "id": 1, "title": 1, "user_id": 1, "is_public": 1, "production_hidden": 1})
+            if card:
+                d["target"] = {"kind": "card", "id": card["id"], "preview": card.get("title") or "B-Card", "user_id": card.get("user_id"), "hidden": bool(card.get("production_hidden")) or not card.get("is_public", True)}
+        elif d.get("content_type") == "product":
+            pr = await db.marketplace_products.find_one({"id": d.get("content_id")}, {"_id": 0, "id": 1, "title": 1, "name": 1, "seller_id": 1, "status": 1})
+            if pr:
+                d["target"] = {"kind": "product", "id": pr["id"], "preview": pr.get("title") or pr.get("name") or "Producto", "user_id": pr.get("seller_id"), "status": pr.get("status")}
+        elif d.get("content_type") == "event":
+            ev = await db.events.find_one({"id": d.get("content_id")}, {"_id": 0, "id": 1, "title": 1, "owner_id": 1, "status": 1})
+            if ev:
+                d["target"] = {"kind": "event", "id": ev["id"], "preview": ev.get("title") or "Evento", "user_id": ev.get("owner_id"), "status": ev.get("status")}
         out.append(d)
     return out
 
@@ -359,7 +384,7 @@ async def update_report_status(
         report = None
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
-    if action not in ("dismiss", "warn_user", "remove_content", "suspend_user"):
+    if action not in ("dismiss", "warn_user", "remove_content", "suspend_user", "suspend_comments_24h", "suspend_comments_7d", "suspend_comments_permanent"):
         raise HTTPException(status_code=400, detail="Acción no válida")
 
     now = datetime.now(timezone.utc).isoformat()
@@ -375,17 +400,34 @@ async def update_report_status(
         pr = await db.marketplace_products.find_one({"id": cid}, {"_id": 0, "seller_id": 1, "user_id": 1}); target_user = (pr or {}).get("seller_id") or (pr or {}).get("user_id")
     elif ctype == "comment":
         c = await db.comments.find_one({"id": cid}, {"_id": 0, "user_id": 1}); target_user = (c or {}).get("user_id")
+    elif ctype == "card":
+        cd = await db.cards.find_one({"id": cid}, {"_id": 0, "user_id": 1}); target_user = (cd or {}).get("user_id")
+    elif ctype == "event":
+        ev = await db.events.find_one({"id": cid}, {"_id": 0, "owner_id": 1}); target_user = (ev or {}).get("owner_id")
 
     # Efecto real de cada acción (no solo marcar el reporte)
     if action == "remove_content":
         if ctype == "post":
             await db.posts.update_one({"id": cid}, {"$set": {"visibility": "removed", "removed_by_moderation": True, "removed_at": now}})
         elif ctype == "comment":
-            await db.comments.update_one({"id": cid}, {"$set": {"content": "[eliminado por moderación]", "removed_by_moderation": True}})
+            from services import comments as _CS  # noqa: PLC0415
+            await _CS.admin_hide(current_user["id"], cid)
         elif ctype == "product":
             await db.marketplace_products.update_one({"id": cid}, {"$set": {"status": "removed", "removed_by_moderation": True}})
+        elif ctype == "card":
+            await db.cards.update_one({"id": cid}, {"$set": {"production_hidden": True, "removed_by_moderation": True, "removed_at": now}})
+        elif ctype == "event":
+            await db.events.update_one({"id": cid}, {"$set": {"status": "hidden", "removed_by_moderation": True, "removed_at": now}})
         elif ctype == "live":
             await admin_stop_live(cid, report_id=None, reason=f"Reporte: {report.get('reason', '')}", current_user=current_user)
+    elif action.startswith("suspend_comments") and target_user:
+        upd = {"comment_ban_reason": report.get("reason"), "comment_ban_by": current_user["id"], "comment_ban_at": now}
+        if action == "suspend_comments_permanent":
+            upd["comment_banned"] = True
+        else:
+            hours = 24 if action == "suspend_comments_24h" else 24 * 7
+            upd["comment_ban_until"] = (datetime.now(timezone.utc) + timedelta(hours=hours)).isoformat()
+        await db.users.update_one({"id": target_user}, {"$set": upd})
     elif action == "suspend_user" and target_user:
         await db.users.update_one({"id": target_user}, {"$set": {"is_active": False, "suspended_at": now, "suspended_reason": report.get("reason")}})
         from utils.security import revoke_all_user_tokens
@@ -394,11 +436,14 @@ async def update_report_status(
         except Exception:
             pass
         await db.lives.update_many({"host_id": target_user, "status": {"$in": ["live", "preparing"]}}, {"$set": {"status": "ended", "ended_at": now, "end_reason": "admin_suspended"}})
-    if action in ("warn_user", "remove_content", "suspend_user") and target_user:
+    if action != "dismiss" and target_user:
         msgs = {"warn_user": "Advertencia de moderación: tu contenido fue reportado y revisado. Respeta las normas de BRUNO.",
                 "remove_content": "Moderación retiró contenido tuyo por incumplir las normas de BRUNO.",
-                "suspend_user": "Tu cuenta fue suspendida por moderación."}
-        await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": target_user, "actor_id": current_user["id"], "type": "moderation", "message": msgs[action], "target_id": cid, "target_type": ctype, "is_read": False, "created_at": now})
+                "suspend_user": "Tu cuenta fue suspendida por moderación.",
+                "suspend_comments_24h": "Moderación suspendió tu capacidad de comentar durante 24 horas.",
+                "suspend_comments_7d": "Moderación suspendió tu capacidad de comentar durante 7 días.",
+                "suspend_comments_permanent": "Moderación suspendió tu capacidad de comentar de forma permanente."}
+        await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": target_user, "actor_id": current_user["id"], "type": "moderation", "message": msgs[action], "target_id": cid, "target_type": ctype, "url": "/terms", "is_read": False, "created_at": now})
 
     await db.reports.update_one(
         {"_id": ObjectId(report_id)},

@@ -42,7 +42,7 @@ export function SuggestDropdown({ groups, onPick, testid = "live-suggestions", c
   if (!groups?.length) return null;
   const pick = (it) => { if (onPick) onPick(it); else if (it.url) navigate(it.url); };
   return (
-    <div className={`rounded-2xl bg-card/95 backdrop-blur border border-border/50 overflow-hidden shadow-lg ${className}`} data-testid={testid}>
+    <div className={`rounded-2xl border border-border/50 overflow-hidden shadow-lg ${className}`} style={{ background: "hsl(var(--background))" }} data-testid={testid}>
       {groups.map((g) => {
         const Icon = ICON[g.kind] || Search;
         return (

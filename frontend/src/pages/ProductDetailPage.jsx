@@ -43,6 +43,7 @@ const SUB_LABEL = { week: "semana", month: "mes", year: "año" };
 const CATEGORY_LABELS = { electronics: "Electrónica", clothing: "Ropa y Accesorios", home: "Hogar y Jardín", services: "Servicios", vehicles: "Vehículos", sports: "Deportes", beauty: "Belleza y Salud", food: "Alimentos", art: "Arte y Colecciones", other: "Otros" };
 import { t as __t } from "@/contexts/LanguageContext";
 import { Store, CreditCard, Clock3, KeyRound, Wrench, UtensilsCrossed } from "lucide-react";
+import { CommentThread } from "@/components/community/CommentThread";
 import { PERIOD_LABEL, shareLink } from "@/components/mall/mallCatalog";
 import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { shareContent } from "@/lib/share";
@@ -569,6 +570,12 @@ const ProductDetailPage = () => {
             <p className="text-sm">{__t("Compra protegida por BRUNO")}</p>
           </div>
         </div>
+
+        {/* Comentarios del producto · motor único de BRUNO */}
+        <section className="rounded-2xl border border-border/60 p-4 pb-28" data-testid="product-comments-section">
+          <h3 className="font-semibold mb-3 inline-flex items-center gap-2"><MessageCircle className="w-4 h-4 text-primary" /> {__t("Comentarios")}</h3>
+          <CommentThread targetType="product" targetId={product.id} ownerId={product.seller_id || product.seller?.id} highlightId={new URLSearchParams(window.location.search).get("comment")} composer="top" scroll={false} testid="product-comments" emptyText={__t("Pregunta o comenta sobre este producto")} />
+        </section>
       </div>
 
       {/* DEAL Order Confirmation */}

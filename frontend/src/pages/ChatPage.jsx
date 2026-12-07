@@ -1,6 +1,7 @@
 /* eslint-disable */
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { OfficialBadge } from "@/components/OfficialBadge";
+import { CommunityBadges } from "@/components/community/CommunityBadge";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import BrunoLogo from "@/components/bruno/BrunoLogo";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -168,6 +169,11 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const navigate = useNavigate();
   const participant = chat?.other_participants?.[0] || {};
   const isGroup = !!chat?.is_group;
+  const [peerBadges, setPeerBadges] = useState([]);
+  useEffect(() => { // insignias de comunidad del otro (fundador / fiel / top fan / cercano) respecto a mí
+    if (isGroup || !participant?.id || !currentUserId || !token) { setPeerBadges([]); return; }
+    axios.get(`${API}/community/badges/${currentUserId}`, { params: { user_ids: participant.id }, headers: { Authorization: `Bearer ${token}` } }).then((r) => setPeerBadges(r.data?.[participant.id] || [])).catch(() => setPeerBadges([]));
+  }, [participant?.id, currentUserId, isGroup, token]);
   const groupName = chatTitle(chat);
   const [muteState, setMuteState] = useState({ muted: !!chat?.is_muted, until: chat?.muted_until || null });
   const [showGroupInfo, setShowGroupInfo] = useState(false);
@@ -682,7 +688,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           </button>
         ) : (
         <Link to={`/profile/${participant.id}`} className="flex-1 min-w-0">
-          <h3 className="font-semibold text-sm truncate hover:text-primary transition-colors flex items-center gap-1.5" data-testid="chat-header-title">{participant.display_name || participant.username}<OfficialBadge show={!isGroup && participant.is_official} compact /></h3>
+          <h3 className="font-semibold text-sm truncate hover:text-primary transition-colors flex items-center gap-1.5" data-testid="chat-header-title">{participant.display_name || participant.username}<OfficialBadge show={!isGroup && participant.is_official} compact /><CommunityBadges badges={peerBadges} max={2} testid="chat-peer-badges" /></h3>
           <p className="text-[10px] text-muted-foreground">
             {isTyping ? (
               <TypingDots label="escribiendo" />

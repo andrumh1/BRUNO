@@ -43,6 +43,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
   const [textStyle, setTextStyle] = useState({ bg: TEXT_BGS[0].id, font: TEXT_FONTS[0].id, align: "center", emoji: null });
   const [showStyle, setShowStyle] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
+  const [visibility, setVisibility] = useState("public");
   const [scheduledAt, setScheduledAt] = useState("");
   const [mediaMax, setMediaMax] = useState(10);
   const [linkPreview, setLinkPreview] = useState(null); // {url, title, description, image, site} | {url, loading} | null
@@ -215,7 +216,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
         media: media,
         post_type: selectedCard ? "card_share" : media.length > 0 ? (media[0].type === "video" ? "video" : "image") : "text",
         card_id: selectedCard?.id || null,
-        visibility: "public",
+        visibility,
         hashtags: content.match(/#\w+/g)?.map(h => h.slice(1)) || [],
         text_style: media.length === 0 ? textStyle : null,
         scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
@@ -228,6 +229,7 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
       setMedia([]);
       setSelectedCard(null);
       setLinkPreview(null);
+      setVisibility("public");
       const { brunoToast } = await import("@/components/bruno/BrunoToast");
       if (response.data?.visibility === "scheduled") {
         brunoToast.publish("Publicación programada", { description: `Se publicará el ${new Date(response.data.scheduled_at).toLocaleString(dateLocale(), { dateStyle: "medium", timeStyle: "short" })}. Solo tú la ves hasta entonces.` });
@@ -302,6 +304,13 @@ const CreatePost = ({ onPostCreated, userCards = [] }) => {
                 )}
               </div>
               
+              {/* Audiencia: público o solo seguidores (comunidad) */}
+              <div className="flex items-center gap-1.5" data-testid="create-post-visibility">
+                <button type="button" onClick={() => setVisibility("public")} className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${visibility === "public" ? "bg-foreground text-background" : "bg-foreground/[0.06]"}`} aria-pressed={visibility === "public"} data-testid="create-post-visibility-public"><Globe className="w-3.5 h-3.5" /> {__t("Público")}</button>
+                <button type="button" onClick={() => setVisibility("followers")} className={`h-8 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1 ${visibility === "followers" ? "bg-primary text-white" : "bg-foreground/[0.06]"}`} aria-pressed={visibility === "followers"} data-testid="create-post-visibility-followers"><Lock className="w-3.5 h-3.5" /> {__t("Solo seguidores")}</button>
+                {visibility === "followers" && <span className="text-[11px] text-muted-foreground" data-testid="create-post-visibility-hint">{__t("Solo quienes te siguen lo verán; se les avisará.")}</span>}
+              </div>
+
               {/* Schedule */}
               {showSchedule && (
                 <div className="rounded-2xl bg-muted/40 p-3 space-y-2" data-testid="create-post-schedule">

@@ -41,6 +41,8 @@ import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import SeriesHighlights from "@/components/series/SeriesHighlights";
 import ProfileTabs from "@/components/profile/ProfileTabs";
 import { t as __t, getLanguage } from "@/contexts/LanguageContext";
+import { CommunityPanel } from "@/components/community/CommunityPanel";
+import ReportContentModal from "@/components/ReportContentModal";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -58,6 +60,8 @@ const UserProfilePage = () => {
   const [activeTab, setActiveTab] = useState(() => { const t = new URLSearchParams(window.location.search).get("tab"); return ["posts", "media", "cards", "series"].includes(t) ? t : "media"; });
   const [isFollowing, setIsFollowing] = useState(false);
   const [isBlocked, setIsBlocked] = useState(false);
+  const [blockedByThem, setBlockedByThem] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [blockLoading, setBlockLoading] = useState(false);
   const [locShareOpen, setLocShareOpen] = useState(false);
@@ -76,6 +80,7 @@ const UserProfilePage = () => {
       setProfile(response.data);
       setIsFollowing(response.data.is_following || false);
       setIsBlocked(response.data.is_blocked_by_me || false);
+      setBlockedByThem(response.data.is_blocked_by_them || false);
     } catch (error) {
       console.warn("UserProfilePage: fetchProfile failed", error);
     }
@@ -128,8 +133,11 @@ const UserProfilePage = () => {
         ...prev,
         followers_count: res.data.following ? prev.followers_count + 1 : prev.followers_count - 1
       }));
+      fetchUserPosts();
     } catch (error) {
-      console.warn("UserProfilePage: follow failed", error);
+      const d = error?.response?.data?.detail;
+      const { brunoToast } = await import("@/components/bruno/BrunoToast");
+      brunoToast.error((typeof d === "string" ? d : d?.message) || __t("No se pudo seguir"));
     } finally {
       setFollowLoading(false);
     }
@@ -166,8 +174,7 @@ const UserProfilePage = () => {
 
   const handleReport = () => {
     setShowMenu(false);
-    // Navigate to report or use modal
-    alert("Contenido reportado. Nuestro equipo lo revisara.");
+    setReportOpen(true);
   };
 
   const loadFollowersList = async (type) => {
@@ -214,6 +221,25 @@ const UserProfilePage = () => {
     );
   }
 
+  if (blockedByThem && !isBlocked) {
+    return (
+      <div className="min-h-screen bg-background pb-20" data-testid="profile-unavailable">
+        <header className="border-b bg-card/50 backdrop-blur-xl sticky top-0 z-50">
+          <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-4">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} data-testid="profile-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
+            <h1 className="font-bold">{__t("Perfil no disponible")}</h1>
+          </div>
+        </header>
+        <div className="max-w-3xl mx-auto px-4 py-20 text-center">
+          <ShieldOff className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h2 className="text-lg font-bold mb-2">{__t("Este perfil no está disponible")}</h2>
+          <p className="text-muted-foreground mb-6">{__t("No puedes ver este contenido ni interactuar con esta cuenta.")}</p>
+          <Link to="/feed"><Button variant="outline">{__t("Volver al Feed")}</Button></Link>
+        </div>
+      </div>
+    );
+  }
+
   if (isBlocked) {
     return (
       <div className="min-h-screen bg-background pb-20">
@@ -228,7 +254,7 @@ const UserProfilePage = () => {
         <div className="max-w-3xl mx-auto px-4 py-20 text-center">
           <ShieldOff className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
           <h2 className="text-lg font-bold mb-2">{__t("Has bloqueado a este usuario")}</h2>
-          <p className="text-muted-foreground mb-6">{__t("No puedes ver su contenido mientras este bloqueado.")}</p>
+          <p className="text-muted-foreground mb-6">{__t("El bloqueo es mutuo: ninguno ve el perfil ni el contenido del otro, y no puede comentarte, seguirte ni escribirte.")}</p>
           <Button variant="outline" onClick={handleBlock} disabled={blockLoading}>
             {blockLoading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldOff className="w-4 h-4 mr-2" />}
             {__t("Desbloquear")}
@@ -371,6 +397,7 @@ const UserProfilePage = () => {
           {/* Bio */}
           {profile.bio && <p className="text-sm mb-3">{profile.bio}</p>}
           <RankingHistoryStrip userId={userId} className="mb-3 !mt-0" />
+          {!isOwnProfile && <CommunityPanel userId={userId} isFollowing={isFollowing} />}
 
           {/* Meta Info */}
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground mb-3">
@@ -532,6 +559,7 @@ const UserProfilePage = () => {
       )}
 
       {/* Location share sheet */}
+      {profile && !isOwnProfile && <ReportContentModal isOpen={reportOpen} onClose={() => setReportOpen(false)} contentType="user" contentId={userId} contentTitle={profile.display_name || profile.name} />}
       {profile && !isOwnProfile && (
         <LocationShareSheet
           open={locShareOpen}

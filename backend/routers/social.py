@@ -64,6 +64,9 @@ async def toggle_follow(user_id: str, current_user: dict = Depends(_get_user)):
     """Follow or unfollow a user"""
     if user_id == current_user["id"]:
         raise HTTPException(status_code=400, detail="Cannot follow yourself")
+    from services import community as _C  # noqa: PLC0415
+    if await _C.is_blocked_between(current_user["id"], user_id):
+        raise HTTPException(status_code=403, detail={"code": "blocked", "message": "No puedes seguir a este usuario"})
 
     existing = await db.follows.find_one({
         "follower_id": current_user["id"],
@@ -95,6 +98,7 @@ async def toggle_follow(user_id: str, current_user: dict = Depends(_get_user)):
             "from_user_id": current_user["id"],
             "target_id": current_user["id"],
             "target_type": "user",
+            "url": f"/profile/{current_user['id']}",
             "is_read": False,
             "created_at": datetime.now(timezone.utc).isoformat()
         }
@@ -137,8 +141,13 @@ async def toggle_block(user_id: str, current_user: dict = Depends(_get_user)):
             "created_at": datetime.now(timezone.utc).isoformat()
         }
         await db.blocks.insert_one(block_doc)
-        await db.follows.delete_many({"follower_id": current_user["id"], "following_id": user_id})
-        await db.follows.delete_many({"follower_id": user_id, "following_id": current_user["id"]})
+        # Bloqueo MUTUO: se rompe el seguimiento en ambos sentidos (acción explícita del usuario) y se ajustan contadores
+        for a, b in ((current_user["id"], user_id), (user_id, current_user["id"])):
+            if await db.follows.find_one({"follower_id": a, "following_id": b}, {"_id": 1}):
+                await db.follows.delete_one({"follower_id": a, "following_id": b})
+                await db.user_profiles.update_one({"user_id": a, "following_count": {"$gt": 0}}, {"$inc": {"following_count": -1}})
+                await db.user_profiles.update_one({"user_id": b, "followers_count": {"$gt": 0}}, {"$inc": {"followers_count": -1}})
+        await db.close_friends.delete_one({"owner_id": current_user["id"], "friend_id": user_id})
         return {"blocked": True}
 
 

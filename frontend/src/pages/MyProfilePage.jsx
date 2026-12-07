@@ -24,6 +24,8 @@ import CardPreviewModal from "@/components/CardPreviewModal";
 import DraggableList from "@/components/DraggableList";
 import { PointsWidget } from "@/components/PointsSystem";
 import QuickStoryButton from "@/components/bruno/QuickStoryButton";
+import { CommunityManageSheet } from "@/components/community/CommunityManageSheet";
+import { Users as UsersIcon } from "lucide-react";
 import BrunoAvatar from "@/components/bruno/BrunoAvatar";
 import HighlightsSection from "@/components/bruno/HighlightsSection";
 import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
@@ -265,6 +267,8 @@ const MyProfilePage = () => {
   };
 
   const [profileShareSheet, setProfileShareSheet] = useState(false);
+
+  const [communityOpen, setCommunityOpen] = useState(false);
   const renderProfileImage = async ({ format = "story", bgColor, phrase, withRef } = {}) => {
     const { renderCardImage } = await import("@/lib/cardShareImage");
     const p = profile || user;
@@ -634,6 +638,10 @@ const MyProfilePage = () => {
             </Button>
             <ShareImageSheet open={profileShareSheet} onClose={() => setProfileShareSheet(false)} title={__t("Imagen de tu perfil")} defaultColor="#FF6A00" defaultPhrase={(profile || user)?.bio || ""} render={renderProfileImage} kind="profile" />
             <QuickStoryButton variant="icon" testId="profile-quick-story" />
+            <Button variant="outline" size="icon" onClick={() => setCommunityOpen(true)} title={__t("Mi comunidad: amigos cercanos y bloqueados")} data-testid="profile-community-btn">
+              <UsersIcon className="w-4 h-4" />
+            </Button>
+            <CommunityManageSheet open={communityOpen} onClose={() => setCommunityOpen(false)} />
           </div>
         )}
 

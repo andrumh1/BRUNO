@@ -1,0 +1,37 @@
+{
+  "summary": "Iteration 163 – HIVE↔BRUNO relay, Octo public pages and hardening, and the shared search standard. Backend: 20/20 pytest pass. test_transfer_idempotent first returned 423 burst because the main agent's own qa_octo_guard.py run at 00:49 UTC had already blocked viewerdos. That is the guard working as designed. The test passed once the 10-minute window cleared. Frontend: every requested flow passes at 1280x900. That covers the chat HIVE button, the B-Card 'Abrir en HIVE' share, /octocoins, /octo/terminos and /octo/terms, the landing and website footers, the wallet terms and buy notice, /search, /mall and /map. One design issue: the suggestion dropdowns on /mall and /map are see-through.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "posts_feed.send_message → hive_relay.enqueue_message", "issue": "The relay is started with a bare asyncio.create_task and no reference is kept (also inside hive_relay.enqueue_message → deliver). Python can garbage-collect these tasks before they finish. Keep the tasks in a set and add a done callback."},
+      {"endpoint": "GET /api/search/suggest?scope=mall|map", "issue": "Queries that start with @ or # always search user and hashtag, whatever the scope. A mall or map search for '@x' therefore returns people, which breaks the per-scope kinds. Low impact."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/mall and /map suggestion dropdowns (SuggestDropdown.jsx)", "issues": ["The dropdown has class bg-card/95, but the glass theme (--glass-a: 0.58 in index.css:1452) turns its background into rgba(249,242,235,0.58). The backdrop blur does not blur what is underneath, so the store cards, 'Stores'/'Results' headings, category chips and map labels show clearly behind the suggestions. This makes them hard to read. Clicks work: the dropdown is on top (elementFromPoint checks pass). Fix: give the dropdown an opaque surface, e.g. a solid bg-background or bg-card with !opacity-100, or an override that ignores --glass-a."]},
+      {"screen": "/octo/terminos opened from the /octocoins bottom link", "issues": ["The new page keeps the old scroll position and opens at the bottom (section 8+) instead of the top. Add a scroll-to-top when the route changes."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter163_hive_octo_search.py", "/app/test_reports/pytest/pytest_iter163.xml"],
+  "action_items": [
+    "Make the SuggestDropdown background opaque on /mall and /map, where content behind it shows through.",
+    "Scroll to the top when navigating to /octo/terminos and other public pages.",
+    "Optional: keep references to the fire-and-forget hive relay tasks."
+  ],
+  "critical_code_review_comments": [
+    "posts_feed.py is 2507 lines and ChatPage.jsx is 1473 lines. Both are well past the 700-line guideline and should be split.",
+    "hive_link: when chat sync is off it falls back to an inbox_hint URL; group chats return mode 'inbox'. This matches the spec.",
+    "The transfer idem key is prefixed with the user id, so clients cannot collide across accounts. Good.",
+    "In the chat, window.open is called twice (first with '' and then with the URL) when the popup is blocked or returns null. The fallback works."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter163_hive_octo_search.py"],
+  "success_rate": {"backend": "100% (20/20; the idempotency test needed the burst window to clear)", "frontend": "100% functional; 2 design issues"},
+  "seed_data_creation": "Created: two chat messages in chat 3bb5f1cb ('QA relay <rand>' via API and 'QA UI relay 163' via UI), now queued in hive_outbox. One 1 B transfer viewerdos→viewer.tres (sent twice with the same idem; only one went through). Admin adjustment +3 B to viewer.tres, reason 'QA ajuste de prueba auditado', as the briefing asked. The ledger is append-only, so it was not reversed. One burst alert (ce921d41) came from my blocked attempt; I resolved it via the admin resolve endpoint. Nothing was deleted.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the backend tests with: REACT_APP_BACKEND_URL=... pytest tests/test_iter163_hive_octo_search.py -p no:xdist -o addopts=''. Before the transfer test, make sure viewerdos has had fewer than 10 transfer_out movements in the last 10 minutes; the main agent's qa_octo_guard.py makes 10 at once. Login body is {identifier,password}. The frontend login input works with the selector input[name='identifier'].",
+  "test_credentials": "viewerdos/Test1234!, testc.admin/Prueba1234! (from /app/memory/test_credentials.md); both work"
+}

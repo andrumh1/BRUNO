@@ -2706,6 +2706,10 @@ api_router.include_router(cards_public_router)
 api_router.include_router(users_cards_router)
 from routers.search import router as search_router
 api_router.include_router(search_router)
+from routers.comments import router as comments_router  # noqa: E402
+from routers.community import router as community_router  # noqa: E402
+api_router.include_router(comments_router)
+api_router.include_router(community_router)
 from routers.series import router as series_router
 api_router.include_router(series_router)
 from routers.card_examples import router as card_examples_router
@@ -2970,6 +2974,19 @@ async def admin_bootstrap_startup():
             logger.error(f"admin bootstrap failed for {email}: {e}")
 
 
+
+
+@app.on_event("startup")
+async def community_startup():
+    """Comunidades Fase 1: índices + migración idempotente de comentarios legacy al motor unificado."""
+    from services import community as _community, comments as _comments
+    try:
+        await _community.ensure_indexes()
+        n = await _comments.migrate_legacy()
+        if n:
+            logger.info(f"comments migrated to unified engine: {n}")
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"community startup failed: {e}")
 
 
 @app.on_event("startup")

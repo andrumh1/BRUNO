@@ -1,11 +1,9 @@
-import TranslateButton from "@/components/TranslateButton";
 import { ListenButton } from "@/components/tts/ListenButton";
 import React, { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { InlineVerifiedBadge } from "@/components/VerifiedBadge";
 import { ReportButton } from "@/components/ReportContentModal";
 import BrunoAvatar from "@/components/bruno/BrunoAvatar";
@@ -17,7 +15,6 @@ import {
   MessageCircle,
   Share2,
   MoreHorizontal,
-  Send,
   Bookmark,
   BookmarkCheck,
   Play,
@@ -26,7 +23,9 @@ import {
 , MapPin } from "lucide-react";
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
-import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
+import { MentionText } from "@/components/mentions/Mentions";
+import { CommentThread } from "@/components/community/CommentThread";
+import { Lock } from "lucide-react";
 import { shareContent, shareUrlFor } from "@/lib/share";
 import MediaCarousel from "@/components/post/MediaCarousel";
 import LinkPreviewCard from "@/components/post/LinkPreviewCard";
@@ -75,11 +74,6 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
   const [showComments, setShowComments] = useState(false);
   // El estado real llega del servidor con cada carga: si el post se refresca (otra pantalla dio/quitó like), la tarjeta lo refleja.
   useEffect(() => { setIsLiked(!!post.is_liked); setLikesCount(post.likes_count || 0); }, [post.id, post.is_liked, post.likes_count]);
-  const [comments, setComments] = useState([]);
-  const [newComment, setNewComment] = useState("");
-  const mentionPool = [post?.author, post?.user, ...comments.map((c) => c.user)].filter(Boolean);
-  const mention = useMentionSuggest(newComment, token, mentionPool, { excludeId: user?.id });
-  const [loadingComments, setLoadingComments] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [currentReaction, setCurrentReaction] = useState(post.user_reaction || null);
   const [particles, setParticles] = useState([]);
@@ -176,56 +170,11 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
     if (r === "native") { const { brunoToast } = await import("@/components/bruno/BrunoToast"); brunoToast.success(__t("Compartido")); }
   };
 
-  const loadComments = async () => {
-    if (comments.length > 0) { setShowComments(!showComments); return; }
-    setLoadingComments(true);
-    try {
-      const res = await axios.get(`${API}/posts/${post.id}/comments`);
-      setComments(res.data);
-      setShowComments(true);
-    } catch (e) { } finally { setLoadingComments(false); }
-  };
+  const loadComments = () => setShowComments((v) => !v);
 
   useEffect(() => {
-    if (defaultShowComments && comments.length === 0) loadComments();
-  }, [defaultShowComments]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!highlightCommentId || !showComments || comments.length === 0) return;
-    const t = setTimeout(() => document.getElementById(`comment-${highlightCommentId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
-    return () => clearTimeout(t);
-  }, [highlightCommentId, showComments, comments.length]);
-
-  const handleComment = async (e) => {
-    e.preventDefault();
-    if (!newComment.trim() || !token) return;
-    const text = newComment.trim();
-    const pickedMentions = mention.collect(text);
-    const pickedMap = mention.collectMap(text);
-    mention.reset();
-    setNewComment("");
-    // Optimistic comment: render immediately with a temp id
-    const tempId = `temp-${Date.now()}`;
-    const optimistic = {
-      id: tempId,
-      content: text,
-      user: { id: user?.id, username: user?.username, display_name: user?.display_name, avatar_url: user?.avatar_url },
-      _optimistic: true,
-    };
-    setComments(prev => [optimistic, ...prev]);
-    setCommentsCount(c => c + 1);
-    try {
-      const res = await axios.post(`${API}/posts/${post.id}/comments`, { content: text, mentions: pickedMentions, mentions_map: pickedMap }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setComments(prev => prev.map(c => c.id === tempId ? res.data : c));
-    } catch (e) {
-      // rollback on error
-      setComments(prev => prev.filter(c => c.id !== tempId));
-      setCommentsCount(c => Math.max(0, c - 1));
-      setNewComment(text);
-    }
-  };
+    if (defaultShowComments) setShowComments(true);
+  }, [defaultShowComments]);
 
   const handleDelete = async () => {
     if (!window.confirm("Eliminar este post?")) return;
@@ -287,7 +236,7 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
                 <span className="font-semibold text-sm">{post.user?.display_name || post.user?.username}</span>
                 <InlineVerifiedBadge tier={post.user?.subscription_tier} />
               </div>
-              <span className="text-xs text-muted-foreground">{formatDate(post.created_at)}</span>
+              <span className="text-xs text-muted-foreground">{formatDate(post.created_at)}{post.visibility === "followers" && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-[1px] text-[10px] font-semibold align-middle" data-testid="post-followers-only-chip"><Lock className="w-2.5 h-2.5" /> {__t("Solo seguidores")}</span>}</span>
             </Link>
             {post.place?.name && (
               <Link to={`/map?lat=${post.place.lat}&lng=${post.place.lng}`} className="inline-flex items-center gap-1 text-xs text-primary font-medium max-w-[220px]" data-testid="post-place-badge">
@@ -453,44 +402,10 @@ const PostCard = ({ post, onLike, onLikeUpdate, onComment, onDelete, onAvatarCli
           </motion.button>
         </div>
 
-        {/* Comments */}
+        {/* Comments · motor único (reels, episodios, B-Cards, productos, posts, eventos) */}
         {showComments && (
-          <div className="border-t px-4 py-3 space-y-3">
-            {token && (
-              <form onSubmit={(e) => { if (mention.results.length) { e.preventDefault(); mention.insert(mention.results[0], setNewComment); return; } handleComment(e); }} className="relative flex gap-2">
-                {mention.results.length > 0 && <div className="absolute left-0 right-0 bottom-full mb-1 z-20"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setNewComment)} testid="post-comment-mention-picker" /></div>}
-                <Input value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder={__t("Escribe un comentario... usa @usuario para mencionar")} className="flex-1 h-9 text-sm" autoComplete="off" data-testid="comment-input" />
-                <Button type="submit" size="sm" disabled={!newComment.trim()} data-testid="comment-submit"><Send className="w-4 h-4" /></Button>
-              </form>
-            )}
-            {loadingComments ? (
-              <p className="text-sm text-muted-foreground text-center py-2">{__t("Cargando...")}</p>
-            ) : comments.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-2">{__t("No hay comentarios")}</p>
-            ) : (
-              <div className="space-y-3">
-                {comments.map((c) => (
-                  <div key={c.id} id={`comment-${c.id}`} data-testid={`post-comment-${c.id}`} className={`flex gap-2 rounded-xl transition-colors ${highlightCommentId === c.id ? "bg-primary/10 ring-2 ring-primary/40 p-2 -m-1" : ""}`}>
-                    <Link to={`/profile/${c.user?.id}`}>
-                      {c.user?.avatar_url ? (
-                        <img src={c.user.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold">
-                          {(c.user?.username || "U")[0].toUpperCase()}
-                        </div>
-                      )}
-                    </Link>
-                    <div className="flex-1 bg-muted/50 rounded-xl px-3 py-2">
-                      <Link to={`/profile/${c.user?.id}`} className="font-medium text-sm hover:underline">
-                        {c.user?.display_name || c.user?.username}
-                      </Link>
-                      <p className="text-sm whitespace-pre-wrap"><MentionText text={c.content} resolve={resolverFor(c.mentions_map, mentionPool)} linkClass="text-primary font-medium hover:underline" /></p>
-                      <TranslateButton text={c.content} compact testId={`translate-comment-${c.id}`} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+          <div className="border-t px-4 py-3">
+            <CommentThread targetType="post" targetId={post.id} ownerId={post.user_id} highlightId={highlightCommentId} composer="top" scroll={false} testid={`post-comments-${post.id}`} onCountChange={(n) => { if (typeof n === "number") setCommentsCount(n); }} />
           </div>
         )}
       </CardContent>

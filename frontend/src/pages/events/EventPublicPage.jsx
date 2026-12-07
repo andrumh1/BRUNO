@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, Camera, ImagePlus, Loader2, MapPin, Settings2, Share2, Trash2, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, Camera, ImagePlus, Loader2, MapPin, Settings2, Share2, Trash2, Users, MessageCircle } from "lucide-react";
+import { CommentThread } from "@/components/community/CommentThread";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -111,6 +112,12 @@ export default function EventPublicPage() {
         <p className="mt-3 text-xs text-muted-foreground inline-flex items-center gap-1" data-testid="event-going"><Users className="w-3.5 h-3.5" /> {data.going} confirmaron asistencia</p>
         <CardConnections items={data.connections} title={__t("Conexiones del evento")} current={event.title} />
         <EventAlbum event={event} photos={photos} setPhotos={setPhotos} viewer={viewer} benefits={data.join_benefits} />
+        {event.status === "active" && (
+          <section className="mt-6 rounded-2xl border border-border/60 bg-card/70 p-4" data-testid="event-comments-section">
+            <h3 className="font-semibold mb-3 inline-flex items-center gap-2"><MessageCircle className="w-4 h-4 text-primary" /> {__t("Comentarios")}</h3>
+            <CommentThread targetType="event" targetId={event.id} ownerId={event.owner_id} highlightId={new URLSearchParams(window.location.search).get("comment")} composer="top" scroll={false} testid="event-comments" emptyText={__t("Comenta sobre este evento")} />
+          </section>
+        )}
         {!viewer.logged_in && <div className="mt-6"><JoinBrunoNudge benefits={data.join_benefits} /></div>}
       </div>
     </div>

@@ -379,8 +379,26 @@ async def create_post(
     
     # Process @mentions
     await _notify_mentions(post_data.content, current_user.id, current_user.name or "Alguien", post_doc["id"], "post")
+    if post_doc.get("visibility") == "followers":
+        asyncio.create_task(_notify_followers_only_post(current_user.id, current_user.name or "Alguien", post_doc))
     
     return post_doc
+
+
+async def _notify_followers_only_post(author_id: str, author_name: str, post_doc: dict, cap: int = 2000):
+    """Comunidad: aviso a quienes siguen al creador cuando publica contenido solo para seguidores."""
+    try:
+        is_video = bool(any((m or {}).get("type") == "video" for m in (post_doc.get("media") or [])))
+        url = f"/reels/{post_doc['id']}" if is_video else f"/post/{post_doc['id']}"
+        msg = f"{author_name} publicó algo solo para seguidores" + (f": “{(post_doc.get('content') or '')[:60]}”" if post_doc.get("content") else "")
+        n = 0
+        async for f in db.follows.find({"following_id": author_id}, {"_id": 0, "follower_id": 1}).limit(cap):
+            doc = await _push_notification(user_id=f["follower_id"], actor_id=author_id, ntype="creator_post_followers", target_id=post_doc["id"], target_type="post", message=msg)
+            await db.notifications.update_one({"id": doc["id"]}, {"$set": {"url": url}})
+            n += 1
+        logger.info(f"followers-only post {post_doc['id']}: notified {n}")
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"followers-only notify failed: {e}")
 
 
 # ─── Reels feed: algorithmic video recommendations ──────────────────────────
@@ -979,6 +997,12 @@ async def get_posts(
         # If viewing own posts, show all visibility levels
         if current_user and current_user.id == user_id:
             del query["visibility"]
+        elif current_user:
+            from services import community as _C  # noqa: PLC0415
+            if await _C.is_blocked_between(current_user.id, user_id):
+                return []
+            if await db.follows.find_one({"follower_id": current_user.id, "following_id": user_id}, {"_id": 1}):
+                query["visibility"] = {"$in": ["public", "followers"]}
     
     posts = await db.posts.find(query, {"_id": 0}).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
     
@@ -1208,6 +1232,9 @@ async def get_post(post_id: str, current_user: Optional[User] = Depends(get_curr
     # Visibilidad: privado → solo el autor; seguidores → autor o quien lo sigue; público → todos.
     vis = post.get("visibility") or "public"
     me = current_user.id if current_user else None
+    from services import community as _C  # noqa: PLC0415
+    if me and me != post["user_id"] and await _C.is_blocked_between(me, post["user_id"]):
+        raise HTTPException(status_code=404, detail="Post not found")
     if vis != "public" and me != post["user_id"]:
         if not (vis == "followers" and me and await db.follows.find_one({"follower_id": me, "following_id": post["user_id"]}, {"_id": 1})):
             raise HTTPException(status_code=403, detail="Esta publicación no está disponible")
@@ -1291,24 +1318,10 @@ async def get_post_likers(post_id: str, limit: int = 100, current_user: Optional
 
 @router.delete("/posts/{post_id}/comments/{comment_id}")
 async def delete_comment(post_id: str, comment_id: str, current_user: User = Depends(get_current_user)):
-    """Delete a comment: allowed for the comment author or the post owner."""
-    comment = await db.comments.find_one({"id": comment_id, "post_id": post_id}, {"_id": 0})
-    if not comment:
-        raise HTTPException(status_code=404, detail="Comment not found")
-    post = await db.posts.find_one({"id": post_id}, {"_id": 0, "user_id": 1})
-    if comment.get("user_id") != current_user.id and (post or {}).get("user_id") != current_user.id:
-        raise HTTPException(status_code=403, detail="No puedes borrar este comentario")
-    replies = await db.comments.count_documents({"parent_id": comment_id})
-    await db.comments.delete_many({"$or": [{"id": comment_id}, {"parent_id": comment_id}]})
-    try:
-        await search_sync.remove_comment(comment_id)
-    except Exception:
-        pass
-    if comment.get("parent_id"):
-        await db.comments.update_one({"id": comment["parent_id"]}, {"$inc": {"replies_count": -1}})
-    total = await db.comments.count_documents({"post_id": post_id})
-    await db.posts.update_one({"id": post_id}, {"$set": {"comments_count": total}})
-    return {"deleted": True, "removed": 1 + replies, "comments_count": total}
+    """Compat: borra (soft) un comentario vía el motor unificado (autor del comentario o dueño del post)."""
+    from services import comments as CS  # noqa: PLC0415
+    r = await CS.delete_comment(current_user.id, comment_id)
+    return {"deleted": True, "comments_count": r["comments_count"]}
 
 
 class LikeBody(BaseModel):
@@ -1370,145 +1383,28 @@ async def toggle_like(post_id: str, body: Optional[LikeBody] = None, current_use
 # -------------------- COMMENTS --------------------
 
 @router.post("/posts/{post_id}/comments")
-async def create_comment(
-    post_id: str,
-    comment_data: CommentCreate,
-    current_user: User = Depends(get_current_user)
-):
-    """Create a comment on a post"""
-    post = await db.posts.find_one({"id": post_id})
-    if not post:
-        raise HTTPException(status_code=404, detail="Post not found")
-    
-    comment = Comment(
-        user_id=current_user.id,
-        post_id=post_id,
-        parent_id=comment_data.parent_id,
-        content=comment_data.content
-    )
-    
-    comment_doc = comment.model_dump()
-    comment_doc['created_at'] = comment_doc['created_at'].isoformat()
-    comment_doc['updated_at'] = comment_doc['updated_at'].isoformat()
+async def create_comment(post_id: str, comment_data: CommentCreate, current_user: User = Depends(get_current_user)):
+    """Compat: crea el comentario con el motor unificado (reels, videos, episodios y posts comparten modelo)."""
+    from services import comments as CS  # noqa: PLC0415
     mention_ids, mentions_map = await build_mentions(comment_data.content, comment_data.mentions, exclude_ids={current_user.id}, picked_map=comment_data.mentions_map)
-    comment_doc["mentions"] = mention_ids
-    comment_doc["mentions_map"] = mentions_map
-    
-    await db.comments.insert_one(comment_doc)
-    try:
-        await search_sync.index_comment(comment_doc, post)
-    except Exception:
-        pass
-    
-    # Update post's comment count
-    await db.posts.update_one({"id": post_id}, {"$inc": {"comments_count": 1}})
-    try:  # racha: comentar cuenta como actividad del día
-        from services import octo as _O  # noqa: PLC0415
-        await _O.touch_streak(current_user.id)
-    except Exception:  # noqa: BLE001
-        pass
-    if post.get("user_id") and post["user_id"] != current_user.id:
-        try:  # OCTO Plata: comentario recibido (idempotente por comentario)
-            from services import octo as O  # noqa: PLC0415
-            await O.earn(post["user_id"], "comment_received", idem=f"comment:{comment.id}", ref={"video_id": post_id, "comment_id": comment.id, "from_user_id": current_user.id})
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"octo comment credit failed: {e}")
-    
-    # If it's a reply, update parent's replies count
-    if comment_data.parent_id:
-        await db.comments.update_one({"id": comment_data.parent_id}, {"$inc": {"replies_count": 1}})
-    
-    # Notifications: post owner (comment) + parent comment author (reply). Target = the comment itself so the app can highlight it.
-    preview = comment_data.content[:80]
-    notified = {current_user.id}
-    if comment_data.parent_id:
-        parent = await db.comments.find_one({"id": comment_data.parent_id}, {"_id": 0, "user_id": 1})
-        if parent and parent["user_id"] not in notified:
-            notified.add(parent["user_id"])
-            await _push_notification(user_id=parent["user_id"], actor_id=current_user.id, ntype="reply", target_id=comment.id, target_type="comment",
-                                     message=f"{current_user.name or 'Alguien'} respondió a tu comentario: “{preview}”")
-    if post["user_id"] not in notified:
-        notified.add(post["user_id"])
-        await _push_notification(user_id=post["user_id"], actor_id=current_user.id, ntype="comment", target_id=comment.id, target_type="comment",
-                                 message=f"{current_user.name or 'Alguien'} comentó tu {'reel' if (post.get('post_type') == 'video' or any((m or {}).get('type') == 'video' for m in (post.get('media') or []))) else 'publicación'}: “{preview}”")
-    if post["user_id"] != current_user.id:
-        # Send push notification
-        from routers.push_notifications import notify_new_comment
-        await notify_new_comment(post["user_id"], current_user.name or "Alguien", comment_data.content[:50])
-    
-    # Get user info for response
-    profile = await db.user_profiles.find_one({"user_id": current_user.id}, {"_id": 0})
-    
-    # Remove _id before returning (MongoDB adds it)
-    comment_doc.pop("_id", None)
-    
-    # Determine display name - User model has 'name' not 'username'
-    username = current_user.name or current_user.email.split("@")[0]
-    display_name = profile.get("display_name") if profile else None
-    
-    comment_doc["user"] = {
-        "id": current_user.id,
-        "username": username,
-        "handle": getattr(current_user, "username", None),
-        "avatar_url": profile.get("avatar_url") if profile else None,
-        "display_name": display_name or username
-    }
-    
-    # @menciones del comentario (ya resueltas antes de guardar): avisar fuera de los ya notificados
-    await notify_mentions([{"id": i} for i in mention_ids if i not in notified], current_user.id, current_user.name or "Alguien", comment.id, "comment", "un comentario", preview)
-    
-    return comment_doc
+    out = await CS.create_comment({"id": current_user.id, "name": current_user.name, "created_at": getattr(current_user, "created_at", None)}, "post", post_id, comment_data.content, comment_data.parent_id, mention_ids, mentions_map)
+    if out.get("status") == "visible" and out.get("user_id") != (await db.posts.find_one({"id": post_id}, {"_id": 0, "user_id": 1}) or {}).get("user_id"):
+        try:
+            from routers.push_notifications import notify_new_comment  # noqa: PLC0415
+            owner = (await db.posts.find_one({"id": post_id}, {"_id": 0, "user_id": 1}) or {}).get("user_id")
+            if owner:
+                await notify_new_comment(owner, current_user.name or "Alguien", comment_data.content[:50])
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
 
 @router.get("/posts/{post_id}/comments")
-async def get_comments(post_id: str, skip: int = 0, limit: int = 50):
-    """Get comments for a post"""
-    comments = await db.comments.find(
-        {"post_id": post_id, "parent_id": None},
-        {"_id": 0}
-    ).sort("created_at", -1).skip(skip).limit(limit).to_list(limit)
-    
-    # Enrich with user info
-    for comment in comments:
-        user = await db.users.find_one({"id": comment["user_id"]}, {"_id": 0, "hashed_password": 0})
-        profile = await db.user_profiles.find_one({"user_id": comment["user_id"]}, {"_id": 0})
-        
-        # Determine display name - User model has 'name' not 'username'
-        username = "Unknown"
-        display_name = None
-        if user:
-            username = user.get("name") or user.get("email", "Unknown").split("@")[0]
-        if profile:
-            display_name = profile.get("display_name")
-            
-        comment["user"] = {
-            "id": user["id"] if user else None,
-            "username": username,
-            "handle": (user or {}).get("username"),
-            "avatar_url": profile.get("avatar_url") if profile else None,
-            "display_name": display_name or username
-        }
-        
-        # Get replies
-        if comment["replies_count"] > 0:
-            replies = await db.comments.find(
-                {"parent_id": comment["id"]},
-                {"_id": 0}
-            ).sort("created_at", 1).limit(3).to_list(3)
-            
-            for reply in replies:
-                reply_user = await db.users.find_one({"id": reply["user_id"]}, {"_id": 0, "hashed_password": 0})
-                reply_profile = await db.user_profiles.find_one({"user_id": reply["user_id"]}, {"_id": 0})
-                reply["user"] = {
-                    "id": reply_user["id"] if reply_user else None,
-                    "username": (reply_user.get("name") or reply_user.get("email", "Unknown").split("@")[0]) if reply_user else "Unknown",
-                    "handle": (reply_user or {}).get("username"),
-                    "display_name": (reply_profile or {}).get("display_name") or ((reply_user or {}).get("name")),
-                    "avatar_url": reply_profile.get("avatar_url") if reply_profile else None
-                }
-            
-            comment["replies"] = replies
-    
-    return comments
+async def get_comments(post_id: str, skip: int = 0, limit: int = 50, current_user: Optional[User] = Depends(get_current_user_optional)):
+    """Compat: lista (array) desde el motor unificado; fijado y destacado primero."""
+    from services import comments as CS  # noqa: PLC0415
+    r = await CS.list_comments("post", post_id, current_user.id if current_user else None, skip, limit)
+    return r["items"]
 
 # -------------------- USER PROFILE --------------------
 
@@ -1518,6 +1414,10 @@ async def get_user_profile(user_id: str, current_user: Optional[User] = Depends(
     user = await db.users.find_one({"id": user_id}, {"_id": 0, "hashed_password": 0})
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    if current_user and current_user.id != user_id:
+        from services import community as _C  # noqa: PLC0415
+        if await _C.is_blocked_between(current_user.id, user_id):
+            raise HTTPException(status_code=404, detail={"code": "blocked", "message": "Este perfil no está disponible"})
     
     profile = await db.user_profiles.find_one({"user_id": user_id}, {"_id": 0})
     
@@ -1747,6 +1647,10 @@ async def get_user_posts(
 ):
     """Get posts from a specific user (owner sees everything incl. private/followers-only)"""
     q = {"user_id": user_id, "is_deleted": {"$ne": True}}
+    if current_user and current_user.id != user_id:
+        from services import community as _C  # noqa: PLC0415
+        if await _C.is_blocked_between(current_user.id, user_id):
+            return []
     if not current_user or current_user.id != user_id:
         allowed = ["public", None]
         if current_user and await db.follows.find_one({"follower_id": current_user.id, "following_id": user_id}, {"_id": 0}):
@@ -2159,6 +2063,9 @@ async def create_or_get_chat(
         raise HTTPException(status_code=400, detail="Cannot chat with yourself")
     if not await db.users.find_one({"id": participant_id}, {"_id": 0, "id": 1}):
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    from services import community as _C  # noqa: PLC0415
+    if await _C.is_blocked_between(current_user.id, participant_id):
+        raise HTTPException(status_code=403, detail={"code": "blocked", "message": "No puedes escribir a este usuario"})
     
     # Check if direct chat already exists
     existing_chat = await db.chats.find_one({
@@ -2280,6 +2187,11 @@ async def send_message(
     
     if not chat:
         raise HTTPException(status_code=404, detail="Chat not found")
+    if chat.get("type") == "direct":
+        from services import community as _C  # noqa: PLC0415
+        other = next((p for p in chat.get("participants", []) if p != current_user.id), None)
+        if other and await _C.is_blocked_between(current_user.id, other):
+            raise HTTPException(status_code=403, detail={"code": "blocked", "message": "No puedes escribir a este usuario"})
     
     message = Message(
         chat_id=chat_id,
@@ -2301,9 +2213,8 @@ async def send_message(
     
     await db.messages.insert_one(message_doc)
     try:
-        import asyncio as _aio
         from services import hive_relay as _hive_relay
-        _aio.create_task(_hive_relay.enqueue_message(chat, {k: v for k, v in message_doc.items() if k != "_id"}))
+        _hive_relay.spawn(_hive_relay.enqueue_message(chat, {k: v for k, v in message_doc.items() if k != "_id"}))
     except Exception:  # noqa: BLE001 — el relay nunca bloquea el envío
         pass
     

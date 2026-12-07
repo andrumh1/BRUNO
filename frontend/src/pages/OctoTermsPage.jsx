@@ -22,6 +22,7 @@ export default function OctoTermsPage() {
   const es = getLanguage() === "es";
   const r = useOctoPublicRules();
   const T = (a, b) => (es ? a : b);
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, []);
   useEffect(() => { const prev = document.title; document.title = T("Términos de Octo · BRUNO", "Octo Terms · BRUNO"); return () => { document.title = prev; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="min-h-screen bg-background pb-24" data-testid="octo-terms-page">

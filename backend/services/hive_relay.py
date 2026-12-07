@@ -33,6 +33,14 @@ MAX_ATTEMPTS = len(BACKOFF) + 1
 
 # Mensajes que entran por la API SSO (origen HIVE) no se reenvían a HIVE.
 suppress_relay: contextvars.ContextVar = contextvars.ContextVar("hive_relay_suppress", default=False)
+_tasks: set = set()  # referencias vivas: una tarea sin referencia puede ser recolectada antes de terminar
+
+
+def spawn(coro) -> asyncio.Task:
+    t = asyncio.create_task(coro)
+    _tasks.add(t)
+    t.add_done_callback(_tasks.discard)
+    return t
 
 
 def _now():
@@ -119,7 +127,7 @@ async def enqueue_message(chat: dict, msg: dict) -> dict | None:
     except Exception as e:  # noqa: BLE001
         logger.warning(f"hive relay enqueue failed: {e}")
         return None
-    asyncio.create_task(deliver(doc["id"]))
+    spawn(deliver(doc["id"]))
     doc.pop("_id", None)
     return doc
 

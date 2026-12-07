@@ -8,7 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import axios from "axios";
-import { Share2, QrCode, Globe, ArrowLeft, Pencil, Copy, ExternalLink, Minimize2, Nfc, Sun, Moon, ImageDown } from "lucide-react";
+import { Share2, QrCode, Globe, ArrowLeft, Pencil, Copy, ExternalLink, Minimize2, Nfc, Sun, Moon, ImageDown, MessageCircle } from "lucide-react";
+import { CommentThread } from "@/components/community/CommentThread";
 import { ListenButton } from "@/components/tts/ListenButton";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { renderCardImage } from "@/lib/cardShareImage";
@@ -252,6 +253,12 @@ const ViewCardPage = () => {
         )}
         {!isOwner && !card.is_example && <VisitorLanguageHint />}
         <CardRenderer lang={card.is_example ? undefined : cardLang} data={card} design={design} cardId={cardId} onChat={card.is_example ? () => window.dispatchEvent(new CustomEvent("bruno:example-action", { detail: { label: __t("Chat"), href: "chat" } })) : card.user_id && (!user || card.user_id !== user.id) ? handleStartChat : null} className="lg:rounded-3xl" />
+        {!card.is_example && card.is_public !== false && (
+          <section className="mt-6 rounded-2xl border border-border/60 bg-card/70 p-4" data-testid="card-comments-section">
+            <h3 className="font-semibold mb-3 inline-flex items-center gap-2"><MessageCircle className="w-4 h-4 text-primary" /> {__t("Comentarios")}</h3>
+            <CommentThread targetType="card" targetId={cardId} ownerId={card.user_id} highlightId={new URLSearchParams(window.location.search).get("comment")} composer="top" scroll={false} testid="card-comments" emptyText={__t("Deja un saludo o una recomendación en esta B-Card")} />
+          </section>
+        )}
         {demo && (
           <div className="fixed inset-0 z-[120] bg-black/60 grid place-items-center p-6" onClick={() => setDemo(null)} role="dialog" aria-modal="true" data-testid="example-demo-modal">
             <div className="w-full max-w-sm rounded-2xl bg-background p-5 space-y-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>

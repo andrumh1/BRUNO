@@ -17,6 +17,7 @@ import { getCustomSeal } from "@/lib/shareHistory";
 import { t as __t } from "@/contexts/LanguageContext";
 import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
 import useDragToClose from "@/hooks/useDragToClose";
+import { CommentThread } from "@/components/community/CommentThread";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -56,78 +57,14 @@ export function BottomSheet({ open, onClose, title, children, testid, height = "
 }
 
 export function ReelCommentsSheet({ reel, token, onClose, onPosted, onDeleted, currentUserId, highlightId = null }) {
-  const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const headers = token ? { Authorization: `Bearer ${token}` } : {};
-  const mentionPool = [reel?.author, ...comments.map((c) => c.user)].filter(Boolean);
-  const mention = useMentionSuggest(text, token, mentionPool, { excludeId: currentUserId });
-
-  useEffect(() => {
-    if (!reel) return;
-    setLoading(true);
-    axios.get(`${API}/posts/${reel.id}/comments`, { headers }).then((r) => setComments(r.data || [])).catch(() => setComments([])).finally(() => setLoading(false));
-  }, [reel?.id]);
-
-  useEffect(() => {
-    if (!highlightId || loading) return;
-    const t = setTimeout(() => document.getElementById(`reel-comment-${highlightId}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 200);
-    return () => clearTimeout(t);
-  }, [highlightId, loading]);
-
-  const send = async () => {
-    if (!text.trim() || !token) return;
-    setSending(true);
-    try {
-      const r = await axios.post(`${API}/posts/${reel.id}/comments`, { content: text.trim(), mentions: mention.collect(text), mentions_map: mention.collectMap(text) }, { headers });
-      setComments((p) => [{ ...r.data, user: r.data.user || { username: "Tú" } }, ...p]);
-      setText(""); mention.reset(); onPosted?.(reel.id);
-    } catch (_) { brunoToast.error(__t("No se pudo comentar")); }
-    setSending(false);
-  };
-
+  const [count, setCount] = useState(reel?.comments_count || 0);
+  useEffect(() => { setCount(reel?.comments_count || 0); }, [reel?.id]);
   return (
-    <BottomSheet open={!!reel} onClose={onClose} title={`${comments.length} comentarios`} testid="reel-comments-sheet">
-      <div className="flex-1 overflow-y-auto px-4 space-y-3 pb-2">
-        {loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
-          : comments.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10">{__t("Sé el primero en comentar")}</p>
-          : comments.map((c) => (
-            <div key={c.id} id={`reel-comment-${c.id}`} className={`flex gap-2.5 rounded-xl transition-colors ${highlightId === c.id ? "bg-primary/10 ring-2 ring-primary/40 p-2 -mx-1" : ""}`} data-testid={`reel-comment-${c.id}`}>
-              <div className="w-8 h-8 rounded-full bg-foreground/10 overflow-hidden shrink-0 grid place-items-center">
-                {c.user?.avatar_url ? <img src={c.user.avatar_url} alt="" className="w-full h-full object-cover" /> : <User className="w-4 h-4 text-foreground/60" />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-foreground/80">{c.user?.display_name || c.user?.username || "Usuario"}{c.user?.handle && <span className="ml-1 font-normal text-muted-foreground">@{c.user.handle}</span>}</p>
-                <p className="text-sm leading-snug break-words"><MentionText text={c.content} resolve={resolverFor(c.mentions_map, mentionPool)} /></p>
-                <TranslateButton text={c.content} compact testId={`translate-comment-${c.id}`} />
-              </div>
-              {token && (c.user_id === currentUserId || (reel.author?.id || reel.user_id) === currentUserId) && (
-                <button
-                  onClick={async () => {
-                    try {
-                      const r = await axios.delete(`${API}/posts/${reel.id}/comments/${c.id}`, { headers });
-                      setComments((prev) => prev.filter((x) => x.id !== c.id && x.parent_id !== c.id));
-                      onDeleted?.(reel.id, r.data?.comments_count);
-                      brunoToast.success(__t("Comentario eliminado"));
-                    } catch (_) { brunoToast.error(__t("No se pudo eliminar")); }
-                  }}
-                  className="self-start p-1.5 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10" aria-label={__t("Eliminar comentario")} data-testid={`reel-comment-delete-${c.id}`}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          ))}
-      </div>
-      <div className="relative px-3 py-2 border-t border-foreground/10 flex items-center gap-2">
-        {mention.results.length > 0 && <div className="absolute left-3 right-3 bottom-full mb-1 z-10"><MentionSuggestions results={mention.results} onPick={(u) => mention.insert(u, setText)} testid="reel-comment-mention-picker" /></div>}
-        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (mention.results.length) mention.insert(mention.results[0], setText); else send(); }} placeholder={token ? __t("Añade un comentario… usa @ para mencionar") : __t("Inicia sesión para comentar")} disabled={!token}
-          className="flex-1 h-10 rounded-full px-4 text-sm bg-foreground/[0.06] outline-none focus:ring-2 ring-primary/40" data-testid="reel-comment-input" />
-        <button onClick={send} disabled={sending || !text.trim()} className="w-10 h-10 rounded-full bg-primary text-white grid place-items-center disabled:opacity-40" data-testid="reel-comment-send">
-          {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-        </button>
-      </div>
+    <BottomSheet open={!!reel} onClose={onClose} title={`${count} ${__t("comentarios")}`} testid="reel-comments-sheet">
+      {reel && (
+        <CommentThread targetType="post" targetId={reel.id} ownerId={reel.author?.id || reel.user_id} highlightId={highlightId} className="flex-1 min-h-0 px-4 pb-2" testid="reel-comments"
+          onCountChange={(n) => { if (typeof n !== "number") return; const prev = count; setCount(n); if (n > prev) onPosted?.(reel.id, n); else if (n < prev) onDeleted?.(reel.id, n); }} />
+      )}
     </BottomSheet>
   );
 }
