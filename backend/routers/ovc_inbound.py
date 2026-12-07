@@ -211,7 +211,11 @@ def _admin_or_403(user):
 async def hive_status():
     """Estado público del puente BRUNO ↔ HIVE (sin secretos): si el relay está configurado y a dónde abrir HIVE."""
     cfg = hive_relay.config()
-    return {"relay_configured": cfg["configured"], "relay_enabled": cfg["enabled"], "chat_sync_enabled": _chat_sync_enabled(),
+    from urllib.parse import urlparse  # noqa: PLC0415
+    st = await hive_relay.stats()
+    return {"relay_configured": cfg["configured"], "relay_enabled": cfg["enabled"], "relay_has_secret": cfg["has_secret"],
+            "relay_target_host": urlparse(cfg["url"]).netloc if cfg["url"] else None, "chat_sync_enabled": _chat_sync_enabled(),
+            "outbox": st.get("by_status", {}), "outbox_last": (st.get("last") or {}).get("created_at"),
             "web_url": hive_relay.web_url(), "inbound_endpoint": "/api/ovc/inbound", "read_api": "/api/sso/chat/conversations"}
 
 
