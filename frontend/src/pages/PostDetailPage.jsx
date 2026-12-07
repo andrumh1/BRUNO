@@ -23,7 +23,7 @@ export default function PostDetailPage() {
         const p = r.data;
         const isVideo = p.post_type === "video" || p.video_url || (p.media || []).some((m) => m.type === "video");
         const hasImages = (p.media || []).some((m) => m && m.type !== "video");
-        if (isVideo && !hasImages) { navigate(`/reels?id=${p.id}`, { replace: true }); return; } // grupos mixtos: galería; sus videos abren en Reels al tocarlos
+        if (isVideo && !hasImages) { const cm = params.get("comment"); navigate(`/reels?id=${p.id}${cm ? `&comment=${cm}` : ""}`, { replace: true }); return; } // grupos mixtos: galería; sus videos abren en Reels al tocarlos
         setPost(p);
       })
       .catch(() => setError(true));

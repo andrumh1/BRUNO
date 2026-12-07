@@ -21,7 +21,9 @@ import {
   AtSign,
   Palette,
   CalendarClock,
-  Link2
+  Link2,
+  Globe,
+  Lock
 } from "lucide-react";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { handleOf } from "@/components/mentions/Mentions";
