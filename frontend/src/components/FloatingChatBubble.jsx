@@ -591,10 +591,10 @@ const FloatingChatBubble = () => {
             data-testid="chat-bubble-btn-minimized"
             aria-label={__t("Abrir mensajes")}
           >
-            <div title={__t("Mensajes")} className={`w-9 h-9 rounded-full shadow-lg flex items-center justify-center bg-background/90 backdrop-blur-xl border border-[#F4B701]/40 transition-all hover:scale-110 active:scale-90 ${
-              isOpen ? 'ring-2 ring-[#F4B701] ring-offset-1 ring-offset-background' : ''
+            <div title={__t("Mensajes")} className={`w-7 h-7 rounded-full bg-background/90 backdrop-blur-2xl border shadow-lg overflow-hidden grid place-items-center transition-all hover:scale-110 active:scale-90 ${
+              isOpen ? 'border-[#F4B701] ring-2 ring-[#F4B701]/40' : 'border-border/50'
             }`}>
-              <HiveLogo className="w-6 h-6 drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)]" data-testid="chat-bubble-min-hive-logo" />
+              <HiveLogo className="w-5 h-5 drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)]" data-testid="chat-bubble-min-hive-logo" />
             </div>
             <div
               className="hidden absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-[1.5px] border-background shadow-sm bg-gradient-to-br from-primary to-orange-600"
