@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import axios from "axios";
 import {
-  MessageCircle, X, Minimize2, Send, ArrowLeft, Search, Plus, BellOff,
+  X, Minimize2, Send, ArrowLeft, Search, Plus, BellOff,
   Phone, Video, Paperclip, Check, CheckCheck, Loader2, Mic, MicOff,
   File, Play, Pause, MapPin
 } from "lucide-react";
 import { HiveLogo } from "@/components/hive/HiveLogo";
-import { HIVE_URL, hiveAuthorizeUrl, openHiveApp, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
+import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
@@ -589,10 +589,10 @@ const FloatingChatBubble = () => {
             data-testid="chat-bubble-btn-minimized"
             aria-label={__t("Abrir mensajes")}
           >
-            <div title={__t("Mensajes")} className={`w-9 h-9 rounded-full shadow-lg flex items-center justify-center bg-gradient-to-br from-primary to-orange-600 transition-all hover:scale-110 active:scale-90 ${
-              isOpen ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''
+            <div title={__t("Mensajes")} className={`w-9 h-9 rounded-full shadow-lg flex items-center justify-center bg-background/90 backdrop-blur-xl border border-[#F4B701]/40 transition-all hover:scale-110 active:scale-90 ${
+              isOpen ? 'ring-2 ring-[#F4B701] ring-offset-1 ring-offset-background' : ''
             }`}>
-              <MessageCircle className="w-4.5 h-4.5 w-[18px] h-[18px] text-white" strokeWidth={2.5} />
+              <HiveLogo className="w-6 h-6 drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)]" data-testid="chat-bubble-min-hive-logo" />
             </div>
             <div
               className="hidden absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-[1.5px] border-background shadow-sm bg-gradient-to-br from-primary to-orange-600"
@@ -619,23 +619,11 @@ const FloatingChatBubble = () => {
             <div className={`absolute inset-[-3px] bg-gradient-to-r from-primary/30 to-orange-500/30 rounded-full blur-md transition-all duration-300 ${
               isOpen ? 'opacity-90' : 'opacity-0 group-hover:opacity-60'
             }`} />
-            <div className={`relative w-10 h-10 rounded-full flex items-center justify-center bg-background/85 backdrop-blur-2xl border border-border/40 shadow-xl shadow-black/10 text-primary transition-all duration-300 hover:scale-110 active:scale-90 ${
-              isOpen ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : ''
+            <div className={`relative w-10 h-10 rounded-full flex items-center justify-center bg-background/85 backdrop-blur-2xl border border-border/40 shadow-xl shadow-black/10 transition-all duration-300 hover:scale-110 active:scale-90 ${
+              isOpen ? 'ring-2 ring-[#F4B701] ring-offset-1 ring-offset-background' : ''
             }`}>
-              <MessageCircle className="w-4 h-4 text-primary" strokeWidth={2} />
-              {/* Logo de HIVE en la burbuja: tus chats también viven en HIVE; tocarlo abre HIVE con tu sesión */}
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => { e.stopPropagation(); openHiveApp(); }}
-                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); openHiveApp(); } }}
-                className="absolute -bottom-1 -left-1 w-5 h-5 rounded-full bg-background/95 border border-[#F4B701]/50 shadow-md flex items-center justify-center transition-transform duration-200 hover:scale-125"
-                title={__t("Abrir HIVE")}
-                aria-label={__t("Abrir HIVE")}
-                data-testid="chat-bubble-hive"
-              >
-                <HiveLogo className="w-3.5 h-3.5" />
-              </span>
+              {/* El chat de BRUNO lo administra HIVE: el icono de la burbuja es el logo oficial de HIVE */}
+              <HiveLogo className="w-7 h-7 drop-shadow-[0_2px_4px_rgba(244,183,1,0.45)]" data-testid="chat-bubble-hive-logo" />
             </div>
             {unreadTotal > 0 && (
               <div className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] bg-red-500 rounded-full text-white text-[8px] font-bold shadow flex items-center justify-center px-0.5">

@@ -2366,3 +2366,4 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Contrato: `hiveAuthorizeUrl({returnTo, openHandle})` envía `return_to` y `open_handle` (@ limpio [a-z0-9_.]) a `hivemsn.com/api/auth/bruno/start`; HIVE lo ignora hoy (aterriza en bandeja). Brief para el equipo HIVE en `docs/HIVE_RETURN_TO_CONTRACT.md` (usa su `localStorage.hive_open_handle` existente).
 - Burbuja flotante de chat: mini logo HIVE (`chat-bubble-hive`) que abre HIVE con la sesión. SW v15.
 - Testing iteration_166: backend 10/10; UI OK. El «bug» de open_handle con display name es dato de prueba: ese usuario tiene username literal "Test User" en la BD.
+- 2026-12-07 (edición visual) · Burbuja flotante de chat: el icono es ahora el logo oficial de HIVE (estado normal y minimizado; `chat-bubble-hive-logo` / `chat-bubble-min-hive-logo`), sin mini-insignia; tocarla sigue abriendo la lista de chats. SW v16.
