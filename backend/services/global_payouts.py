@@ -32,7 +32,8 @@ def now_iso() -> str:
 
 
 def _client() -> stripe.StripeClient:
-    return stripe.StripeClient(stripe.api_key or resolve_stripe_key())
+    key = resolve_stripe_key() or stripe.api_key  # clave del entorno, nunca el global que otros módulos cambian al proxy de pruebas
+    return stripe.StripeClient(key, base_addresses={"api": "https://integrations.emergentagent.com/stripe"} if "sk_test_emergent" in key else None)
 
 
 def _raw(method: str, url: str, **params) -> dict:

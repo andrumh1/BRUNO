@@ -2399,3 +2399,10 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
 - Tests: `backend/tests/test_plan_c_bruno_total.py` (44/44), `tests/test_plans_api.py` regresión (45/45), testing agent iteration_168 (E2E con pago Stripe TEST real de US$50 ✓).
 - 2026-12-08 (2): fila «Autorización» ahora lee `consent_at || form_consent_at`; imprimibles con vista previa en admin (`thumb` firmado 320 px para PNG/JPG vía `_deliverable_view`, `<object>` para PDF, icono ZIP); `GET /orders/{id}` (staff) devuelve deliverables firmados. Publicación a producción solicitada por el dueño.
 - Pendientes menores reportados: testid/label del ✨ en /mall sigue siendo el de plan B; splash tenue tras el retorno de pago; mezcla ES/EN en admin; FAQ C «fecha acordada antes del pago».
+
+
+## 2026-12-08 · Fix «Conectar cuenta» (Stripe Connect) en /earnings
+- RCA producción (deployer): Stripe LIVE responde 400 `account_creation_requirement_collection_unacknowledged` (Platform profile sin aceptar en el panel de Stripe, cuenta live acct_1Ub6SZJWcBuEsOFH); el backend devolvía 502 y Cloudflare lo sustituía por su página. Test mode auto-acepta → Preview funcionaba.
+- Código (`routers/money.py`): `connect_onboard` idempotente (índice único `connected_accounts.user_id` + reserva atómica + idempotency_key Stripe `bruno-connect-{uid}`), llamadas Stripe en hilo con timeout 25 s, errores → 503 JSON humano ES/EN (`CONNECT_USER_MSG`) + `admin_hint` + log con usuario/código; nunca 502. Connect usa SIEMPRE `resolve_stripe_key()` (`_connect_key/_v2_client`), no el global que `bruno_plans._stripe()`/`bruno_orders._stripe()` cambian al proxy de pruebas (bug crítico hallado por el testing agent en Preview). GP `_client()` igual.
+- Frontend `MyEarningsPage`: toast humano con «Reintentar», timeout 45 s, aviso de retorno/refresh una sola vez (limpia el query param).
+- Acción del dueño: Stripe Dashboard (LIVE) → Settings → Connect → Platform profile → revisar/aceptar responsabilidades. Tests: `tests/test_connect_onboard.py` (4/4), testing agent iteration_169.

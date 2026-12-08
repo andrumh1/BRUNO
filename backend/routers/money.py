@@ -118,8 +118,16 @@ async def _stripe_call(fn, *args, user_id: str = "", country: str = "", **kwargs
         raise HTTPException(status_code=503, detail={"code": "stripe_timeout", "message": CONNECT_USER_MSG["en" if current_lang() == "en" else "es"], "retry": True})
 
 
+def _connect_key() -> str:
+    """Clave de Stripe para Connect, resuelta SIEMPRE desde el entorno: otros módulos (planes/pedidos) cambian el global `stripe.api_key`/`api_base`
+    por el proxy de pruebas y, si Connect dependiera del global, dejaría de funcionar tras cualquier checkout de un plan."""
+    return resolve_stripe_key() or stripe.api_key or ""
+
+
 def _v2_client() -> "stripe.StripeClient":
-    return stripe.StripeClient(stripe.api_key, http_client=stripe.RequestsClient(timeout=20), max_network_retries=1)
+    key = _connect_key()
+    bases = {"api": "https://integrations.emergentagent.com/stripe"} if "sk_test_emergent" in key else None
+    return stripe.StripeClient(key, base_addresses=bases, http_client=stripe.RequestsClient(timeout=20), max_network_retries=1)
 
 
 
@@ -262,7 +270,7 @@ async def _onboard_global_payouts(body: OnboardRequest, current_user: User, coun
     except Exception as e:  # noqa: BLE001
         if GP.is_gp_error_not_enabled(e):
             raise HTTPException(status_code=400, detail={"code": "global_payouts_required", "message": GP.NOT_ENABLED_MSG.format(name=GP.COUNTRY_NAMES.get(country, country))})
-        raise HTTPException(status_code=503, detail={"code": "connect_error", "message": str(e)[:200]})
+        raise _stripe_unavailable(e, current_user.id, country)
     return {"url": url, "account_id": acct_doc["account_id"], "rail": GP.RAIL}
 
 
@@ -280,7 +288,7 @@ async def _account_status(user_id: str) -> dict:
         except Exception as e:  # noqa: BLE001
             return {"connected": True, "rail": GP.RAIL, "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"), "error": str(e)[:200]}
     try:
-        acct = await asyncio.wait_for(asyncio.to_thread(stripe.Account.retrieve, doc["account_id"]), timeout=STRIPE_TIMEOUT_S)
+        acct = await asyncio.wait_for(asyncio.to_thread(_v2_client().v1.accounts.retrieve, doc["account_id"]), timeout=STRIPE_TIMEOUT_S)
         caps = acct.get("capabilities") or {}
         status = {"connected": True, "rail": "connect", "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"),
                   "charges_enabled": bool(acct.get("charges_enabled")), "payouts_enabled": bool(acct.get("payouts_enabled")), "transfers_active": caps.get("transfers") == "active",
@@ -311,7 +319,7 @@ async def connect_dashboard(current_user: User = Depends(get_current_user)):
         if doc.get("api") == "v2":  # sin panel Express: Stripe aloja la actualización de identidad/banco; el panel es "Mis ingresos" en BRUNO
             link = await _stripe_call(_v2_client().v2.core.account_links.create, {"account": doc["account_id"], "use_case": {"type": "account_update", "account_update": {"configurations": doc.get("configs") or ["recipient"], "refresh_url": f"{origin}/earnings?connect=refresh", "return_url": f"{origin}/earnings?connect=return"}}}, user_id=current_user.id)
             return {"url": link.url}
-        return {"url": (await _stripe_call(stripe.Account.create_login_link, doc["account_id"], user_id=current_user.id)).url}
+        return {"url": (await _stripe_call(_v2_client().v1.accounts.login_links.create, doc["account_id"], user_id=current_user.id)).url}
     except HTTPException:
         raise
     except Exception as e:

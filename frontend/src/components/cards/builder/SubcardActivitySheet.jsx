@@ -12,6 +12,7 @@ import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 import { QrScanner } from "@/components/cards/subcards/QrScanner";
 import { fmtSlot } from "@/components/cards/subcards/SubcardFlows";
 import { EntryBadge } from "@/components/cards/subcards/SubcardFlows";
+import HandleInput from "@/components/auth/HandleInput";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const ACTION = { add_points: ["Sumar puntos", Star], suspend: ["Suspender", Ban], reactivate: ["Reactivar", Check], register_sale: ["Registrar venta", Coins], approve_commission: ["Aprobar", Check], mark_paid: ["Marcar pagada", Coins], permissions: ["Rol y permisos", Shield], attend: ["Atendido", Check], close: ["Cerrar", Ban], redeem: ["Canjear", Check], cancel: ["Cancelar", Ban], stamp: ["Sumar sello", Stamp], reward: ["Entregar recompensa", Gift], release: ["Liberar premio", Gift], reject: ["Rechazar", Ban], confirm: ["Confirmar", Check], complete: ["Completada", Check], revoke: ["Retirar", ShieldOff], approve: ["Aprobar", Check] };

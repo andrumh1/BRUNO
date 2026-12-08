@@ -1,0 +1,41 @@
+{
+  "summary": "Tested the Stripe Connect onboarding fix on /earnings end to end (UI and API) in Preview (Stripe TEST). Working: (1) @qapayout41580 sees data-connected=0, 'Not connected...', country US and earnings-connect-btn; clicking the button disables it with a spinner and lands on connect.stripe.com with no error. Stripe's test onboarding could not be finished by automation because Stripe shows an hCaptcha after 'Use test phone number'. Returning to /earnings?connect=return shows the 'Data sent to Stripe' toast, data-connected=1, 'Incomplete setup', earnings-continue-onboarding, earnings-stripe-dashboard and requirements (business_type, external_account, tos_acceptance). (2) Idempotency: 3 POST /connect/onboard calls return 200, the same acct_ and a connect.stripe.com url; status shows connected with the same account_id. (3) Human error toast: intercepted 503 JSON and 502 Cloudflare HTML both show 'No pudimos abrir... / We couldn't open the connection with Stripe...' with Retry (bruno-toast-action-error). No HTML or Cloudflare text appears, the button is enabled again and Retry sends the request again. (4) Regression: @viewerdos /earnings shows connected=1, on_hold $0.03, min $10, fee $3; GET /api/octo/wallet returns 200; plan-pay-stripe on /servicios/tarjeta-bruno/ and /servicios/bruno-total/ opens checkout.stripe.com (US$30 and 50,00 US$). CRITICAL BUG FOUND AND REPRODUCED 3 times: any call to the public plan checkout (POST /api/bruno-service/plans/{id}/checkout; the same applies to bruno_orders, bruno_packages and smart_cards) runs _stripe(). That function overwrites the process-wide stripe.api_key with STRIPE_API_KEY (sk_test_emergent) and stripe.api_base with the Emergent proxy. After that, every Connect onboard returns 503 stripe_code=invalid_v2_key (new users and 'Complete details') and /connect/status returns stale=true, until the backend restarts. My first UI run hit this right after the main agent's own checkout regression tests.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/earnings/connect/onboard (and /connect/dashboard, /connect/status, withdraw)", "issue": "Breaks after any plan or order checkout: bruno_plans._stripe() and bruno_orders._stripe() set the global stripe.api_key = STRIPE_API_KEY ('sk_test_emergent') and stripe.api_base = 'https://integrations.emergentagent.com/stripe'. money._v2_client() reads stripe.api_key, so Connect v2 then returns AuthenticationError invalid_v2_key → 503. v1 Account.retrieve also fails → status stale=true. Repro: restart backend → onboard 200 → POST /api/bruno-service/plans/A/checkout → onboard 503 (script: backend/tests/repro_stripe_global_key.py).", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "_onboard_global_payouts", "issue": "Still returns 503 with raw str(e)[:200] as message (code connect_error). This is not the human message, and the frontend would show Stripe's raw text."},
+      {"endpoint": "Stripe accounts", "issue": "Plan checkouts go to Stripe account 'Sandbox2' (emergent proxy key), while Connect uses 'BRUNO.APP sandbox' (acct_1UOSXX...). Charges and transfers live on different accounts in Preview."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MyEarningsPage ?connect=return / ?connect=refresh toast", "issue": "Toast shows twice (useEffect on params runs twice, likely React.StrictMode in dev). The query param is never removed, so a reload shows the toast again.", "selector": "[data-testid=bruno-toast-success]", "priority": "LOW"},
+      {"component": "MyEarningsPage refresh toast", "issue": "Says 'Tap \u201cConnect account\u201d' but an already-connected user only has the 'Complete details' button.", "selector": "[data-testid=bruno-toast-info]", "priority": "LOW"},
+      {"component": "earnings-continue-onboarding", "issue": "Calls onboard() but has no disabled or spinner state (only earnings-connect-btn checks busy==='onboard'), so repeated clicks can fire several requests (the backend returns 409 for parallel calls).", "selector": "[data-testid=earnings-continue-onboarding]", "priority": "LOW"},
+      {"component": "Error toast Retry", "issue": "Retry leaves the old error toast in place. Repeated failures stack 3+ identical toasts over the page.", "selector": "[data-testid=bruno-toast-action-error]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/earnings", "issues": ["The welcome tour modal opens on top of /earnings after each login for users who haven't completed it, covering the Connect section."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_connect_onboard_ui_iter.py", "/app/backend/tests/repro_stripe_global_key.py", "/app/test_reports/pytest/connect_onboard_ui_iter.xml"],
+  "action_items": [
+    "CRITICAL: remove the global Stripe state changes from bruno_plans._stripe() and bruno_orders._stripe() (also used by bruno_packages and smart_cards). Either pass api_key/api_base per call or use a dedicated stripe.StripeClient. In money._v2_client() and all Connect/earnings v1 calls, pass api_key=resolve_stripe_key() explicitly instead of reading stripe.api_key. Then rerun the repro: plan checkout → connect onboard must still return 200.",
+    "Make _onboard_global_payouts errors use _stripe_unavailable (human message plus log) instead of raw str(e).",
+    "Low: remove the connect param after showing the toast and avoid the double toast; correct the refresh toast wording for connected users; add a busy state to earnings-continue-onboarding; dismiss the previous error toast on Retry."
+  ],
+  "critical_code_review_comments": [
+    "money.py, bruno_plans.py, bruno_orders.py: shared process-wide stripe.api_key and stripe.api_base, with several modules writing to it. Whichever wrote last decides which key Connect uses, so results depend on request order and are hard to reproduce. This is the root cause of the 503 seen in Preview.",
+    "money.py is 1549 lines; split the Connect onboarding and status code into its own module."
+  ],
+  "updated_files": ["/app/backend/tests/test_connect_onboard_ui_iter.py", "/app/backend/tests/repro_stripe_global_key.py"],
+  "success_rate": {"backend": "75% (idempotency, 503 JSON and regression pass; Connect breaks after any checkout)", "frontend": "90% (all requested UI checks pass; Stripe onboarding form not completed because of hCaptcha)"},
+  "seed_data_creation": "Created 4 TEST_ users (test_cx3c4687be, test_cxdbc830d3, test_cxfd65408c, test_err2272631891) and deleted all 4 through POST /api/account/delete. Two Stripe TEST Connect accounts created by the repro (acct_1UkWANErriyHSzgr, acct_1UkWAfErrigWmWqA) remain in Stripe test mode. @qapayout41580 now has Connect account acct_1UkWBSErrifSS2o0 (onboarding incomplete), as the test required. Two unpaid test checkout sessions were opened.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login via the UI with @handle. The welcome tour modal opens on /earnings: click 'Skip tour'. On /servicios/* the plan-pay-stripe button sits inside <details id=contactBubble>; open it before clicking. Stripe hosted onboarding shows an hCaptcha, so it cannot be fully automated. IMPORTANT: run any plan checkout test AFTER the Connect tests, or restart the backend between them, until the global stripe key bug is fixed. The backend was restarted at the end, so the state is clean now.",
+  "rca of the issue": "Customer case (prod Cloudflare page): the fix's 503 human JSON was verified with an intercepted 502 HTML response and a 503 JSON response, and both render the human toast. Production itself was not tested (not allowed); the platform-profile acknowledgement still has to be done in the Stripe LIVE dashboard. New issue found in Preview: when bruno_plans/bruno_orders._stripe() runs, it rewrites stripe.api_key/api_base globally → Connect v2 StripeClient(stripe.api_key) uses 'sk_test_emergent' → invalid_v2_key → 503. Repro: sudo supervisorctl restart backend; python3 tests/repro_stripe_global_key.py onboard (200); python3 tests/repro_stripe_global_key.py checkout; python3 tests/repro_stripe_global_key.py onboard (503 invalid_v2_key). Fix: per-call keys or clients, never write to global stripe config."
+}

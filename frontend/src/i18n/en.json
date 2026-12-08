@@ -6032,5 +6032,6 @@
   "La cuenta ya fue eliminada": "The account has already been deleted",
   "No pudimos abrir la conexión con Stripe. Inténtalo de nuevo en unos minutos.": "We couldn't open the connection with Stripe. Please try again in a few minutes.",
   "Tus ingresos siguen guardados «en espera».": "Your earnings are still saved as “pending”.",
-  "El enlace de Stripe caducó. Pulsa «Conectar cuenta» para abrir uno nuevo.": "The Stripe link expired. Tap “Connect account” to open a new one."
+  "El enlace de Stripe caducó. Pulsa «Conectar cuenta» para abrir uno nuevo.": "The Stripe link expired. Tap “Connect account” to open a new one.",
+  "El enlace de Stripe caducó. Pulsa «Conectar cuenta» o «Completar datos» para abrir uno nuevo.": "The Stripe link expired. Tap “Connect account” or “Complete details” to open a new one."
 }

@@ -137,9 +137,12 @@ export default function MyEarningsPage() {
   useEffect(() => { if (token) { load(); axios.get(`${API}/earnings/statements`, { headers }).then((r) => setStatements(r.data)).catch(() => {}); } /* eslint-disable-next-line */ }, [token]);
   useEffect(() => { if (token) loadRows(source); /* eslint-disable-next-line */ }, [token, source]);
   useEffect(() => {
-    if (params.get("connect") === "return") brunoToast.success(__t("Datos enviados a Stripe"), { description: __t("Comprobamos tu cuenta automáticamente; si falta algo te lo indicamos aquí.") });
-    if (params.get("connect") === "refresh") brunoToast.info(__t("El enlace de Stripe caducó. Pulsa «Conectar cuenta» para abrir uno nuevo."));
-    /* eslint-disable-next-line */ }, [params]);
+    const c = params.get("connect");
+    if (!c) return;
+    if (c === "return") brunoToast.success(__t("Datos enviados a Stripe"), { description: __t("Comprobamos tu cuenta automáticamente; si falta algo te lo indicamos aquí.") });
+    if (c === "refresh") brunoToast.info(__t("El enlace de Stripe caducó. Pulsa «Conectar cuenta» o «Completar datos» para abrir uno nuevo."));
+    window.history.replaceState(null, "", window.location.pathname);  // una sola vez: recargar no repite el aviso
+    /* eslint-disable-next-line */ }, []);
 
   // Mensaje humano: JSON del servidor (ya en el idioma del usuario) o, si la respuesta no es nuestra (CDN/HTML/red), el aviso claro con reintento.
   const connectErrorMsg = (e) => { const d = e?.response?.data?.detail; const m = d && typeof d === "object" && typeof d.message === "string" ? d.message : null; return m || __t("No pudimos abrir la conexión con Stripe. Inténtalo de nuevo en unos minutos."); };
