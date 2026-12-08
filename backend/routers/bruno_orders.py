@@ -471,6 +471,9 @@ async def order_detail(order_id: str, user: User = Depends(get_current_user)):
     _staff(user)
     o = await _get_order(order_id)
     o["files"] = [{"field": f["field"], "name": f["name"], "size": f["size"], "url": _signed_url(f)} for f in o.get("files", [])]
+    if o.get("deliverables"):
+        from routers.bruno_plans import _deliverable_view  # noqa: PLC0415  (imprimibles con enlace firmado + miniatura)
+        o["deliverables"] = [_deliverable_view(d) for d in o["deliverables"]]
     o["payments"] = await db.service_payments.find({"order_id": order_id}, {"_id": 0}).sort("created_at", -1).to_list(20)
     o["recipient"] = await db.users.find_one({"id": o["user_id"]}, {"_id": 0, "id": 1, "name": 1, "email": 1}) if o.get("user_id") else None
     if o.get("card_id"):

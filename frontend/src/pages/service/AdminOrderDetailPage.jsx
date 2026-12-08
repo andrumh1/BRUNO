@@ -45,6 +45,14 @@ const PlanFormView = ({ o }) => {
   </div>);
 };
 
+/** Vista previa de un imprimible: miniatura firmada para PNG/JPG, primera página embebida para PDF, icono para ZIP. */
+const DeliverablePreview = ({ d }) => {
+  const [broken, setBroken] = useState(false);
+  if (d.thumb && !broken) return <img src={d.thumb} alt={d.label} className="w-full h-28 object-contain bg-[repeating-conic-gradient(#f3f3f3_0_25%,#fff_0_50%)] bg-[length:16px_16px]" loading="lazy" onError={() => setBroken(true)} data-testid={`admin-deliverable-${d.id}-thumb`} />;
+  if (d.ext === "pdf") return <div className="relative h-28 bg-gray-50"><object data={`${d.url}#page=1&view=FitH&toolbar=0`} type="application/pdf" className="w-full h-28 pointer-events-none" aria-label="PDF" data-testid={`admin-deliverable-${d.id}-pdf`}><div className="h-28 grid place-items-center text-[#B10E0E] font-bold">PDF</div></object></div>;
+  return <div className="h-28 grid place-items-center bg-gray-50 text-gray-500 font-bold" data-testid={`admin-deliverable-${d.id}-icon`}>{(d.ext || "").toUpperCase() || __t("Archivo")}</div>;
+};
+
 /** Plan C · imprimibles: el equipo sube PDF/PNG/JPG/ZIP (máx. 20 MB); el cliente los descarga desde su pedido con enlace firmado. */
 const Deliverables = ({ o, orderId, token, canEdit, busy, act }) => {
   const [label, setLabel] = useState("");
@@ -59,7 +67,17 @@ const Deliverables = ({ o, orderId, token, canEdit, busy, act }) => {
   return (
     <div className="mt-4 rounded-xl border border-red-200/70 bg-red-50/40 p-3" data-testid="admin-plan-deliverables">
       <p className="text-xs font-bold text-[#B10E0E] inline-flex items-center gap-1.5 mb-2"><Printer className="w-3.5 h-3.5" />{__t("Imprimibles del cliente")} · {items.length}/12</p>
-      {items.length ? <ul className="space-y-1 mb-3">{items.map((d) => <li key={d.id} className="flex items-center gap-2 text-xs rounded-lg bg-white/80 px-2 py-1.5" data-testid={`admin-deliverable-${d.id}`}><a href={d.url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate text-primary underline">{d.label} <span className="text-muted-foreground no-underline">· {d.name} · {Math.round(d.size / 1024)} KB</span></a>{canEdit && <button type="button" className="text-destructive" disabled={busy} onClick={() => window.confirm(__t("¿Quitar este archivo?")) && act(() => axios.delete(`${API}/plans/admin/orders/${orderId}/deliverables/${d.id}`, auth(token)), __t("Archivo quitado"))} aria-label={__t("Quitar")} data-testid={`admin-deliverable-${d.id}-remove`}><Trash2 className="w-3.5 h-3.5" /></button>}</li>)}</ul>
+      {items.length ? <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">{items.map((d) => (
+          <li key={d.id} className="rounded-xl bg-white/80 border border-white overflow-hidden text-xs" data-testid={`admin-deliverable-${d.id}`}>
+            <a href={d.url} target="_blank" rel="noopener noreferrer" className="block" aria-label={__t("Abrir")} data-testid={`admin-deliverable-${d.id}-open`}>
+              <DeliverablePreview d={d} />
+            </a>
+            <div className="flex items-center gap-1.5 px-2 py-1.5">
+              <span className="flex-1 min-w-0 truncate font-semibold" title={`${d.label} · ${d.name}`}>{d.label}</span>
+              <span className="text-[10px] text-muted-foreground uppercase">{d.ext} · {Math.round(d.size / 1024)} KB</span>
+              {canEdit && <button type="button" className="text-destructive" disabled={busy} onClick={() => window.confirm(__t("¿Quitar este archivo?")) && act(() => axios.delete(`${API}/plans/admin/orders/${orderId}/deliverables/${d.id}`, auth(token)), __t("Archivo quitado"))} aria-label={__t("Quitar")} data-testid={`admin-deliverable-${d.id}-remove`}><Trash2 className="w-3.5 h-3.5" /></button>}
+            </div>
+          </li>))}</ul>
         : <p className="text-xs text-muted-foreground mb-3" data-testid="admin-deliverables-empty">{__t("Aún no hay imprimibles. Sube las tarjetas y los QR en alta resolución (PDF, PNG, JPG o ZIP).")}</p>}
       {canEdit && <div className="flex flex-wrap gap-2 items-center">
         <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={__t("Nombre visible (ej. Tarjeta frente y reverso · PDF)")} className="h-9 text-xs flex-1 min-w-[180px]" data-testid="admin-deliverable-label" />
@@ -123,7 +141,7 @@ export default function AdminOrderDetailPage() {
             <Row k="Enlaces" v={o.links} />
             <Row k="Indicaciones" v={o.notes} />
             <Row k="Correo al equipo" v={o.email_status} />
-            <Row k="Autorización" v={o.consent_at} />
+            <Row k="Autorización" v={o.consent_at || o.form_consent_at} />
           </Section>
           <Section title={__t("Materiales privados")} icon={Download} testId="admin-order-files">
             {o.files?.length ? o.files.map((f) => <a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between text-sm py-1.5 border-b border-border/50 last:border-0 hover:text-primary" data-testid="admin-order-file"><span>{f.field} · {f.name}</span><span className="text-xs text-muted-foreground">{Math.round(f.size / 1024)} KB</span></a>) : <p className="text-sm text-muted-foreground">{__t("Sin adjuntos.")}</p>}

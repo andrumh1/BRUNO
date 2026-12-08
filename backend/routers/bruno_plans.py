@@ -716,7 +716,12 @@ async def plan_form_submit(order_id: str, body: FormBody, request: Request, t: O
 # ---------- imprimibles (Plan C): el operador los sube; el cliente los descarga en la app (enlaces firmados) ----------
 def _deliverable_view(d: dict, expires_s: int = 900) -> dict:
     from services.bruno_common import _signed_url as _signed
-    return {"id": d["id"], "label": d.get("label") or d["name"], "name": d["name"], "size": d["size"], "mime": d.get("mime"), "ext": d.get("format"), "uploaded_at": d.get("uploaded_at"), "url": _signed(d, expires_s)}
+    thumb = None
+    if d.get("resource_type") == "image":  # miniatura firmada (320 px) para la vista previa del operador y del cliente
+        import cloudinary.utils
+        thumb, _ = cloudinary.utils.cloudinary_url(d["public_id"], type="private", sign_url=True, secure=True, width=320, height=320, crop="limit", format="jpg")
+    return {"id": d["id"], "label": d.get("label") or d["name"], "name": d["name"], "size": d["size"], "mime": d.get("mime"), "ext": d.get("format") or d["name"].rsplit(".", 1)[-1].lower(),
+            "uploaded_at": d.get("uploaded_at"), "url": _signed(d, expires_s), "thumb": thumb}
 
 
 def _store_deliverable(order_id: str, name: str, ext: str, mime: str, data: bytes) -> dict:
