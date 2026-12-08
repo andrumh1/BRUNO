@@ -2386,3 +2386,15 @@ Los tres elementos (nav pill + chat normal + AI chat) ahora son **una sola unida
   REFUND/REVOKE revocan por `entitlements`. Flag `native_store_billing` sigue APAGADO. Claves IAP guardadas (tarjeta segura) y verificadas contra App Store Server API Sandbox (auth OK; 4040007 = falta URL Sandbox de notificaciones en App Store Connect). Services ID web `com.brunocard.web` guardado → botón Apple visible en web.
 - Tests: `backend/tests/test_apple_signin_and_deletion.py` (8 ✓), testing agent iteration_167 (borrado UI ✓ tras fix de pantalla final).
 - Pendiente del dueño: Services ID web con dominio brunocard.com + Return URL https://brunocard.com/auth/apple/callback; URL de notificaciones V2 Sandbox/Prod en App Store Connect; productos consumibles en App Store Connect; `npx cap sync ios` y capability Sign in with Apple en Xcode; pruebas Sandbox en dispositivo.
+
+
+## 2026-12-08 · Página única de servicios «Lo hacemos por ti» + Plan C «BRUNO Total $50» (Preview; el dueño publica)
+- **Hub /servicios** (estático `frontend/public/servicios/index.html`, ES/EN, glass BRUNO): 3 tarjetas A ($30 → /servicios/tarjeta-bruno/), B ($30 → /servicios/tienda-mall/), C ($50 destacado → /servicios/bruno-total/), conserva `?from=`.
+  Ruta React `/servicios` → redirect al hub. El botón ✨ (`ServicePromoBubble`, Perfil→Tarjetas, /mall, /website) SIEMPRE lleva al hub (`openService(from, "HUB")`). /website: sección con 3 planes + «Ver planes».
+- **Plan C** (`public/servicios/bruno-total/` index.html + pay.js + locale.js propios; A/B intactos salvo enlace «Ver los 3 planes»): Stripe US$50 pago único (sin Wompi; `plan_offer()` por plan),
+  retorno `/servicios/pago?plan=C`, formulario C (`FormC` en PlanFormPage: tarjeta + tienda con productos opcionales + imprimibles elegidos), orden `service_requests` plan C, correo a bruno@brunocard.com,
+  provisión `bundle` (cuenta + tarjeta + tienda), entrega bloqueada sin imprimibles. Backend `bruno_plans.py`: `PLANS["C"]`, `plan_price_cents`, `_validate_form_c`, `_form_rows` C,
+  imprimibles: `POST/DELETE /api/bruno-service/plans/admin/orders/{id}/deliverables[/{item}]` (staff; PDF/PNG/JPG/ZIP ≤20 MB, Cloudinary privado) y `GET /plans/orders/{id}/deliverables?t=` (token personal | dueño | staff; enlaces firmados 15 min).
+  Cliente: `/pedido/:id?t=` muestra «Tus imprimibles»; correo de entrega incluye enlaces (72 h) + enlace personal. Admin: pestaña Plan C en /admin/pedidos, vista `admin-plan-form-c`, caja `admin-plan-deliverables`.
+- Tests: `backend/tests/test_plan_c_bruno_total.py` (44/44), `tests/test_plans_api.py` regresión (45/45), testing agent iteration_168 (E2E con pago Stripe TEST real de US$50 ✓).
+- Pendientes menores reportados: fila «Autorización» en admin lee `consent_at` (planes guardan `form_conset_at`); testid/label del ✨ en /mall sigue siendo el de plan B; splash tenue tras el retorno de pago; mezcla ES/EN en admin; FAQ C «fecha acordada antes del pago».

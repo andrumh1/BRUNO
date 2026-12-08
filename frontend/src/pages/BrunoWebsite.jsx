@@ -83,8 +83,8 @@ export default function BrunoWebsite() {
           <button type="button" onClick={() => (isAuthenticated ? go("/settings") : window.history.length > 1 ? navigate(-1) : go("/"))} className="inline-flex w-9 h-9 rounded-full items-center justify-center hover:bg-white/70 shrink-0" aria-label={c.back} data-testid="website-back"><ArrowLeft className="w-4 h-4" /></button>
           <Link to="/website" className="flex items-center gap-2 shrink-0" data-testid="website-logo"><img src="/brand/logo-h-orange.png" alt="BRUNO" className="h-7 sm:h-8 object-contain" /></Link>
           <nav className="hidden lg:flex items-center gap-1 ml-4 text-sm font-medium">
-            {FOCUS.map((f, i) => <a key={f.id} href={`#${f.id}`} className="px-3 py-1.5 rounded-full hover:bg-white/80 transition-colors">{c.nav[i]}</a>)}
-            <a href="#servicio-tarjeta" className="px-3 py-1.5 rounded-full text-[#c84a17] font-semibold hover:bg-white/80 transition-colors inline-flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" />{c.service}</a>
+            {FOCUS.map((f, i) => <a key={f.id} href={`#${f.id}`} className="px-3 py-1.5 rounded-full hover:bg-white/80 transition-colors whitespace-nowrap">{c.nav[i]}</a>)}
+            <a href="#servicio-tarjeta" className="px-3 py-1.5 rounded-full text-[#c84a17] font-semibold hover:bg-white/80 transition-colors inline-flex items-center gap-1 whitespace-nowrap"><Sparkles className="w-3.5 h-3.5" />{c.service}</a>
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
             <button type="button" onClick={toggle} className="h-9 px-3 rounded-full border border-white/80 bg-white/70 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-white transition-colors" aria-label={lang === "es" ? __t("Switch to English") : __t("Cambiar a español")} data-testid="website-lang-toggle"><Languages className="w-3.5 h-3.5" />{lang === "es" ? "EN" : "ES"}</button>

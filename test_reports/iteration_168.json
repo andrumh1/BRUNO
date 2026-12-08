@@ -1,0 +1,44 @@
+{
+  "summary": "E2E UI test of the 3-plan services hub + Plan C BRUNO Total $50, using real Stripe TEST checkout. Everything requested works. HUB /servicios/ shows 3 readable cards on desktop and mobile with no overlap or horizontal scroll, the CTAs go to A/B/C, and /servicios gives a 301 to /servicios/. On /website the section has website-plan-A/B/C and website-plans-all, all routing correctly. The ✨ button on /mall and on Perfil→Tarjetas goes to the hub. The Plan C page has the headline, $50 USD, a bundle-grid of 4, not-included, 3 steps, 5 FAQs, plan-c-pay-cta → 'Pay US$50 with Stripe', the hub link and no Wompi. Full $50 payment worked: checkout.stripe.com showed 50,00 US$ and 'BRUNO · Plan C · BRUNO Total (...)', paid with 4242. The return page showed 'Payment confirmed', then the form (/servicios/formulario/<id>?t=) with its 3 sections, then submit → 'Form received'. As admin @bruno: the order shows in /admin/pedidos with plan-badge-C and form-badge-submitted, and admin-plan-form-c shows the data. After Mark IN CREATION, admin-plan-stage-delivered is disabled and admin-plan-deliverables-required shows. Uploading a PNG printable worked and the required message went away. The client page /pedido/<id>?t= lists the printable, and the signed Cloudinary download returns 200 image/png. Without a token the page shows order-printables-locked. Gating: form for a missing order → 404, no token or a bad token → 403, resubmit → 409; wompi-checkout C → 400; deliverables with no token → 403 and with a token → 200. $30 regression: Stripe shows 30,00 US$ for Plan A and Plan B and both pages have plan-link-hub. /, /cards/examples, /mall and /website all return 200. Issues found are minor: there is no Plan C tab in the admin orders tabs, the hub link is hidden on mobile, the 'Autorización' row shows '—' because of a wrong field, and the /mall ✨ testid and label differ.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/bruno-service/plans/C/wompi-checkout", "issue": "Without an Origin header it returns 403 (origin check) or 422 (empty body) before the 400 'plan paid by Stripe'. With a valid Origin and email it correctly returns 400. Just noting this; it is fine."},
+      {"endpoint": "email sending (Preview)", "issue": "Customer/team emails failed: Emergent email API returned 422 (brunoqa.com test address) and 429 rate-limited. Known Preview limitation, logged in order history as 'failed'."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminOrdersPage plan tabs", "issue": "The tabs are Todos / Plan A / Plan B / Activaciones / Solicitudes anteriores. There is no 'Plan C · BRUNO Total' tab, so the admin cannot filter Plan C orders (they only appear under Todos).", "selector": "[data-testid=admin-orders-plan-tabs] (AdminOrdersPage.jsx line 47)", "priority": "MEDIUM"},
+      {"component": "AdminOrderDetailPage summary", "issue": "The 'Autorización' row shows '—' for plan orders even though consent was given. The row reads o.consent_at, but plan form submit stores form_consent_at.", "selector": "AdminOrderDetailPage.jsx line 126", "priority": "LOW"},
+      {"component": "Plan pages A/B/C nav (mobile/tablet ≤900px)", "issue": "data-testid=plan-link-hub ('See all 3 plans →') is inside .navlinks, and CSS hides .navlinks>a:not(.btn) at ≤900px. Mobile users therefore have no 'see 3 plans' link on tarjeta-bruno and tienda-mall (0 visible hub anchors). bruno-total has 1 other visible hub anchor.", "selector": "[data-testid=plan-link-hub]", "priority": "LOW"},
+      {"component": "MallPage ✨ button", "issue": "The testid is service-promo-icon-b (not service-promo-icon) and the label is 'We create your store' (plan B text), but it navigates to the hub. The label/testid do not match the hub destination.", "selector": "[data-testid=service-promo-icon-b]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/website top nav at 1920px", "issues": ["Nav items wrap onto 2 lines ('B-\\nCard', 'B-\\nMALL', 'B-\\nMap', 'We can do it for you' on 2 lines). They need whitespace-nowrap."]},
+      {"screen": "/servicios/pago (return page)", "issues": ["A faded BRUNO splash/loader (mascot + progress bar) is still faintly visible behind the 'Payment confirmed' card."]},
+      {"screen": "AdminOrderDetailPage (EN UI)", "issues": ["Mixed languages: Spanish labels (Imprimibles del cliente, Estado, Autorización, Reembolsado, En disputa, Crea la cuenta...) appear next to English buttons."]},
+      {"screen": "Plan C FAQ", "issues": ["'When do I receive everything?' says the delivery date is agreed 'before payment', but the flow is pay-first. The copy is contradictory."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_plan_c_gating_e2e.py", "/app/test_reports/pytest/pytest_plan_c_gating.xml"],
+  "action_items": [
+    "Add a 'Plan C · BRUNO Total' tab ([\"C\", \"Plan C · BRUNO Total\"]) to the AdminOrdersPage plan tabs",
+    "Make AdminOrderDetailPage 'Autorización' show o.form_consent_at || o.consent_at",
+    "Make plan-link-hub visible on mobile in the plan pages (e.g. in locale-bar or below the hero) so A/B users can reach the hub",
+    "Optional: rename the /mall ✨ testid/label to match the hub (or keep plan-B wording deliberately)",
+    "Optional: whitespace-nowrap for /website nav items; fully hide the splash on /servicios/pago; translate the Spanish admin labels"
+  ],
+  "critical_code_review_comments": [
+    "AdminOrdersPage filters by plan client-side and its tab list was not updated for Plan C",
+    "Field name mismatch consent_at vs form_consent_at between legacy and plan orders"
+  ],
+  "updated_files": ["/app/backend/tests/test_plan_c_gating_e2e.py"],
+  "success_rate": {"backend": "100% (7/7 gating tests + manual curls)", "frontend": "~95% (all requested flows pass; 4 minor UI issues)"},
+  "test_credentials": "Admin @bruno / Andru1101 (from /app/memory/test_credentials.md) works",
+  "seed_data_creation": "Paid Stripe TEST order 001e723d-947f-4893-9bb9-1243b1472b43 (Plan C, email qa.planc.75672@brunoqa.com, name TEST_QA Plan C, username qaplanc75672, store TEST_Tienda QA 75672, token uAfpqqm2GenFlArV4dlX005WDUi1U8-LtrFkK1q1Lh0). Moved to EN CREACIÓN with 1 deliverable 'TEST_QR poster' (id 97a34743-3f54-43be-87e4-7996ae808b81). Not deleted: there is no delete endpoint and the brief said not to delete orders. Some abandoned 'pending payment' orders were also created by opening Stripe checkout (about 4 Plan C, 1 Plan A, 1 Plan B, no payment).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Stripe Checkout card fields are inside iframe[src*='elements-inner-habanero'] (#paymentForm-emailInput, #payment-numberInput, #payment-expiryInput, #payment-cvcInput, #payment-nameInput, #payment-postalCodeInput, then button 'Pagar'). On the $30 pages the pay panel is a collapsed accordion: click #paymentLink, then the 'Pay and start' summary, to reveal plan-pay-stripe. The order 001e723d is reusable via test_plan_c_gating_e2e.py."
+}
