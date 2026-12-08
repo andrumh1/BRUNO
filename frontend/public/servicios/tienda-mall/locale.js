@@ -1,5 +1,6 @@
 (()=>{
-const entries=`BRUNO × OVC — Tu tienda en el B-MALL de BRUNO|BRUNO × OVC — Your store in the BRUNO B-MALL
+const entries=`Ver los 3 planes →|See all 3 plans →
+BRUNO × OVC — Tu tienda en el B-MALL de BRUNO|BRUNO × OVC — Your store in the BRUNO B-MALL
 Qué es el B-MALL|What is the B-MALL
 Quiero mi tienda|Get my store
 Plan B-Card BRUNO $30 →|BRUNO B-Card $30 plan →

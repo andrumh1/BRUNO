@@ -78,10 +78,12 @@ async def _get_order(order_id: str) -> dict:
 
 def _public(o: dict) -> dict:
     offer = OFFERS[o["market"]]
-    return {"id": o["id"], "market": o["market"], "currency": o["currency"], "amount": o["amount"], "label": offer["label"], "language": o.get("language", "es"),
+    label = (f"US${o['amount']}" if o.get("currency") == "USD" else f"COP ${o['amount']:,.0f}".replace(",", ".")) if o.get("flow") == "plan" else offer["label"]
+    return {"id": o["id"], "market": o["market"], "currency": o["currency"], "amount": o["amount"], "label": label, "language": o.get("language", "es"),
             "payment_status": o.get("payment_status", "unpaid"), "production_status": o.get("production_status", "received"), "card_type": o.get("type"),
             "provider": "wompi" if o["market"] == "CO" else "stripe", "provider_ready": _provider_ready(o["market"]), "created_at": o.get("created_at"),
-            "review_version": o.get("review_version", 0), "publish_authorized": o.get("publish_authorized"), "delivered_at": o.get("delivered_at"), "card_id": o.get("card_id") if o.get("delivered_at") else None}
+            "review_version": o.get("review_version", 0), "publish_authorized": o.get("publish_authorized"), "delivered_at": o.get("delivered_at"), "card_id": o.get("card_id") if o.get("delivered_at") else None,
+            "plan": o.get("plan"), "deliverables_count": len(o.get("deliverables") or [])}
 
 
 def _provider_ready(market: str) -> bool:

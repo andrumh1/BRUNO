@@ -1,0 +1,37 @@
+/* Plan C · BRUNO Total US$50 · pago PRIMERO con Stripe, formulario DESPUÉS (mismo patrón técnico que los planes de $30).
+   El formulario solo se abre con el pago confirmado (enlace personal por correo y en la página de retorno). */
+(function(){
+const PLAN='C';
+const t=(es,en)=>window.BRUNO_LOCALE?.lang==='en'?en:es;
+const $=id=>document.getElementById(id);
+let plans=null,busy=false,statusMsg=null;
+const show=(es,en,kind)=>{statusMsg=[es,en];const el=$('payStatus');if(!el)return;el.textContent=t(es,en);el.dataset.kind=kind||'';};
+window.addEventListener('bruno:locale',()=>{if(statusMsg)show(...statusMsg);render();});
+fetch('/api/bruno-service/plans').then(r=>r.ok?r.json():null).then(d=>{plans=d;render();}).catch(()=>{plans=null;render();});
+function render(){
+ const p=plans?.plans?.[PLAN];const label=p?.price_label_us||'US$50';
+ const stripeBtn=$('payStripe'),planLabel=$('payPlanLabel'),mode=$('payMode');
+ if(planLabel)planLabel.textContent=p?(t(p.name.es,p.name.en)+' · '+label):t('Cargando…','Loading…');
+ if(stripeBtn){stripeBtn.disabled=!plans||!plans.stripe_ready;stripeBtn.textContent=t('Pagar '+label+' con Stripe ↗','Pay '+label+' with Stripe ↗');}
+ if(mode)mode.textContent=plans?.stripe_mode==='live'?'':t('Entorno de pruebas: no se realizan cobros reales.','Test environment: no real charges are made.');
+}
+async function payStripe(){
+ if(busy)return;busy=true;show('Abriendo el pago seguro…','Opening secure payment…');
+ try{
+  const p=plans?.plans?.[PLAN];
+  if(p?.payment_link_url){location.assign(p.payment_link_url);return;}
+  const r=await fetch('/api/bruno-service/plans/'+PLAN+'/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({language:window.BRUNO_LOCALE?.lang||'es'})});
+  const d=await r.json();if(!r.ok)throw d;location.assign(d.url);
+ }catch(e){const d=e?.detail||e||{};show(d.error||'No pudimos abrir el pago. Inténtalo de nuevo.',d.errorEn||'We could not open the payment. Try again.','error');busy=false;}
+}
+async function resend(ev){
+ ev.preventDefault();const email=$('resendEmail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){show('Escribe el correo que usaste al pagar.','Enter the email you used to pay.','error');return;}
+ try{const r=await fetch('/api/bruno-service/plans/resend-form',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});const d=await r.json();show(d.message||'Listo.',d.messageEn||'Done.','ok');}
+ catch{show('No pudimos enviar el correo. Inténtalo más tarde.','We could not send the email. Try again later.','error');}
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ $('payStripe')?.addEventListener('click',payStripe);$('resendForm')?.addEventListener('submit',resend);
+ if(new URLSearchParams(location.search).get('cancel')==='1'){show('Pago cancelado: no se realizó ningún cobro. Puedes intentarlo cuando quieras.','Payment cancelled: you were not charged. Try again whenever you want.','error');const b=document.getElementById('contactBubble');if(b){b.open=true;b.scrollIntoView();}}
+ render();
+});
+})();

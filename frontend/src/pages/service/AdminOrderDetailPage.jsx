@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Download, FileText, Mail, PencilRuler, Send, Sparkles, UserCog, Wallet, XCircle } from "lucide-react";
+import { ArrowLeft, Download, FileText, Mail, PencilRuler, Printer, Send, Sparkles, Trash2, Upload, UserCog, Wallet, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,13 +11,22 @@ import { API, PAYMENT_LABELS, StatusPill, auth } from "./serviceApi";
 import { PlanBadge, FormBadge } from "./AdminPlansCard";
 import { t as __t, numberLocale } from "@/contexts/LanguageContext";
 
-/** Formulario enviado por el cliente de un plan $30 (A: tarjeta · B: tienda con hasta 20 productos). */
+/** Formulario enviado por el cliente de un plan (A: tarjeta · B: tienda con hasta 20 productos · C: BRUNO Total = A + B + imprimibles). */
 const L = { personal: "Personal", negocio: "Negocio", mascota: "Mascota", guardian: "Guardián", cv: "CV", products: "Productos", services: "Servicios", restaurant: "Restaurante", rentals: "Arriendos", stripe: "Tarjeta (Stripe)", octo: "Octo", cash: "Efectivo", transfer: "Transferencia", nequi: "Nequi", daviplata: "Daviplata", zelle: "Zelle", paypal: "PayPal", other: "Otro", es: "Español", en: __t("Inglés") };
 const lbl = (v) => L[v] || v;
+const PRINTABLE_LABEL = { cards_print: "Tarjetas en alta resolución (frente y reverso)", qr_counter: "QR para mesa o mostrador", qr_sticker: "QR adhesivo", qr_poster: "Afiche con QR" };
 const PlanFormView = ({ o }) => {
   const f = o.form;
   const fileUrl = (pid) => (o.files || []).find((x) => x.public_id === pid || x.name === pid)?.url;
   if (!f) return <p className="text-sm text-muted-foreground" data-testid="admin-plan-form-pending">{__t("El cliente aún no ha enviado el formulario. Recibe el enlace personal por correo al confirmarse el pago.")}</p>;
+  if (o.plan === "C") {
+    return (<div data-testid="admin-plan-form-c" className="space-y-3">
+      <p className="text-xs font-bold text-[#c84a17]">{__t("1 · Perfil y B-Cards")}</p><PlanFormView o={{ ...o, plan: "A" }} />
+      <p className="text-xs font-bold text-[#0489D8] pt-2">{__t("2 · Tienda en el B-MALL")}</p><PlanFormView o={{ ...o, plan: "B", form: { ...f.store, language: f.language, notes: f.store?.notes || "—" } }} />
+      <p className="text-xs font-bold text-[#B10E0E] pt-2">{__t("3 · Imprimibles pedidos")}</p>
+      <Row k="Imprimibles" v={(f.printables?.items || []).map((x) => __t(PRINTABLE_LABEL[x] || x)).join("\n") || "—"} /><Row k="Indicaciones" v={f.printables?.notes || "—"} />
+    </div>);
+  }
   if (o.plan === "A") {
     return (<div data-testid="admin-plan-form-a">
       <Row k="Nombre" v={f.full_name} /><Row k="@usuario" v={f.username ? `@${f.username}` : "—"} /><Row k="Tipo" v={lbl(f.card_type)} /><Row k="Correo / tel." v={`${f.email}${f.phone ? " · " + f.phone : ""}`} />
@@ -34,6 +43,32 @@ const PlanFormView = ({ o }) => {
       {(f.products || []).map((p, i) => <div key={i} className="text-xs rounded-lg bg-muted/50 px-2 py-1.5 flex gap-2" data-testid={`admin-plan-product-${i}`}><span className="text-muted-foreground w-5">{i + 1}</span><span className="font-semibold flex-1 min-w-0 truncate">{p.name}</span><span>${Number(p.price).toFixed(2)}</span>{p.category && <span className="text-muted-foreground">· {p.category}</span>}{p.photo && fileUrl(p.photo) && <a href={fileUrl(p.photo)} target="_blank" rel="noopener noreferrer" className="text-primary underline">foto</a>}</div>)}
     </div>
   </div>);
+};
+
+/** Plan C · imprimibles: el equipo sube PDF/PNG/JPG/ZIP (máx. 20 MB); el cliente los descarga desde su pedido con enlace firmado. */
+const Deliverables = ({ o, orderId, token, canEdit, busy, act }) => {
+  const [label, setLabel] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const ref = React.useRef(null);
+  const items = o.deliverables || [];
+  const upload = async (file) => {
+    if (!file) return; setUploading(true);
+    try { const fd = new FormData(); fd.append("file", file); await act(() => axios.post(`${API}/plans/admin/orders/${orderId}/deliverables`, fd, { params: { label }, ...auth(token) }), __t("Imprimible subido")); setLabel(""); }
+    finally { setUploading(false); if (ref.current) ref.current.value = ""; }
+  };
+  return (
+    <div className="mt-4 rounded-xl border border-red-200/70 bg-red-50/40 p-3" data-testid="admin-plan-deliverables">
+      <p className="text-xs font-bold text-[#B10E0E] inline-flex items-center gap-1.5 mb-2"><Printer className="w-3.5 h-3.5" />{__t("Imprimibles del cliente")} · {items.length}/12</p>
+      {items.length ? <ul className="space-y-1 mb-3">{items.map((d) => <li key={d.id} className="flex items-center gap-2 text-xs rounded-lg bg-white/80 px-2 py-1.5" data-testid={`admin-deliverable-${d.id}`}><a href={d.url} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate text-primary underline">{d.label} <span className="text-muted-foreground no-underline">· {d.name} · {Math.round(d.size / 1024)} KB</span></a>{canEdit && <button type="button" className="text-destructive" disabled={busy} onClick={() => window.confirm(__t("¿Quitar este archivo?")) && act(() => axios.delete(`${API}/plans/admin/orders/${orderId}/deliverables/${d.id}`, auth(token)), __t("Archivo quitado"))} aria-label={__t("Quitar")} data-testid={`admin-deliverable-${d.id}-remove`}><Trash2 className="w-3.5 h-3.5" /></button>}</li>)}</ul>
+        : <p className="text-xs text-muted-foreground mb-3" data-testid="admin-deliverables-empty">{__t("Aún no hay imprimibles. Sube las tarjetas y los QR en alta resolución (PDF, PNG, JPG o ZIP).")}</p>}
+      {canEdit && <div className="flex flex-wrap gap-2 items-center">
+        <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={__t("Nombre visible (ej. Tarjeta frente y reverso · PDF)")} className="h-9 text-xs flex-1 min-w-[180px]" data-testid="admin-deliverable-label" />
+        <input ref={ref} type="file" accept="application/pdf,image/png,image/jpeg,application/zip" className="hidden" onChange={(e) => upload(e.target.files?.[0])} data-testid="admin-deliverable-file" />
+        <Button size="sm" variant="outline" className="rounded-full h-9" disabled={busy || uploading} onClick={() => ref.current?.click()} data-testid="admin-deliverable-upload"><Upload className="w-3.5 h-3.5 mr-1" />{uploading ? __t("Subiendo…") : __t("Subir imprimible")}</Button>
+      </div>}
+      <p className="text-[11px] text-muted-foreground mt-2">{__t("Al marcar ENTREGADO, el correo al cliente incluye estos archivos (enlaces de 72 h) y el enlace para descargarlos desde su pedido en BRUNO.")}</p>
+    </div>
+  );
 };
 
 const Row = ({ k, v }) => <div className="flex gap-3 text-sm py-1 border-b border-border/50 last:border-0"><span className="w-36 shrink-0 text-muted-foreground">{k}</span><span className="min-w-0 break-words whitespace-pre-wrap">{v || "—"}</span></div>;
@@ -71,7 +106,7 @@ export default function AdminOrderDetailPage() {
           <PlanBadge plan={o.plan} />{o.plan && <FormBadge status={o.form_status || "pending"} />}<StatusPill kind="production" value={ps} testId="admin-order-production" lang="es" /><StatusPill kind="payment" value={o.payment_status || "unpaid"} testId="admin-order-payment" lang="es" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {o.plan && <div className="md:col-span-2"><Section title={__t(o.plan === "A" ? __t("Formulario · Plan A (tarjeta)") : "Formulario · Plan B (tienda MALL)")} icon={FileText} testId="admin-plan-form"><PlanFormView o={o} />
+          {o.plan && <div className="md:col-span-2"><Section title={__t(o.plan === "A" ? __t("Formulario · Plan A (tarjeta)") : o.plan === "C" ? "Formulario · Plan C (BRUNO Total $50)" : "Formulario · Plan B (tienda MALL)")} icon={FileText} testId="admin-plan-form"><PlanFormView o={o} />
             {o.form && <div className="mt-3 pt-3 border-t border-border/60 flex flex-wrap items-center gap-2 text-xs">
               <span className="text-muted-foreground" data-testid="admin-plan-form-email-status">{__t("Correo a bruno@brunocard.com")}: <b className={o.form_email_status === "accepted" ? "text-emerald-700" : "text-amber-700"}>{o.form_email_status === "accepted" ? __t("enviado") : o.form_email_status === "retrying" ? __t("reintentando") : o.form_email_status === "pending_configuration" ? __t("correo no configurado") : o.form_email_status || "—"}</b></span>
               <Button size="sm" variant="outline" className="rounded-full h-7" disabled={busy} onClick={() => act(() => axios.post(`${API}/plans/admin/orders/${orderId}/resend-form-email`, {}, auth(token)), (d) => (d.form_email_status === "accepted" ? __t("Formulario reenviado al equipo") : __t("No se pudo enviar ahora: ") + d.form_email_status))} data-testid="admin-plan-form-resend"><Send className="w-3.5 h-3.5 mr-1" />{__t("Reenviar al equipo")}</Button>
@@ -96,13 +131,14 @@ export default function AdminOrderDetailPage() {
           </Section>
           {o.plan && <Section title={__t("Creación y entrega")} icon={PencilRuler} testId="admin-plan-stage">
             <Row k="Estado" v={ps === "paid" ? "PAGADO" : ps === "in_preparation" ? "EN CREACIÓN" : ps === "delivered" ? "ENTREGADO" : ps} />
-            {o.provision && <Row k={__t("Creado desde el formulario")} v={`${o.provision.kind === "card" ? __t("Tarjeta") : `${__t("Tienda")} @${o.provision.store_handle} · ${o.provision.products} ${__t("productos")}`} · ${__t("cliente")} ${o.provision.username ? "@" + o.provision.username : __t("sin @usuario aún")}${o.provision.created_account ? " · " + __t("cuenta nueva (fijará su contraseña al entregar)") : " · " + __t("cuenta existente")}`} />}
+            {o.provision && <Row k={__t("Creado desde el formulario")} v={`${o.provision.kind === "card" ? __t("Tarjeta") : o.provision.kind === "bundle" ? `${__t("Tarjeta")} + ${__t("Tienda")} @${o.provision.store_handle} · ${o.provision.products} ${__t("productos")}` : `${__t("Tienda")} @${o.provision.store_handle} · ${o.provision.products} ${__t("productos")}`} · ${__t("cliente")} ${o.provision.username ? "@" + o.provision.username : __t("sin @usuario aún")}${o.provision.created_account ? " · " + __t("cuenta nueva (fijará su contraseña al entregar)") : " · " + __t("cuenta existente")}`} />}
             {canEdit && o.payment_status === "paid" && o.form && !o.provision && <div className="mt-3 rounded-xl border border-dashed border-primary/40 p-3" data-testid="admin-plan-provision-box">
-              <p className="text-xs text-muted-foreground mb-2">{__t(o.plan === "A" ? __t("Crea la cuenta del cliente (si no existe) y la tarjeta con los datos del formulario. Podrás ajustarla en el editor antes de entregar.") : __t("Crea la cuenta del cliente (si no existe), su tienda en el MALL y los productos del formulario (hasta 20)."))}{o.plan === "A" && o.form?.username ? ` ${__t("El @usuario del formulario solo se usa al crear una cuenta nueva; si el correo ya tiene cuenta, se conserva su @.")}` : ""}</p>
-              <Button className="rounded-full" disabled={busy} onClick={() => act(() => axios.post(`${API}/plans/orders/${orderId}/provision`, {}, auth(token)), (d) => (d.provision.kind === "card" ? __t("Cuenta y tarjeta creadas desde el formulario") : `${__t("Cuenta, tienda y")} ${d.provision.products} ${__t("productos creados")}`))} data-testid="admin-plan-provision"><Sparkles className="w-4 h-4 mr-1.5" />{__t("Crear desde formulario")}</Button>
+              <p className="text-xs text-muted-foreground mb-2">{__t(o.plan === "A" ? __t("Crea la cuenta del cliente (si no existe) y la tarjeta con los datos del formulario. Podrás ajustarla en el editor antes de entregar.") : o.plan === "C" ? "Crea la cuenta del cliente (si no existe), la primera tarjeta y su tienda en el MALL con los productos del formulario. Las otras tarjetas (hasta 3) se crean desde el editor." : __t("Crea la cuenta del cliente (si no existe), su tienda en el MALL y los productos del formulario (hasta 20)."))}{o.plan === "A" && o.form?.username ? ` ${__t("El @usuario del formulario solo se usa al crear una cuenta nueva; si el correo ya tiene cuenta, se conserva su @.")}` : ""}</p>
+              <Button className="rounded-full" disabled={busy} onClick={() => act(() => axios.post(`${API}/plans/orders/${orderId}/provision`, {}, auth(token)), (d) => (d.provision.kind === "card" ? __t("Cuenta y tarjeta creadas desde el formulario") : d.provision.kind === "bundle" ? __t("Cuenta, tarjeta, tienda y productos creados desde el formulario") : `${__t("Cuenta, tienda y")} ${d.provision.products} ${__t("productos creados")}`))} data-testid="admin-plan-provision"><Sparkles className="w-4 h-4 mr-1.5" />{__t("Crear desde formulario")}</Button>
             </div>}
-            {canEdit && o.provision?.kind === "card" && <Button variant="outline" className="rounded-full mt-3" disabled={busy} onClick={() => navigate(`/cards/${o.provision.card_id}/edit?order=${orderId}`)} data-testid="admin-plan-edit-card"><PencilRuler className="w-4 h-4 mr-1.5" />{__t("Ajustar la tarjeta en el editor")}</Button>}
-            {o.provision?.kind === "store" && <a href={`/mall/store/${o.provision.store_handle}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-xs text-primary underline mt-3" data-testid="admin-plan-open-store">{__t("Ver la tienda creada")}</a>}
+            {canEdit && ["card", "bundle"].includes(o.provision?.kind) && <Button variant="outline" className="rounded-full mt-3" disabled={busy} onClick={() => navigate(`/cards/${o.provision.card_id}/edit?order=${orderId}`)} data-testid="admin-plan-edit-card"><PencilRuler className="w-4 h-4 mr-1.5" />{__t("Ajustar la tarjeta en el editor")}</Button>}
+            {["store", "bundle"].includes(o.provision?.kind) && <a href={`/mall/store/${o.provision.store_handle}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-xs text-primary underline mt-3 ml-3" data-testid="admin-plan-open-store">{__t("Ver la tienda creada")}</a>}
+            {o.plan === "C" && <Deliverables o={o} orderId={orderId} token={token} canEdit={canEdit} busy={busy} act={act} />}
             {o.delivery && <Row k={__t("Entregada por")} v={`${(o.delivery.by || "").slice(0, 8)} · ${(o.delivery.at || "").slice(0, 16).replace("T", " ")}${o.delivery.note ? " · " + o.delivery.note : ""}`} />}
             {o.delivery && ["profile_url", "card_url", "store_url"].filter((k) => o.delivery[k]).map((k) => <Row key={k} k={{ profile_url: __t("Perfil"), card_url: __t("Tarjeta"), store_url: __t("Tienda") }[k]} v={<a href={o.delivery[k]} target="_blank" rel="noopener noreferrer" className="text-primary underline break-all" data-testid={`admin-plan-delivery-link-${k}`}>{o.delivery[k]}</a>} />)}
             {canEdit && o.payment_status === "paid" && <div className="mt-3 space-y-2" data-testid="admin-plan-stage-actions">
@@ -110,11 +146,13 @@ export default function AdminOrderDetailPage() {
               {ps === "in_preparation" && <>
                 <div className="grid sm:grid-cols-3 gap-2">
                   <Input value={delivery.profile_url} onChange={(e) => setDelivery({ ...delivery, profile_url: e.target.value })} placeholder={__t("Enlace del perfil (https://…)")} data-testid="admin-plan-delivery-profile" />
-                  {o.plan === "A" ? <Input value={delivery.card_url} onChange={(e) => setDelivery({ ...delivery, card_url: e.target.value })} placeholder={__t("Enlace de la tarjeta (https://…)")} data-testid="admin-plan-delivery-card" /> : <Input value={delivery.store_url} onChange={(e) => setDelivery({ ...delivery, store_url: e.target.value })} placeholder={__t("Enlace de la tienda (https://…)")} data-testid="admin-plan-delivery-store" />}
+                  {o.plan !== "B" && <Input value={delivery.card_url} onChange={(e) => setDelivery({ ...delivery, card_url: e.target.value })} placeholder={__t("Enlace de la tarjeta (https://…)")} data-testid="admin-plan-delivery-card" />}
+                  {o.plan !== "A" && <Input value={delivery.store_url} onChange={(e) => setDelivery({ ...delivery, store_url: e.target.value })} placeholder={__t("Enlace de la tienda (https://…)")} data-testid="admin-plan-delivery-store" />}
                   <Input value={delivery.note} onChange={(e) => setDelivery({ ...delivery, note: e.target.value })} placeholder={__t("Nota para el cliente (opcional)")} data-testid="admin-plan-delivery-note" />
                 </div>
                 {o.provision && <p className="text-[11px] text-muted-foreground">{__t("Los enlaces de la tarjeta/tienda y del perfil se completan solos con lo creado desde el formulario; puedes añadir otros.")}</p>}
-                <Button className="rounded-full bg-emerald-600 hover:bg-emerald-700" disabled={busy || !(o.provision || delivery.profile_url || delivery.card_url || delivery.store_url)} onClick={() => window.confirm(__t("¿Marcar como ENTREGADA? Se enviará el correo de entrega al cliente.")) && act(() => axios.post(`${API}/plans/orders/${orderId}/stage`, { stage: "delivered", ...delivery }, auth(token)), __t("Orden ENTREGADA · correo al cliente"))} data-testid="admin-plan-stage-delivered"><Send className="w-4 h-4 mr-1.5" />{__t("Marcar ENTREGADO")}</Button>
+                {o.plan === "C" && !(o.deliverables?.length) && <p className="text-[11px] text-amber-800" data-testid="admin-plan-deliverables-required">{__t("BRUNO Total incluye imprimibles: sube al menos un archivo antes de marcar ENTREGADO.")}</p>}
+                <Button className="rounded-full bg-emerald-600 hover:bg-emerald-700" disabled={busy || !(o.provision || delivery.profile_url || delivery.card_url || delivery.store_url) || (o.plan === "C" && !(o.deliverables?.length))} onClick={() => window.confirm(__t("¿Marcar como ENTREGADA? Se enviará el correo de entrega al cliente.")) && act(() => axios.post(`${API}/plans/orders/${orderId}/stage`, { stage: "delivered", ...delivery }, auth(token)), __t("Orden ENTREGADA · correo al cliente"))} data-testid="admin-plan-stage-delivered"><Send className="w-4 h-4 mr-1.5" />{__t("Marcar ENTREGADO")}</Button>
               </>}
             </div>}
           </Section>}

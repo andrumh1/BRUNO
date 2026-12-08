@@ -248,8 +248,10 @@ function AppRouter() {
       <Route path="/sound/:postId" element={<SoundPage />} />
       <Route path="/landing" element={<LandingPage />} />
       <Route path="/website" element={<BrunoWebsite />} />
+      <Route path="/servicios" element={<ServiceRedirect plan="HUB" />} />
       <Route path="/servicios/tarjeta-bruno" element={<ServiceRedirect />} />
       <Route path="/servicios/tienda-mall" element={<ServiceRedirect plan="B" />} />
+      <Route path="/servicios/bruno-total" element={<ServiceRedirect plan="C" />} />
       <Route path="/servicios/pago" element={<PlanPaymentReturnPage />} />
       <Route path="/servicios/formulario/:orderId" element={<PlanFormPage />} />
       <Route path="/pedido/revisar/:token" element={<ServiceReviewPage />} />

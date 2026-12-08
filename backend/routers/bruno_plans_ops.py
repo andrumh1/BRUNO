@@ -180,12 +180,12 @@ async def _create_store_b(o: dict, f: dict, customer: dict) -> tuple:
 
 @router.post("/orders/{order_id}/provision")
 async def provision(order_id: str, user: User = Depends(get_current_user)):
-    """Operador: crea desde el formulario. A: cuenta del cliente + tarjeta (en borrador del operador, se transfiere al entregar). B: cuenta + tienda activa + hasta 20 productos."""
+    """Operador: crea desde el formulario. A: cuenta del cliente + tarjeta (en borrador del operador, se transfiere al entregar). B: cuenta + tienda activa + hasta 20 productos. C: ambas cosas."""
     from routers.bruno_orders import _get_order, _history, _set_production
     _staff(user)
     o = await _get_order(order_id)
     if o.get("flow") != "plan":
-        raise HTTPException(status_code=400, detail="Solo para órdenes de planes $30")
+        raise HTTPException(status_code=400, detail="Solo para órdenes de planes de servicio")
     if o.get("payment_status") != "paid":
         raise HTTPException(status_code=402, detail="La orden aún no tiene el pago confirmado")
     if o.get("form_status") != "submitted" or not o.get("form"):
@@ -203,6 +203,11 @@ async def provision(order_id: str, user: User = Depends(get_current_user)):
             customer = await ensure_customer(f.get("email") or o["email"], f.get("full_name") or o.get("name"), f.get("username") or "", f.get("language") or o.get("language") or "es")
             card_id = await _create_card_a(o, f, user, customer)
             prov = {"kind": "card", "customer_id": customer["id"], "username": customer.get("username"), "created_account": customer["created"], "card_id": card_id, "at": _now().isoformat(), "by": user.id}
+        elif o["plan"] == "C":
+            customer = await ensure_customer(f.get("email") or o["email"], f.get("full_name") or o.get("name"), f.get("username") or "", f.get("language") or o.get("language") or "es")
+            card_id = await _create_card_a(o, f, user, customer)
+            store_id, handle, ids = await _create_store_b(o, {**f["store"], "owner": {"name": f["full_name"], "email": f["email"], "phone": f.get("phone")}, "template": f.get("template"), "accent": f.get("accent")}, customer)
+            prov = {"kind": "bundle", "customer_id": customer["id"], "username": customer.get("username"), "created_account": customer["created"], "card_id": card_id, "store_id": store_id, "store_handle": handle, "product_ids": ids, "products": len(ids), "at": _now().isoformat(), "by": user.id}
         else:
             customer = await ensure_customer(f["owner"].get("email") or o["email"], f["owner"].get("name") or o.get("name"), "", f.get("language") or o.get("language") or "es")
             store_id, handle, ids = await _create_store_b(o, f, customer)
@@ -210,7 +215,7 @@ async def provision(order_id: str, user: User = Depends(get_current_user)):
     except Exception:
         await db.service_requests.update_one({"id": order_id}, {"$unset": {"provisioning": ""}})
         raise
-    await db.service_requests.update_one({"id": order_id}, {"$set": {"provision": prov, "user_id": customer["id"], **({"card_id": prov.get("card_id")} if o["plan"] == "A" else {})}, "$unset": {"provisioning": ""}})
+    await db.service_requests.update_one({"id": order_id}, {"$set": {"provision": prov, "user_id": customer["id"], **({"card_id": prov["card_id"]} if prov.get("card_id") else {})}, "$unset": {"provisioning": ""}})
     await _history(order_id, "plan:provisioned", user.id, **{k: v for k, v in prov.items() if k not in ("at", "by", "product_ids")})
     if o.get("production_status") == "paid":
         await _set_production(order_id, "in_preparation", user.id)
@@ -221,7 +226,7 @@ async def finalize_delivery(o: dict, operator: User) -> dict:
     """Al marcar ENTREGADO: la tarjeta pasa a la cuenta del cliente (publicada) y se arman los enlaces + enlace para fijar contraseña si la cuenta es nueva."""
     prov = o.get("provision") or {}
     out = {}
-    if prov.get("kind") == "card" and prov.get("card_id"):
+    if prov.get("kind") in ("card", "bundle") and prov.get("card_id"):
         ts = _now().isoformat()
         await db.cards.update_one({"id": prov["card_id"]}, {"$set": {"user_id": prov["customer_id"], "is_draft": False, "is_public": True, "show_in_feed": True, "updated_at": ts, "delivered_from_order": o["id"]}, "$unset": {"production_hidden": ""}})
         try:
@@ -230,7 +235,7 @@ async def finalize_delivery(o: dict, operator: User) -> dict:
         except Exception:  # noqa: BLE001
             pass
         out["card_url"] = f"{_frontend()}/c/{prov['card_id']}"
-    if prov.get("kind") == "store" and prov.get("store_handle"):
+    if prov.get("kind") in ("store", "bundle") and prov.get("store_handle"):
         out["store_url"] = f"{_frontend()}/mall/store/{prov['store_handle']}"
     if prov.get("username"):
         out["profile_url"] = f"{_frontend()}/u/{prov['username']}"

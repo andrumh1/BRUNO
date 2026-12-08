@@ -1,4 +1,4 @@
-"""Planes de servicio de US$30 (pago único) · Plan A «Tarjeta BRUNO» · Plan B «Tienda MALL».
+"""Planes de servicio (pago único) · Plan A «B-Card $30» · Plan B «B-Mall $30» · Plan C «BRUNO Total $50» (perfil + 3 B-Cards + tienda + imprimibles).
 Orden obligatorio: página del plan → PAGO (Stripe Payment Link / Checkout · Wompi en Colombia) → solo con pago confirmado se abre el formulario.
 Cada pago confirmado crea una «orden de servicio $30» en service_requests (flow=plan) visible en /admin/pedidos: PAGADO → EN CREACIÓN → ENTREGADO."""
 import asyncio
@@ -32,8 +32,34 @@ PLANS = {
     "B": {"id": "B", "slug": "tienda-mall", "landing": "/servicios/tienda-mall/", "name": {"es": "Tienda B-MALL $30", "en": "B-MALL Store $30"},
           "desc": {"es": "Perfil + tienda en el B-MALL con hasta 20 productos cargados (plantilla básica).", "en": "Profile + B-MALL store with up to 20 products loaded (basic template)."},
           "stripe_name": "BRUNO · Plan B · Tienda B-MALL (perfil + tienda + hasta 20 productos)", "card_name": "Tienda B-MALL · Plan B", "type": "Plan B · Tienda B-MALL", "max_products": 20},
+    "C": {"id": "C", "slug": "bruno-total", "landing": "/servicios/bruno-total/", "name": {"es": "BRUNO Total $50", "en": "BRUNO Total $50"},
+          "desc": {"es": "Perfil completo + hasta 3 B-Cards + 1 tienda en el B-MALL + imprimibles en alta resolución.", "en": "Complete profile + up to 3 B-Cards + 1 B-MALL store + high-resolution printables."},
+          "stripe_name": "BRUNO · Plan C · BRUNO Total (perfil + 3 B-Cards + tienda B-MALL + imprimibles)", "card_name": "BRUNO Total · Plan C", "type": "Plan C · BRUNO Total", "max_products": 20, "price_usd": 50, "price_cop": None},
 }
-PRICE_USD_CENTS = OFFERS["US"]["amount"] * 100
+for _pid in ("A", "B"):  # los planes de $30 conservan su oferta (US$30 · COP $30.000 con Wompi)
+    PLANS[_pid].update({"price_usd": OFFERS["US"]["amount"], "price_cop": OFFERS["CO"]["amount"]})
+PRICE_USD_CENTS = OFFERS["US"]["amount"] * 100  # planes A/B (compatibilidad)
+PRINTABLES = {"cards_print": ("Tarjetas en alta resolución (frente y reverso)", "High-resolution cards (front and back)"), "qr_counter": ("QR para mesa o mostrador", "QR for table or counter"),
+              "qr_sticker": ("QR adhesivo", "QR sticker"), "qr_poster": ("Afiche con QR", "QR poster")}
+DELIVERABLE_TYPES = {"application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg", "application/zip": "zip", "application/x-zip-compressed": "zip"}
+DELIVERABLE_MAGIC = {"pdf": (b"%PDF",), "png": (b"\x89PNG",), "jpg": (b"\xff\xd8",), "zip": (b"PK\x03\x04",)}
+MAX_DELIVERABLE = 20 * 1024 * 1024
+
+
+def plan_price_cents(pid: str) -> int:
+    return int(PLANS[pid]["price_usd"]) * 100
+
+
+def plan_offer(pid: str, market: str) -> Optional[dict]:
+    """Oferta del plan por mercado. US: siempre Stripe en USD. CO: Wompi en COP solo si el plan tiene precio COP (A y B)."""
+    p = PLANS[pid]
+    if market == "CO":
+        return {"currency": "COP", "amount": p["price_cop"], "label": f"COP ${p['price_cop']:,.0f}".replace(",", ".")} if p.get("price_cop") else None
+    return {"currency": "USD", "amount": p["price_usd"], "label": f"US${p['price_usd']}"}
+
+
+def amount_label(o: dict) -> str:
+    return f"COP ${o['amount']:,.0f}".replace(",", ".") if o.get("currency") == "COP" else f"US${o['amount']}"
 STATUS_LABEL = {"paid": ("PAGADO", "PAID"), "in_preparation": ("EN CREACIÓN", "IN CREATION"), "delivered": ("ENTREGADO", "DELIVERED")}
 
 
@@ -71,8 +97,9 @@ async def _settings() -> dict:
 
 def _public_plan(pid: str, cfg: dict) -> dict:
     p = PLANS[pid]
-    return {"id": pid, "slug": p["slug"], "landing": p["landing"], "name": p["name"], "desc": p["desc"], "price_usd": OFFERS["US"]["amount"], "price_label_us": OFFERS["US"]["label"], "price_label_co": OFFERS["CO"]["label"],
-            "payment_link_url": cfg.get("payment_link_url") or None, "payment_link_mode": cfg.get("mode"), "max_products": p.get("max_products")}
+    co = plan_offer(pid, "CO")
+    return {"id": pid, "slug": p["slug"], "landing": p["landing"], "name": p["name"], "desc": p["desc"], "price_usd": p["price_usd"], "price_label_us": plan_offer(pid, "US")["label"], "price_label_co": co["label"] if co else None,
+            "wompi": bool(co), "payment_link_url": cfg.get("payment_link_url") or None, "payment_link_mode": cfg.get("mode"), "max_products": p.get("max_products"), "printables": list(PRINTABLES) if pid == "C" else []}
 
 
 # ---------- configuración (público: enlaces; admin: editar / generar) ----------
@@ -94,6 +121,7 @@ async def plans_admin(user: User = Depends(get_current_user)):
 class PlanLinkBody(BaseModel):
     A: Optional[str] = None
     B: Optional[str] = None
+    C: Optional[str] = None
 
 
 @router.put("/admin")
@@ -120,7 +148,7 @@ def _redirect_url(pid: str) -> str:
 def _create_payment_link(pid: str) -> dict:
     p = PLANS[pid]
     prod = stripe.Product.create(name=p["stripe_name"], metadata={"kind": "bruno_plan", "plan": pid})
-    price = stripe.Price.create(unit_amount=PRICE_USD_CENTS, currency="usd", product=prod.id)
+    price = stripe.Price.create(unit_amount=plan_price_cents(pid), currency="usd", product=prod.id)
     link = stripe.PaymentLink.create(line_items=[{"price": price.id, "quantity": 1}], metadata={"kind": "bruno_plan", "plan": pid},
                                      payment_intent_data={"metadata": {"kind": "bruno_plan", "plan": pid}},
                                      after_completion={"type": "redirect", "redirect": {"url": _redirect_url(pid)}})
@@ -129,7 +157,7 @@ def _create_payment_link(pid: str) -> dict:
 
 @router.post("/admin/generate")
 async def plans_admin_generate(user: User = Depends(get_current_user)):
-    """Crea en Stripe (misma cuenta OVC del entorno) los Payment Links de ambos planes y los guarda. No toca webhooks."""
+    """Crea en Stripe (misma cuenta OVC del entorno) los Payment Links de los planes y los guarda. No toca webhooks."""
     _admin(user)
     _stripe()
     if not _frontend().startswith("https://"):
@@ -155,7 +183,7 @@ async def plans_admin_generate(user: User = Depends(get_current_user)):
 # ---------- pago primero ----------
 def _mk_order(pid: str, market: str, email: str, name: str, language: str, provider: str) -> dict:
     p = PLANS[pid]
-    offer = OFFERS[market]
+    offer = plan_offer(pid, market)
     return {"id": str(uuid.uuid4()), "created_at": _now().isoformat(), "flow": "plan", "plan": pid, "market": market, "language": "en" if language == "en" else "es", "currency": offer["currency"], "amount": offer["amount"],
             "type": p["type"], "name": _clean(name, 120) or email, "email": email, "phone": "", "card_name": p["card_name"], "template": "", "description": "", "links": "", "notes": "", "files": [], "user_id": None,
             "payment_status": "unpaid", "payment_provider": provider, "email_status": "n/a", "recipient": RECIPIENT, "production_status": "pending_payment", "card_id": None, "review_version": 0, "delivered_at": None,
@@ -181,14 +209,16 @@ async def on_plan_paid(o: dict, by: Optional[str] = None) -> str:
     p, lang = PLANS[o["plan"]], o.get("language", "es")
     url = form_url(o["id"], token)
     en = lang == "en"
+    what = {"A": ("BRUNO card.", "tarjeta BRUNO."), "B": ("profile and MALL store (up to 20 products).", "perfil y tu tienda en el MALL (hasta 20 productos)."),
+            "C": ("complete profile, your B-Cards, your B-MALL store and your printables.", "perfil completo, tus B-Cards, tu tienda en el B-MALL y tus imprimibles.")}[o["plan"]]
     await _email_client(o, f"BRUNO · {'Payment confirmed' if en else 'Pago confirmado'} · {p['name']['en' if en else 'es']} · {o['id'][:8]}",
                         "Payment confirmed · next step: your form" if en else "Pago confirmado · siguiente paso: tu formulario",
-                        ("Thank you. Your payment was confirmed. Now complete the form with the information we need to create your " + ("BRUNO card." if o["plan"] == "A" else "profile and MALL store (up to 20 products).")) if en else
-                        ("Gracias. Tu pago quedó confirmado. Ahora completa el formulario con la información que necesitamos para crear tu " + ("tarjeta BRUNO." if o["plan"] == "A" else "perfil y tu tienda en el MALL (hasta 20 productos).")),
-                        [("Reference" if en else "Referencia", o["id"]), ("Plan", p["name"]["en" if en else "es"]), ("Amount" if en else "Importe", OFFERS[o["market"]]["label"]), ("Payment" if en else "Pago", f"{(o.get('payment_provider') or '').title()} · {o.get('payment_transaction_id') or ''}")],
+                        ("Thank you. Your payment was confirmed. Now complete the form with the information we need to create your " + what[0]) if en else
+                        ("Gracias. Tu pago quedó confirmado. Ahora completa el formulario con la información que necesitamos para crear tu " + what[1]),
+                        [("Reference" if en else "Referencia", o["id"]), ("Plan", p["name"]["en" if en else "es"]), ("Amount" if en else "Importe", amount_label(o)), ("Payment" if en else "Pago", f"{(o.get('payment_provider') or '').title()} · {o.get('payment_transaction_id') or ''}")],
                         ("Open my form" if en else "Abrir mi formulario", url) if url.startswith("https://") else None,
                         "This link is personal: it opens your form only for this paid order." if en else "Este enlace es personal: abre tu formulario solo para esta orden pagada.", "plan_form_link")
-    await _email_team(o, f"Nueva orden de servicio $30 · {p['name']['es']} · {o['id'][:8]}", f"{o['email']} pagó el {p['name']['es']}. Estado: PAGADO. El formulario se abre al cliente con su enlace personal.",
+    await _email_team(o, f"Nueva orden de servicio {amount_label(o)} · {p['name']['es']} · {o['id'][:8]}", f"{o['email']} pagó el {p['name']['es']}. Estado: PAGADO. El formulario se abre al cliente con su enlace personal.",
                       [("Referencia", o["id"]), ("Plan", p["name"]["es"]), ("Pago", f"{o.get('payment_provider')} · {o.get('payment_transaction_id')}"), ("Importe", f"{o['currency']} {o['amount']}")])
     return token
 
@@ -201,7 +231,7 @@ async def claim_stripe_session(session_id: str, by: Optional[str] = None) -> dic
     pid = meta.get("plan")
     if meta.get("kind") != "bruno_plan" or pid not in PLANS:
         raise _err("Esta sesión de pago no corresponde a un plan de servicio.", "This payment session is not a service plan.", 400)
-    paid = s.payment_status == "paid" and int(s.amount_total or 0) == PRICE_USD_CENTS and (s.currency or "").lower() == "usd"
+    paid = s.payment_status == "paid" and int(s.amount_total or 0) == plan_price_cents(pid) and (s.currency or "").lower() == "usd"
     existing = await db.service_requests.find_one({"plan_session_id": s.id}, {"_id": 0})
     if not paid:
         return {"paid": False, "status": s.payment_status, "plan": pid, "order_id": existing["id"] if existing else None}
@@ -216,7 +246,7 @@ async def claim_stripe_session(session_id: str, by: Optional[str] = None) -> dic
     except Exception:  # carrera webhook/retorno: ya existe
         existing = await db.service_requests.find_one({"plan_session_id": s.id}, {"_id": 0})
         return {"paid": True, "plan": pid, "order_id": existing["id"], "created": False}
-    await db.service_payments.insert_one({"id": str(uuid.uuid4()), "order_id": o["id"], "provider": "stripe", "provider_ref": s.id, "amount": OFFERS["US"]["amount"], "currency": "USD", "status": "paid", "attempt": 1, "payment_intent": s.payment_intent, "verified_at": _now().isoformat(), "created_at": _now().isoformat(), "plan": pid})
+    await db.service_payments.insert_one({"id": str(uuid.uuid4()), "order_id": o["id"], "provider": "stripe", "provider_ref": s.id, "amount": PLANS[pid]["price_usd"], "currency": "USD", "status": "paid", "attempt": 1, "payment_intent": s.payment_intent, "verified_at": _now().isoformat(), "created_at": _now().isoformat(), "plan": pid})
     from routers.bruno_orders import _history
     await _history(o["id"], "payment:paid", by, provider="stripe", transaction_id=s.id, amount=s.amount_total, currency="USD")
     token = await on_plan_paid(o, by)
@@ -264,7 +294,7 @@ async def plan_checkout(plan_id: str, body: CheckoutBody, request: Request):
     p = PLANS[plan_id]
     email = _clean(body.email, 120).lower() or None
     session = await asyncio.to_thread(stripe.checkout.Session.create, locale=current_lang(), mode="payment",
-                                      line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": PRICE_USD_CENTS, "product_data": {"name": p["stripe_name"], "description": "Pago único · Octopus Vision Company"}}}],
+                                      line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": plan_price_cents(plan_id), "product_data": {"name": p["stripe_name"], "description": "Pago único · Octopus Vision Company"}}}],
                                       metadata={"kind": "bruno_plan", "plan": plan_id, "language": "en" if body.language == "en" else "es"}, payment_intent_data={"metadata": {"kind": "bruno_plan", "plan": plan_id}},
                                       success_url=_redirect_url(plan_id), cancel_url=f"{_frontend()}{p['landing']}?cancel=1", expires_at=int(_now().timestamp()) + 3600, **({"customer_email": email} if email else {}))
     return {"url": session.url, "provider": "stripe", "kind": "checkout", "session_id": session.id}
@@ -284,6 +314,8 @@ async def plan_wompi(plan_id: str, body: WompiBody, request: Request):
         raise HTTPException(status_code=404, detail="Plan no encontrado")
     if not _origin_ok(request):
         raise _err("Origen no permitido.", "Origin not allowed.", 403)
+    if not plan_offer(plan_id, "CO"):
+        raise _err(f"Este plan se paga con tarjeta (Stripe) en {plan_offer(plan_id, 'US')['label']}.", f"This plan is paid by card (Stripe) in {plan_offer(plan_id, 'US')['label']}.", 400)
     if not _provider_ready("CO"):
         raise _err("El pago para Colombia aún no está habilitado. Escríbenos a bruno@brunocard.com.", "Payment for Colombia is not enabled yet. Email bruno@brunocard.com.", 503)
     email = _clean(body.email, 120).lower()
@@ -294,7 +326,7 @@ async def plan_wompi(plan_id: str, body: WompiBody, request: Request):
     att = {"id": str(uuid.uuid4()), "order_id": o["id"], "provider": "wompi", "amount": o["amount"], "currency": "COP", "status": "initiated", "attempt": 1, "created_at": _now().isoformat(), "plan": plan_id}
     await db.service_payments.insert_one(dict(att))
     reference = f"BRP{plan_id}-{o['id'][:8].upper()}-{secrets.token_hex(3).upper()}"
-    cents = OFFERS["CO"]["amount"] * 100
+    cents = o["amount"] * 100
     sig = hashlib.sha256(f"{reference}{cents}COP{os.environ['WOMPI_INTEGRITY_SECRET']}".encode()).hexdigest()
     params = {"public-key": os.environ["WOMPI_PUBLIC_KEY"], "currency": "COP", "amount-in-cents": str(cents), "reference": reference, "signature:integrity": sig,
               "redirect-url": f"{_frontend()}/servicios/pago?plan={plan_id}&order={o['id']}", "customer-data:email": email, "customer-data:full-name": (body.name or email)[:60]}
@@ -366,7 +398,7 @@ async def plan_form_get(order_id: str, t: Optional[str] = None, user: Optional[U
     o = await _get_order(order_id)
     await form_access(o, t, user)
     p = PLANS[o["plan"]]
-    return {"order_id": o["id"], "plan": _public_plan(o["plan"], {}), "email": o["email"], "name": o.get("name"), "language": o.get("language", "es"), "market": o["market"], "amount_label": OFFERS[o["market"]]["label"],
+    return {"order_id": o["id"], "plan": _public_plan(o["plan"], {}), "email": o["email"], "name": o.get("name"), "language": o.get("language", "es"), "market": o["market"], "amount_label": amount_label(o),
             "payment_status": o["payment_status"], "production_status": o.get("production_status"), "form_status": o.get("form_status", "pending"), "form": o.get("form"), "submitted_at": o.get("form_submitted_at"), "max_products": p.get("max_products")}
 
 
@@ -442,7 +474,7 @@ def _validate_form_a(f: dict) -> dict:
     return out
 
 
-def _validate_form_b(f: dict) -> dict:
+def _validate_form_b_impl(f: dict, require_products: bool = True) -> dict:
     owner, biz = f.get("owner") or {}, f.get("business") or {}
     out = {"owner": {"name": _s(owner.get("name"), 120), "email": _s(owner.get("email"), 120).lower(), "phone": _s(owner.get("phone"), 40), "document": _s(owner.get("document"), 40)},
            "business": {"name": _s(biz.get("name"), 120), "legal_name": _s(biz.get("legal_name"), 160), "tax_id": _s(biz.get("tax_id"), 40)},
@@ -471,14 +503,32 @@ def _validate_form_b(f: dict) -> dict:
         if price < 0:
             raise _err(f"Precio inválido en el producto {i + 1}.", f"Invalid price in product {i + 1}.")
         out["products"].append({"name": name, "price": price, "description": _s(p.get("description"), 1000), "category": _s(p.get("category"), 60), "photo": _s(p.get("photo"), 200)})
-    if not out["products"]:
+    if not out["products"] and require_products:
         raise _err("Agrega al menos un producto (hasta 20).", "Add at least one product (up to 20).")
     if out["accent"] and not re.match(r"^#[0-9a-fA-F]{6}$", out["accent"]):
         out["accent"] = ""
     return out
 
 
+def _validate_form_b(f: dict, require_products: bool = True) -> dict:
+    return _validate_form_b_impl(f, require_products)
+
+
+def _validate_form_c(f: dict) -> dict:
+    """Plan C = datos de la B-Card (como A) + tienda (como B, productos opcionales) + imprimibles elegidos."""
+    a = _validate_form_a(f)
+    st = f.get("store") or {}
+    b = _validate_form_b_impl({**st, "owner": {"name": a["full_name"], "email": a["email"], "phone": a["phone"]}, "template": a["template"], "accent": a["accent"], "language": a["language"]}, require_products=False)
+    pr = f.get("printables") or {}
+    items = [x for x in (pr.get("items") or []) if x in PRINTABLES] or list(PRINTABLES)
+    return {**a, "store": b, "printables": {"items": items, "notes": _s(pr.get("notes"), 1000)}}
+
+
 def _form_rows(o: dict, f: dict) -> list:
+    if o["plan"] == "C":
+        rows = _form_rows({**o, "plan": "A"}, f) + [("— Tienda —", "")] + _form_rows({**o, "plan": "B"}, f["store"])
+        rows.append(("Imprimibles", "\n".join(PRINTABLES[x][0] for x in f["printables"]["items"]) + (f"\nNotas: {f['printables']['notes']}" if f["printables"].get("notes") else "")))
+        return rows
     if o["plan"] == "A":
         return [("Nombre completo", f["full_name"]), ("@usuario deseado", f"@{f['username']}" if f["username"] else "—"), ("Tipo de tarjeta", f["card_type"]), ("Correo", f["email"]), ("Teléfono", f["phone"] or "—"),
                 ("Foto / logo", "adjunto" if f["photo"] else "—"), ("Enlaces", "\n".join(f"{l['label'] or 'enlace'}: {l['url']}" for l in f["links"]) or "—"), ("Plantilla básica", f["template"]), ("Color de acento", f["accent"] or "—"), ("Idioma", f["language"]), ("Notas", f["notes"] or "—")]
@@ -523,12 +573,12 @@ async def _email_form_to_team(o: dict, f: dict) -> str:
     """Formulario completo a bruno@brunocard.com (con enlaces privados firmados a los archivos). Reintenta solo si el proveedor falla temporalmente."""
     from services.bruno_common import _signed_url as _signed_url_safe
     p = PLANS[o["plan"]]
-    rows = [("Referencia", o["id"]), ("Plan", p["name"]["es"]), ("Pago", f"{o.get('payment_provider')} · {o.get('payment_transaction_id')} · {o['currency']} {o['amount']}"), ("Correo del pagador", o["email"]), ("Enviado", o.get("form_submitted_at") or _now().isoformat())] + _form_rows(o, f)
+    rows = [("Referencia", o["id"]), ("Plan", p["name"]["es"]), ("Pago", f"{o.get('payment_provider')} · {o.get('payment_transaction_id')} · {amount_label(o)}"), ("Correo del pagador", o["email"]), ("Enviado", o.get("form_submitted_at") or _now().isoformat())] + _form_rows(o, f)
     body = "".join(f'<tr><td style="padding:6px 10px 6px 0;color:#6c6d64;font-size:13px;vertical-align:top">{escape(k)}</td><td style="padding:6px 0;font-size:14px;white-space:pre-wrap">{escape(str(v))}</td></tr>' for k, v in rows)
     files = "".join(f"<li>{escape(x['field'])}: <a href='{_signed_url_safe(x, 86400)}'>{escape(x['name'])}</a> ({x['size'] // 1024} KB)</li>" for x in (o.get("files") or []))
     admin = f"{_frontend()}/admin/pedidos/{o['id']}"
     html = (f'<div style="font-family:Arial,sans-serif;max-width:680px"><h2 style="margin:0 0 6px">Formulario · {escape(p["name"]["es"])} · {o["id"][:8]}</h2>'
-            f'<p style="margin:0 0 14px;color:#6c6d64">Orden de servicio $30 <b>PAGADA</b>. Datos completos para la creación.</p><table>{body}</table>{_products_html(f)}'
+            f'<p style="margin:0 0 14px;color:#6c6d64">Orden de servicio {amount_label(o)} <b>PAGADA</b>. Datos completos para la creación.</p><table>{body}</table>{_products_html(f["store"] if o["plan"] == "C" else f)}'
             f'<p style="margin-top:14px"><b>Archivos (enlaces privados, 24 h):</b></p><ul>{files or "<li>Ninguno</li>"}</ul><p><a href="{admin}">Abrir la orden en el panel</a></p></div>')
     subject = f"Formulario {p['name']['es']} · {o['id'][:8]} · {f.get('full_name') or f.get('store_name') or o['email']}"
     status = await _send_team_once(subject, html, o["email"])
@@ -567,11 +617,13 @@ async def plan_set_stage(order_id: str, body: StageBody, user: User = Depends(ge
         raise HTTPException(status_code=403, detail="Solo el equipo autorizado")
     o = await _get_order(order_id)
     if o.get("flow") != "plan":
-        raise HTTPException(status_code=400, detail="Solo para órdenes de planes $30")
+        raise HTTPException(status_code=400, detail="Solo para órdenes de planes de servicio")
     if o.get("payment_status") != "paid":
         raise HTTPException(status_code=402, detail="La orden aún no tiene el pago confirmado")
     if o.get("production_status") in ("delivered", "cancelled"):
         raise HTTPException(status_code=409, detail="Esta orden ya está cerrada")
+    if body.stage == "delivered" and o["plan"] == "C" and not o.get("deliverables"):
+        raise HTTPException(status_code=400, detail="BRUNO Total incluye imprimibles: sube al menos un archivo (PDF/PNG/ZIP) antes de marcar ENTREGADO")
     note = _clean(body.note, 500)
     if body.stage == "in_preparation":
         await _set_production(order_id, "in_preparation", user.id, note=note)
@@ -597,6 +649,13 @@ async def plan_set_stage(order_id: str, body: StageBody, user: User = Depends(ge
     prov = o.get("provision") or {}
     if prov.get("username"):
         rows.append(("Your @username" if en else "Tu @usuario", f"@{prov['username']}"))
+    deliverables = o.get("deliverables") or []
+    if deliverables:
+        from services.bruno_common import _signed_url as _signed
+        for d in deliverables:
+            rows.append((("Printable" if en else "Imprimible") + f" · {d.get('label') or d['name']}", _signed(d, 72 * 3600)))
+        dl_token = await _issue_form_token(order_id)
+        rows.append(("Download your printables anytime" if en else "Descarga tus imprimibles cuando quieras", f"{_frontend()}/pedido/{order_id}?t={dl_token}"))
     if auto.get("set_password_url"):
         rows.append(("Set your password (7 days)" if en else "Crea tu contraseña (7 días)", auto["set_password_url"]))
         cta = ("Set my password and sign in" if en else "Crear mi contraseña y entrar", auto["set_password_url"])
@@ -622,34 +681,114 @@ async def plan_form_submit(order_id: str, body: FormBody, request: Request, t: O
         raise _err("Este formulario ya fue enviado. Si necesitas cambiar algo, escribe a bruno@brunocard.com con tu referencia.", "This form was already submitted. To change something, email bruno@brunocard.com with your reference.", 409)
     if not body.consent:
         raise _err("Debes autorizar el uso de tus datos y materiales para continuar.", "You must authorize the use of your data and materials to continue.")
-    f = _validate_form_a(body.form) if o["plan"] == "A" else _validate_form_b(body.form)
+    f = {"A": _validate_form_a, "B": _validate_form_b, "C": _validate_form_c}[o["plan"]](body.form)
     known = {x["public_id"] for x in (o.get("files") or [])}
-    for key in ("photo", "logo"):
-        if f.get(key) and f[key] not in known:
-            f[key] = ""
-    for p in f.get("products", []):
+    store = f["store"] if o["plan"] == "C" else f
+    for holder, key in ((f, "photo"), (store, "logo")):
+        if holder.get(key) and holder[key] not in known:
+            holder[key] = ""
+    for p in store.get("products", []):
         if p.get("photo") and p["photo"] not in known:
             p["photo"] = ""
     ts = _now().isoformat()
     name = f.get("full_name") or (f.get("owner") or {}).get("name") or o.get("name")
+    kind = {"A": f.get("card_type"), "B": f.get("store_type"), "C": f"{f.get('card_type')} + {store.get('store_type')}"}[o["plan"]]
     r = await db.service_requests.find_one_and_update({"id": order_id, "form_status": {"$ne": "submitted"}},
                                                       {"$set": {"form": f, "form_status": "submitted", "form_submitted_at": ts, "form_consent_at": ts, "name": name, "phone": f.get("phone") or (f.get("owner") or {}).get("phone") or "",
-                                                                "card_name": f.get("full_name") if o["plan"] == "A" else f.get("store_name"), "type": f"Plan {o['plan']} · {f.get('card_type') if o['plan'] == 'A' else f.get('store_type')}",
+                                                                "card_name": f.get("store_name") if o["plan"] == "B" else f.get("full_name"), "type": f"Plan {o['plan']} · {kind}",
                                                                 "language": f["language"], "template": f["template"], "notes": f["notes"], "updated_at": ts}}, projection={"_id": 0})
     if not r:
         raise _err("Este formulario ya fue enviado.", "This form was already submitted.", 409)
-    await _history(order_id, "form:submitted", user.id if user else None, products=len(f.get("products", [])))
+    await _history(order_id, "form:submitted", user.id if user else None, products=len(store.get("products", [])))
     o2 = {**o, **(await db.service_requests.find_one({"id": order_id}, {"_id": 0}) or {})}
     status = await _email_form_to_team(o2, f)
     await db.service_requests.update_one({"id": order_id}, {"$set": {"form_email_status": status, "form_email_at": _now().isoformat()}})
     en = f["language"] == "en"
     p = PLANS[o["plan"]]
     await _email_client(o2, f"BRUNO · {'Form received' if en else 'Formulario recibido'} · {order_id[:8]}", "We received your form" if en else "Recibimos tu formulario",
-                        ("Thank you. Our team now has everything to create your " + ("card." if o["plan"] == "A" else "profile and store.") + " We will email you when it is delivered.") if en else
-                        ("Gracias. Nuestro equipo ya tiene todo para crear tu " + ("tarjeta." if o["plan"] == "A" else "perfil y tu tienda.") + " Te avisaremos por correo cuando esté entregada."),
+                        ("Thank you. Our team now has everything to create your " + {"A": "card.", "B": "profile and store.", "C": "profile, B-Cards, store and printables."}[o["plan"]] + " We will email you when it is delivered.") if en else
+                        ("Gracias. Nuestro equipo ya tiene todo para crear tu " + {"A": "tarjeta.", "B": "perfil y tu tienda.", "C": "perfil, tus B-Cards, tu tienda y tus imprimibles."}[o["plan"]] + " Te avisaremos por correo cuando esté entregada."),
                         [("Reference" if en else "Referencia", order_id), ("Plan", p["name"]["en" if en else "es"]), ("Status" if en else "Estado", "PAID · form received" if en else "PAGADO · formulario recibido")], None,
                         "You do not need to do anything else for now." if en else "Por ahora no necesitas hacer nada más.", "plan_form_received")
-    return {"ok": True, "form_status": "submitted", "email_status": status, "products": len(f.get("products", []))}
+    return {"ok": True, "form_status": "submitted", "email_status": status, "products": len(store.get("products", []))}
+
+
+# ---------- imprimibles (Plan C): el operador los sube; el cliente los descarga en la app (enlaces firmados) ----------
+def _deliverable_view(d: dict, expires_s: int = 900) -> dict:
+    from services.bruno_common import _signed_url as _signed
+    return {"id": d["id"], "label": d.get("label") or d["name"], "name": d["name"], "size": d["size"], "mime": d.get("mime"), "ext": d.get("format"), "uploaded_at": d.get("uploaded_at"), "url": _signed(d, expires_s)}
+
+
+def _store_deliverable(order_id: str, name: str, ext: str, mime: str, data: bytes) -> dict:
+    import cloudinary.uploader
+    rtype = "image" if ext in ("png", "jpg") else "raw"
+    base = f"deliverable-{uuid.uuid4().hex[:8]}-{name.rsplit('.', 1)[0]}"
+    public_id = base if rtype == "image" else f"{base}.{ext}"  # raw: la extensión viaja en el public_id
+    res = cloudinary.uploader.upload(data, folder=f"bruno/service-requests/{order_id}/deliverables", public_id=public_id, resource_type=rtype, type="private", overwrite=False, invalidate=False)
+    return {"field": "deliverable", "name": name, "mime": mime, "size": len(data), "public_id": res["public_id"], "resource_type": rtype, "format": (res.get("format") or ext) if rtype == "image" else ""}
+
+
+@router.post("/admin/orders/{order_id}/deliverables")
+async def admin_add_deliverable(order_id: str, label: str = "", file: UploadFile = File(...), user: User = Depends(get_current_user)):
+    """Equipo: sube un imprimible (PDF, PNG, JPG o ZIP · máx. 20 MB) a una orden pagada. Queda privado; el cliente lo descarga con enlace firmado."""
+    from routers.bruno_orders import _get_order, _history
+    if not is_staff(user):
+        raise HTTPException(status_code=403, detail="Solo el equipo autorizado")
+    o = await _get_order(order_id)
+    if o.get("flow") != "plan" or o.get("payment_status") != "paid":
+        raise HTTPException(status_code=402, detail="Solo órdenes de plan con pago confirmado")
+    if o.get("production_status") == "cancelled":
+        raise HTTPException(status_code=409, detail="Esta orden está cancelada")
+    if len(o.get("deliverables") or []) >= 12:
+        raise HTTPException(status_code=400, detail="Máximo 12 archivos por orden")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Archivo vacío")
+    if len(data) > MAX_DELIVERABLE:
+        raise HTTPException(status_code=400, detail="Máximo 20 MB por archivo")
+    ext = DELIVERABLE_TYPES.get((file.content_type or "").lower())
+    if not ext or not any(data.startswith(m) for m in DELIVERABLE_MAGIC[ext]):
+        raise HTTPException(status_code=400, detail="Formato no permitido: usa PDF, PNG, JPG o ZIP")
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(file.filename or f"imprimible.{ext}"))[:80]
+    try:
+        stored = await asyncio.to_thread(_store_deliverable, order_id, safe, ext, file.content_type, data)
+    except Exception as e:  # noqa: BLE001  (archivo dañado o rechazado por el almacenamiento)
+        logger.warning("deliverable upload failed: %s", e)
+        raise HTTPException(status_code=400, detail="No se pudo guardar el archivo: comprueba que no esté dañado e inténtalo de nuevo")
+    item = {**stored, "id": str(uuid.uuid4()), "label": _clean(label, 80) or safe, "uploaded_at": _now().isoformat(), "by": user.id}
+    await db.service_requests.update_one({"id": order_id}, {"$push": {"deliverables": item}, "$set": {"updated_at": _now().isoformat()}})
+    await _history(order_id, "deliverable:added", user.id, name=safe, size=len(data))
+    return {"ok": True, "deliverable": _deliverable_view(item)}
+
+
+@router.delete("/admin/orders/{order_id}/deliverables/{item_id}")
+async def admin_remove_deliverable(order_id: str, item_id: str, user: User = Depends(get_current_user)):
+    """Equipo: quita un imprimible subido por error (solo ese archivo, por acción explícita)."""
+    from routers.bruno_orders import _get_order, _history
+    if not is_staff(user):
+        raise HTTPException(status_code=403, detail="Solo el equipo autorizado")
+    o = await _get_order(order_id)
+    item = next((d for d in (o.get("deliverables") or []) if d.get("id") == item_id), None)
+    if not item:
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
+    await db.service_requests.update_one({"id": order_id}, {"$pull": {"deliverables": {"id": item_id}}})
+    try:
+        import cloudinary.uploader
+        await asyncio.to_thread(cloudinary.uploader.destroy, item["public_id"], resource_type=item["resource_type"], type="private", invalidate=True)
+    except Exception as e:  # noqa: BLE001
+        logger.warning("deliverable destroy failed: %s", e)
+    await _history(order_id, "deliverable:removed", user.id, name=item["name"])
+    return {"ok": True}
+
+
+@router.get("/orders/{order_id}/deliverables")
+async def deliverables_list(order_id: str, t: Optional[str] = None, user: Optional[User] = Depends(get_current_user_optional)):
+    """Cliente (enlace personal o sesión del pagador) o equipo: imprimibles con enlaces firmados de 15 minutos."""
+    from routers.bruno_orders import _get_order
+    o = await _get_order(order_id)
+    await form_access(o, t, user)
+    return {"order_id": o["id"], "plan": o["plan"], "production_status": o.get("production_status"), "delivered_at": o.get("delivered_at"), "expires_in": 900,
+            "items": [_deliverable_view(d) for d in (o.get("deliverables") or [])]}
 
 
 @router.get("/username-check")
