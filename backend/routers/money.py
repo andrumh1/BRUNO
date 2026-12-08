@@ -71,11 +71,55 @@ def fmt_minor(minor: int, currency: str) -> float:
     return float(minor) if currency in ZERO_DECIMAL else round(minor / 100, 2)
 
 
-def _stripe_unavailable(e: Exception) -> HTTPException:
+CONNECT_USER_MSG = {"es": "No pudimos abrir la conexión con Stripe. Inténtalo de nuevo en unos minutos.", "en": "We couldn't open the connection with Stripe. Please try again in a few minutes."}
+STRIPE_TIMEOUT_S = 25  # por debajo del corte del proxy: el usuario siempre recibe una respuesta JSON propia, nunca una página de error del CDN
+_CONNECT_ADMIN_HINTS = {
+    "account_creation_requirement_collection_unacknowledged": "Stripe (modo live): en el panel de Stripe → Settings → Connect → Platform profile hay que revisar y aceptar las responsabilidades de recopilación de requisitos de las cuentas conectadas. Hasta entonces Stripe rechaza crear cuentas (400).",
+    "connect_not_enabled": "Stripe Connect aún no está activado en la cuenta Stripe de BRUNO: reclamar la cuenta y activar Connect en el panel de Stripe.",
+}
+
+
+def _stripe_code(e: Exception) -> str:
+    for attr in ("code", "error_code"):
+        v = getattr(e, attr, None)
+        if isinstance(v, str) and v:
+            return v
+    err = getattr(e, "error", None)
+    code = getattr(err, "code", None) if err is not None else None
+    if isinstance(code, str) and code:
+        return code
     msg = str(e)
+    if "requirement_collection_unacknowledged" in msg or "platform-profile" in msg:
+        return "account_creation_requirement_collection_unacknowledged"
     if "signed up for Connect" in msg or "unclaimed Stripe sandbox" in msg:
-        return HTTPException(status_code=503, detail={"code": "connect_not_enabled", "message": "Stripe Connect aún no está activado en la cuenta Stripe de BRUNO. Falta reclamar la cuenta y activar Connect en el panel de Stripe; hasta entonces no se pueden dar de alta creadores ni repartir cobros."})
-    return HTTPException(status_code=502, detail={"code": "stripe_error", "message": msg[:300]})
+        return "connect_not_enabled"
+    return ""
+
+
+def _stripe_unavailable(e: Exception, user_id: str = "", country: str = "") -> HTTPException:
+    """Error de Stripe → 503 JSON con mensaje humano en el idioma del usuario (nunca 502/504: el CDN los sustituye por su propia página).
+    El detalle técnico queda en los logs del servidor (usuario, país, código de Stripe) y en `admin_hint` cuando es una acción del panel de Stripe."""
+    code = _stripe_code(e)
+    logger.error("stripe connect failure user=%s country=%s type=%s stripe_code=%s msg=%s", user_id or "-", country or "-", type(e).__name__, code or "-", str(e)[:500])
+    human = CONNECT_USER_MSG["en" if current_lang() == "en" else "es"]
+    hint = _CONNECT_ADMIN_HINTS.get(code)
+    detail = {"code": "connect_platform_setup" if hint else "stripe_error", "message": human, "stripe_code": code or None, "retry": True}
+    if hint:
+        detail["admin_hint"] = hint
+    return HTTPException(status_code=503, detail=detail)
+
+
+async def _stripe_call(fn, *args, user_id: str = "", country: str = "", **kwargs):
+    """Ejecuta una llamada síncrona del SDK de Stripe fuera del event loop y con tope de tiempo."""
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(fn, *args, **kwargs), timeout=STRIPE_TIMEOUT_S)
+    except asyncio.TimeoutError:
+        logger.error("stripe connect timeout user=%s country=%s fn=%s after %ss", user_id or "-", country or "-", getattr(fn, "__name__", fn), STRIPE_TIMEOUT_S)
+        raise HTTPException(status_code=503, detail={"code": "stripe_timeout", "message": CONNECT_USER_MSG["en" if current_lang() == "en" else "es"], "retry": True})
+
+
+def _v2_client() -> "stripe.StripeClient":
+    return stripe.StripeClient(stripe.api_key, http_client=stripe.RequestsClient(timeout=20), max_network_retries=1)
 
 
 
@@ -120,41 +164,87 @@ class OnboardRequest(BaseModel):
     origin_url: str
 
 
+RESERVATION_STALE_S = 120
+
+
+async def _reserve_connect_slot(user_id: str) -> Optional[dict]:
+    """Una sola cuenta Connect por usuario: reserva atómica (índice único en user_id). Devuelve el doc existente si ya hay cuenta."""
+    from pymongo.errors import DuplicateKeyError
+    try:
+        await db.connected_accounts.insert_one({"user_id": user_id, "status": "creating", "reserved_at": now_iso()})
+        return None
+    except DuplicateKeyError:
+        doc = await db.connected_accounts.find_one({"user_id": user_id}, {"_id": 0})
+        if doc and doc.get("account_id"):
+            return doc
+        # reserva huérfana (otro intento falló a medias): se retoma si ya es vieja; si es reciente, otro clic sigue en curso
+        try:
+            age = (datetime.now(timezone.utc) - datetime.fromisoformat(doc["reserved_at"])).total_seconds() if doc and doc.get("reserved_at") else RESERVATION_STALE_S + 1
+        except ValueError:
+            age = RESERVATION_STALE_S + 1
+        if age < RESERVATION_STALE_S:
+            raise HTTPException(status_code=409, detail={"code": "connect_in_progress", "message": "Ya estamos abriendo tu conexión con Stripe. Espera unos segundos." if current_lang() != "en" else "We're already opening your Stripe connection. Please wait a few seconds.", "retry": True})
+        await db.connected_accounts.update_one({"user_id": user_id, "account_id": {"$exists": False}}, {"$set": {"reserved_at": now_iso(), "status": "creating"}})
+        return None
+
+
+async def _release_connect_slot(user_id: str) -> None:
+    await db.connected_accounts.delete_one({"user_id": user_id, "account_id": {"$exists": False}})  # solo la reserva sin cuenta, para permitir reintentar
+
+
 @router.post("/connect/onboard")
 async def connect_onboard(body: OnboardRequest, current_user: User = Depends(get_current_user)):
+    """Crea (una sola vez por usuario) o reutiliza la cuenta Stripe Connect del usuario y devuelve el enlace de onboarding alojado por Stripe.
+    Idempotente: varios clics, recargas o abandonar el onboarding reutilizan siempre la misma cuenta (índice único + clave de idempotencia de Stripe)."""
     country = body.country.strip().upper()
-    acct_doc = await db.connected_accounts.find_one({"user_id": current_user.id}, {"_id": 0})
+    uid = current_user.id
+    acct_doc = await db.connected_accounts.find_one({"user_id": uid, "account_id": {"$exists": True}}, {"_id": 0})
     if not acct_doc and country in GP.GP_COUNTRIES:
         return await _onboard_global_payouts(body, current_user, country)
     if acct_doc and acct_doc.get("rail") == GP.RAIL:
         return await _onboard_global_payouts(body, current_user, acct_doc["country"], acct_doc)
-    if country not in SELLER_COUNTRIES:
+    if not acct_doc and country not in SELLER_COUNTRIES:
         raise HTTPException(status_code=400, detail={"code": "country_unsupported", "message": GP.NOT_ENABLED_MSG.format(name=GP.COUNTRY_NAMES.get(country, country))})
+    if acct_doc:
+        country = acct_doc.get("country") or country  # la cuenta ya existe: el país es el de la cuenta, no el del selector
+    reserved = False
     try:
         if not acct_doc:
-            # Stripe exige Accounts v2 para nuevas integraciones Connect. Cuenta "recipient" (solo recibe transferencias de BRUNO): BRUNO es su panel
-            # (dashboard none) y Stripe aloja identidad/banco (account links). La plataforma asume fees y pérdidas (reembolsos/contracargos).
-            client = stripe.StripeClient(stripe.api_key)
-            # Fuera de EE. UU. Stripe exige además la configuración "merchant" (card_payments) para poder recibir transferencias transfronterizas.
-            configs = ["recipient"] if country == "US" else ["merchant", "recipient"]
-            configuration = {"recipient": {"capabilities": {"stripe_balance": {"stripe_transfers": {"requested": True}}}}}
-            if "merchant" in configs:
-                configuration["merchant"] = {"capabilities": {"card_payments": {"requested": True}}}
-            acct = client.v2.core.accounts.create({
-                "display_name": (current_user.name or "Creador BRUNO")[:60], "contact_email": current_user.email,
-                "identity": {"country": country.lower()}, "dashboard": "none",
-                "defaults": {"responsibilities": {"fees_collector": "application", "losses_collector": "application"}, "profile": {"business_url": "https://brunocard.com", "product_description": "Creador/vendedor en BRUNO"}},
-                "configuration": configuration, "metadata": {"bruno_user_id": current_user.id},
-            })
-            # Calendario de pagos al banco automático (Stripe): el retiro transfiere a su cuenta conectada y Stripe lo envía a su banco.
-            acct_doc = {"user_id": current_user.id, "account_id": acct.id, "country": country, "currency": SELLER_COUNTRIES[country], "created_at": now_iso(), "status": "onboarding", "api": "v2", "configs": configs}
-            await db.connected_accounts.insert_one(dict(acct_doc))
-        client = stripe.StripeClient(stripe.api_key)
-        link = client.v2.core.account_links.create({"account": acct_doc["account_id"], "use_case": {"type": "account_onboarding", "account_onboarding": {"configurations": acct_doc.get("configs") or ["recipient"], "refresh_url": f"{body.origin_url}/earnings?connect=refresh", "return_url": f"{body.origin_url}/earnings?connect=return"}}})
-    except stripe.error.StripeError as e:
-        raise _stripe_unavailable(e)
-    except Exception as e:  # errores v2 (stripe._error.TemporarySessionExpiredError etc.) → mismo trato
-        raise HTTPException(status_code=503, detail={"code": "connect_error", "message": str(e)[:200]})
+            existing = await _reserve_connect_slot(uid)
+            if existing:
+                acct_doc = existing
+            else:
+                reserved = True
+                # Stripe exige Accounts v2 para nuevas integraciones Connect. Cuenta "recipient" (solo recibe transferencias de BRUNO): BRUNO es su panel
+                # (dashboard none) y Stripe aloja identidad/banco (account links). La plataforma asume fees y pérdidas (reembolsos/contracargos).
+                # Fuera de EE. UU. Stripe exige además la configuración "merchant" (card_payments) para poder recibir transferencias transfronterizas.
+                configs = ["recipient"] if country == "US" else ["merchant", "recipient"]
+                configuration = {"recipient": {"capabilities": {"stripe_balance": {"stripe_transfers": {"requested": True}}}}}
+                if "merchant" in configs:
+                    configuration["merchant"] = {"capabilities": {"card_payments": {"requested": True}}}
+                params = {
+                    "display_name": (current_user.name or "Creador BRUNO")[:60], "contact_email": current_user.email,
+                    "identity": {"country": country.lower()}, "dashboard": "none",
+                    "defaults": {"responsibilities": {"fees_collector": "application", "losses_collector": "application"}, "profile": {"business_url": "https://brunocard.com", "product_description": "Creador/vendedor en BRUNO"}},
+                    "configuration": configuration, "metadata": {"bruno_user_id": uid},
+                }
+                # Clave de idempotencia por usuario: aunque dos peticiones lleguen a Stripe, devuelve la MISMA cuenta.
+                acct = await _stripe_call(_v2_client().v2.core.accounts.create, params, {"idempotency_key": f"bruno-connect-{uid}"}, user_id=uid, country=country)
+                # Calendario de pagos al banco automático (Stripe): el retiro transfiere a su cuenta conectada y Stripe lo envía a su banco.
+                fields = {"account_id": acct.id, "country": country, "currency": SELLER_COUNTRIES[country], "created_at": now_iso(), "status": "onboarding", "api": "v2", "configs": configs}
+                await db.connected_accounts.update_one({"user_id": uid, "account_id": {"$exists": False}}, {"$set": fields, "$unset": {"reserved_at": ""}})
+                reserved = False
+                acct_doc = {"user_id": uid, **fields}
+                logger.info("connect account created user=%s account=%s country=%s", uid, acct.id, country)
+        link = await _stripe_call(_v2_client().v2.core.account_links.create, {"account": acct_doc["account_id"], "use_case": {"type": "account_onboarding", "account_onboarding": {"configurations": acct_doc.get("configs") or ["recipient"], "refresh_url": f"{body.origin_url}/earnings?connect=refresh", "return_url": f"{body.origin_url}/earnings?connect=return"}}}, user_id=uid, country=country)
+    except HTTPException:
+        if reserved:
+            await _release_connect_slot(uid)
+        raise
+    except Exception as e:  # StripeError v1, errores v2 (stripe._error.*), red → 503 JSON humano + log técnico
+        if reserved:
+            await _release_connect_slot(uid)
+        raise _stripe_unavailable(e, uid, country)
     return {"url": link.url, "account_id": acct_doc["account_id"]}
 
 
@@ -190,7 +280,7 @@ async def _account_status(user_id: str) -> dict:
         except Exception as e:  # noqa: BLE001
             return {"connected": True, "rail": GP.RAIL, "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"), "error": str(e)[:200]}
     try:
-        acct = stripe.Account.retrieve(doc["account_id"])
+        acct = await asyncio.wait_for(asyncio.to_thread(stripe.Account.retrieve, doc["account_id"]), timeout=STRIPE_TIMEOUT_S)
         caps = acct.get("capabilities") or {}
         status = {"connected": True, "rail": "connect", "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"),
                   "charges_enabled": bool(acct.get("charges_enabled")), "payouts_enabled": bool(acct.get("payouts_enabled")), "transfers_active": caps.get("transfers") == "active",
@@ -198,8 +288,10 @@ async def _account_status(user_id: str) -> dict:
                   "has_bank_account": bool((acct.get("external_accounts") or {}).get("data"))}
         await db.connected_accounts.update_one({"user_id": user_id}, {"$set": {"charges_enabled": status["charges_enabled"], "payouts_enabled": status["payouts_enabled"], "transfers_active": status["transfers_active"], "status": "active" if (status["payouts_enabled"] or status["transfers_active"]) else "onboarding", "checked_at": now_iso()}})
         return status
-    except stripe.error.StripeError as e:
-        return {"connected": True, "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"), "error": str(e)[:200]}
+    except Exception as e:  # noqa: BLE001  (StripeError, timeout) → estado conocido en BD + aviso, nunca 5xx
+        logger.warning("connect status unavailable user=%s account=%s: %s", user_id, doc["account_id"], str(e)[:200])
+        return {"connected": True, "rail": "connect", "account_id": doc["account_id"], "country": doc["country"], "currency": doc.get("currency"), "charges_enabled": bool(doc.get("charges_enabled")), "payouts_enabled": bool(doc.get("payouts_enabled")),
+                "transfers_active": bool(doc.get("transfers_active")), "requirements_due": [], "disabled_reason": None, "has_bank_account": None, "stale": True, "error": str(e)[:200]}
 
 
 @router.get("/connect/status")
@@ -217,14 +309,13 @@ async def connect_dashboard(current_user: User = Depends(get_current_user)):
         if doc.get("rail") == GP.RAIL:
             return {"url": GP.account_link(doc["account_id"], origin, "account_update")}
         if doc.get("api") == "v2":  # sin panel Express: Stripe aloja la actualización de identidad/banco; el panel es "Mis ingresos" en BRUNO
-            client = stripe.StripeClient(stripe.api_key)
-            link = client.v2.core.account_links.create({"account": doc["account_id"], "use_case": {"type": "account_update", "account_update": {"configurations": doc.get("configs") or ["recipient"], "refresh_url": f"{origin}/earnings?connect=refresh", "return_url": f"{origin}/earnings?connect=return"}}})
+            link = await _stripe_call(_v2_client().v2.core.account_links.create, {"account": doc["account_id"], "use_case": {"type": "account_update", "account_update": {"configurations": doc.get("configs") or ["recipient"], "refresh_url": f"{origin}/earnings?connect=refresh", "return_url": f"{origin}/earnings?connect=return"}}}, user_id=current_user.id)
             return {"url": link.url}
-        return {"url": stripe.Account.create_login_link(doc["account_id"]).url}
-    except stripe.error.StripeError as e:
-        raise _stripe_unavailable(e)
+        return {"url": (await _stripe_call(stripe.Account.create_login_link, doc["account_id"], user_id=current_user.id)).url}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=503, detail={"code": "connect_error", "message": str(e)[:200]})
+        raise _stripe_unavailable(e, current_user.id, doc.get("country") or "")
 
 
 SHIP_COUNTRIES = ["US", "CO", "MX", "ES", "AR", "CL", "PE", "EC", "PA", "CR", "DO", "GT", "HN", "SV", "NI", "BO", "PY", "UY", "VE", "PR", "CA", "BR", "PT", "IT", "FR", "DE", "GB"]

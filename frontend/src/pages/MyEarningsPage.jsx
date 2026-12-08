@@ -136,12 +136,23 @@ export default function MyEarningsPage() {
   const loadRows = (s) => { const seq = ++reqSeq.current; return axios.get(`${API}/earnings/history`, { headers, params: { source: s, limit: 100 } }).then((r) => { if (seq === reqSeq.current) setRows(r.data.rows); }).catch(() => {}); };
   useEffect(() => { if (token) { load(); axios.get(`${API}/earnings/statements`, { headers }).then((r) => setStatements(r.data)).catch(() => {}); } /* eslint-disable-next-line */ }, [token]);
   useEffect(() => { if (token) loadRows(source); /* eslint-disable-next-line */ }, [token, source]);
-  useEffect(() => { if (params.get("connect") === "return") brunoToast.success(__t("Datos enviados a Stripe"), { description: __t("Comprobamos tu cuenta automáticamente; si falta algo te lo indicamos aquí.") }); }, [params]);
+  useEffect(() => {
+    if (params.get("connect") === "return") brunoToast.success(__t("Datos enviados a Stripe"), { description: __t("Comprobamos tu cuenta automáticamente; si falta algo te lo indicamos aquí.") });
+    if (params.get("connect") === "refresh") brunoToast.info(__t("El enlace de Stripe caducó. Pulsa «Conectar cuenta» para abrir uno nuevo."));
+    /* eslint-disable-next-line */ }, [params]);
 
+  // Mensaje humano: JSON del servidor (ya en el idioma del usuario) o, si la respuesta no es nuestra (CDN/HTML/red), el aviso claro con reintento.
+  const connectErrorMsg = (e) => { const d = e?.response?.data?.detail; const m = d && typeof d === "object" && typeof d.message === "string" ? d.message : null; return m || __t("No pudimos abrir la conexión con Stripe. Inténtalo de nuevo en unos minutos."); };
   const onboard = async () => {
     setBusy("onboard");
-    try { const r = await axios.post(`${API}/earnings/connect/onboard`, { country, origin_url: window.location.origin }, { headers }); window.location.href = r.data.url; }
-    catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo iniciar el alta")); setBusy(""); }
+    try {
+      const r = await axios.post(`${API}/earnings/connect/onboard`, { country, origin_url: window.location.origin }, { headers, timeout: 45000 });
+      if (!r.data?.url || !/^https:\/\//.test(r.data.url)) throw new Error("no_url");
+      window.location.href = r.data.url;
+    } catch (e) {
+      brunoToast.error(connectErrorMsg(e), { description: e?.response?.status === 409 ? undefined : __t("Tus ingresos siguen guardados «en espera»."), action: { label: __t("Reintentar"), onClick: () => onboard() } });
+      setBusy("");
+    }
   };
   const pdf = async (rc) => { setBusy(`pdf-${rc.id}`); try { await downloadReceiptPdf(rc, headers); } catch (e) { brunoToast.error(__t("No se pudo descargar el PDF")); } finally { setBusy(""); } };
   const stPdf = async (st) => { setBusy(`stpdf-${st.id}`); try { await downloadStatementPdf(st, headers); } catch (e) { brunoToast.error(__t("No se pudo descargar el PDF")); } finally { setBusy(""); } };

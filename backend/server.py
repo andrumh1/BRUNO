@@ -2912,6 +2912,10 @@ async def auth_hardening_startup():
         await db.revoked_tokens.create_index("jti", unique=True)
         await db.revoked_tokens.create_index("expires_at", expireAfterSeconds=0)
         await db.native_auth_handoffs.create_index("nonce", unique=True)
+        try:  # una sola cuenta Stripe Connect por usuario (idempotencia del botón «Conectar cuenta»)
+            await db.connected_accounts.create_index("user_id", name="uniq_connected_account_user", unique=True)
+        except Exception as _e:  # noqa: BLE001  (duplicados históricos: se registra, no se tumba el arranque)
+            logging.getLogger(__name__).error("connected_accounts unique index not created: %s", _e)
         await db.native_auth_handoffs.create_index("expires_at", expireAfterSeconds=0)
         await db.login_attempts.create_index("key", unique=True)
         try:
