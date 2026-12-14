@@ -1,0 +1,37 @@
+{
+  "summary": "Ola F regression check, backend and frontend. Backend: 24/24 pytest checks pass in /app/backend/tests/test_ola_f_regression.py. Covered: health; login by @usuario plus /auth/me; my cards and public card fields; the activation catalog prices; card invites (create guest, open without login, RSVP, list, delete, non-owner gets 404, bad token gets 404); events board ?where=mall includes the QA event; Octo wallet/goals/activation are read-only (balances unchanged); gifts (54 gifts, 7 categories, g_mariquita=1); the 4 HIVE endpoints; plans A30/B30/D50/C80; admin PUT of a plan link sets it and restores it, bad URL gets 400, non-admin gets 403; Connect onboard returns 200 with a Stripe URL; Apple config native_enabled=true. Frontend: login works; /lives, /mall (desktop, logged out), /octo, /earnings, /chat and /settings/delete-account all load with no uncaught JS errors and no 5xx; the ELIMINAR two-step UI works (nothing was deleted); public card /c/ea9693b9 renders without login; /servicios/ shows 4 plans ($30/$30/$50/$80); /servicios/bruno-total/ shows $80; /servicios/tienda-mall-3d/ shows $50. One real issue: invitation guest links on a draft invitation card show 'Access denied' to the guest.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/card-invites/{card_id}/guests", "issue": "Lets the owner create guests and links on a draft or private invitation card. QA card ac655da9 has is_draft=true, so GET /api/cards/{id} returns 403 to the guest and the link /c/{id}?inv=TOKEN renders 'B-Card not found / Access denied'. GET /api/card-invites/open/{token} itself works. Fix: either refuse to add or send guests while the card is a draft/private (with a clear message), or let GET /api/cards/{id} serve the card when a valid ?inv token for that card is sent."},
+      {"endpoint": "PUT /api/bruno-service/plans/admin", "issue": "The backend log shows several 500s (AttributeError: 'PlanLinkBody' object has no attribute 'D') from before the 23:31 reload. They stopped once D was added to PlanLinkBody, and every call since returns 200/400/403. Nothing to do; noting it for traceability."},
+      {"endpoint": "GET /api/cards, /api/cards/{id}", "issue": "The briefing expected a 'template' field. The model has always used 'template_id'; no card in the DB has ever had 'template'. Not a regression. Tests assert template_id."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ViewCardPage with ?inv= on a draft invitation", "issue": "The guest sees 'B-Card not found / Access denied' instead of the invitation and the RSVP. Same root cause as the backend invites issue.", "selector": "/c/ac655da9-e0a5-4f33-9529-71b96213b4f6?inv=<token>", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/mall logged in, mobile 390px (headless Chromium, software WebGL)", "issues": ["After about 15 s the page main thread stops responding: Playwright inner_text and screenshot time out. Logged out on desktop 1920 it renders fine (3D tower plus 5 floors). Probably a limit of headless GPU emulation, but worth a performance check on low-end phones (three.js shadow maps; 'GPU stall due to ReadPixels' warnings)."]},
+      {"screen": "/servicios/", "issues": ["Copy nit: the Plan D card label says 'PLAN 50 B-MALL', and Plan C says 'Everything in Plan 50 B-Mall'. The rest of the site says 'Plan D · B-Mall 3D'."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_ola_f_regression.py", "/app/test_reports/pytest/iteration_170.xml"],
+  "action_items": [
+    "Card invites: block guest creation and sending on draft or non-public invitation cards, or let GET /api/cards/{id} serve the card when the ?inv token is valid for that card. Right now guests of a draft invitation get Access denied.",
+    "Optional: check /mall 3D performance on low-end mobile; the main thread froze in headless mobile Chromium."
+  ],
+  "critical_code_review_comments": [
+    "card_invites.add_guests checks only requires_activation; it does not check is_public or is_draft, which get_card enforces.",
+    "Login lands on /my-profile, not a home feed (safeRedirect default). This has not changed in prior commits, so it is not a regression."
+  ],
+  "updated_files": ["/app/backend/tests/test_ola_f_regression.py"],
+  "success_rate": {"backend": "100% (24/24)", "frontend": "95% (all requested pages load; the invite guest link fails on the draft QA invitation)"},
+  "test_credentials": "viewerdos / Test1234! (login with @usuario), admin testc.admin / Prueba1234!",
+  "seed_data_creation": "Created 2 TEST_ guests on card ac655da9 and deleted both by id. Side effect: the open/{token} call during inspection made pre-existing guest 'Prueba' (token Gr0-ttrCdMeu) opens=1, and the pytest list call shows it with rsvp yes (it may already have been yes from main agent testing). Plan D payment link was set to the test URL and then restored to its original value (empty). Calling Connect onboard for viewerdos returned an account link for the existing acct_1UkW0SErrir4G6Ft; no payment was made.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Plans endpoint is /api/bruno-service/plans (not /api/bruno-plans). Login body is {identifier, password, platform:'native'} and returns access_token. Card field is template_id. The QA invitation card is is_draft=true, so it is 403 for anonymous users. Connect onboard needs {country, origin_url}. Logged-in /mall freezes headless Playwright; use logged-out desktop or evaluate() checks only."
+}

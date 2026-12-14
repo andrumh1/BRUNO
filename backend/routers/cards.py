@@ -386,6 +386,7 @@ async def get_card(
     template: Optional[str] = None,
     lang: str = "es",
     preview: int = 0,
+    inv: Optional[str] = None,
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     if card_id.startswith("example-"):
@@ -404,7 +405,10 @@ async def get_card(
 
     if not card_dict.get('is_public', False) or card_dict.get('is_draft'):
         if not current_user or card_dict['user_id'] != current_user.id:
-            raise HTTPException(status_code=403, detail="Access denied")
+            # Invitado con enlace personal (?inv=…): puede ver la invitación aunque el dueño la mantenga privada
+            invited = bool(inv) and await db.card_invites.find_one({"card_id": card_id, "token": inv}, {"_id": 1}) is not None
+            if not invited:
+                raise HTTPException(status_code=403, detail="Access denied")
 
     card_dict, migrated = ensure_design(card_dict)
     if migrated:

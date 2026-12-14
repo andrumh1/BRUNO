@@ -73,7 +73,9 @@ const ViewCardPage = () => {
   const fetchCard = useCallback(async () => {
     setLoading(true); setError(""); setCard(null); setShowQR(false); setQrData(null); setShareSheet(false);
     try {
-      const response = await axios.get(`${API}/cards/${cardId}${cardId.startsWith("example-") ? window.location.search : ""}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+      const invTok = new URLSearchParams(window.location.search).get("inv");
+      const qs = cardId.startsWith("example-") ? window.location.search : (invTok ? `?inv=${encodeURIComponent(invTok)}` : "");
+      const response = await axios.get(`${API}/cards/${cardId}${qs}`, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
       setCard(response.data);
     } catch (err) {
       setError(err.response?.data?.detail || "Tarjeta no encontrada");
