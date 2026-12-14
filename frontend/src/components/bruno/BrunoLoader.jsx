@@ -112,7 +112,7 @@ export default function BrunoLoader({ message, fullScreen = true, className = ""
   }, [fullScreen, pose, phrase]);
 
   const orange = pose.tone === "orange";
-  const shell = orange ? "bg-[#ff6a00] text-white" : "bg-background text-foreground";
+  const shell = orange ? "bg-[#ff7000] text-white" : "bg-background text-foreground";
   const track = orange ? "bg-white/25" : "bg-foreground/10";
   const fill = orange ? "bg-white" : "bg-primary";
   const sub = orange ? "text-white/80" : "text-muted-foreground";

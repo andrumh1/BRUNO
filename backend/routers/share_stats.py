@@ -68,6 +68,13 @@ async def register_hit(data: HitIn, request: Request, background: BackgroundTask
     await db.share_hits.insert_one({"id": str(uuid.uuid4()), "ref": ref, "network": network, "referrer": (data.referrer or "")[:300], "target": data.target, "at": now})
     await db.share_refs.update_one({"ref": ref}, {"$inc": {"scans": 1, f"networks.{network}": 1}, "$set": {"last_scan_at": now}})
     background.add_task(_notify_scan, ref, network)
+    try:  # Puntos al dueño cuando alguien abre su B-Card compartida (una vez por enlace, tope diario)
+        sr = await db.share_refs.find_one({"ref": ref}, {"_id": 0, "owner_id": 1, "kind": 1})
+        if sr and sr.get("kind") == "card" and sr.get("owner_id"):
+            from routers.points import award_points  # noqa: PLC0415
+            await award_points(sr["owner_id"], "share_card", ref=f"share:{ref}")
+    except Exception:  # noqa: BLE001
+        pass
     return {"ok": True, "network": network}
 
 

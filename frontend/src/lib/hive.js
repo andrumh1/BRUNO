@@ -18,12 +18,14 @@ export const HIVE_LOGO_ORIGINAL = "/brand/hive-icon.png";
 //   body.open_handle "@usuario" cuyo hilo debe abrirse al aterrizar (HIVE ya soporta localStorage.hive_open_handle en su bandeja).
 const cleanHandle = (h) => String(h || "").replace(/^@/, "").trim().toLowerCase().replace(/[^a-z0-9_.]/g, "");
 
-export async function hiveAuthorizeUrl({ returnTo = "/", openHandle = null } = {}) {
+export async function hiveAuthorizeUrl({ returnTo = "/", openHandle = null, openChatId = null, openAction = null } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   const body = { mode: "redirect", return_to: returnTo };
   const h = cleanHandle(openHandle);
   if (h) body.open_handle = `@${h}`;
+  if (openChatId) body.open_chat_id = String(openChatId);       // hilo sincronizado exacto (mismo id en BRUNO y HIVE)
+  if (openAction) body.open_action = String(openAction);        // video | call | voice | stickers | mail | octo | bcard | attach
   try {
     const r = await fetch(`${HIVE_URL}/api/auth/bruno/start`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
     if (!r.ok) throw new Error(`hive start ${r.status}`);
@@ -64,4 +66,24 @@ export async function openHiveChatWith(handle) {
   } catch {
     sendToHiveTab(win, h ? `${HIVE_URL}/u/${h}` : `${HIVE_URL}/login`);
   }
+}
+
+
+// Funciones que viven completas en HIVE (las «mejores opciones»); los chats mini de BRUNO las abren en HIVE con la misma conversación.
+export const HIVE_ACTIONS = ["open", "video", "call", "voice", "stickers", "mail", "octo", "bcard", "attach"];
+
+// Abre en HIVE la MISMA conversación de BRUNO (si ya está sincronizada) o la bandeja con el @contacto, y opcionalmente una acción.
+export async function openHiveThread({ chatId, token, action = null, api }) {
+  const win = reserveHiveTab();
+  let link = null;
+  try {
+    const r = await fetch(`${api}/ovc/hive/link?chat_id=${encodeURIComponent(chatId)}${action ? `&action=${encodeURIComponent(action)}` : ""}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (r.ok) link = await r.json();
+  } catch { /* sin red: igual abrimos HIVE */ }
+  try {
+    sendToHiveTab(win, await hiveAuthorizeUrl({ returnTo: link?.return_to || "/", openHandle: link?.handle, openChatId: link?.mode === "conversation" ? chatId : null, openAction: action && action !== "open" ? action : null }));
+  } catch {
+    sendToHiveTab(win, link?.url || `${HIVE_URL}/chat`);
+  }
+  return link;
 }

@@ -1,4 +1,5 @@
 /* eslint-disable */
+import { playSound, playIncomingMessage } from "@/lib/sounds";
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,11 +11,12 @@ import axios from "axios";
 import {
   X, Minimize2, Send, ArrowLeft, Search, Plus, BellOff,
   Phone, Video, Paperclip, Check, CheckCheck, Loader2, Mic, MicOff,
-  File, Play, Pause, MapPin
+  File, Play, Pause, MapPin, Mail
 } from "lucide-react";
 import { HiveLogo } from "@/components/hive/HiveLogo";
 import { HiveChatShortcut } from "@/components/hive/HiveChatShortcut";
-import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
+import HiveMoreSheet, { ViaHiveTag } from "@/components/hive/HiveMoreSheet";
+import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab, openHiveThread } from "@/lib/hive";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import { makeBackoff, onBackOnline } from "@/lib/wsBackoff";
@@ -99,13 +101,16 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
     const handler = (event) => {
       try {
         const data = JSON.parse(event.data);
-        if (data.type === "new_message" && data.message.chat_id === chat.id)
+        if (data.type === "new_message" && data.message.chat_id === chat.id) {
           setMessages(prev => prev.some(m => m.id === data.message.id) ? prev : [...prev, data.message]);
+          if (data.message.sender_id === currentUserId) playSound("mensajeEnviado", { key: `sent:${data.message.id}` });
+          else playIncomingMessage({ chatId: chat.id, chatOpen: !isMinimized, isGroup: !!chat.is_group });
+        }
       } catch (_e) { /* ignore */ }
     };
     ws.addEventListener("message", handler);
     return () => ws.removeEventListener("message", handler);
-  }, [ws, chat?.id]);
+  }, [ws, chat?.id, currentUserId, isMinimized]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (!isMinimized) messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, isMinimized]);
 
@@ -179,6 +184,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
 
   const [showLocationSheet, setShowLocationSheet] = useState(false);
   const [hiveLoading, setHiveLoading] = useState(false);
+  const [hiveMore, setHiveMore] = useState(false);
   // HIVE (hivemsn.com): mismo botón que en la página de chat — misma conversación si la sincronía lo permite; si no, su bandeja con el @contacto.
   const openInHive = async () => {
     setHiveLoading(true);
@@ -245,40 +251,24 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
         </Link>
         <Link to={`/profile/${participant.id}`} className="flex-1 min-w-0" onClick={(e) => e.stopPropagation()}>
           <p className="text-xs font-semibold truncate hover:text-primary transition-colors">{participant.display_name || participant.username}</p>
-          <p className="text-[10px] text-green-500">{__t("En linea")}</p>
+          <p className="text-[10px] truncate"><span className="text-green-500">{__t("en línea")}</span><span className="text-[#C99400] dark:text-[#F5B700]"> · {__t("ver B-Card")}</span></p>
         </Link>
         <button
-          onClick={(e) => { e.stopPropagation(); openInHive(); }}
+          onClick={(e) => { e.stopPropagation(); setHiveMore(true); }}
           disabled={hiveLoading}
           className="p-1 hover:bg-[#F4B701]/20 rounded-full disabled:opacity-60"
-          title={__t("Abrir en HIVE")}
-          aria-label={__t("Abrir en HIVE")}
+          title={__t("Más en HIVE")}
+          aria-label={__t("Más en HIVE")}
           data-testid="floating-chat-open-hive"
         >
           {hiveLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F4B701]" /> : <HiveLogo className="w-4 h-4" />}
         </button>
-        <button
-          onClick={(e) => { e.stopPropagation(); setShowLocationSheet(true); }}
-          className="p-1 hover:bg-purple-100 dark:hover:bg-purple-900/30 rounded-full"
-          title={__t("Compartir ubicación")}
-          data-testid="floating-chat-share-location"
-        >
-          <MapPin className="w-3.5 h-3.5 text-purple-600" />
-        </button>
-        <button
-          onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent("bruno:start-call", { detail: { user_id: participant.id, type: "audio" } })); }}
-          className="p-1 hover:bg-green-100 dark:hover:bg-green-900/30 rounded-full"
-          data-testid="floating-chat-call-audio"
-        >
-          <Phone className="w-3.5 h-3.5 text-green-600" />
-        </button>
-        <button
-          onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent("bruno:start-call", { detail: { user_id: participant.id, type: "video" } })); }}
-          className="p-1 hover:bg-blue-100 dark:hover:bg-blue-900/30 rounded-full"
-          data-testid="floating-chat-call-video"
-        >
-          <Video className="w-3.5 h-3.5 text-blue-600" />
-        </button>
+        {/* Como en HIVE: correo · videollamada · llamada en una sola píldora */}
+        <div className="flex items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5" data-testid="floating-chat-actions-pill">
+          <button onClick={(e) => { e.stopPropagation(); openHiveThread({ chatId: chat.id, token, action: "mail", api: API }); }} className="w-7 h-7 rounded-full grid place-items-center hover:bg-foreground/10" title={__t("Enviar correo")} aria-label={__t("Enviar correo")} data-testid="floating-chat-mail"><Mail className="w-3.5 h-3.5" /></button>
+          <button onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent("bruno:start-call", { detail: { user_id: participant.id, type: "video" } })); }} className="w-7 h-7 rounded-full grid place-items-center hover:bg-foreground/10" title={__t("Videollamada")} aria-label={__t("Videollamada")} data-testid="floating-chat-call-video"><Video className="w-3.5 h-3.5" /></button>
+          <button onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent("bruno:start-call", { detail: { user_id: participant.id, type: "audio" } })); }} className="w-7 h-7 rounded-full grid place-items-center hover:bg-foreground/10" title={__t("Llamar")} aria-label={__t("Llamar")} data-testid="floating-chat-call-audio"><Phone className="w-3.5 h-3.5" /></button>
+        </div>
         <button onClick={(e) => { e.stopPropagation(); onMinimize(); }} className="p-1 hover:bg-muted rounded-full" data-testid="floating-chat-minimize"><Minimize2 className="w-3.5 h-3.5" /></button>
         <button onClick={(e) => { e.stopPropagation(); onClose(); }} className="p-1 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-full"><X className="w-3.5 h-3.5 text-red-500" /></button>
       </div>
@@ -299,7 +289,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
                   <p className="text-xs leading-relaxed">{msg.content}</p>
                 )}
                 <div className={`flex items-center gap-0.5 mt-0.5 ${isOwn ? "justify-end" : ""}`}>
-                  <span className={`text-[9px] ${isOwn ? "text-white/60" : "text-muted-foreground"}`}>{formatTime(msg.created_at)}</span>
+                  <span className={`text-[9px] ${isOwn ? "text-white/60" : "text-muted-foreground"}`}>{formatTime(msg.created_at)}</span><ViaHiveTag message={msg} className="ml-1" />
                   {isOwn && (msg.is_read ? <CheckCheck className="w-2.5 h-2.5 text-blue-200" /> : <Check className="w-2.5 h-2.5 text-white/40" />)}
                 </div>
               </div>
@@ -344,7 +334,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
           </button>
         )}
       </form>
-      {showAttach && <ChatAttachmentMenu isOpen={showAttach} onClose={() => setShowAttach(false)} onFileSelect={handleFileSelect} compact={true} />}
+      {showAttach && <ChatAttachmentMenu isOpen={showAttach} onClose={() => setShowAttach(false)} onFileSelect={handleFileSelect} onLocationPick={() => { setShowAttach(false); setShowLocationSheet(true); }} onInsertText={(t) => setNewMessage((v) => (v ? `${v} ${t}` : t))} chat={chat} token={token} />}
       <LocationShareSheet
         open={showLocationSheet}
         onClose={() => setShowLocationSheet(false)}
@@ -352,6 +342,7 @@ const ChatWindow = ({ chat, onClose, onMinimize, isMinimized, currentUserId, ws,
         chatId={chat?.id}
         peerName={participant.display_name || participant.username}
       />
+      {hiveMore && <HiveMoreSheet chat={chat} token={token} onClose={() => setHiveMore(false)} otherName={chat.other_user?.name || chat.name} />}
     </div>
   );
 };
@@ -453,6 +444,8 @@ const NewChatModal = ({ isOpen, onClose, onSelectUser, token }) => {
 /* ─── Main Component ─── */
 const FloatingChatBubble = () => {
   const { user, token } = useAuth();
+  const userIdRef = useRef(user?.id);
+  userIdRef.current = user?.id;
   const location = useLocation();
   const { minimized, setMinimized, touchHandlers, idle, bumpIdle } = useNavScroll();
   const [isOpen, setIsOpen] = useState(false);
@@ -468,9 +461,9 @@ const FloatingChatBubble = () => {
     [openChats]
   );
 
-  const hiddenPaths = ['/camera', '/login', '/register', '/landing', '/website', '/bruno', '/chat/', '/video/', '/sso/', '/choose-username', '/stories/', '/servicios/'];
+  const hiddenPaths = ['/cards/new', '/notifications', '/search', '/camera', '/login', '/register', '/landing', '/website', '/bruno', '/chat/', '/video/', '/sso/', '/choose-username', '/stories/', '/servicios/'];
   // En el visor de un live y en una serie el chat visible es el del contenido (no los DM): la burbuja global se oculta.
-  const shouldHide = hiddenPaths.some(p => location.pathname.startsWith(p)) || /^\/(marketplace|mall)\/.+/.test(location.pathname) || /^\/octo/.test(location.pathname) || /^\/lives\/[^/]+/.test(location.pathname) || /^\/series\/[^/]+/.test(location.pathname);
+  const shouldHide = hiddenPaths.some(p => location.pathname.startsWith(p)) || /^\/cards\/[^/]+\/edit/.test(location.pathname) || /^\/cards\/[^/]+\/edit/.test(location.pathname) || /^\/(marketplace|mall)\/.+/.test(location.pathname) || /^\/octo/.test(location.pathname) || /^\/lives\/[^/]+/.test(location.pathname) || /^\/series\/[^/]+/.test(location.pathname) || /^\/book\/.+/.test(location.pathname);
 
   const fetchChats = useCallback(async () => {
     if (!token) return;
@@ -506,6 +499,12 @@ const FloatingChatBubble = () => {
           try {
             const data = JSON.parse(event.data);
             if (data.type === "new_message") {
+              // mensaje de otra persona en cualquier parte de la app (fuera del chat abierto; sin repetir)
+              const onThisChat = window.location.pathname.includes(data.message?.chat_id || "§");
+              if (data.message?.sender_id && data.message.sender_id !== userIdRef.current && !onThisChat) {
+                if (data.message.message_type === "card") playSound("bcardRecibida", { key: `msg:${data.message.chat_id}` });
+                else playIncomingMessage({ chatId: data.message.chat_id, isGroup: !!data.message.is_group });
+              }
               if (data.message?.source_app === "hive" || data.message?.via_app === "hive") window.dispatchEvent(new CustomEvent("bruno:chat-message", { detail: data.message }));
               setChats(prev => {
                 const updated = prev.map(c => c.id === data.message.chat_id
@@ -574,7 +573,7 @@ const FloatingChatBubble = () => {
           RIGHT side of the nav pill with the same 12px gap. */}
       {minimized && (
         <div
-          className={`fixed z-[10000] transition-opacity duration-300 ease-out ${
+          className={`bruno-floating fixed z-[10000] transition-opacity duration-300 ease-out ${
             idle ? 'opacity-40' : 'opacity-100'
           }`}
           style={{
@@ -611,7 +610,7 @@ const FloatingChatBubble = () => {
 
       {/* === Floating chat bubble — EXPANDED state: full circle === */}
       {!minimized && (
-        <div className="kb-hide fixed z-[10000] right-3 transition-all duration-300 ease-out"
+        <div className="bruno-floating kb-hide fixed z-[10000] right-3 transition-all duration-300 ease-out"
           style={{ bottom: 'calc(var(--nav-reserve, 88px) + 10px)' }}>
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -653,7 +652,7 @@ const FloatingChatBubble = () => {
       {/* Open Chat Windows — only when nav is expanded. When the nav minimizes,
           all open chat windows are forced into `minimized` state by the
           useEffect above, becoming circular bubbles managed by ChatWindow. */}
-      <div className="fixed bottom-24 right-14 z-[10000] flex items-end gap-2">
+      <div className="bruno-floating fixed bottom-24 right-14 z-[10000] flex items-end gap-2">
         {openChats.map((chat, index) => (
           <div key={chat.id} className="animate-in slide-in-from-bottom-2" style={{ animationDelay: `${index * 50}ms` }}>
             <ChatWindow chat={chat}

@@ -8,7 +8,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { API, auth } from "./serviceApi";
 import { t as __t } from "@/contexts/LanguageContext";
 
-export const PLAN_BADGE = { A: ["Plan A · B-Card", "bg-orange-50 text-orange-700 border-orange-200"], B: ["Plan B · Tienda B-MALL", "bg-sky-50 text-sky-700 border-sky-200"], C: ["Plan C · BRUNO Total $50", "bg-red-50 text-red-800 border-red-200"] };
+export const PLAN_BADGE = { A: ["Plan A · B-Card", "bg-orange-50 text-orange-700 border-orange-200"], B: ["Plan B · Tienda B-MALL", "bg-sky-50 text-sky-700 border-sky-200"], D: ["Plan D · B-Mall 3D $50", "bg-violet-50 text-violet-700 border-violet-200"], C: ["Plan C · BRUNO Total $80", "bg-red-50 text-red-800 border-red-200"] };
 export const PlanBadge = ({ plan }) => plan ? <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${PLAN_BADGE[plan]?.[1] || ""}`} data-testid={`plan-badge-${plan}`}>{PLAN_BADGE[plan]?.[0] || plan}</span> : null;
 export const FORM_LABEL = { pending: ["Formulario pendiente", "bg-amber-50 text-amber-800 border-amber-200"], submitted: ["Formulario recibido", "bg-emerald-50 text-emerald-700 border-emerald-200"] };
 export const FormBadge = ({ status }) => status ? <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${FORM_LABEL[status]?.[1] || ""}`} data-testid={`form-badge-${status}`}>{__t(FORM_LABEL[status]?.[0] || status)}</span> : null;

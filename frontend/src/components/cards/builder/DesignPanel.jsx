@@ -1,17 +1,22 @@
 import React from "react";
-import { RotateCcw, Sparkles, Coins, CreditCard } from "lucide-react";
+import { RotateCcw, Sparkles, Coins, CreditCard, ChevronUp, ChevronDown, Eye, EyeOff } from "lucide-react";
+import { EVENT_ITEM_LABELS, eventOrder } from "@/lib/eventStyles";
+import { JOB_ITEM_LABELS, jobOrder } from "@/lib/jobStyles";
 import { Section, Choice, ColorField, SliderField, ToggleRow } from "./controls";
 import PresetPicker from "./PresetPicker";
 import AntesalaTemplatePicker from "./AntesalaTemplatePicker";
-import { FONT_FAMILIES, FONT_LABELS } from "@/lib/cardDesign";
+import { premiumArrange, FONT_FAMILIES, FONT_LABELS } from "@/lib/cardDesign";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 
-const BRAND = [["Crema", "#F9F1EA", "#474747"], ["Naranja", "#FF6A00", "#FFFFFF"], ["Gris", "#474747", "#F9F1EA"], ["Blanco", "#FFFFFF", "#474747"], ["Noche", "#111111", "#F9F1EA"], ["Marfil", "#F4EFE6", "#141414"], ["Champán", "#0E0E0E", "#E8D3A8"]];
+const BRAND = [["Crema", "#F9F1EA", "#333333"], ["Naranja", "#FF7000", "#FFFFFF"], ["Gris", "#333333", "#F9F1EA"], ["Blanco", "#FFFFFF", "#333333"], ["Noche", "#111111", "#F9F1EA"], ["Marfil", "#F4EFE6", "#141414"], ["Champán", "#0E0E0E", "#E8D3A8"]];
 
 // Quick + advanced design controls. Every control writes straight into cardDesign (live preview).
+const ALIGN_OPTS = () => [{ value: "left", label: __t("Izquierda") }, { value: "center", label: __t("Centrado") }, { value: "right", label: __t("Derecha") }];
+
 const DesignPanel = ({ card, design, setPreset, updateDesign, resetDesign, premium }) => {
   const d = design;
   const lics = premium?.licenses || [];
+  const arr = premiumArrange(d); // solo existe con plantilla premium
   return (
     <div className="space-y-3" data-testid="panel-design">
       {card?.card_type === "antesala" && (
@@ -24,6 +29,67 @@ const DesignPanel = ({ card, design, setPreset, updateDesign, resetDesign, premi
         {premium?.active && !premium.licensed && <button type="button" onClick={premium.onBuy} className="w-full rounded-xl border border-amber-400/50 bg-amber-400/10 px-3 py-2 text-xs text-left flex items-center gap-2" data-testid="design-premium-buy"><Sparkles className="w-4 h-4 text-amber-600 shrink-0" /><span className="flex-1">{__t("Plantilla premium en vista previa: cómprala para publicarla en esta tarjeta")}</span><span className="font-bold">{__t("Comprar")}</span></button>}
         <button type="button" onClick={resetDesign} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" data-testid="reset-design-btn"><RotateCcw className="w-3.5 h-3.5" />{__t("Restablecer diseño (conserva tu información)")}</button>
       </Section>
+
+      {d.layout?.header === "invite" && (
+        <Section title={__t("Invitación")} testId="section-invite-options" defaultOpen>
+          <ToggleRow label={__t("Sobre que se abre al entrar")} desc={__t("Tus invitados tocan el sello para abrir la invitación.")} checked={d.invite?.envelope !== false} onChange={(v) => updateDesign({ invite: { envelope: v } })} testId="invite-envelope-toggle" />
+          <ToggleRow label={__t("Cuenta regresiva en vivo")} checked={d.invite?.countdown !== false} onChange={(v) => updateDesign({ invite: { countdown: v } })} testId="invite-countdown-toggle" />
+        </Section>
+      )}
+      {d.layout?.header === "job" && (() => {
+        const order = jobOrder(d);
+        const hidden = new Set(d.job?.hidden || []);
+        const move = (i, dir) => { const o = [...order]; const j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; updateDesign({ job: { order: o } }); };
+        const toggle = (k) => updateDesign({ job: { hidden: hidden.has(k) ? [...hidden].filter((x) => x !== k) : [...hidden, k] } });
+        return (
+          <Section title={__t("Acomodo de la oferta")} testId="section-job-arrange" defaultOpen>
+            <p className="text-[11px] text-muted-foreground -mt-1">{__t("Ordena las piezas de la oferta dentro de la plantilla y oculta las que no uses.")}</p>
+            <ul className="space-y-1.5" data-testid="job-arrange-list">
+              {order.map((k, i) => (
+                <li key={k} className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 ${hidden.has(k) ? "opacity-50" : ""}`} data-testid={`job-arrange-${k}`}>
+                  <span className="text-[11px] font-bold text-muted-foreground w-4">{i + 1}</span>
+                  <span className="flex-1 text-xs font-medium">{__t(JOB_ITEM_LABELS[k])}</span>
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="w-7 h-7 rounded-lg hover:bg-muted grid place-items-center disabled:opacity-30" aria-label={__t("Subir")}><ChevronUp className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === order.length - 1} className="w-7 h-7 rounded-lg hover:bg-muted grid place-items-center disabled:opacity-30" aria-label={__t("Bajar")}><ChevronDown className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => toggle(k)} className="w-7 h-7 rounded-lg hover:bg-muted grid place-items-center" aria-label={hidden.has(k) ? __t("Mostrar") : __t("Ocultar")}>{hidden.has(k) ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        );
+      })()}
+      {d.layout?.header === "event" && (() => {
+        const order = eventOrder(d);
+        const hidden = new Set(d.event?.hidden || []);
+        const move = (i, dir) => { const o = [...order]; const j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; updateDesign({ event: { order: o } }); };
+        const toggle = (k) => updateDesign({ event: { hidden: hidden.has(k) ? [...hidden].filter((x) => x !== k) : [...hidden, k] } });
+        return (
+          <Section title={__t("Acomodo del cartel")} testId="section-event-arrange" defaultOpen>
+            <p className="text-[11px] text-muted-foreground -mt-1">{__t("Ordena las piezas del evento dentro de la plantilla y oculta las que no uses.")}</p>
+            <ul className="space-y-1.5" data-testid="event-arrange-list">
+              {order.map((k, i) => (
+                <li key={k} className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 ${hidden.has(k) ? "opacity-50" : ""}`} data-testid={`event-arrange-${k}`}>
+                  <span className="text-[11px] font-bold text-muted-foreground w-4">{i + 1}</span>
+                  <span className="flex-1 text-xs font-medium">{__t(EVENT_ITEM_LABELS[k])}</span>
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="w-7 h-7 rounded-lg hover:bg-muted grid place-items-center disabled:opacity-30" aria-label={__t("Subir")} data-testid={`event-up-${k}`}><ChevronUp className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === order.length - 1} className="w-7 h-7 rounded-lg hover:bg-muted grid place-items-center disabled:opacity-30" aria-label={__t("Bajar")}><ChevronDown className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => toggle(k)} className="w-7 h-7 rounded-lg hover:bg-muted grid place-items-center" aria-label={hidden.has(k) ? __t("Mostrar") : __t("Ocultar")} data-testid={`event-eye-${k}`}>{hidden.has(k) ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}</button>
+                </li>
+              ))}
+            </ul>
+            <ToggleRow label={__t("Cuenta regresiva en vivo")} checked={d.event?.countdown !== false} onChange={(v) => updateDesign({ event: { countdown: v } })} testId="event-countdown-toggle" />
+          </Section>
+        );
+      })()}
+      {arr && (
+        <Section title={__t("Acomodo premium")} testId="section-premium-arrange" defaultOpen>
+          <p className="text-[11px] text-muted-foreground -mt-1">{__t("Exclusivo de plantillas premium: elige dónde va cada cosa.")}</p>
+          <Choice label={__t("Foto de perfil")} value={arr.avatar} onChange={(v) => updateDesign({ arrange: { avatar: v } })} testId="arrange-avatar" options={[{ value: "center", label: __t("Centro") }, { value: "left", label: __t("A la izquierda") }, { value: "right", label: __t("A la derecha") }, { value: "corner-left", label: __t("Esquina superior izquierda") }, { value: "corner-right", label: __t("Esquina superior derecha") }]} />
+          <Choice label={__t("Nombre, cargo y descripción")} value={arr.text} onChange={(v) => updateDesign({ arrange: { text: v } })} testId="arrange-text" options={ALIGN_OPTS()} />
+          <Choice label={__t("Redes sociales")} value={arr.social} onChange={(v) => updateDesign({ arrange: { social: v } })} testId="arrange-social" options={ALIGN_OPTS()} />
+          <Choice label={__t("Botones de contacto")} value={arr.contact} onChange={(v) => updateDesign({ arrange: { contact: v } })} testId="arrange-contact" options={ALIGN_OPTS()} />
+        </Section>
+      )}
 
       <Section key={lics.length ? "has" : "none"} title={__t("Plantillas de esta tarjeta")} defaultOpen={lics.length > 0} testId="section-card-licenses">
         {lics.length === 0 ? <p className="text-[11px] text-muted-foreground" data-testid="card-licenses-empty">{__t("Aún no has comprado plantillas premium para esta tarjeta. Cada compra vale solo para esta tarjeta.")}</p> : (
@@ -78,7 +144,7 @@ const DesignPanel = ({ card, design, setPreset, updateDesign, resetDesign, premi
         )}
         {(d.layout.header || "classic") !== "hero" && <>
         <Choice label={__t("Forma del avatar")} value={d.avatar.shape} onChange={(v) => updateDesign({ avatar: { shape: v } })} testId="avatar-shape" options={[{ value: "circle", label: __t("Circular") }, { value: "rounded", label: __t("Redondeado") }, { value: "bubble", label: __t("Burbuja") }]} />
-        {(d.layout.header || "classic") === "classic" && <Choice label={__t("Posición")} value={d.avatar.position} onChange={(v) => updateDesign({ avatar: { position: v } })} testId="avatar-position" options={[{ value: "center", label: __t("Centro") }, { value: "left", label: __t("Izquierda") }, { value: "right", label: __t("Derecha") }, { value: "overlap", label: __t("Sobre banner") }, { value: "floating", label: __t("Flotante") }, { value: "inBanner", label: __t("Dentro del banner") }]} />}
+        {(d.layout.header || "classic") === "classic" && !arr && <Choice label={__t("Posición")} value={d.avatar.position} onChange={(v) => updateDesign({ avatar: { position: v } })} testId="avatar-position" options={[{ value: "center", label: __t("Centro") }, { value: "left", label: __t("Izquierda") }, { value: "right", label: __t("Derecha") }, { value: "overlap", label: __t("Sobre banner") }, { value: "floating", label: __t("Flotante") }, { value: "inBanner", label: __t("Dentro del banner") }]} />}
         <SliderField label={__t("Tamaño")} value={d.avatar.size} min={56} max={160} step={4} onChange={(v) => updateDesign({ avatar: { size: v } })} testId="avatar-size" />
         </>}
         {(d.layout.header || "classic") === "classic" && <>
@@ -93,10 +159,10 @@ const DesignPanel = ({ card, design, setPreset, updateDesign, resetDesign, premi
       </Section>
 
       <Section title={__t("Tipografía")} testId="section-typography">
-        <div className="grid grid-cols-6 gap-1.5" data-testid="font-family">
+        <div className="grid grid-cols-3 min-[420px]:grid-cols-6 gap-1.5" data-testid="font-family">
           {Object.keys(FONT_FAMILIES).map((f) => (
             <button key={f} type="button" onClick={() => updateDesign({ typography: { family: f } })} className={`rounded-xl border px-1 py-2 text-center transition-all ${d.typography.family === f ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`} data-testid={`font-${f}`}>
-              <div className="text-lg leading-none" style={{ fontFamily: FONT_FAMILIES[f] }}>{__t("Aa")}</div><div className="text-[9px] text-muted-foreground mt-1">{FONT_LABELS[f]}</div>
+              <div className="text-lg leading-none" style={{ fontFamily: FONT_FAMILIES[f] }}>{__t("Aa")}</div><div className="text-[9px] text-muted-foreground mt-1 leading-tight break-words hyphens-auto max-w-full">{FONT_LABELS[f]}</div>
             </button>
           ))}
         </div>

@@ -23,7 +23,7 @@ const SavedPostsPage = () => {
         const res = await axios.get(`${API}/posts/saved/list`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        setPosts(res.data);
+        setPosts(Array.isArray(res.data) ? res.data : (Array.isArray(res.data?.posts) ? res.data.posts : []));
       } catch (e) {
         // error handled
       } finally {

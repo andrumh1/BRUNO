@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Share2, Pencil, Plus, Store, Layers, Heart, Palette, CreditCard, QrCode, ChevronRight, ShieldCheck, Bell, BellOff, Receipt } from "lucide-react";
+import { ArrowLeft, Share2, Pencil, Plus, Store, Layers, Heart, Palette, CreditCard, QrCode, ChevronRight, ShieldCheck, Bell, BellOff, Receipt, Users, PartyPopper } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
@@ -13,13 +13,14 @@ import { MallCard } from "@/components/mall/MallCard";
 import { StoreHeader } from "@/components/mall/StoreHeader";
 import { StoreInfo } from "@/components/mall/StoreInfo";
 import { StoreCatalog } from "@/components/mall/StoreCatalog";
-import { StoreMiniMap } from "@/components/mall/StoreMiniMap";
+import { StoreBMapMini } from "@/components/mall/StoreBMapMini";
 import { CardQrSheet } from "@/components/mall/CardQrSheet";
 import { StoreReviews, RatingBadge } from "@/components/mall/StoreReviews";
 import { FollowNotifyPrompt, setFollowNotify } from "@/components/mall/FollowNotifyPrompt";
 import { RestaurantCartBar } from "@/components/mall/RestaurantCartBar";
 import { storeCardPath, storeShareLink } from "@/components/mall/mallCatalog";
 import { shareContent } from "@/lib/share";
+import { StorePerks } from "@/components/mall/StorePerks";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const TABS = [["home", "Inicio"], ["catalog", "Catálogo"], ["info", "Información"], ["location", "Ubicación"]];
@@ -82,12 +83,27 @@ export default function MallStorePage() {
           </div>
         </StoreHeader>
 
+        {store.is_inaugurating && (
+          <div className="mt-3 relative overflow-hidden rounded-2xl p-3 text-white bg-gradient-to-r from-[#FF7000] via-[#ff4d8d] to-[#8b5cf6] flex items-center gap-3 min-w-0" data-testid="store-inauguration">
+            <span aria-hidden className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(circle,#fff_1.5px,transparent_2px)] [background-size:18px_18px] animate-pulse" />
+            <PartyPopper className="w-6 h-6 shrink-0 relative" />
+            <div className="relative min-w-0 flex-1">
+              <p className="font-extrabold text-sm leading-tight">{__t("¡Gran inauguración!")}</p>
+              <p className="text-xs opacity-90">{__t("Tienda recién abierta en el B-Mall · celebración hasta el")} {new Date(store.inauguration_until).toLocaleDateString(undefined, { day: "numeric", month: "long" })}</p>
+            </div>
+          </div>
+        )}
+        {store.status !== "pending_payment" && (
+          <button type="button" onClick={() => navigate(`/mall?view=3d&store=${encodeURIComponent(store.id)}&enter=1`)} className="mt-3 inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-[13px] font-bold text-white bg-[#FF7000] active:scale-[.98] transition-transform" data-testid="store-open-3d">{__t("Entrar en B-Mall 3D")}</button>
+        )}
         {store.is_owner && (
           <div className="mt-3 flex flex-wrap gap-2" data-testid="store-owner-actions">
             <Button size="sm" className="rounded-full" onClick={() => navigate(`/mall/new?store=${store.id}`)} data-testid="store-add-listing-btn"><Plus className="w-4 h-4 mr-1" />{isRest ? __t("Agregar plato") : __t("Publicar en esta tienda")}</Button>
             <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/edit#collections`)} data-testid="store-manage-collections-btn"><Layers className="w-4 h-4 mr-1" />{isRest ? __t("Secciones del menú") : __t("Colecciones")}</Button>
             <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/design`)} data-testid="store-design-btn"><Palette className="w-4 h-4 mr-1" />{__t("Diseño")}</Button>
+            <Button size="sm" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/space`)} data-testid="store-space-btn">{__t("Personalizar tienda 3D")}</Button>
             <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/sales`)} data-testid="store-sales-btn"><Receipt className="w-4 h-4 mr-1" />{isRest ? __t("Pedidos") : __t("Ventas")}</Button>
+            <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/clientes`)} data-testid="store-customers-btn"><Users className="w-4 h-4 mr-1" />{__t("Clientes")}</Button>
             {!store.is_confirmed && <Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate(`/mall/store/${store.id}/edit#confirmation`)} data-testid="store-confirm-cta"><ShieldCheck className="w-4 h-4 mr-1" />{store.confirmation_status === "pending" ? __t("Confirmación en revisión") : __t("Solicitar confirmación")}</Button>}
             {store.status === "pending_payment" && <span className="text-xs text-amber-600 self-center">{__t("Pago pendiente: solo tú la ves")}</span>}
           </div>
@@ -102,6 +118,7 @@ export default function MallStorePage() {
         <div className="mt-5">
           {tab === "home" && (
             <div className="space-y-6" data-testid="store-tab-home-panel">
+              {token && !store.is_owner && store.status !== "pending_payment" && <StorePerks store={store} />}
               {store.description && <p className="text-sm whitespace-pre-line rounded-2xl bg-card/70 backdrop-blur border p-4">{store.description}</p>}
               <section>
                 <div className="flex items-center justify-between mb-3"><h2 className="text-base md:text-lg font-bold">{__t("Destacados")}</h2><button onClick={() => setTab("catalog")} className="text-sm text-primary inline-flex items-center gap-1" data-testid="store-see-catalog">{__t("Ver")} {catalogLabel.toLowerCase()} <ChevronRight className="w-4 h-4" /></button></div>
@@ -114,12 +131,12 @@ export default function MallStorePage() {
                   <div className="flex gap-2 overflow-x-auto pb-1">{store.groups.map((g) => <button key={g.id} onClick={() => setTab("catalog")} className="shrink-0 rounded-2xl border bg-card/70 backdrop-blur px-4 py-3 text-left hover:shadow" data-testid={`store-group-chip-${g.id}`}><p className="font-semibold text-sm">{g.name}</p><p className="text-[11px] text-muted-foreground">{g.items.length} {isRest ? __t("platos") : __t("publicaciones")}</p></button>)}</div>
                 </section>
               )}
-              <StoreReviews store={store} onSummary={(sm) => setStore((s) => (s && (s.rating_avg !== sm.rating_avg || s.rating_count !== sm.rating_count) ? { ...s, rating_avg: sm.rating_avg, rating_count: sm.rating_count } : s))} />
+              <StoreReviews store={store} onSummary={(sm) => sm && setStore((s) => (s && (s.rating_avg !== sm.rating_avg || s.rating_count !== sm.rating_count) ? { ...s, rating_avg: sm.rating_avg, rating_count: sm.rating_count } : s))} />
             </div>
           )}
           {tab === "catalog" && <StoreCatalog store={store} onChanged={load} onAdded={() => cartBar.current?.refresh()} />}
           {tab === "info" && <StoreInfo store={store} />}
-          {tab === "location" && <StoreMiniMap store={store} />}
+          {tab === "location" && <StoreBMapMini store={store} height={280} />}
         </div>
       </div>
       <CardQrSheet open={qr} onClose={() => setQr(false)} endpoint={`${API}/mall/stores/${store.id}/qr`} title={`QR · ${store.name}`} fileName={`bruno-tienda-${store.handle || store.id}.png`} />

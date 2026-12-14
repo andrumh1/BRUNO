@@ -46,7 +46,7 @@ export default function ServiceOrderPage() {
             <>
               <div className="flex flex-wrap gap-2 mb-6"><StatusPill kind="production" value={order.production_status} testId="order-production-status" /><StatusPill kind="payment" value={order.payment_status} testId="order-payment-status" /></div>
               <div className="rounded-2xl bg-white/80 border border-orange-100 p-4 mb-6 text-sm text-gray-700 space-y-1">
-                <div className="flex justify-between"><span>{t("Servicio", "Service")}</span><b data-testid="order-service-name">{order.plan === "C" ? "BRUNO Total" : order.plan === "B" ? t("Tienda en el B-MALL", "B-MALL store") : t("Diseño + configuración de tarjeta", "Card design + setup")}</b></div>
+                <div className="flex justify-between"><span>{t("Servicio", "Service")}</span><b data-testid="order-service-name">{order.plan === "C" ? "BRUNO Total" : order.plan === "D" ? t("Tienda 3D en el B-MALL", "3D B-MALL store") : order.plan === "B" ? t("Tienda en el B-MALL", "B-MALL store") : t("Diseño + configuración de tarjeta", "Card design + setup")}</b></div>
                 <div className="flex justify-between"><span>{t("País", "Country")}</span><b>{order.market === "CO" ? "Colombia" : t("Estados Unidos", "United States")}</b></div>
                 <div className="flex justify-between"><span>{t("Importe", "Amount")}</span><b data-testid="order-amount">{order.label}</b></div>
                 <div className="flex justify-between"><span>{t("Comercio receptor", "Merchant")}</span><b>{__t("Octopus Vision Company (OVC)")}</b></div>

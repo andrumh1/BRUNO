@@ -1,3 +1,4 @@
+import CardPlacesBar from "@/components/cards/CardPlacesBar";
 import React, { useState, useEffect, useCallback } from "react";
 import { useShareHit } from "@/lib/shareStats";
 import { saveToDevice } from "@/native/files";
@@ -42,6 +43,13 @@ const ViewCardPage = () => {
   const [cardLang, setCardLang] = useState(() => detectCardLang());
   const [langOpen, setLangOpen] = useState(false);
   const [card, setCard] = useState(null);
+  // Invitación con enlace personal (?inv=…): saludo con el nombre del invitado y confirmación sin cuenta
+  const [inviteGuest, setInviteGuest] = useState(null);
+  useEffect(() => {
+    const tok = new URLSearchParams(window.location.search).get("inv");
+    if (!tok) return;
+    axios.get(`${process.env.REACT_APP_BACKEND_URL}/api/card-invites/open/${encodeURIComponent(tok)}`).then((r) => setInviteGuest({ ...r.data.guest, token: tok })).catch(() => {});
+  }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showQR, setShowQR] = useState(false);
@@ -172,7 +180,7 @@ const ViewCardPage = () => {
   const lightCard = ["color", "gradient"].includes(baseDesign.background.type) && luminance(baseDesign.background.color) > 0.6;
   const darkOnDark = !lightCard && ["color", "gradient"].includes(baseDesign.background.type) && luminance(baseDesign.colors?.text) < 0.4;
   const design = isDark && lightCard
-    ? deepMerge(baseDesign, { background: { color: "#474747", color2: "#2f2f2f" }, colors: { text: "#F9F1EA" } })
+    ? deepMerge(baseDesign, { background: { color: "#333333", color2: "#2f2f2f" }, colors: { text: "#F9F1EA" } })
     : darkOnDark ? deepMerge(baseDesign, { colors: { text: "#F9F1EA" } }) : baseDesign;
   const bg = design.background.color;
   // Acento propio de la tarjeta (solo en esta página; el acento global de la app no cambia)
@@ -209,6 +217,16 @@ const ViewCardPage = () => {
             {isOwner && (
               <Button size="sm" onClick={() => navigate(`/cards/${cardId}/edit`)} data-testid="card-edit-btn" className="h-11 rounded-full px-4 shadow-sm shrink-0">
                 <Pencil className="w-4 h-4 mr-1.5" /> {__t("Editar")}
+              </Button>
+            )}
+            {isOwner && card.card_type === "evento" && (
+              <Button size="sm" onClick={() => navigate(`/cards/${cardId}/publish`)} data-testid="card-publish-event-btn" className="h-11 rounded-full px-4 shadow-sm shrink-0 bg-[#FF7000] hover:bg-[#FF7000]/90 text-white">
+                {__t("Publicar")}
+              </Button>
+            )}
+            {isOwner && card.card_type === "invitacion" && (
+              <Button size="sm" onClick={() => navigate(`/cards/${cardId}/invites`)} data-testid="card-invites-btn" className="h-11 rounded-full px-4 shadow-sm shrink-0 bg-[#FF7000] hover:bg-[#FF7000]/90 text-white">
+                {__t("Enviar")}
               </Button>
             )}
             {isOwner && (
@@ -252,7 +270,8 @@ const ViewCardPage = () => {
           </div>
         )}
         {!isOwner && !card.is_example && <VisitorLanguageHint />}
-        <CardRenderer lang={card.is_example ? undefined : cardLang} data={card} design={design} cardId={cardId} onChat={card.is_example ? () => window.dispatchEvent(new CustomEvent("bruno:example-action", { detail: { label: __t("Chat"), href: "chat" } })) : card.user_id && (!user || card.user_id !== user.id) ? handleStartChat : null} className="lg:rounded-3xl" />
+        <CardRenderer intro lang={card.is_example ? undefined : cardLang} data={inviteGuest ? { ...card, __guest: inviteGuest } : card} design={design} cardId={cardId} onChat={card.is_example ? () => window.dispatchEvent(new CustomEvent("bruno:example-action", { detail: { label: __t("Chat"), href: "chat" } })) : card.user_id && (!user || card.user_id !== user.id) ? handleStartChat : null} className="lg:rounded-3xl" />
+        {!card.is_example && <CardPlacesBar cardId={cardId} card={card} />}
         {!card.is_example && card.is_public !== false && (
           <section className="mt-6 rounded-2xl border border-border/60 bg-card/70 p-4" data-testid="card-comments-section">
             <h3 className="font-semibold mb-3 inline-flex items-center gap-2"><MessageCircle className="w-4 h-4 text-primary" /> {__t("Comentarios")}</h3>
@@ -293,7 +312,7 @@ const ViewCardPage = () => {
           <Button variant="outline" size="sm" onClick={() => setShareSheet(true)} data-testid="card-share-image-btn" className="border-primary/40 text-primary hover:bg-primary/10" title={__t("Historia 9:16 o cuadrada 1:1 · Instagram, WhatsApp, Facebook, TikTok, LinkedIn")}>
             <ImageDown className="w-3.5 h-3.5 mr-1.5" /> {__t("Imagen para redes")}
           </Button>
-          <ShareImageSheet open={shareSheet} onClose={() => setShareSheet(false)} title={__t("Imagen de tu tarjeta")} defaultColor={card.background_color || "#FF6A00"} defaultPhrase={card.description || ""} render={renderShareImage} kind="card" formats={CARD_SHARE_FORMATS} />
+          <ShareImageSheet open={shareSheet} onClose={() => setShareSheet(false)} title={__t("Imagen de tu tarjeta")} defaultColor={card.background_color || "#FF7000"} defaultPhrase={card.description || ""} render={renderShareImage} kind="card" formats={CARD_SHARE_FORMATS} />
           {isOwner && (
             <Button size="sm" onClick={() => navigate(`/cards/${cardId}/transfer`)} className="rounded-full" data-testid="card-transfer-nfc-cta">
               <Nfc className="w-3.5 h-3.5 mr-1.5" /> {__t("Transferir por contacto")}
@@ -328,7 +347,7 @@ const ViewCardPage = () => {
                 <div className="mb-3 space-y-2" data-testid="qr-destination">
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{__t("Destino del QR")}</p>
                   <button type="button" onClick={() => fetchQRCode("card")} className={`w-full flex items-center gap-3 rounded-xl border-2 p-2.5 text-left ${qrDest === "card" ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"}`} data-testid="qr-dest-card" aria-pressed={qrDest === "card"}>
-                    <span className="w-9 h-9 rounded-lg grid place-items-center text-white font-bold overflow-hidden shrink-0" style={{ backgroundColor: card.background_color || "#FF6A00" }}>{card.avatar_url ? <img src={card.avatar_url} alt="" className="w-full h-full object-cover" /> : (card.title?.charAt(0) || "B")}</span>
+                    <span className="w-9 h-9 rounded-lg grid place-items-center text-white font-bold overflow-hidden shrink-0" style={{ backgroundColor: card.background_color || "#FF7000" }}>{card.avatar_url ? <img src={card.avatar_url} alt="" className="w-full h-full object-cover" /> : (card.title?.charAt(0) || "B")}</span>
                     <span className="flex-1 min-w-0"><span className="block text-sm font-medium truncate">{__t("Esta tarjeta")} · {card.title}</span></span>
                   </button>
                   <AntesalaDestination cards={myCards} selected={qrDest !== "card" ? qrDest : null} onSelect={(id) => fetchQRCode(id)} compact testid="qr-dest-antesala" />

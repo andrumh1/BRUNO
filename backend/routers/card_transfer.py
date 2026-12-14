@@ -10,6 +10,7 @@ import secrets
 import logging
 
 import qrcode
+from pydantic import BaseModel
 
 import sys
 sys.path.insert(0, '/app/backend')
@@ -58,6 +59,59 @@ async def create_transfer_token(card_id: str, current_user: User = Depends(get_c
     await db.card_transfers.insert_one(dict(doc))
     return {"token": token, "url": url, "expires_at": doc["expires_at"], "ttl_seconds": TOKEN_TTL_MIN * 60,
             "qr_code": _qr_data_url(url, card.get("background_color"))}
+
+
+# ───────────── «Recibir»: buzón de un solo uso ─────────────
+# El que RECIBE abre un buzón y lo muestra como QR o lo emite por NFC (Android). El que ENVÍA (iPhone o Android)
+# lee ese enlace con un toque o la cámara y le «empuja» su tarjeta. Así funciona iPhone → Android (el iPhone no
+# puede emitir NFC, pero sí leer) e iPhone → iPhone por QR.
+INBOX_TTL_MIN = 10
+
+
+@router.post("/transfer/inbox")
+async def open_inbox(current_user: User = Depends(get_current_user)):
+    now = datetime.now(timezone.utc)
+    token = secrets.token_urlsafe(6)
+    url = f"{_frontend_url()}/rx/{token}"
+    doc = {"token": token, "user_id": current_user.id, "created_at": now.isoformat(),
+           "expires_at": (now + timedelta(minutes=INBOX_TTL_MIN)).isoformat(), "deliveries": []}
+    await db.transfer_inbox.insert_one(dict(doc))
+    return {"token": token, "url": url, "expires_at": doc["expires_at"], "ttl_seconds": INBOX_TTL_MIN * 60,
+            "qr_code": _qr_data_url(url, "#FF7000")}
+
+
+@router.get("/transfer/inbox/{token}")
+async def get_inbox(token: str, current_user: User = Depends(get_current_user)):
+    ib = await db.transfer_inbox.find_one({"token": token}, {"_id": 0})
+    if not ib:
+        raise HTTPException(status_code=404, detail="Este enlace para recibir ya no existe")
+    expired = ib["expires_at"] <= datetime.now(timezone.utc).isoformat()
+    mine = ib["user_id"] == current_user.id
+    out = {"token": token, "expired": expired, "expires_at": ib["expires_at"], "mine": mine,
+           "receiver": await _sender_brief(ib["user_id"])}
+    if mine:
+        out["deliveries"] = ib.get("deliveries") or []
+    return out
+
+
+class _Push(BaseModel):
+    card_id: str
+
+
+@router.post("/transfer/inbox/{token}/push")
+async def push_to_inbox(token: str, body: _Push, current_user: User = Depends(get_current_user)):
+    ib = await db.transfer_inbox.find_one({"token": token}, {"_id": 0})
+    if not ib:
+        raise HTTPException(status_code=404, detail="Este enlace para recibir ya no existe")
+    if ib["expires_at"] <= datetime.now(timezone.utc).isoformat():
+        raise HTTPException(status_code=410, detail="Pide a la otra persona que vuelva a abrir «Recibir»")
+    if ib["user_id"] == current_user.id:
+        raise HTTPException(status_code=400, detail="Este es tu propio teléfono: acércalo al de la otra persona")
+    created = await create_transfer_token(body.card_id, current_user)  # valida que la tarjeta sea tuya
+    d = {"transfer_token": created["token"], "url": created["url"], "card_id": body.card_id,
+         "from": await _sender_brief(current_user.id), "at": datetime.now(timezone.utc).isoformat()}
+    await db.transfer_inbox.update_one({"token": token}, {"$push": {"deliveries": d}})
+    return {"ok": True, "transfer_token": created["token"], "receiver": await _sender_brief(ib["user_id"])}
 
 
 @router.get("/transfer/{token}")

@@ -14,7 +14,7 @@ const STYLE = {
 
 const amt = (earn, ev, fallback) => earn?.[ev]?.amount ?? fallback;
 
-const buildGuide = (config, creatorPct) => {
+export const buildGuide = (config, creatorPct) => {
   const earn = config?.earn || {};
   const perUsd = config?.rates?.a_per_usd || 100;
   const discount = config?.marketplace_b_discount_pct ?? 20;
@@ -44,7 +44,7 @@ const buildGuide = (config, creatorPct) => {
   ];
 };
 
-const RULES = (config) => [
+export const RULES = (config) => [
   __t("Una view es válida cuando ves al menos el 50 % del video; cuenta una por persona cada 30 min."),
   __t("Los topes diarios se reinician a las {reset}.", { reset: config?.day_reset || "00:00 UTC" }),
   __t("Las transferencias llegan en la misma moneda que envías: Plata llega como Plata, Bronce como Bronce."),

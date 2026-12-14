@@ -97,6 +97,10 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <service
+            android:name=".screen.ScreenCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
     </application>
 
     <!-- Visibilidad de paquetes (Android 11+): saber si hay navegador / Custom Tabs para el login con Google -->
@@ -119,6 +123,10 @@
     <!-- Cámara y micrófono: reels, historias, llamadas, lives, notas de voz, BRUNO IA por voz -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- B-Gamer · grabación de pantalla (MediaProjection en servicio en primer plano) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- GPS: mapa, tarjetas de lugares, ubicación compartida -->

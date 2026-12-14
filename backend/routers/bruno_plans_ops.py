@@ -141,6 +141,7 @@ async def _create_card_a(o: dict, f: dict, operator: User, customer: dict) -> st
 async def _create_store_b(o: dict, f: dict, customer: dict) -> tuple:
     from routers.mall import _slug, _unique_handle
     from services import mall as M
+    from routers.bruno_plans import PLANS
     kind = STORE_KIND.get(f.get("store_type"), "products")
     logo = await _public_url(o, f.get("logo"), f"bruno/mall/{customer['id']}")
     slug = _slug(f["store_name"])
@@ -157,7 +158,7 @@ async def _create_store_b(o: dict, f: dict, customer: dict) -> tuple:
              "contact": {"phone": f["owner"].get("phone") or None, "email": f["owner"].get("email") or o["email"]}, "payment_methods": pays or ["bruno"],
              "design": M.validate_design({"preset": f.get("template") or "classic", "accent": f.get("accent") or "#FF6A00"}), "collections": [], "featured_ids": [],
              "is_confirmed": False, "confirmation": {"status": "none"}, "followers_count": 0, "status": "active", "free": mine == 0, "fee_paid": True, "fee_minor": 0,
-             "plan_order_id": o["id"], "is_test": False, "created_at": ts, "updated_at": ts}
+             "plan_order_id": o["id"], "store_3d": bool(PLANS.get(o.get("plan"), {}).get("store_3d")), "is_test": False, "created_at": ts, "updated_at": ts}
     if kind == "services":
         store["delivery_coverage"] = f.get("coverage_zone") or None
     if kind == "restaurant":

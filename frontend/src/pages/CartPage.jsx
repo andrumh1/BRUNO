@@ -1,8 +1,9 @@
+import { canBuyDigitalHere } from "@/lib/storePolicy";
 import React, { useCallback, useEffect, useState } from "react";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Truck, MessageCircle, AlertTriangle, Lock, Package, Store, Bike, UtensilsCrossed, ExternalLink, Coins } from "lucide-react";
+import { ArrowLeft, Trash2, Plus, Minus, ShoppingBag, Truck, MessageCircle, AlertTriangle, Lock, Package, Store, Bike, UtensilsCrossed, ExternalLink, Coins, Download } from "lucide-react";
 import { ConfirmedBadge } from "@/components/mall/ConfirmedBadge";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -127,13 +128,15 @@ const CartPage = () => {
   const closedGroups = (summary?.groups || []).filter((g) => g.type === "restaurant" && g.store.is_open === false);
   const restInvalid = (summary?.groups || []).some((g) => g.type === "restaurant" && ((delivery[g.key] || "").startsWith("delivery") ? (!zoneOf(g) || Number(zoneOf(g).min_order || 0) > g.subtotal) : delivery[g.key] !== "pickup"));
   const hardProblems = (summary?.problems || []).filter((p) => !p.soft);
-  const blocked = !summary || summary.groups.length === 0 || hardProblems.length > 0 || closedGroups.length > 0 || restInvalid || summary.groups.some((g) => !g.seller_ready) || (needsAddress && (!address.name || !address.line1 || !address.city || !address.country)) || (payWith === "octo_a" && !oroEnough);
+  const digitalBlocked = !canBuyDigitalHere() && !!summary?.groups?.some((g) => g.type === "digital");
+  const blocked = digitalBlocked || !summary || summary.groups.length === 0 || hardProblems.length > 0 || closedGroups.length > 0 || restInvalid || summary.groups.some((g) => !g.seller_ready) || (needsAddress && (!address.name || !address.line1 || !address.city || !address.country)) || (payWith === "octo_a" && !oroEnough);
 
   const checkout = async () => {
     setProcessing(true);
     try {
       const r = await axios.post(`${API}/marketplace/checkout`, { origin_url: window.location.origin, delivery, address: needsAddress ? address : null, pay_with: payWith, octo_b: bApplied }, { headers });
       if (r.data.paid) { brunoToast.success(__t("Pedido pagado con Octo Oro")); navigate(`/payment/success?kind=marketplace_order&ref=${r.data.order_id}&paid=octo`); return; }
+      if (!r.data.checkout_url) { brunoToast.error(process.env.REACT_APP_DEMO === "1" ? __t("Demo: aquí se abre el pago seguro con tarjeta (Stripe). En la demo no se cobran pagos reales.") : __t("No se pudo abrir el pago seguro. Intenta de nuevo.")); setProcessing(false); return; }
       openCheckout(r.data.checkout_url);
     } catch (e) {
       const d = e?.response?.data?.detail;
@@ -180,7 +183,7 @@ const CartPage = () => {
                   ) : <div className="w-8 h-8 rounded-full bg-primary/10 grid place-items-center"><Store className="w-4 h-4 text-primary" /></div>}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold flex items-center gap-1.5 min-w-0"><span className="truncate">{g.type === "restaurant" ? g.store.name : g.seller.name}</span>{g.type === "restaurant" && <ConfirmedBadge store={g.store} size="icon" />}</p>
-                    <p className="text-[11px] text-muted-foreground">{g.type === "restaurant" ? <>{__t("Restaurante")} · {g.store.is_open === false ? <span className="font-bold text-amber-700">{__t("CERRADO ahora")}</span> : g.store.is_open ? <span className="font-bold text-emerald-600">{__t("ABIERTO")}</span> : ""}</> : g.seller.username ? `@${g.seller.username}` : ""}</p>
+                    <p className="text-[11px] text-muted-foreground">{g.type === "digital" ? <span className="font-semibold text-primary" data-testid={`cart-digital-label-${g.seller_id}`}>{__t("Productos digitales · acceso después del pago")}</span> : g.type !== "restaurant" && summary.groups.some((x) => x.type === "digital" && x.seller_id === g.seller_id) ? <>{__t("Productos físicos · envío o entrega")}{g.seller.username ? ` · @${g.seller.username}` : ""}</> : g.type === "restaurant" ? <>{__t("Restaurante")} · {g.store.is_open === false ? <span className="font-bold text-amber-700">{__t("CERRADO ahora")}</span> : g.store.is_open ? <span className="font-bold text-emerald-600">{__t("ABIERTO")}</span> : ""}</> : g.seller.username ? `@${g.seller.username}` : ""}</p>
                   </div>
                   {!g.seller_ready && <span className="text-[10px] font-semibold rounded-full bg-amber-500/15 text-amber-700 px-2 py-0.5" data-testid={`seller-not-ready-${g.seller_id}`}>{__t("Cobros no activados")}</span>}
                 </div>
@@ -189,13 +192,27 @@ const CartPage = () => {
                     <Link to={`/mall/p/${it.product_id}`} className="shrink-0">{it.image ? <img src={it.image} alt="" className="w-14 h-14 rounded-xl object-cover" /> : <div className="w-14 h-14 rounded-xl bg-muted grid place-items-center"><Package className="w-5 h-5 text-muted-foreground" /></div>}</Link>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{it.title}{it.variant_label && <span className="text-muted-foreground font-normal" data-testid={`cart-item-variant-${it.product_id}`}> · {it.variant_label}</span>}</p>
-                      <p className="text-xs text-muted-foreground">{fmtMoney(it.price, g.currency)} c/u{it.stock != null && ` · ${it.stock} disp.`}{it.fulfillment?.mode === "prepared" && ` · se prepara en ${it.fulfillment.preparation_days} d.`}</p>
-                      <QtyControl item={it} onChange={(q) => setQty(it.product_id, q, it.variant_id)} onRemove={() => remove(it.product_id, it.variant_id)} />
+                      {it.product_kind === "digital" ? (
+                        <>
+                          <p className="text-xs text-muted-foreground">{fmtMoney(it.price, g.currency)}{it.digital_format ? ` · ${it.digital_format}` : ""}</p>
+                          {it.digital_includes && <p className="text-[11px] text-muted-foreground line-clamp-2">{__t("Recibes")}: {it.digital_includes}</p>}
+                          <button type="button" onClick={() => remove(it.product_id, it.variant_id)} className="mt-1 text-[11px] text-destructive inline-flex items-center gap-1" data-testid={`cart-remove-${it.product_id}`}><Trash2 className="w-3 h-3" /> {__t("Quitar")}</button>
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-xs text-muted-foreground">{fmtMoney(it.price, g.currency)} c/u{it.stock != null && ` · ${it.stock} disp.`}{it.fulfillment?.mode === "prepared" && ` · se prepara en ${it.fulfillment.preparation_days} d.`}</p>
+                          <QtyControl item={it} onChange={(q) => setQty(it.product_id, q, it.variant_id)} onRemove={() => remove(it.product_id, it.variant_id)} />
+                        </>
+                      )}
                     </div>
                     <p className="text-sm font-bold tabular-nums">{fmtMoney(it.subtotal, g.currency)}</p>
                   </div>
                 ))}
-                {g.type === "restaurant" ? <RestaurantPicker group={g} value={delivery[g.key]} onChange={(v) => setDelivery({ ...delivery, [g.key]: v })} /> : <DeliveryPicker group={g} value={delivery[g.key]} onChange={(v) => setDelivery({ ...delivery, [g.key]: v })} />}
+                {g.type === "digital" && !canBuyDigitalHere() ? (
+                  <p className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-2.5 text-xs" data-testid={`cart-digital-not-in-app-${g.seller_id}`}>{__t("Los productos digitales no se pueden comprar en la app. Quítalos para pagar lo demás.")}</p>
+                ) : g.type === "digital" ? (
+                  <p className="rounded-xl bg-primary/5 border border-primary/20 p-2.5 text-xs flex items-center gap-2" data-testid={`cart-digital-access-${g.seller_id}`}><Download className="w-3.5 h-3.5 text-primary shrink-0" />{__t("Sin envío: recibes el acceso o la descarga en tus pedidos cuando se confirme el pago.")}</p>
+                ) : g.type === "restaurant" ? <RestaurantPicker group={g} value={delivery[g.key]} onChange={(v) => setDelivery({ ...delivery, [g.key]: v })} /> : <DeliveryPicker group={g} value={delivery[g.key]} onChange={(v) => setDelivery({ ...delivery, [g.key]: v })} />}
                 {g.type === "restaurant" && g.store.is_open === false && <p className="text-[11px] text-amber-700" data-testid={`rest-closed-${g.store.id}`}>{__t("Este restaurante está cerrado ahora: puedes dejar los platos en el carrito y pedir cuando abra.")}{g.store.special_today?.note ? ` (${g.store.special_today.note})` : ""}</p>}
                 {!g.seller_ready && <p className="text-[11px] text-amber-700" data-testid={`seller-not-ready-msg-${g.seller_id}`}>{__t("Este vendedor aún no completó su cuenta de cobros en BRUNO. No podemos cobrarle en su nombre: quita sus productos o escríbele por chat.")}</p>}
               </section>

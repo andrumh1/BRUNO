@@ -7,6 +7,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import axios from "axios";
 import {
   ArrowLeft,
@@ -80,6 +81,11 @@ const NewProductPage = () => {
     preparation_days: "",
     sale_type: "one_time",
     subscription_interval: "month",
+    // B-Mall · físico o digital
+    product_kind: "physical",
+    digital_format: "",
+    digital_access: "download",
+    digital_includes: "",
     // MALL
     listing_type: "product",
     store_id: null,
@@ -103,6 +109,8 @@ const NewProductPage = () => {
   const isRestaurant = currentStore?.kind === "restaurant";
   const lt = formData.listing_type;
   const isProduct = lt === "product";
+  const isDigital = isProduct && formData.product_kind === "digital";
+  const isPhysical = isProduct && !isDigital;
   useEffect(() => {
     const pre = searchParams.get("store");
     if (!isEdit && pre && myStores.length && !formData.store_id) {
@@ -139,6 +147,7 @@ const NewProductPage = () => {
           sale_type: p.sale_type || "one_time", subscription_interval: p.subscription_interval || "month",
           listing_type: p.listing_type || "product", store_id: p.store_id || null, collection_id: p.collection_id || null, subcategory: p.subcategory || "",
           price_from: !!p.price_from, coverage_zone: p.coverage_zone || "", eta: p.eta || "", rental_period: p.rental_period || "", deposit: p.deposit != null ? String(p.deposit) : "", availability: p.availability || "",
+          product_kind: p.product_kind || "physical", digital_format: p.digital_format || "", digital_access: p.digital_access || "download", digital_includes: p.digital_includes || "",
           location_city: p.location_city || "", location_country: p.location_country || "", ingredients: p.ingredients || "", prep_minutes: p.prep_minutes != null ? String(p.prep_minutes) : "", available_today: p.available_today !== false,
         }));
       } catch {
@@ -217,9 +226,10 @@ const NewProductPage = () => {
     if (!formData.description.trim()) newErrors.description = "Descripción requerida";
     if (!formData.price || parseFloat(formData.price) <= 0) newErrors.price = "Precio inválido";
     if (!formData.category) newErrors.category = "Categoría requerida";
-    if (formData.images.length === 0) newErrors.images = "Agrega al menos una imagen";
+    if (formData.images.length === 0 && !isDigital) newErrors.images = "Agrega al menos una imagen";
+    if (isDigital && !formData.digital_includes.trim()) newErrors.digital_includes = "Indica qué recibe el cliente";
     if (formData.delivery_mode === "prepared" && !(parseInt(formData.preparation_days) >= 1)) newErrors.preparation_days = "Indica los días de preparación";
-    if (lt === "product" && formData.stock === "") newErrors.stock = "Indica el stock disponible";
+    if (isPhysical && formData.stock === "") newErrors.stock = "Indica el stock disponible";
     if (lt === "service") { if (!formData.coverage_zone.trim()) newErrors.coverage_zone = "Indica la zona de cobertura"; if (!formData.eta.trim()) newErrors.eta = "Indica el tiempo estimado"; }
     if (lt === "rental") { if (!formData.rental_period) newErrors.rental_period = "Elige día o mes"; if (!formData.availability.trim()) newErrors.availability = "Indica la disponibilidad"; if (!formData.location.trim() && !formData.location_city.trim()) newErrors.location = "La ubicación es obligatoria en arriendos"; }
     if (lt === "dish") { if (!(parseInt(formData.prep_minutes) >= 1)) newErrors.prep_minutes = "Indica los minutos de preparación"; if (!formData.store_id) newErrors.store = "Un plato debe publicarse en tu restaurante"; }
@@ -277,15 +287,21 @@ const NewProductPage = () => {
         available_today: lt === "dish" ? formData.available_today !== false : null,
       };
       if (lt !== "product") { productData.stock = null; productData.shipping_available = false; productData.shipping_cost = null; }
+      productData.product_kind = isDigital ? "digital" : "physical";
+      if (isDigital) {
+        Object.assign(productData, { stock: null, shipping_available: false, shipping_cost: null, chat_delivery: false, condition: "new", colors: [], sizes: [], variants: [],
+          digital_format: formData.digital_format.trim() || null, digital_access: formData.digital_access, digital_includes: formData.digital_includes.trim() });
+      }
       
       if (isEdit) {
         await axios.put(`${API}/marketplace/products/${productId}`, productData, { headers: { Authorization: `Bearer ${token}` } });
-        navigate(`/mall/p/${productId}`);
+        navigate(searchParams.get("return") === "mall3d" && formData.store_id ? `/mall?store=${formData.store_id}&enter=1` : `/mall/p/${productId}`);
       } else {
         const r = await axios.post(`${API}/marketplace/products`, productData, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        navigate(r.data?.store_id ? `/mall/store/${r.data.store_id}` : r.data?.id ? `/mall/p/${r.data.id}` : '/mall/my-products');
+        if (searchParams.get("return") === "mall3d" && r.data?.store_id) navigate(`/mall?store=${r.data.store_id}&enter=1`);
+        else navigate(r.data?.store_id ? `/mall/store/${r.data.store_id}` : r.data?.id ? `/mall/p/${r.data.id}` : '/mall/my-products');
       }
     } catch (error) {
       const d = error.response?.data?.detail;
@@ -312,7 +328,10 @@ const NewProductPage = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="max-w-2xl mx-auto px-4 py-6 space-y-6">
-        <StorePicker form={formData} setForm={setFormData} stores={myStores} errors={errors} />
+        {/* «Producto suelto» (desde el «+»): no va dentro de ninguna tienda; en el B-Mall 3D se ve en los estantes de las esquinas */}
+        {!isEdit && searchParams.get("loose") === "1" ? (
+          <div className="p-4 bg-muted/50 rounded-xl text-sm" data-testid="loose-note"><b className="block mb-0.5">{__t("Producto suelto")}</b><span className="text-muted-foreground">{__t("Se publica fuera de cualquier tienda: aparece en el Mall y en los estantes esquineros del B-Mall 3D.")}</span></div>
+        ) : <StorePicker form={formData} setForm={setFormData} stores={myStores} errors={errors} />}
         <ListingTypeSelector form={formData} setForm={setFormData} isRestaurant={isRestaurant} />
         {/* Images */}
         <div>
@@ -464,8 +483,43 @@ const NewProductPage = () => {
 
         <ListingTypeFields form={formData} setForm={setFormData} errors={errors} />
 
+        {/* B-Mall · físico o digital: una tienda puede vender los dos tipos */}
+        {isProduct && <div data-testid="product-kind">
+          <label className="text-sm font-medium mb-2 block">{__t("Tipo de producto")}</label>
+          <div className="grid grid-cols-2 gap-2">
+            {[["physical", __t("Físico"), __t("Se envía o se entrega")], ["digital", __t("Digital"), __t("Descarga, enlace o licencia")]].map(([k, t, d]) => (
+              <button key={k} type="button" onClick={() => setFormData({ ...formData, product_kind: k })} data-testid={`product-kind-${k}`}
+                className={`text-left p-3 rounded-xl border transition-colors ${formData.product_kind === k ? "border-primary bg-primary/10" : "border-border hover:bg-muted"}`}>
+                <span className="block font-semibold">{t}</span>
+                <span className="block text-xs text-muted-foreground">{d}</span>
+              </button>
+            ))}
+          </div>
+        </div>}
+        {isDigital && <div className="p-4 bg-muted/50 rounded-xl space-y-3" data-testid="digital-fields">
+          <div>
+            <label className="text-sm font-medium mb-1 block">{__t("Formato")}</label>
+            <Input value={formData.digital_format} onChange={(e) => setFormData({ ...formData, digital_format: e.target.value })} placeholder="PDF · SVG · ZIP" maxLength={80} />
+          </div>
+          <div>
+            <label className="text-sm font-medium mb-1 block">{__t("Cómo accede el cliente")}</label>
+            <select value={formData.digital_access} onChange={(e) => setFormData({ ...formData, digital_access: e.target.value })} className="w-full h-11 rounded-xl border border-input bg-background px-3">
+              <option value="download">{__t("Descarga inmediata")}</option>
+              <option value="link">{__t("Enlace de acceso")}</option>
+              <option value="license">{__t("Clave de licencia")}</option>
+              <option value="code">{__t("Código de acceso")}</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-sm font-medium mb-1 block">{__t("Qué recibe el cliente")} <span className="text-red-500">*</span></label>
+            <Textarea value={formData.digital_includes} onChange={(e) => setFormData({ ...formData, digital_includes: e.target.value })} placeholder={__t("Ej.: plantillas editables, guía de marca en PDF y licencia comercial")} maxLength={400} rows={3} />
+            {errors.digital_includes && <p className="text-sm text-red-500 mt-1">{errors.digital_includes}</p>}
+          </div>
+          <p className="text-xs text-muted-foreground">{__t("Sin imagen, BRUNO crea una portada con el nombre del producto para la repisa.")}</p>
+        </div>}
+
         {/* Condition */}
-        {isProduct && <div>
+        {isPhysical && <div>
           <label className="text-sm font-medium mb-2 block">{__t("Condición")}</label>
           <div className="flex gap-2">
             {CONDITIONS.map(cond => (
@@ -521,7 +575,7 @@ const NewProductPage = () => {
         </div>
 
         {/* Shipping */}
-        {isProduct && <div className="p-4 bg-muted/50 rounded-xl space-y-4">
+        {isPhysical && <div className="p-4 bg-muted/50 rounded-xl space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Truck className="w-5 h-5 text-muted-foreground" />
@@ -549,7 +603,7 @@ const NewProductPage = () => {
                   type="number"
                   value={formData.shipping_cost}
                   onChange={(e) => setFormData({ ...formData, shipping_cost: e.target.value })}
-                  placeholder="0.00 (dejar vacío si es gratis)"
+                  placeholder={__t("0.00 (dejar vacío si es gratis)")}
                   className="pl-9"
                   step="0.01"
                   min="0"
@@ -577,7 +631,7 @@ const NewProductPage = () => {
         </div>}
 
         {/* Stock */}
-        {isProduct && <div>
+        {isPhysical && <div>
           <label className="text-sm font-medium mb-2 block">
             {__t("Stock disponible")} <span className="text-red-500">*</span>
           </label>
@@ -593,7 +647,7 @@ const NewProductPage = () => {
         </div>}
 
         {/* Options, fulfillment timing, sale type */}
-        {isProduct && <ProductOptionsEditor form={formData} setForm={setFormData} />}
+        {isPhysical && <ProductOptionsEditor form={formData} setForm={setFormData} />}
         {errors.preparation_days && <p className="text-xs text-destructive -mt-3">{errors.preparation_days}</p>}
 
         {/* Tags */}

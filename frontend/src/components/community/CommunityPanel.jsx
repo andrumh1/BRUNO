@@ -18,6 +18,7 @@ export function CommunityPanel({ userId, isFollowing, refreshKey = 0 }) {
     axios.get(`${API}/community/profile/${userId}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }).then((r) => setInfo(r.data)).catch(() => setInfo(null));
   }, [userId, token, isFollowing, refreshKey]);
   if (!info || !token) return null;
+  const badges = Array.isArray(info.viewer_badges) ? info.viewer_badges : [];
   const rel = info.relationship || {};
   const yearsI = rel.i_follow?.years || 0;
   const yearsMe = rel.follows_me?.years || 0;
@@ -28,15 +29,15 @@ export function CommunityPanel({ userId, isFollowing, refreshKey = 0 }) {
       brunoToast.success(r.data.close_friend ? __t("Añadido a tus amigos cercanos") : __t("Quitado de tus amigos cercanos"));
     } catch (e) { brunoToast.error(e?.response?.data?.detail || __t("No se pudo actualizar")); }
   };
-  const show = isFollowing || info.viewer_badges.length || info.i_am_close_friend || yearsMe || info.in_my_close_friends;
+  const show = isFollowing || badges.length || info.i_am_close_friend || yearsMe || info.in_my_close_friends;
   if (!show) return null;
   return (
     <div className="mb-3 rounded-2xl border border-border/60 bg-card/60 px-3 py-2.5 space-y-1.5" data-testid="community-panel">
       <div className="flex items-center gap-2 flex-wrap">
         <Users className="w-4 h-4 text-primary" />
         <span className="text-xs font-semibold">{__t("Tu lugar en esta comunidad")}</span>
-        <CommunityBadges badges={info.viewer_badges} size="sm" max={4} testid="community-panel-badges" />
-        {!info.viewer_badges.length && isFollowing && <span className="text-[11px] text-muted-foreground" data-testid="community-panel-nobadge">{info.founder_slots_left > 0 ? `${__t("Seguidor")} · ${info.founder_slots_left} ${__t("plazas de fundador libres")}` : __t("Seguidor")}</span>}
+        <CommunityBadges badges={badges} size="sm" max={4} testid="community-panel-badges" />
+        {!badges.length && isFollowing && <span className="text-[11px] text-muted-foreground" data-testid="community-panel-nobadge">{info.founder_slots_left > 0 ? `${__t("Seguidor")} · ${info.founder_slots_left} ${__t("plazas de fundador libres")}` : __t("Seguidor")}</span>}
       </div>
       {(yearsI >= 1 || yearsMe >= 1) && (
         <p className="text-[11px] text-amber-700 dark:text-amber-300 inline-flex items-center gap-1" data-testid="community-panel-anniversary">

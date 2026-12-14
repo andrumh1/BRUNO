@@ -18,12 +18,34 @@ def normalize_username(value: str) -> str:
     return (value or "").strip().lstrip("@").lower()
 
 
+# Anti-suplantación (solo @ nuevos; los existentes no cambian): marcas oficiales disfrazadas con números o separadores
+# («brun0», «b.r.u.n.o») o combinadas con palabras de personal («bruno.soporte», «hive_oficial», «brunoapp»).
+_LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "9": "g"})
+_BRANDS = ("bruno", "brunocard", "hive", "octopus", "ovc", "piup", "deal", "meow")
+_STAFF = ("oficial", "official", "soporte", "support", "admin", "team", "equipo", "ayuda", "help", "seguridad", "security", "staff",
+          "verify", "verificado", "verified", "app", "card", "pagos", "payments", "octo", "wallet", "billetera", "mod", "moderador")
+
+
+def impersonates_brand(h: str) -> bool:
+    flat = h.translate(_LEET).replace(".", "").replace("_", "")
+    if flat in _BRANDS and h not in _BRANDS:
+        return True  # brun0, b.r.u.n.o, hive_ …
+    for b in _BRANDS:
+        if b in flat and flat != b:
+            rest = flat.replace(b, "", 1)
+            if any(rest.startswith(w) or rest.endswith(w) for w in _STAFF):
+                return True
+    return False
+
+
 def validate_username(value: str, email: Optional[str] = None) -> Optional[str]:
     """None si es válido; si no, el motivo: invalid | reserved. El @ oficial solo lo puede tomar el correo oficial."""
     h = normalize_username(value)
     if not USERNAME_RE.fullmatch(h) or ".." in h or h.endswith("."):
         return "invalid"
     if h in RESERVED and not (h == OFFICIAL_HANDLE and (email or "").strip().lower() == OFFICIAL_EMAIL):
+        return "reserved"
+    if impersonates_brand(h):
         return "reserved"
     return None
 

@@ -8,6 +8,7 @@ import UpcomingLives from "@/components/live/UpcomingLives";
 import { CategoryPills, useLiveCategories, CATEGORY_ICONS } from "@/components/live/CategoryKit";
 import { OfficialBadge } from "@/components/OfficialBadge";
 import { t as __t } from "@/contexts/LanguageContext";
+import { useDiscoverShelves, DiscoverProvider, ShelfSlot } from "@/components/discover/FeedShelves";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 const fmtWhen = (iso) => { try { return new Date(iso).toLocaleString(undefined, { weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch { return ""; } };
@@ -50,7 +51,12 @@ const Section = ({ icon: I, title, items, cats, empty, testid }) => (
   </section>
 );
 
-export default function LivesHub({ token, navigate: nav }) {
+export default function LivesHub(props) {
+  const discover = useDiscoverShelves("lives");
+  return <DiscoverProvider value={discover}><LivesHubInner {...props} /></DiscoverProvider>;
+}
+
+function LivesHubInner({ token, navigate: nav }) {
   const navigate = nav || useNavigate(); // eslint-disable-line react-hooks/rules-of-hooks
   const cats = useLiveCategories();
   const [scope, setScope] = useState("all"); // all | following | history
@@ -67,19 +73,21 @@ export default function LivesHub({ token, navigate: nav }) {
         if (scope === "following") {
           if (!token) { setData({ live: [], upcoming: [], past: [] }); return; }
           const r = await axios.get(`${API}/lives/following`, { headers });
-          const rows = (r.data || []).filter((l) => !category || l.category === category).filter((l) => !q || `${l.title} ${l.host_name}`.toLowerCase().includes(q.toLowerCase()));
+          const rows = (Array.isArray(r.data) ? r.data : []).filter((l) => !category || l.category === category).filter((l) => !q || `${l.title} ${l.host_name}`.toLowerCase().includes(q.toLowerCase()));
           if (alive) setData({ live: rows.filter((l) => l.status === "live"), upcoming: rows.filter((l) => l.status === "scheduled"), past: rows.filter((l) => l.status === "ended") });
           return;
         }
         if (scope === "history") {
           if (!token) { setData({ live: [], upcoming: [], past: [] }); return; }
           const r = await axios.get(`${API}/lives/history`, { headers });
-          const rows = (r.data || []).filter((l) => !category || l.category === category).filter((l) => !q || `${l.title} ${l.host_name}`.toLowerCase().includes(q.toLowerCase()));
+          const rows = (Array.isArray(r.data) ? r.data : []).filter((l) => !category || l.category === category).filter((l) => !q || `${l.title} ${l.host_name}`.toLowerCase().includes(q.toLowerCase()));
           if (alive) setData({ live: rows.filter((l) => l.status === "live"), upcoming: [], past: rows.filter((l) => l.status !== "live") });
           return;
         }
         const r = await axios.get(`${API}/lives/search`, { headers, params: { q: q || "", category: category || undefined } });
-        if (alive) setData(r.data);
+        const d = r.data || {};
+        const arr = (x) => (Array.isArray(x) ? x : []);
+        if (alive) setData({ ...d, live: arr(d.live), upcoming: arr(d.upcoming), past: arr(d.past) });
       } catch { if (alive) setData({ live: [], upcoming: [], past: [] }); }
     };
     const t = setTimeout(load, q ? 300 : 0);
@@ -116,7 +124,9 @@ export default function LivesHub({ token, navigate: nav }) {
         <>
           {(scope === "following" || scope === "history") && !token && <p className="text-white/60 text-sm text-center py-6" data-testid="lives-scope-login">{__t("Inicia sesión para ver esta lista.")}</p>}
           <Section icon={Radio} title={__t("En vivo ahora")} items={data.live} cats={cats} testid="lives-section-live" empty={scope === "history" ? __t("No estás en ningún live ahora.") : scope === "following" ? __t("Nadie de quienes sigues está en vivo ahora.") : <>{__t("Nadie está en vivo ahora.")} <button onClick={goLive} className="text-primary font-semibold underline" data-testid="lives-empty-go-live">{__t("¡Sé el primero!")}</button></>} />
+          {scope === "all" && <ShelfSlot slot={1} dark className="mb-4 text-white" />}
           {scope !== "history" && <Section icon={CalendarClock} title={__t("Próximos")} items={data.upcoming} cats={cats} testid="lives-section-upcoming" empty={__t("No hay lives programados todavía.")} />}
+          {scope === "all" && <ShelfSlot slot={0} count={2} dark className="mb-4 text-white" />}
           <Section icon={History} title={scope === "history" ? __t("Lives que viste") : __t("Anteriores")} items={data.past} cats={cats} testid="lives-section-past" empty={scope === "history" ? __t("Aún no has entrado a ningún live.") : __t("Aún no hay lives anteriores.")} />
         </>
       )}

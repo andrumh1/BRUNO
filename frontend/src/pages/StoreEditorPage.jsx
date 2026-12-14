@@ -125,6 +125,7 @@ export default function StoreEditorPage() {
       else {
         const r = await axios.post(`${API}/mall/stores`, body, H);
         if (r.data.payment_required) { brunoToast.info(__t("Tu tienda adicional cuesta $20: completa el pago para activarla")); navigate(`/mall/store/${r.data.id}/edit`); }
+        else if (new URLSearchParams(window.location.search).get("from") === "chooser") { brunoToast.success(__t("¡Tienda creada! Ahora agrega tus productos")); navigate("/mall?chooser=1"); } // vuelve al «+»: aparece la tienda con sus opciones
         else { brunoToast.success(__t("¡Tienda creada! Ahora agrega grupos y publicaciones")); navigate(`/mall/store/${r.data.id}/edit#collections`); }
       }
     } catch (err) { brunoToast.error(detail(err) || __t("No se pudo guardar la tienda")); } finally { setSaving(false); }
@@ -226,7 +227,7 @@ export default function StoreEditorPage() {
       {isEdit && (
         <div className="max-w-2xl mx-auto px-4 pb-10 space-y-6">
           <div className="rounded-2xl border p-4 flex items-center justify-between gap-3" data-testid="store-design-box">
-            <div className="text-sm"><p className="font-semibold flex items-center gap-1.5"><Palette className="w-4 h-4 text-primary" />{__t("Diseño del perfil y la tarjeta")}</p><p className="text-xs text-muted-foreground">{__t("Plantilla")}: <b className="capitalize">{store.design?.preset || "modern"}</b> · {__t("acento")} <span className="inline-block w-3 h-3 rounded-full align-middle border" style={{ backgroundColor: store.design?.accent || "#FF6A00" }} /></p></div>
+            <div className="text-sm"><p className="font-semibold flex items-center gap-1.5"><Palette className="w-4 h-4 text-primary" />{__t("Diseño del perfil y la tarjeta")}</p><p className="text-xs text-muted-foreground">{__t("Plantilla")}: <b className="capitalize">{store.design?.preset || "modern"}</b> · {__t("acento")} <span className="inline-block w-3 h-3 rounded-full align-middle border" style={{ backgroundColor: store.design?.accent || "#FF7000" }} /></p></div>
             <Button type="button" variant="outline" className="rounded-full shrink-0" onClick={() => navigate(`/mall/store/${storeId}/design`)} data-testid="store-design-link">{__t("Cambiar")}</Button>
           </div>
           <ConfirmationBox store={store} token={token} onChanged={loadStore} />
@@ -242,7 +243,7 @@ const ConfirmationBox = ({ store, token, onChanged }) => {
   const [busy, setBusy] = useState(false);
   const send = async () => {
     setBusy(true);
-    try { await axios.post(`${API}/mall/stores/${store.id}/confirmation`, { ...f, legal_name: f.legal_name || null, responsible: f.responsible || null, tax_id: f.tax_id || null, contact_phone: f.contact_phone || null, contact_email: f.contact_email || null, notes: f.notes || null }, { headers: { Authorization: `Bearer ${token}` } }); brunoToast.success(__t("Solicitud enviada: un admin de BRUNO la revisará")); onChanged(); }
+    try { await axios.post(`${API}/mall/stores/${store.id}/confirmation`, { ...f, legal_name: f.legal_name || null, responsible: f.responsible || null, tax_id: f.tax_id || null, contact_phone: f.contact_phone || null, contact_email: f.contact_email || null, notes: f.notes || null }, { headers: { Authorization: `Bearer ${token}` } }).then((r) => { brunoToast.success(r.data?.instant ? __t("¡Tienda confirmada al instante! Tu cuenta bancaria ya está verificada.") : __t("Solicitud enviada: un admin de BRUNO la revisará")); }); onChanged(); }
     catch (e) { brunoToast.error(detail(e) || __t("No se pudo enviar la solicitud")); } finally { setBusy(false); }
   };
   return (
@@ -254,6 +255,7 @@ const ConfirmationBox = ({ store, token, onChanged }) => {
       {c.status === "rejected" && c.review_note && <p className="text-xs rounded-lg bg-red-500/5 border border-red-400/40 p-2">{__t("Motivo")}: {c.review_note}</p>}
       {!store.is_confirmed && c.status !== "pending" && (
         <div className="space-y-2">
+          <a href="/earnings?activate=octo" className="block rounded-xl bg-[#FF7000]/10 border border-[#FF7000]/30 p-2.5 text-xs" data-testid="store-confirm-bank-hint">⚡ {__t("Con tu cuenta bancaria confirmada la insignia se aprueba al instante, sin esperar revisión, y cobras tus ventas directo a tu banco.")}</a>
           <div className="grid grid-cols-2 gap-2">
             {[["legal_name", "Nombre legal del negocio", "confirm-legal-name", ""], ["responsible", "Persona responsable", "confirm-responsible", ""], ["tax_id", "NIT / ID fiscal (opcional)", "confirm-tax-id", ""], ["contact_phone", "Teléfono de contacto", "confirm-phone", ""], ["address", "Dirección completa", "confirm-address", "col-span-2"], ["contact_email", "Correo de contacto", "confirm-email", "col-span-2"]].map(([k, label, tid, cls]) => (
               <label key={k} className={`block ${cls}`}><span className="text-[11px] text-muted-foreground mb-1 block">{__t(label)}</span><Input value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} placeholder={__t(label)} data-testid={tid} /></label>

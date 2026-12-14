@@ -28,11 +28,11 @@ export default function StoresDirectoryPage() {
   const f = { cuisine: sp.get("cuisine") || "", open_now: sp.get("open_now") === "1", delivery: sp.get("delivery") === "1", location: sp.get("location") || "", min_price: sp.get("min_price") || "", max_price: sp.get("max_price") || "" };
   const setP = (k, v) => { const n = new URLSearchParams(sp); if (v === "" || v === false || v === null) n.delete(k); else n.set(k, v === true ? "1" : v); setSp(n); };
   const isRest = kind === "restaurant";
-  useEffect(() => { axios.get(`${API}/mall/catalog`).then((r) => setCat(r.data)); }, []);
+  useEffect(() => { axios.get(`${API}/mall/catalog`).then((r) => setCat(r.data || {})).catch(() => setCat({})); }, []);
   useEffect(() => {
     setData(null);
     const params = { floor: floorSel || undefined, aisle: aisleSel || undefined, q: q || undefined, kind: kind || undefined, cuisine: f.cuisine || undefined, open_now: f.open_now || undefined, delivery: f.delivery || undefined, location: f.location || undefined, min_price: f.min_price || undefined, max_price: f.max_price || undefined, limit: 60 };
-    const t = setTimeout(() => axios.get(`${API}/mall/stores`, { params }).then((r) => { setData(r.data); if (r.data.building && !building) setBuilding(r.data.building); }).catch(() => setData({ stores: [], total: 0 })), 250);
+    const t = setTimeout(() => axios.get(`${API}/mall/stores`, { params }).then((r) => { setData(r.data); if (Array.isArray(r.data?.building) && !building) setBuilding(r.data.building); }).catch(() => setData({ stores: [], total: 0 })), 250);
     return () => clearTimeout(t);
   }, [q, sp]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -63,7 +63,7 @@ export default function StoresDirectoryPage() {
               <div className="flex gap-2 overflow-x-auto pb-1">
                 <Chip on={f.open_now} onClick={() => setP("open_now", !f.open_now)} testid="rest-filter-open">🟢 {__t("Abierto ahora")}</Chip>
                 <Chip on={f.delivery} onClick={() => setP("delivery", !f.delivery)} testid="rest-filter-delivery">🛵 {__t("Con domicilio")}</Chip>
-                <select value={f.cuisine} onChange={(e) => setP("cuisine", e.target.value)} className="h-8 rounded-full bg-muted border-0 text-xs px-3 capitalize" data-testid="rest-filter-cuisine"><option value="">{__t("Toda cocina")}</option>{cat.cuisines.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                <select value={f.cuisine} onChange={(e) => setP("cuisine", e.target.value)} className="h-8 rounded-full bg-muted border-0 text-xs px-3 capitalize" data-testid="rest-filter-cuisine"><option value="">{__t("Toda cocina")}</option>{(Array.isArray(cat?.cuisines) ? cat.cuisines : []).map((c) => <option key={c} value={c}>{c}</option>)}</select>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <Input value={f.location} onChange={(e) => setP("location", e.target.value)} placeholder={__t("Ubicación")} className="h-8 text-xs" data-testid="rest-filter-location" />

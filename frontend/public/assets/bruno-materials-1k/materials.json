@@ -1,0 +1,607 @@
+{
+  "format": {
+    "resolution": [
+      1024,
+      1024
+    ],
+    "baseColorColorSpace": "sRGB",
+    "normalConvention": "OpenGL tangent-space (+Y)",
+    "normalAndRoughnessColorSpace": "linear data",
+    "textureWrap": "repeat",
+    "roughnessChannel": "green (same value in all RGB channels)"
+  },
+  "materials": [
+    {
+      "id": "01-ivory-travertine-tile",
+      "name": "Travertino marfil \u00b7 baldosas",
+      "maps": {
+        "baseColor": "textures/01-ivory-travertine-tile/BaseColor.webp",
+        "normal": "textures/01-ivory-travertine-tile/NormalGL.webp",
+        "roughness": "textures/01-ivory-travertine-tile/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        1.2,
+        1.2
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "B-Mall corridors and shop flooring",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "02-ivory-travertine-solid",
+      "name": "Travertino marfil \u00b7 continuo",
+      "maps": {
+        "baseColor": "textures/02-ivory-travertine-solid/BaseColor.webp",
+        "normal": "textures/02-ivory-travertine-solid/NormalGL.webp",
+        "roughness": "textures/02-ivory-travertine-solid/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        1.1,
+        1.1
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Counters, display plinths, facade trim and foundations",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "03-graphite-limestone",
+      "name": "Piedra grafito",
+      "maps": {
+        "baseColor": "textures/03-graphite-limestone/BaseColor.webp",
+        "normal": "textures/03-graphite-limestone/NormalGL.webp",
+        "roughness": "textures/03-graphite-limestone/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        1.15,
+        1.15
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Graphite facade, structural panels and feature walls",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "04-light-ash",
+      "name": "Fresno claro",
+      "maps": {
+        "baseColor": "textures/04-light-ash/BaseColor.webp",
+        "normal": "textures/04-light-ash/NormalGL.webp",
+        "roughness": "textures/04-light-ash/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.64,
+        1.25
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Joinery, counters, fitting rooms, and warm service interiors",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "05-fluted-ash",
+      "name": "Fresno acanalado",
+      "maps": {
+        "baseColor": "textures/05-fluted-ash/BaseColor.webp",
+        "normal": "textures/05-fluted-ash/NormalGL.webp",
+        "roughness": "textures/05-fluted-ash/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.75,
+        1.4
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Wall slats, accent facades and reception backdrops; use geometry in close-ups",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "06-warm-walnut",
+      "name": "Nogal c\u00e1lido",
+      "maps": {
+        "baseColor": "textures/06-warm-walnut/BaseColor.webp",
+        "normal": "textures/06-warm-walnut/NormalGL.webp",
+        "roughness": "textures/06-warm-walnut/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.64,
+        1.25
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Fashion, homeware shelving, and furniture",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "07-champagne-metal",
+      "name": "Metal champa\u00f1a cepillado",
+      "maps": {
+        "baseColor": "textures/07-champagne-metal/BaseColor.webp",
+        "normal": "textures/07-champagne-metal/NormalGL.webp",
+        "roughness": "textures/07-champagne-metal/Roughness.webp"
+      },
+      "metalness": 0.91,
+      "tileMeters": [
+        0.46,
+        0.85
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Elevator trim, glass profiles, hardware, curved rail finishes",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "08-satin-aluminum",
+      "name": "Aluminio satinado",
+      "maps": {
+        "baseColor": "textures/08-satin-aluminum/BaseColor.webp",
+        "normal": "textures/08-satin-aluminum/NormalGL.webp",
+        "roughness": "textures/08-satin-aluminum/Roughness.webp"
+      },
+      "metalness": 0.95,
+      "tileMeters": [
+        0.5,
+        0.9
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Technology displays, counters and hardware",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "09-powder-graphite",
+      "name": "Grafito satinado",
+      "maps": {
+        "baseColor": "textures/09-powder-graphite/BaseColor.webp",
+        "normal": "textures/09-powder-graphite/NormalGL.webp",
+        "roughness": "textures/09-powder-graphite/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.56,
+        0.56
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Shop mullions, metal frames and drawer fronts with opaque powder coat",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "10-blush-terrazzo",
+      "name": "Terrazo rosa suave",
+      "maps": {
+        "baseColor": "textures/10-blush-terrazzo/BaseColor.webp",
+        "normal": "textures/10-blush-terrazzo/NormalGL.webp",
+        "roughness": "textures/10-blush-terrazzo/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.74,
+        0.74
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Beauty testing counters and small display plinths",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "11-ivory-ceramic",
+      "name": "Cer\u00e1mica marfil",
+      "maps": {
+        "baseColor": "textures/11-ivory-ceramic/BaseColor.webp",
+        "normal": "textures/11-ivory-ceramic/NormalGL.webp",
+        "roughness": "textures/11-ivory-ceramic/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.75,
+        0.75
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Food service front counter and splashback",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "12-oat-linen",
+      "name": "Lino avena",
+      "maps": {
+        "baseColor": "textures/12-oat-linen/BaseColor.webp",
+        "normal": "textures/12-oat-linen/NormalGL.webp",
+        "roughness": "textures/12-oat-linen/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.44,
+        0.44
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Rugs, seating, fitting-room curtains and lounge upholstery",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "13-bruno-orange-cotton",
+      "name": "Algod\u00f3n naranja BRUNO",
+      "maps": {
+        "baseColor": "textures/13-bruno-orange-cotton/BaseColor.webp",
+        "normal": "textures/13-bruno-orange-cotton/NormalGL.webp",
+        "roughness": "textures/13-bruno-orange-cotton/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.29,
+        0.29
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Default avatar hoodie; use base texture on orange variant only",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "14-charcoal-twill",
+      "name": "Sarga grafito",
+      "maps": {
+        "baseColor": "textures/14-charcoal-twill/BaseColor.webp",
+        "normal": "textures/14-charcoal-twill/NormalGL.webp",
+        "roughness": "textures/14-charcoal-twill/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.29,
+        0.29
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Avatar trousers and customizable apparel",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "15-rubber-sole",
+      "name": "Goma marfil",
+      "maps": {
+        "baseColor": "textures/15-rubber-sole/BaseColor.webp",
+        "normal": "textures/15-rubber-sole/NormalGL.webp",
+        "roughness": "textures/15-rubber-sole/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        0.2,
+        0.2
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Avatar sneaker soles",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "16-map-pale-paving",
+      "name": "Mapa \u00b7 pavimento claro",
+      "maps": {
+        "baseColor": "textures/16-map-pale-paving/BaseColor.webp",
+        "normal": "textures/16-map-pale-paving/NormalGL.webp",
+        "roughness": "textures/16-map-pale-paving/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        1.6,
+        1.6
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Optional close-view street and pedestrian surface for 3D overlays",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "17-map-park-ground",
+      "name": "Mapa \u00b7 parque suave",
+      "maps": {
+        "baseColor": "textures/17-map-park-ground/BaseColor.webp",
+        "normal": "textures/17-map-park-ground/NormalGL.webp",
+        "roughness": "textures/17-map-park-ground/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        1.6,
+        1.6
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Optional stylized grass surface for close-view map overlays",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "18-map-water",
+      "name": "Mapa \u00b7 agua azul",
+      "maps": {
+        "baseColor": "textures/18-map-water/BaseColor.webp",
+        "normal": "textures/18-map-water/NormalGL.webp",
+        "roughness": "textures/18-map-water/Roughness.webp"
+      },
+      "metalness": 0,
+      "tileMeters": [
+        3.2,
+        3.2
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Optional 3D waterfront overlay; use flat fill at map scale",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "19-brushed-steel",
+      "name": "Acero cepillado",
+      "maps": {
+        "baseColor": "textures/19-brushed-steel/BaseColor.webp",
+        "normal": "textures/19-brushed-steel/NormalGL.webp",
+        "roughness": "textures/19-brushed-steel/Roughness.webp"
+      },
+      "metalness": 0.97,
+      "tileMeters": [
+        0.55,
+        0.9
+      ],
+      "normalScale": [
+        0.8,
+        0.8
+      ],
+      "uses": "Elevator reveals, railings, exposed profiles and silver hardware",
+      "source": "Original procedural asset created for BRUNO"
+    },
+    {
+      "id": "cc0-marble-01",
+      "name": "M\u00e1rmol crema pulido",
+      "maps": {
+        "baseColor": "textures/cc0-marble-01/BaseColor.webp",
+        "normal": "textures/cc0-marble-01/NormalGL.webp",
+        "roughness": "textures/cc0-marble-01/Roughness.webp"
+      },
+      "metalness": 0.0,
+      "tileMeters": [
+        1.5,
+        1.5
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Priority floor reference for B-Mall",
+      "source": "https://polyhaven.com/a/marble_01",
+      "license": "CC0-1.0",
+      "author": "Rob Tuytel"
+    },
+    {
+      "id": "cc0-white-oak-veneer",
+      "name": "Roble claro natural",
+      "maps": {
+        "baseColor": "textures/cc0-white-oak-veneer/BaseColor.webp",
+        "normal": "textures/cc0-white-oak-veneer/NormalGL.webp",
+        "roughness": "textures/cc0-white-oak-veneer/Roughness.webp"
+      },
+      "metalness": 0.0,
+      "tileMeters": [
+        0.5,
+        0.5
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Shelves and slat geometry",
+      "source": "https://polyhaven.com/a/white_oak_veneer",
+      "license": "CC0-1.0",
+      "author": "Jenelle van Heerden"
+    },
+    {
+      "id": "cc0-concrete-pavement",
+      "name": "Acera \u00b7 adoqu\u00edn de concreto",
+      "maps": {
+        "baseColor": "textures/cc0-concrete-pavement/BaseColor.webp",
+        "normal": "textures/cc0-concrete-pavement/NormalGL.jpg",
+        "roughness": "textures/cc0-concrete-pavement/Roughness.webp"
+      },
+      "metalness": 0.0,
+      "tileMeters": [
+        1.8,
+        1.8
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Sidewalk, shop plinth surroundings, map ground details",
+      "source": "https://polyhaven.com/a/concrete_pavement",
+      "license": "CC0-1.0",
+      "author": "Charlotte Baglioni"
+    },
+    {
+      "id": "cc0-grass-ground",
+      "name": "Pasto \u00b7 fotograf\u00eda escaneada",
+      "maps": {
+        "baseColor": "textures/cc0-grass-ground/BaseColor.webp",
+        "normal": "textures/cc0-grass-ground/NormalGL.jpg",
+        "roughness": "textures/cc0-grass-ground/Roughness.webp"
+      },
+      "metalness": 0.0,
+      "tileMeters": [
+        2.51,
+        2.51
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Optional close-view map park geometry",
+      "source": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0-1.0",
+      "author": "Charlotte Baglioni"
+    },
+    {
+      "id": "cc0-concrete-floor",
+      "name": "Concreto \u00b7 base",
+      "maps": {
+        "baseColor": "textures/cc0-concrete-floor/BaseColor.webp",
+        "normal": "textures/cc0-concrete-floor/NormalGL.jpg",
+        "roughness": "textures/cc0-concrete-floor/Roughness.webp"
+      },
+      "metalness": 0.0,
+      "tileMeters": [
+        2.08,
+        2.08
+      ],
+      "normalScale": [
+        1,
+        1
+      ],
+      "uses": "Architectural base, hidden plinth sides and exterior foundations",
+      "source": "https://polyhaven.com/a/concrete_floor",
+      "license": "CC0-1.0",
+      "author": "eye-candy.xyz"
+    }
+  ],
+  "shaderPresets": {
+    "shop-window": {
+      "class": "MeshPhysicalMaterial",
+      "color": "#F4F8F7",
+      "roughness": 0.095,
+      "metalness": 0,
+      "transmission": 0.93,
+      "ior": 1.45,
+      "thickness": 0.025
+    },
+    "smoked-window": {
+      "class": "MeshPhysicalMaterial",
+      "color": "#BAC4C5",
+      "roughness": 0.16,
+      "metalness": 0,
+      "transmission": 0.8,
+      "ior": 1.46,
+      "thickness": 0.06
+    },
+    "bubble-neutral": {
+      "class": "MeshPhysicalMaterial",
+      "color": "#F2F5F4",
+      "roughness": 0.16,
+      "metalness": 0,
+      "transmission": 0.81,
+      "ior": 1.4,
+      "thickness": 0.09
+    },
+    "bubble-selected-orange": {
+      "class": "MeshPhysicalMaterial",
+      "color": "#FF9D55",
+      "roughness": 0.18,
+      "metalness": 0,
+      "transmission": 0.65,
+      "ior": 1.43,
+      "thickness": 0.075
+    },
+    "edge-led": {
+      "class": "MeshStandardMaterial",
+      "color": "#FF7000",
+      "emissive": "#FF7000",
+      "emissiveIntensity": 1.25,
+      "roughness": 0.43,
+      "metalness": 0
+    },
+    "warm-light-diffuser": {
+      "class": "MeshStandardMaterial",
+      "color": "#FFF1D8",
+      "emissive": "#FFE0A6",
+      "emissiveIntensity": 1.25,
+      "roughness": 0.45,
+      "metalness": 0
+    },
+    "avatar-skin-example": {
+      "class": "MeshStandardMaterial",
+      "color": "#C88D65",
+      "roughness": 0.78,
+      "metalness": 0
+    },
+    "avatar-hair-example": {
+      "class": "MeshStandardMaterial",
+      "color": "#31231F",
+      "roughness": 0.8,
+      "metalness": 0
+    }
+  },
+  "mapDayPalette": {
+    "land": "#F4ECDF",
+    "water": "#9AD1E2",
+    "park": "#B9D795",
+    "building": "#F6E9D5",
+    "buildingTop": "#FFF4E4",
+    "street": "#FFFCF5",
+    "selection": "#FF7000"
+  },
+  "uiTokens": {
+    "glassBackground": "rgba(43, 43, 43, 0.78)",
+    "neutralOutline": "rgba(255, 255, 255, 0.20)",
+    "selectionBubble": "rgba(255, 255, 255, 0.12)",
+    "icon": "#FFFFFF",
+    "accent": "#FF7000"
+  },
+  "environment": {
+    "url": "environment/Royal-Esplanade-1K.hdr",
+    "projection": "equirectangular",
+    "width": 1024,
+    "height": 512,
+    "usage": "Interior environment lighting and reflections. Keep as environment; the B-Mall uses its own scene background.",
+    "source": "https://polyhaven.com/a/royal_esplanade",
+    "author": "Greg Zaal",
+    "license": "CC0-1.0"
+  },
+  "recommendedFirstLoad": {
+    "mallFloorCreamMarble": "cc0-marble-01",
+    "mallFloorCleanIvoryAlternative": "01-ivory-travertine-tile",
+    "elevatorAndRailingsBrushedSteel": "19-brushed-steel",
+    "storeLightWood": "04-light-ash",
+    "facadeBaseConcrete": "cc0-concrete-floor",
+    "mapGrass": "17-map-park-ground",
+    "mapWater": "18-map-water",
+    "mapSidewalk": "16-map-pale-paving"
+  }
+}

@@ -4,10 +4,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { PointsPage as PointsContent } from "@/components/PointsSystem";
 import { ArrowLeft, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import OctoGoalsCard from "@/components/octo/OctoGoalsCard";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const PointsPage = () => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
 
   return (
     <div className="min-h-screen bg-background">
@@ -24,6 +25,7 @@ const PointsPage = () => {
       </div>
 
       {/* Content */}
+      {token && <div className="max-w-2xl mx-auto px-4 pt-4"><OctoGoalsCard token={token} /></div>}
       <PointsContent />
 
       {/* Bottom Navigation */}

@@ -10,7 +10,7 @@ from fastapi import APIRouter, HTTPException, Response
 
 from utils.card_design import DEFAULT_DESIGN, PRESETS, _deep_merge
 from utils.card_examples_seed import CONTACT, EXAMPLES, EXAMPLE_USER_ID, LOC, PRESET_NAMES, PREMIUM_NAMES, SOCIAL, TYPE_NAMES, SHOWCASE_TYPES, compat_for
-from utils.premium_templates import PREMIUM_TEMPLATES, PRICE_USD_MINOR, PRICE_OCTO_A, is_premium
+from utils.premium_templates import PREMIUM_TEMPLATES, PRICE_USD_MINOR, PRICE_OCTO_A, is_premium, usd_minor_of, octo_a_of, tier_of
 from utils.database import db
 
 router = APIRouter(prefix="/card-examples", tags=["card-examples"])
@@ -25,7 +25,7 @@ def _design_for(preset: str) -> dict:
     d = _deep_merge(copy.deepcopy(DEFAULT_DESIGN), PRESETS.get(preset) or {})
     d["version"] = 2
     d["preset"] = preset
-    d["components"] = {**d.get("components", {}), "qr": True, "typeFields": True, "gallery": True, "links": True}
+    d["components"] = {**d.get("components", {}), "qr": True, "typeFields": d["layout"].get("header") not in ("invite", "event", "job"), "gallery": True, "links": True}  # la invitación ya muestra fecha y lugar en su cabecera
     return d
 
 
@@ -44,7 +44,7 @@ def build_card(ex: dict, preset: str, lang: str) -> dict:
         "template_id": preset, "legacy_template": preset, "custom_fields": txt["custom_fields"], "links": [{"type": l["type"], "label": l["label"][lang], "url": l["url"]} for l in ex.get("links", [])],
         "is_public": True, "show_in_feed": False, "is_animated": preset == "animated", "is_draft": False, "card_design": design, "card_design_version": 2,
         "is_example": True, "example_lang": lang, "example_preset": preset, "example_presets": ex["presets"], "example_premium_presets": list(PREMIUM_TEMPLATES.keys()), "type_name": TYPE_NAMES[ex["type"]][lang], "preset_name": (PRESET_NAMES.get(preset) or PREMIUM_NAMES[preset])[lang],
-        "is_premium_preview": is_premium(preset), "premium_price_usd": PRICE_USD_MINOR / 100, "premium_price_octo_a": PRICE_OCTO_A,
+        "is_premium_preview": is_premium(preset), "premium_price_usd": usd_minor_of(preset) / 100, "premium_price_octo_a": octo_a_of(preset), "premium_tier": tier_of(preset) if is_premium(preset) else None,
         "views": 0, "created_at": "2026-01-01T00:00:00+00:00", "updated_at": "2026-01-01T00:00:00+00:00",
     }
 
@@ -112,7 +112,7 @@ async def list_examples(lang: str = "es"):
                 "cover": next(e for e in EXAMPLES if e["type"] == a["cards"][0])["banner"], "avatar": next(e for e in EXAMPLES if e["type"] == a["cards"][0])["avatar"],
                 "presets": [{"id": a["template"], "name": ANTESALA_TEMPLATES[a["template"]]["name"][lang]}], "premium_count": 0, "template_count": 1, "modules": ["antesala", "qr", "contact", "social"]} for a in ANTESALA_EXAMPLES],
             "presets": [{"id": p, "name": PRESET_NAMES[p][lang], "compat": compat_for(p)} for p in PRESET_NAMES], "showcase_types": SHOWCASE_TYPES,
-            "premium": [{"id": k, "name": PREMIUM_NAMES[k][lang], "desc": v["desc"], "kind": v["kind"], "price_usd": PRICE_USD_MINOR / 100, "price_octo_a": PRICE_OCTO_A, "palette": {**v["bg"], **v["colors"]}} for k, v in PREMIUM_TEMPLATES.items()]}
+            "premium": [{"id": k, "name": PREMIUM_NAMES[k][lang], "desc": v["desc"], "kind": v["kind"], "tier": tier_of(k), "price_usd": usd_minor_of(k) / 100, "price_octo_a": octo_a_of(k), "palette": {**v["bg"], **v["colors"]}} for k, v in PREMIUM_TEMPLATES.items()]}
 
 
 def _modules(e: dict) -> list:

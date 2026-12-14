@@ -1,4 +1,5 @@
 """Verificación de correo al registrarse y aviso de inicio de sesión desde dispositivo nuevo (BRUNO)."""
+from utils.locale import base_lang, tr  # noqa: E402
 import asyncio
 import hashlib
 import logging
@@ -63,7 +64,7 @@ async def send_verification(user: dict, ip: str = "") -> bool:
         from utils.email import send_email, verify_email_html, ACCOUNT_EMAIL_SUBJECTS
         from utils.locale import recipient_lang
         lang = await recipient_lang(user["id"])
-        await send_email(to=user["email"], subject=ACCOUNT_EMAIL_SUBJECTS[lang]["verify"], html=verify_email_html(name=user.get("name") or "", verify_url=f"{_base_url()}/verify-email?token={raw}", code=code, hours=VERIFY_TTL_HOURS, lang=lang))
+        await send_email(to=user["email"], subject=tr(ACCOUNT_EMAIL_SUBJECTS[base_lang(lang)]["verify"], lang), html=verify_email_html(name=user.get("name") or "", verify_url=f"{_base_url()}/verify-email?token={raw}", code=code, hours=VERIFY_TTL_HOURS, lang=lang))
         return True
     except Exception as e:
         logger.warning(f"verification email failed for {user['email']}: {getattr(e, 'detail', e)}")
@@ -178,7 +179,7 @@ async def _alert_new_login(user: dict, device: str, ip: str) -> None:
         from utils.email import ACCOUNT_EMAIL_SUBJECTS
         from utils.locale import recipient_lang
         lang = await recipient_lang(user["id"])
-        await send_email(to=user["email"], subject=ACCOUNT_EMAIL_SUBJECTS[lang]["login"], html=new_login_html(name=user.get("name") or "", when=when, device=device, ip=ip or ("unknown" if lang == "en" else "desconocida"), settings_url=f"{_base_url()}/settings", lang=lang))
+        await send_email(to=user["email"], subject=tr(ACCOUNT_EMAIL_SUBJECTS[base_lang(lang)]["login"], lang), html=new_login_html(name=user.get("name") or "", when=when, device=device, ip=ip or ("unknown" if lang == "en" else "desconocida"), settings_url=f"{_base_url()}/settings", lang=lang))
         await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": user["id"], "action": "login_alert_sent", "device": device, "ip": ip, "created_at": _now().isoformat()})
     except Exception as e:
         logger.warning(f"login alert email failed for {user['email']}: {getattr(e, 'detail', e)}")

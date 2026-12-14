@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from "react";
-import BrunoLogo, { BrunoHeaderMark } from "@/components/bruno/BrunoLogo";
-import { useNavigate, Link } from "react-router-dom";
+import React, { useCallback, useEffect, useState } from "react";
+import BrunoSheetPage from "@/components/bruno/BrunoSheetPage";
+import { useDiscoverShelves, DiscoverProvider, ShelfSlot, useFollow } from "@/components/discover/FeedShelves";
+import { ListSkeleton } from "@/components/bruno/Skeletons";
+import BrunoLogo from "@/components/bruno/BrunoLogo";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -11,7 +14,6 @@ import {
   Settings,
   Check,
   CheckCheck,
-  ChevronDown,
   MessageCircle,
   Heart,
   UserPlus,
@@ -178,6 +180,7 @@ function NotificationRow({ notif, onMark, onClick }) {
         </p>
         <p className="text-[10px] text-muted-foreground/70 mt-0.5">{timeAgo(notif.created_at)}</p>
       </div>
+      {["follow", "new_follower"].includes(notif.type) && (notif.actor?.id || notif.actor_id) && !(notif.actors?.length > 1) && <FollowBackChip uid={notif.actor?.id || notif.actor_id} />}
       {notif.preview_url && (
         <img src={notif.preview_url} alt="" className="shrink-0 w-12 h-12 rounded-lg object-cover bg-muted" data-testid={`notif-preview-${notif.id}`} />
       )}
@@ -185,8 +188,39 @@ function NotificationRow({ notif, onMark, onClick }) {
   );
 }
 
+/* «Seguir también» en la notificación de un nuevo seguidor (sin salir de la lista). */
+function FollowBackChip({ uid }) {
+  const { following, toggle } = useFollow();
+  const on = !!following[uid];
+  return (
+    <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); toggle(uid); }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); toggle(uid); } }}
+      className={`shrink-0 self-center h-8 px-3 rounded-full text-xs font-bold inline-flex items-center ${on ? "bg-muted" : "bg-[#FF7000] text-white"}`} data-testid={`notif-followback-${uid}`}>
+      {on ? __t("Siguiendo") : __t("Seguir también")}
+    </span>
+  );
+}
+
+/* Agrupa por fecha como «Hoy», «Ayer», «Esta semana», «Antes». */
+function dayGroup(iso) {
+  const d = new Date(iso); if (Number.isNaN(d.getTime())) return "Antes";
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const diff = (start - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5;
+  return diff <= 0 ? "Hoy" : diff === 1 ? "Ayer" : diff < 7 ? "Esta semana" : "Antes";
+}
+
 export default function NotificationsPage() {
+  const discover = useDiscoverShelves("feed", { kinds: "people" });
   const navigate = useNavigate();
+  const location = useLocation();
+  // Cerrar la hoja: vuelve a la pantalla anterior (o al inicio si se abrió directo)
+  const closeSheet = useCallback(() => {
+    if (location.key && location.key !== "default") navigate(-1); else navigate("/", { replace: true });
+  }, [navigate, location.key]);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") closeSheet(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [closeSheet]);
   const { token } = useAuth();
   const { subscribe: subscribeRealtime, connected: realtimeConnected } = useRealtimeNotifications();
   const { isSubscribed, permission, subscribe, unsubscribe, isSupported } = usePushNotifications();
@@ -281,89 +315,38 @@ export default function NotificationsPage() {
   const unreadCount = notifs.filter((n) => !(n.is_read || n.read)).length;
 
   return (
-    <div className="min-h-screen bg-background" data-testid="notifications-page">
-      {/* Minimal header */}
-      <header className="sticky top-0 z-30 border-b bg-card/80 backdrop-blur-xl">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button
-            onClick={() => navigate(-1)}
-            className="grid place-items-center h-9 w-9 rounded-full hover:bg-muted"
-            aria-label={__t("Volver")}
-          >
-            <ArrowLeft className="w-5 h-5" />
+    <DiscoverProvider value={discover}>
+    <BrunoSheetPage
+      testid="notifications-page"
+      onClose={closeSheet}
+      icon={unreadCount > 0 ? <BellRing className="w-4 h-4 text-primary shrink-0" /> : <Bell className="w-4 h-4 text-primary shrink-0" />}
+      title={<span className="inline-flex items-center gap-2 min-w-0"><span className="truncate">{__t("Notificaciones")}</span>
+        {realtimeConnected && (
+          <span title={__t("Conectado en tiempo real")} data-testid="realtime-status" className="hidden min-[360px]:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-500/15 rounded-full px-1.5 py-0.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />{__t("LIVE")}
+          </span>
+        )}
+        {unreadCount > 0 && <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-primary rounded-full px-2 py-0.5">{unreadCount}</span>}
+      </span>}
+      actions={<>
+        {unreadCount > 0 && (
+          <button onClick={handleMarkAll} disabled={marking} data-testid="notifs-mark-all" aria-label={__t("Marcar todas")} title={__t("Marcar todas")} className="h-8 rounded-full bg-muted px-2.5 text-xs font-semibold text-primary inline-flex items-center gap-1 disabled:opacity-50 shrink-0 whitespace-nowrap">
+            {marking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCheck className="h-3.5 w-3.5" />}<span className="hidden min-[400px]:inline">{__t("Marcar todas")}</span>
           </button>
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <BrunoHeaderMark />
-            {unreadCount > 0 ? (
-              <BellRing className="w-4 h-4 text-orange-500" />
-            ) : (
-              <Bell className="w-4 h-4 text-orange-500" />
-            )}
-            <h1 className="font-bold text-base truncate">{__t("Notificaciones")}</h1>
-            {realtimeConnected && (
-              <span
-                title={__t("Conectado en tiempo real")}
-                data-testid="realtime-status"
-                className="hidden min-[360px]:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-500/15 rounded-full px-1.5 py-0.5"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                {__t("LIVE")}
-              </span>
-            )}
-            {unreadCount > 0 && (
-              <span className="text-[10px] font-bold uppercase tracking-wider text-white bg-orange-500 rounded-full px-2 py-0.5">
-                {unreadCount}
-              </span>
-            )}
-          </div>
-          {unreadCount > 0 && (
-            <button
-              onClick={handleMarkAll}
-              disabled={marking}
-              data-testid="notifs-mark-all"
-              className="text-xs font-semibold text-orange-600 hover:text-orange-700 inline-flex items-center gap-1 disabled:opacity-50 shrink-0 whitespace-nowrap"
-            >
-              {marking ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCheck className="h-3 w-3" />}
-              {__t("Marcar todas")}
-            </button>
-          )}
-        </div>
-      </header>
-
+        )}
+        <button onClick={() => setShowSettings((v) => !v)} data-testid="notif-settings-toggle" aria-label={__t("Configuración de notificaciones")} aria-expanded={showSettings} title={__t("Configuración de notificaciones")}
+          className={`relative w-8 h-8 rounded-full grid place-items-center shrink-0 transition-colors ${showSettings ? "bg-primary text-white" : "bg-muted"}`}>
+          <Settings className="h-4 w-4" />
+          {isSupported && <span className={`absolute top-0.5 right-0.5 h-2 w-2 rounded-full ring-2 ring-background ${isSubscribed ? "bg-emerald-500" : "bg-zinc-400"}`} aria-hidden="true" />}
+        </button>
+      </>}
+      contentClassName="!px-0"
+    >
       <MissedCallsToday token={token} />
 
-      <div className="max-w-2xl mx-auto px-3 py-3">
-        {/* Collapsible settings — minimized single pill */}
-        <motion.div layout className="mb-3">
-          <button
-            onClick={() => setShowSettings((v) => !v)}
-            data-testid="notif-settings-toggle"
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-muted/50 hover:bg-muted transition-colors"
-          >
-            <Settings className="h-4 w-4 text-orange-500 shrink-0" />
-            <span className="flex-1 text-left text-sm font-semibold">
-              {__t("Configuración de notificaciones")}
-            </span>
-            {isSupported && (
-              <span
-                className={`text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 ${
-                  isSubscribed
-                    ? "bg-emerald-500/15 text-emerald-600"
-                    : "bg-zinc-500/15 text-zinc-500"
-                }`}
-              >
-                {isSubscribed ? "ON" : "OFF"}
-              </span>
-            )}
-            <motion.span
-              animate={{ rotate: showSettings ? 180 : 0 }}
-              transition={{ duration: 0.25 }}
-              className="text-muted-foreground"
-            >
-              <ChevronDown className="h-4 w-4" />
-            </motion.span>
-          </button>
-
+      <div className="px-3 py-3">
+        {/* Configuración: se abre con el botón pequeño ⚙ del encabezado */}
+        <motion.div layout className="mb-3 empty:mb-0">
           <AnimatePresence initial={false}>
             {showSettings && (
               <motion.div
@@ -448,10 +431,9 @@ export default function NotificationsPage() {
 
         {/* Notifications list */}
         {loading ? (
-          <div className="grid place-items-center py-12">
-            <Loader2 className="w-7 h-7 animate-spin text-orange-500" />
-          </div>
+          <ListSkeleton rows={8} />
         ) : filtered.length === 0 ? (
+          <>
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -469,21 +451,23 @@ export default function NotificationsPage() {
                 : __t("No hay notificaciones que coincidan con este filtro.")}
             </p>
           </motion.div>
+          {filter === "all" && <div className="mt-2"><ShelfSlot slot={0} /></div>}
+          </>
         ) : (
           <div className="space-y-1.5" data-testid="notifs-list">
             <AnimatePresence initial={false}>
-              {filtered.map((n) => (
-                <NotificationRow
-                  key={n.id}
-                  notif={n}
-                  onMark={handleMark}
-                  onClick={handleClick}
-                />
+              {filtered.map((n, i) => (
+                <React.Fragment key={n.id}>
+                  {(i === 0 || dayGroup(filtered[i - 1].created_at) !== dayGroup(n.created_at)) && <h3 className="px-2 pt-3 pb-1 text-sm font-extrabold" data-testid={`notif-group-${dayGroup(n.created_at)}`}>{__t(dayGroup(n.created_at))}</h3>}
+                  <NotificationRow notif={n} onMark={handleMark} onClick={handleClick} />
+                  {i === Math.min(5, filtered.length - 1) && <div className="py-2"><ShelfSlot slot={0} /></div>}
+                </React.Fragment>
               ))}
             </AnimatePresence>
           </div>
         )}
       </div>
-    </div>
+    </BrunoSheetPage>
+    </DiscoverProvider>
   );
 }

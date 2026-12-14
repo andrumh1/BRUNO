@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { ListenButton } from "@/components/tts/ListenButton";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout } from "@/hooks/useBrunoCheckout";
 import { QuoteCard } from "@/components/money/QuoteCard";
@@ -176,6 +176,27 @@ const ProductDetailPage = () => {
     if (!ensureVariant()) return;
     checkout.getQuote({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null, octo_b: octoB });
   };
+  // llega desde «Comprar ahora» del B-Mall 3D (?buy=1): abre el mismo pago de esta ficha; si tiene color/talla, primero se elige
+  const autoBuyRef = useRef(false);
+  const routeLoc = useLocation();
+  useEffect(() => {
+    if (autoBuyRef.current || !product || loading) return;
+    const q = new URLSearchParams(routeLoc.search);
+    if (q.get("buy") !== "1") return;
+    autoBuyRef.current = true;
+    q.delete("buy"); navigate(routeLoc.pathname + (q.toString() ? `?${q}` : ""), { replace: true });
+    if (product.is_owner) return;
+    if (hasVariants && !variantId) {
+      brunoToast.info(product.colors?.length && product.sizes?.length ? __t("Elige color y talla") : __t("Elige una opción"));
+      setTimeout(() => document.querySelector('[data-testid="product-options"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+      return;
+    }
+    const dishOff = product.listing_type === "dish" && (product.available_today === false || product.store?.is_open === false);
+    const direct = !product.deal_enabled && Number(product.price) > 0 && product.status === "active" && !(availableStock != null && availableStock <= 0) && !dishOff;
+    if (direct) { handleBuy(); return; }
+    // otros casos (trato DEAL, gratis, agotado, plato no disponible): se muestra la zona de compra para que la persona decida
+    setTimeout(() => document.querySelector('[data-testid="deal-purchase-btn"],[data-testid="product-buy-btn"],[data-testid="contact-seller-btn"]')?.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+  }, [product, loading]); // eslint-disable-line react-hooks/exhaustive-deps
   const applyOctoB = (n) => {
     setOctoB(n);
     checkout.getQuote({ kind: "marketplace", ref_id: product.id, quantity, option: variantId || null, octo_b: n });
@@ -400,6 +421,9 @@ const ProductDetailPage = () => {
               <div className="flex-1 min-w-0"><p className="font-semibold text-sm flex items-center gap-1.5 min-w-0"><span className="truncate min-w-0">{product.store.name}</span><ConfirmedBadge store={product.store} size="icon" /></p><p className="text-xs text-muted-foreground truncate">@{product.store.handle || product.store.slug} · {product.store.kind === "restaurant" ? `${__t("Restaurante")}${product.store.cuisine ? ` · ${product.store.cuisine}` : ""}${product.store.is_open === true ? " · ABIERTO" : product.store.is_open === false ? " · CERRADO" : ""}` : product.store.kind_label || __t("Tienda del MALL")}</p></div>
               <ChevronRight className="w-4 h-4 text-muted-foreground" />
             </button>
+          )}
+          {product.store && (
+            <button type="button" onClick={() => navigate(`/mall?view=3d&store=${encodeURIComponent(product.store.id)}&enter=1`)} className="w-full h-10 rounded-xl border border-[#FF7000]/50 text-[#FF7000] text-sm font-semibold hover:bg-orange-50 dark:hover:bg-orange-950/20" data-testid="product-open-3d">{__t("Ver esta tienda en B-Mall 3D")}</button>
           )}
           {product.listing_type === "service" && (
             <div className="p-4 rounded-xl bg-muted/50 space-y-1.5 text-sm" data-testid="service-info">

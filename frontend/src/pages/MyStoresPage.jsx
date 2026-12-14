@@ -22,7 +22,7 @@ export default function MyStoresPage() {
   const H = { headers: { Authorization: `Bearer ${token}` } };
   const load = () => axios.get(`${API}/mall/my-stores`, H).then((r) => setData(r.data)).catch(() => setData({ stores: [] }));
   useEffect(() => { if (!token) navigate("/login"); else load(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
-  const toggle = async (s) => { try { await axios.patch(`${API}/mall/stores/${s.id}/status`, null, { ...H, params: { status: s.status === "paused" ? "active" : "paused" } }); load(); } catch (e) { brunoToast.error(e?.response?.data?.detail?.message || __t("No se pudo cambiar")); } };
+  const toggle = async (s) => { try { await axios.patch(`${API}/mall/stores/${s.id}/status`, null, { ...H, params: { status: s.status === "paused" ? "active" : "paused" } }); brunoToast.success(s.status === "paused" ? __t("Tienda reactivada") : __t("Tienda pausada: no se muestra en el B-Mall")); load(); } catch (e) { brunoToast.error(e?.response?.data?.detail?.message || __t("No se pudo cambiar")); } };
   if (!data) return <BrunoLoader />;
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -44,6 +44,7 @@ export default function MyStoresPage() {
               <div className="flex gap-1">
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/mall/store/${s.id}/edit`)} data-testid={`my-store-edit-${s.id}`}><Pencil className="w-3.5 h-3.5" /></Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/mall/store/${s.id}/design`)} title={__t("Diseño")} data-testid={`my-store-design-${s.id}`}><Palette className="w-3.5 h-3.5" /></Button>
+                <Button size="sm" variant="ghost" className="h-8 rounded-full px-2.5 text-xs" onClick={() => navigate(`/mall/store/${s.id}/space`)} data-testid={`my-store-space-${s.id}`}>{__t("Tienda 3D")}</Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => navigate(`/mall/store/${s.id}/sales`)} title={__t("Ventas y pedidos")} data-testid={`my-store-sales-${s.id}`}><Receipt className="w-3.5 h-3.5" /></Button>
                 {s.status !== "pending_payment" && <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => toggle(s)} title={s.status === "paused" ? __t("Reactivar") : __t("Pausar")} data-testid={`my-store-toggle-${s.id}`}>{s.status === "paused" ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}</Button>}
               </div>

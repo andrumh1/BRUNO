@@ -29,3 +29,5 @@ android/*.jks
 android/*.keystore
 android/app/google-services.json
 ios/App/App/GoogleService-Info.plist
+build-demo/
+build-live/

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Search, X, Loader2, WifiOff, RotateCcw, SearchX, ChevronRight, ArrowUpDown, Mic, Square } from "lucide-react";
+import { Search, X, Loader2, WifiOff, RotateCcw, SearchX, ChevronRight, ArrowUpDown, Mic, Square } from "lucide-react";
 import { useVoiceSearch } from "@/components/search/useVoiceSearch";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -10,9 +10,11 @@ import { SuggestDropdown } from "@/components/search/SuggestDropdown";
 import { SearchResultItem } from "@/components/search/SearchResultItem";
 import { SearchHome, AskBrunoCard } from "@/components/search/SearchHome";
 import { t as __t } from "@/contexts/LanguageContext";
+import BrunoSheetPage from "@/components/bruno/BrunoSheetPage";
+import { useDiscoverShelves, DiscoverProvider, ShelfSlot } from "@/components/discover/FeedShelves";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
-const GROUP_LABEL = { user: "Personas", business: "Empresas", hashtag: "Hashtags", video: "Videos", series: "Series", post: "Publicaciones", card: "B-Cards", product: "Productos", store: "Tiendas", place: "Lugares", live: "Lives", comment: "Comentarios", ai_public: "Respuestas públicas de BRUNO IA", ai_private: __t("Mis conversaciones con BRUNO IA") };
+const GROUP_LABEL = { user: "Personas", business: "Empresas", hashtag: "Hashtags", video: "Videos", series: "B-Series", post: "Publicaciones", card: "B-Cards", product: "Productos", store: "Tiendas", place: "Lugares", live: "Lives", comment: "Comentarios", ai_public: "Respuestas públicas de BRUNO IA", ai_private: __t("Mis conversaciones con BRUNO IA") };
 const GROUP_FILTER = { user: "people", business: "businesses", hashtag: "hashtags", video: "videos", series: "videos", post: "posts", card: "cards", product: "store", store: "stores", place: "places", live: "lives", comment: "comments", ai_public: "ai", ai_private: "ai" };
 const SORTS = [["relevance", __t("Relevancia")], ["newest", __t("Más recientes")], ["oldest", __t("Más antiguos")]];
 
@@ -21,8 +23,10 @@ export default function SearchPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const s = useSearch({ token, userId: user?.id });
+  const discover = useDiscoverShelves("feed", { kinds: "people,reels,stores,products" });
   const inputRef = useRef(null);
   const sentinelRef = useRef(null);
+  const scrollRef = useRef(null);
   const [asking, setAsking] = useState(false);
   const [answer, setAnswer] = useState(null);
   const [online, setOnline] = useState(navigator.onLine);
@@ -41,7 +45,7 @@ export default function SearchPage() {
   }, []);
 
   // Restaurar posición al volver de un resultado
-  useEffect(() => { if (s.status === "results") { const y = readScroll(); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); } // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.status === "results") { const y = readScroll(); if (y) requestAnimationFrame(() => { if (scrollRef.current) scrollRef.current.scrollTop = y; }); } // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); window.addEventListener("online", on); window.addEventListener("offline", off); return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); }; }, []);
   useEffect(() => { setAnswer(null); }, [s.q, s.type]);
@@ -60,7 +64,6 @@ export default function SearchPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }); // eslint-disable-line react-hooks/exhaustive-deps
-  const onBackdrop = (e) => { if (e.target === e.currentTarget) { if (s.suggestions.length > 0 && !hideSug) setHideSug(true); else close(); } };
 
   // Carga por lotes al llegar al final (listas por categoría)
   useEffect(() => {
@@ -70,7 +73,7 @@ export default function SearchPage() {
     return () => io.disconnect();
   }, [s.type, s.items.length, s.hasMore, s]);
 
-  const onOpen = () => saveScroll(window.scrollY);
+  const onOpen = () => saveScroll(scrollRef.current?.scrollTop || 0);
   const follow = async (item) => {
     if (!token) { navigate(`/login?next=/search`); return; }
     try { await axios.post(`${API}/users/${item.id}/follow`, {}, { headers }); brunoToast.success(item.is_following ? __t("Dejaste de seguir") : `Ahora sigues a ${item.name}`); s.retry(); }
@@ -88,11 +91,9 @@ export default function SearchPage() {
   const showHome = s.status === "idle" || (s.status === "typing" && !s.result);
 
   return (
-    <div className="min-h-screen bg-background" data-testid="search-page" style={{ paddingBottom: "calc(var(--content-bottom, 96px) + 16px)" }} onClick={onBackdrop}>
-      <header className="sticky top-0 z-40 bruno-glass border-b border-border/40">
-        <div className="max-w-2xl mx-auto px-3 pt-2 pb-2">
+    <BrunoSheetPage testid="search-page" title={__t("Buscar")} icon={<Search className="w-4 h-4 text-primary shrink-0" />} onClose={close} scrollRef={scrollRef} header={(
+        <div className="max-w-2xl mx-auto">
           <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); s.submit(); inputRef.current?.blur(); }} role="search">
-            <button type="button" onClick={() => navigate(-1)} className="w-10 h-10 rounded-full grid place-items-center hover:bg-foreground/[0.06]" aria-label={__t("Volver")} data-testid="search-back"><ArrowLeft className="w-5 h-5" /></button>
             <div className="flex-1 min-w-0 flex items-center gap-2 h-11 rounded-full bg-card/60 border border-border/50 px-3 focus-within:border-primary/60 transition-colors">
               <Search className="w-4 h-4 text-muted-foreground shrink-0" />
               <input ref={inputRef} value={s.q} onChange={(e) => s.onType(e.target.value)} placeholder={__t("Busca en BRUNO")} enterKeyHint="search" autoComplete="off" maxLength={100} className="flex-1 min-w-0 bg-transparent outline-none text-base placeholder:text-muted-foreground" data-testid="search-input" />
@@ -105,15 +106,15 @@ export default function SearchPage() {
             </div>
             <button type="submit" className="h-10 w-10 sm:w-auto sm:px-3 shrink-0 rounded-full bg-primary text-white text-sm font-semibold active:scale-95 transition-transform grid place-items-center" aria-label={__t("Buscar")} data-testid="search-submit"><Search className="w-4 h-4 sm:hidden" /><span className="hidden sm:inline">{__t("Buscar")}</span></button>
           </form>
-          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide mt-2 -mx-3 px-3" data-testid="search-filters">
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide mt-2 -mx-4 px-4" data-testid="search-filters">
             {FILTERS.filter(([k]) => k !== "ai" || token).map(([k, label]) => (
               <button key={k} onClick={() => s.changeType(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors ${s.type === k ? "bg-primary text-white border-primary" : "bg-card/50 border-border/40 text-foreground/80 hover:bg-foreground/[0.05]"}`} data-testid={`search-filter-${k}`}>{__t(label)}</button>
             ))}
           </div>
         </div>
-      </header>
+      )}>
 
-      <main className="max-w-2xl mx-auto px-3 pt-3 space-y-3 min-h-[60vh]" onClick={(e) => { if (e.target === e.currentTarget && s.suggestions.length > 0 && !hideSug) setHideSug(true); }}>
+      <main className="max-w-2xl mx-auto pt-1 space-y-3 min-h-[60vh]" onClick={(e) => { if (e.target === e.currentTarget && s.suggestions.length > 0 && !hideSug) setHideSug(true); }}>
         {s.suggestions.length > 0 && s.status === "typing" && !hideSug && (
           <SuggestDropdown groups={s.suggestions} testid="search-suggestions" onPick={(sg) => { if (["user", "hashtag", "store", "place", "live", "card", "series"].includes(sg.kind) && sg.url) { onOpen(); navigate(sg.url); } else s.submit(sg.label); }} />
         )}
@@ -121,6 +122,8 @@ export default function SearchPage() {
         {!online && <div className="rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-300 px-3 py-2 text-sm flex items-center gap-2" data-testid="search-offline"><WifiOff className="w-4 h-4" />{__t("Sin conexión. Los resultados mostrados pueden no estar actualizados.")}</div>}
 
         {showHome && <SearchHome history={s.history} trending={s.trending} loggedIn={!!token} onPick={(q, t) => { if (t && t !== s.type) s.changeType(t); s.submit(q); }} onRemove={s.removeHistory} onToggle={s.toggleHistory} />}
+
+        {showHome && <DiscoverProvider value={discover}><div className="pt-1"><h2 className="px-1 pb-2 text-sm font-extrabold">{__t("Para ti")}</h2><ShelfSlot slot={0} count={4} /></div></DiscoverProvider>}
 
         {s.status === "loading" && <div className="flex justify-center py-14" data-testid="search-loading"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>}
 
@@ -170,6 +173,6 @@ export default function SearchPage() {
           </>
         )}
       </main>
-    </div>
+    </BrunoSheetPage>
   );
 }

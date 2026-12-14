@@ -48,10 +48,12 @@ def test_activation_catalog():
     d = requests.get(f"{API}/card-activation/catalog").json()
     items = {i["id"]: i for i in d["items"]}
     assert "antesala" in items and items["antesala"]["paid"] is True  # Antesala encendida en Preview
+    expected = {"invitacion": 3000, "evento": 2000}
     for t in ("evento", "invitacion", "empresarial", "oferta_trabajo", "busqueda_personal", "solicitud_servicio", "antesala"):
         assert items[t]["paid"] is True
-        assert items[t]["price"]["usd_minor"] == 500 and items[t]["price"]["octo_a"] == 500
-        assert items[t]["price"]["usd_label"] == "US$5.00"
+        price = expected.get(t, 500)
+        assert items[t]["price"]["usd_minor"] == price and items[t]["price"]["octo_a"] == price
+        assert items[t]["price"]["usd_label"] == f"US${price // 100}.00"
     for t in ("personal", "negocio", "servicios"):
         assert items[t]["paid"] is False
     for t in ("negocio", "empresarial", "evento", "invitacion", "oferta_trabajo", "busqueda_personal", "solicitud_servicio"):
@@ -99,9 +101,9 @@ def test_publish_without_activation_402(owner, state):
 def test_quote_us_co(owner, state):
     q = owner.get(f"{API}/card-activation/cards/{state['evento']}", params={"market": "US"}).json()
     assert q["required"] is True and q["entitled"] is False
-    assert q["totals"]["usd_minor"] == 500 and q["totals"]["octo_a"] == 500
+    assert q["totals"]["usd_minor"] == 2000 and q["totals"]["octo_a"] == 2000
     co = owner.get(f"{API}/card-activation/cards/{state['evento']}", params={"market": "CO"}).json()
-    assert co["totals"]["local"]["currency"] == "COP" and co["totals"]["local"]["amount"] == 20000
+    assert co["totals"]["local"]["currency"] == "COP" and co["totals"]["local"]["amount"] in (20000, 80000)  # tarifa COP guardada por admin o default
     assert co["providers"]["local"] is False
     state["co_quote"] = co
 

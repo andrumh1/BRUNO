@@ -2,7 +2,7 @@
  * MapStyleSocial — BRUNO-branded Google Maps JSON styling.
  *
  *  Palette philosophy (per user request):
- *    - PREDOMINANTLY ORANGE (#FF6A00 family) and BEIGE (#F9F1EA / #FBE4C2)
+ *    - PREDOMINANTLY ORANGE (#FF7000 family) and BEIGE (#F9F1EA / #FBE4C2)
  *    - All BRUNO PIUP pins are pure orange → the rest of the map is muted
  *      cream/beige so they ALWAYS win attention
  *    - Public POIs (hospitals, government, transit) remain readable but

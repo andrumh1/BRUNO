@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Camera, Eye, Image as ImageIcon, Sparkles, Loader2, Check, X } from "lucide-react";
@@ -119,6 +119,8 @@ export default function EditProfilePage() {
 
   // Toda foto nueva pasa primero por el editor (recorte, zoom, posición, giro) y luego se sube
   const [pendingPhoto, setPendingPhoto] = useState(null);
+  const location = useLocation();
+  useEffect(() => { const f = location.state?.avatarFile; if (f) setPendingPhoto(f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const uploadAvatar = (file) => { if (file) setPendingPhoto(file); };
   const uploadEditedAvatar = async (file) => {
     setUploadingAvatar(true);
@@ -162,6 +164,7 @@ export default function EditProfilePage() {
     setShowAvatarMenu(false);
     openCamera({
       mode: "photo",
+      surface: "bcard",
       onCapture: (file) => uploadAvatar(file),
     });
   };

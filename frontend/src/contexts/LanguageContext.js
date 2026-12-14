@@ -1,8 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import enStrings from "@/i18n/en.json";
 
-// Diccionarios planos (texto en español → traducción). Añadir idiomas aquí cuando existan sus traducciones de interfaz.
+// Diccionarios planos (texto en español → traducción). en va en el bundle; pt y gn se cargan aparte (solo quien los usa los descarga).
 const flatDictionaries = { en: enStrings };
+const LAZY_DICTS = {
+  pt: () => import(/* webpackChunkName: "i18n-pt" */ "@/i18n/pt.json"),
+  gn: () => import(/* webpackChunkName: "i18n-gn" */ "@/i18n/gn.json"),
+};
+/** Carga el diccionario de un idioma (pt/gn) si aún no está; mientras tanto t() muestra el español original. */
+export async function ensureDictionary(lang) {
+  if (flatDictionaries[lang] || !LAZY_DICTS[lang]) return true;
+  try { const m = await LAZY_DICTS[lang](); flatDictionaries[lang] = m.default || m; return true; } catch { return false; }
+}
 
 // Traducciones ES/EN
 const translations = {
@@ -670,8 +679,10 @@ const STORAGE_KEY = "bruno_language";
 const PREF_KEY = "bruno_language_pref";
 const GEO_KEY = "bruno_geo_lang";
 const GEO_TTL_MS = 12 * 60 * 60 * 1000;
-const SUPPORTED_UI = ["es", "en"];
-const PREFS = ["auto", "es", "en"];
+const SUPPORTED_UI = ["es", "en", "pt", "gn"];
+const PREFS = ["auto", "es", "en", "pt", "gn"];
+/** Nombre de cada idioma en su propia lengua (selectores de idioma). */
+export const LANGUAGE_NAMES = { es: "Español", en: "English", pt: "Português", gn: "Avañe'ẽ (Guaraní)" };
 const listeners = new Set();
 const prefListeners = new Set();
 const API_BASE = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -679,11 +690,13 @@ const API_BASE = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* ignore */ } };
 
-/** Idioma del dispositivo: solo es/en (null si es otro). */
+/** Idioma del dispositivo: es/en/pt/gn (null si es otro). */
 export function detectDeviceLanguage() {
   if (typeof navigator === "undefined") return null;
   const list = [...(navigator.languages || []), navigator.language || navigator.userLanguage].filter(Boolean).map((l) => String(l).toLowerCase());
   for (const l of list) {
+    if (l.startsWith("gn")) return "gn";
+    if (l.startsWith("pt")) return "pt";
     if (l.startsWith("es")) return "es";
     if (l.startsWith("en")) return "en";
   }
@@ -714,6 +727,7 @@ if (typeof document !== "undefined") document.documentElement.lang = currentLang
 
 const applyLanguage = (lang) => {
   if (!SUPPORTED_UI.includes(lang) || lang === currentLanguage) return false;
+  if (LAZY_DICTS[lang] && !flatDictionaries[lang]) { ensureDictionary(lang).then(() => { if (currentLanguage === lang) listeners.forEach((fn) => fn(lang)); }); }
   currentLanguage = lang;
   lsSet(STORAGE_KEY, lang);
   if (!lsGet("bruno_lang_override")) lsSet("bruno_lang", lang);
@@ -739,15 +753,16 @@ async function fetchGeoLang(timeoutMs = 1800) {
 
 /** Antes del primer render: en modo automático sin país reciente, espera (máx. ~1.8 s) la respuesta del servidor para abrir ya en el idioma correcto. */
 export async function resolveLanguageBeforeRender() {
-  if (currentPref !== "auto") return currentLanguage;
+  const done = async () => { await ensureDictionary(currentLanguage); return currentLanguage; };
+  if (currentPref !== "auto") return done();
   const geo = readGeo();
   if (geo && Date.now() - (geo.ts || 0) < GEO_TTL_MS) {
     fetchGeoLang(4000).then((d) => { if (d && d.lang !== currentLanguage) applyLanguage(d.lang); }); // viaje: refresco silencioso
-    return currentLanguage;
+    return done();
   }
   const d = await fetchGeoLang();
   if (d) applyLanguage(d.lang);
-  return currentLanguage;
+  return done();
 }
 
 /** En Capacitor el idioma del sistema puede diferir del WebView: solo cuenta en modo automático y sin país conocido. */
@@ -758,16 +773,18 @@ export async function applyNativeDeviceLanguage() {
     if (!cap?.isNativePlatform?.()) return;
     const { Device } = await import("@capacitor/device");
     const { value } = await Device.getLanguageCode();
-    const lang = String(value || "").toLowerCase().startsWith("en") ? "en" : String(value || "").toLowerCase().startsWith("es") ? "es" : null;
+    const v = String(value || "").toLowerCase();
+    const lang = ["gn", "pt", "es", "en"].find((c) => v.startsWith(c)) || null;
     if (lang) applyLanguage(lang);
   } catch { /* plugin ausente o no nativo */ }
 }
 
 export const getLanguage = () => currentLanguage;
 /** Locale para fechas/horas según el idioma de la interfaz (en → en-US, es → es-ES). */
-export const dateLocale = () => (currentLanguage === "en" ? "en-US" : "es-ES");
+const LOCALES = { en: ["en-US", "en-US"], es: ["es-ES", "es-CO"], pt: ["pt-BR", "pt-BR"], gn: ["es-PY", "es-PY"] }; // Intl no trae guaraní: fechas y números al estilo de Paraguay
+export const dateLocale = () => (LOCALES[currentLanguage] || LOCALES.es)[0];
 /** Locale para números/importes: 55,903 en inglés · 55.903 en español. */
-export const numberLocale = () => (currentLanguage === "en" ? "en-US" : "es-CO");
+export const numberLocale = () => (LOCALES[currentLanguage] || LOCALES.es)[1];
 export const getLanguagePref = () => currentPref;
 export const getGeoCountry = () => readGeo()?.country || null;
 export const SUPPORTED_UI_LANGUAGES = SUPPORTED_UI;
@@ -814,7 +831,7 @@ const BRAND_RULES = [
   [/\b[Dd]igital cards?\b/g, (m) => (m.endsWith("s") ? "B-Cards" : "B-Card")],
 ];
 const CARD_BEFORE = /(con|por|with|by|pay|paga[rs]?|payment|pago|credit|debit|bank|NFC|SIM|stamp|gift|loyalty|business|SD|graphics|sound|Stripe|Wompi|Visa|Mastercard)\s*\(?\s*$/i;
-const CARD_AFTER = /^\s*(de\s+(cr[ée]dito|d[ée]bito|sellos|pago|regalo|visita|compra|memoria)|bancaria|f[ií]sica|NFC|SIM|payment|number|reader|details|\(Stripe\))/i;
+const CARD_AFTER = /^\s*(Octo\b|de\s+(cr[ée]dito|d[ée]bito|sellos|pago|regalo|visita|compra|memoria)|bancaria|f[ií]sica|NFC|SIM|payment|number|reader|details|\(Stripe\))/i;
 const cardWord = (m, s, off, str) => {
   const before = str.slice(Math.max(0, off - 18), off), after = str.slice(off + m.length, off + m.length + 22);
   if (/B-$/.test(before) || CARD_BEFORE.test(before) || CARD_AFTER.test(after)) return m;
@@ -869,7 +886,7 @@ export const LanguageProvider = ({ children }) => {
   }, []);
 
   const setLanguage = (next) => setLanguagePref(typeof next === "function" ? next(currentLanguage) : next);
-  const toggleLanguage = () => setLanguagePref(currentLanguage === "es" ? "en" : "es");
+  const toggleLanguage = () => setLanguagePref(SUPPORTED_UI[(SUPPORTED_UI.indexOf(currentLanguage) + 1) % SUPPORTED_UI.length]);
 
   return (
     <LanguageContext.Provider value={{ language, pref, setLanguage, setPref: setLanguagePref, toggleLanguage, t, supported: SUPPORTED_UI, prefs: PREFS, country: getGeoCountry() }}>

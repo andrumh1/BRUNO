@@ -1,0 +1,129 @@
+/* ============================================================
+   B-Map y B-Mall 3D dentro de la app BRUNO
+   Mismo lenguaje visual que el resto de la app: vidrio, burbujas con brillo,
+   acento elegido en Apariencia y los temas claro/oscuro de la app.
+   Los componentes siguen siendo "drop-in": aquí solo se reasignan sus tokens.
+   ============================================================ */
+
+/* Acento: sigue la apariencia de la app (naranja BRUNO por defecto) */
+.bruno-map-host .bm-root,
+.bruno-mall-host .bml-root {
+  --bruno-orange: rgb(var(--ac-500, 255 112 0));
+  --bubble-hi: rgba(255, 255, 255, 0.6);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Oscuro de la app: grafito BRUNO, un punto menos brillante para no encandilar de noche */
+.bruno-map-host .bm-dark,
+.bruno-mall-host .bml-dark {
+  --bm-glass: rgba(40, 40, 40, 0.78);
+  --bml-glass: rgba(40, 40, 40, 0.78);
+  --bm-solid: #2E2E2E;
+  --bml-solid: #2E2E2E;
+  --bm-ink-2: #C9C2BA;
+  --bml-ink-2: #C9C2BA;
+  --bubble-hi: rgba(255, 255, 255, 0.3);
+}
+
+/* Claro de la app: blanco + crema cálido BRUNO */
+.bruno-map-host .bm-light,
+.bruno-mall-host .bml-light {
+  --bm-glass: rgba(255, 255, 255, 0.8);
+  --bml-glass: rgba(255, 255, 255, 0.8);
+  --bm-fill: rgba(245, 232, 213, 0.72);
+  --bml-fill: rgba(245, 232, 213, 0.72);
+  --bm-ink-2: #6B5E50;   /* ≥ 4.5:1 sobre blanco y crema */
+  --bml-ink-2: #6B5E50;
+}
+
+/* ---------- Burbujas: controles redondos con brillo (como «Continuar viendo» y el rail de Reels) ---------- */
+.bruno-map-host .bm-ctl,
+.bruno-map-host .bm-ctl-group,
+.bruno-mall-host .bml-ctl,
+.bruno-mall-host .bml-ctl-group {
+  background-image: var(--bubble-sheen);
+  border-color: var(--bubble-rim);
+  box-shadow: var(--bubble-depth);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+.bruno-map-host .bm-ctl:not(.bm-ctl-group .bm-ctl),
+.bruno-mall-host .bml-ctl:not(.bml-ctl-group .bml-ctl) { border-radius: 50%; }
+.bruno-map-host .bm-ctl-group,
+.bruno-mall-host .bml-ctl-group { border-radius: 24px; }
+.bruno-map-host .bm-ctl-group .bm-ctl,
+.bruno-mall-host .bml-ctl-group .bml-ctl { background-image: none; box-shadow: none; }
+.bruno-map-host .bm-ctl.is-on,
+.bruno-mall-host .bml-ctl.is-on {
+  background-color: var(--bruno-orange);
+  background-image: radial-gradient(60% 45% at 32% 22%, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 70%);
+  box-shadow: 0 10px 22px -8px rgb(var(--ac-500, 255 112 0) / 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Botones de vidrio sobre fotos (portada de la ficha) */
+.bruno-map-host .bm-ib--glass,
+.bruno-mall-host .bml-ib--glass {
+  width: 36px; height: 36px;
+  background: var(--bubble-sheen), rgba(20, 20, 20, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+
+/* Botón + (crear pin): burbuja naranja con reflejo */
+.bruno-map-host .bm-fab {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background-image: radial-gradient(60% 45% at 32% 22%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%);
+  box-shadow: 0 12px 26px -8px rgb(var(--ac-500, 255 112 0) / 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -8px 14px rgba(0, 0, 0, 0.16);
+}
+
+/* Barra de búsqueda y paneles: mismo vidrio que cabeceras y hojas de la app */
+.bruno-map-host .bm-bar,
+.bruno-map-host .bm-glass,
+.bruno-mall-host .bml-bar,
+.bruno-mall-host .bml-glass {
+  border-color: var(--bubble-rim);
+  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--bubble-hi);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+
+/* Chips: pastillas de vidrio; la activa en acento (texto grafito si el acento es claro no aplica: blanco en negrita ≥ 14px) */
+.bruno-map-host .bm-chip,
+.bruno-mall-host .bml-chip {
+  min-height: 36px;
+  background: var(--bubble-sheen), var(--bm-glass, var(--bml-glass));
+  border-color: var(--bubble-rim);
+  box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--bubble-hi);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  font-weight: 700;
+}
+.bruno-mall-host .bml-chip { background: var(--bubble-sheen), var(--bml-glass); }
+.bruno-map-host .bm-chip.is-on,
+.bruno-mall-host .bml-chip.is-on { background: var(--bruno-orange); border-color: transparent; color: #fff; }
+
+/* Botones de acción: objetivos táctiles de 44 px y presión con rebote suave */
+.bruno-map-host .bm-b,
+.bruno-mall-host .bml-b { min-height: 44px; border-radius: 999px; transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.bruno-map-host .bm-b:active,
+.bruno-mall-host .bml-b:active,
+.bruno-map-host .bm-ctl:active,
+.bruno-mall-host .bml-ctl:active,
+.bruno-map-host .bm-chip:active,
+.bruno-mall-host .bml-chip:active { transform: scale(0.94); }
+.bruno-map-host .bm-b--primary,
+.bruno-mall-host .bml-b--primary {
+  background-image: radial-gradient(60% 50% at 30% 15%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 70%);
+  box-shadow: 0 8px 18px -8px rgb(var(--ac-500, 255 112 0) / 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* El mapa y el mall viven sobre la barra inferior de la app: sin capa de vidrio global encima de los lienzos */
+.bruno-map-host canvas, .bruno-mall-host canvas { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.bruno-map-host .maplibregl-ctrl-attrib { border-radius: 10px; font-size: 10px; }
+
+@media (prefers-reduced-transparency: reduce) {
+  .bruno-map-host .bm-root, .bruno-mall-host .bml-root { --bm-glass: var(--bm-solid); --bml-glass: var(--bml-solid); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bruno-map-host *, .bruno-mall-host * { transition: none !important; }
+}

@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { motion, useMotionValue, useTransform } from "framer-motion";
 import { Plus } from "lucide-react";
-import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
+import BrunoStoryViewer from "@/components/bruno/LazyBrunoStoryViewer";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";

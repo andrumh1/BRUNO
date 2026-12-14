@@ -34,7 +34,7 @@ export default function StoreDesignPage() {
   const loadLicenses = () => axios.get(`${API}/premium-templates/licenses`, { params: { card_id: cardRef }, ...H }).then((r) => setLicenses((r.data.licenses || []).map((l) => l.template_id))).catch(() => {});
   useEffect(() => {
     if (!token) return navigate("/login");
-    axios.get(`${API}/mall/stores/${storeId}`, H).then((r) => { if (!r.data.is_owner) return navigate(`/mall/store/${storeId}`); setStore(r.data); const d = r.data.design_raw || r.data.design || {}; setDesign({ ...DEFAULT_STORE_DESIGN, preset: d.preset, accent: d.accent }); }).catch(() => navigate("/mall/my-stores"));
+    axios.get(`${API}/mall/stores/${storeId}`, H).then((r) => { if (!r.data.is_owner) return navigate(`/mall/store/${storeId}`); setStore(r.data); const d = r.data.design_raw || r.data.design || {}; setDesign({ ...DEFAULT_STORE_DESIGN, preset: d.preset || DEFAULT_STORE_DESIGN.preset, accent: d.accent || DEFAULT_STORE_DESIGN.accent }); }).catch(() => navigate("/mall/my-stores"));
     loadLicenses();
     if (new URLSearchParams(window.location.search).get("premium") === "1") brunoToast.success(__t("Pago recibido: la plantilla premium ya está activa en tu tienda"));
   }, [storeId, token]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -63,7 +63,7 @@ export default function StoreDesignPage() {
         <section data-testid="store-design-accent">
           <h2 className="text-sm font-bold mb-2">{__t("Color de acento")}</h2>
           <div className="flex flex-wrap items-center gap-2">
-            {ACCENT_SWATCHES.map((c) => <button key={c} type="button" onClick={() => setDesign({ ...design, accent: c })} className={`w-9 h-9 rounded-full border-2 transition-transform hover:scale-105 ${design.accent.toUpperCase() === c ? "border-foreground scale-110" : "border-white shadow"}`} style={{ backgroundColor: c }} aria-label={c} data-testid={`accent-${c.slice(1)}`} />)}
+            {ACCENT_SWATCHES.map((c) => <button key={c} type="button" onClick={() => setDesign({ ...design, accent: c })} className={`w-9 h-9 rounded-full border-2 transition-transform hover:scale-105 ${String(design.accent || "").toUpperCase() === c ? "border-foreground scale-110" : "border-white shadow"}`} style={{ backgroundColor: c }} aria-label={c} data-testid={`accent-${c.slice(1)}`} />)}
             <label className="inline-flex items-center gap-2 text-xs rounded-full border px-3 h-9"><input type="color" value={design.accent} onChange={(e) => setDesign({ ...design, accent: e.target.value.toUpperCase() })} className="w-6 h-6 rounded-full border-0 bg-transparent p-0" data-testid="accent-custom" />{design.accent}</label>
           </div>
         </section>

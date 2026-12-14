@@ -36,7 +36,7 @@ export default function ReelScrubPreview({ sources = [], poster, time, pct, visi
   const left = `clamp(52px, ${pct * 100}%, calc(100% - 52px))`;
   return (
     <div className="absolute z-40 -translate-x-1/2 flex flex-col items-center pointer-events-none" style={{ left, bottom }} data-testid="reel-scrub-preview">
-      <div className="relative w-[88px] h-[156px] rounded-xl overflow-hidden border border-white/40 shadow-2xl bg-[#474747] backdrop-blur-xl">
+      <div className="relative w-[88px] h-[156px] rounded-xl overflow-hidden border border-white/40 shadow-2xl bg-[#333333] backdrop-blur-xl">
         {poster && <img src={poster} alt="" className="absolute inset-0 w-full h-full object-cover" />}
         {!fallback && <canvas ref={canvasRef} width={176} height={312} className="relative w-full h-full" data-testid="reel-scrub-canvas" />}
       </div>

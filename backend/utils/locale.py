@@ -19,17 +19,27 @@ from utils.database import db
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED = ("es", "en")
+SUPPORTED = ("es", "en", "pt", "gn")
 DEFAULT_LANG = "es"
 LATAM = {"MX", "GT", "BZ", "HN", "SV", "NI", "CR", "PA", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "UY", "PY", "BR", "CU", "DO", "PR", "HT", "GY", "SR", "GF"}
-SPANISH_COUNTRIES = LATAM | {"ES", "GQ"}
+# Países lusófonos → portugués · Paraguay → guaraní (con español a un toque) · resto de Latinoamérica y España → español
+PORTUGUESE_COUNTRIES = {"BR", "PT", "AO", "MZ", "CV", "GW", "ST", "TL", "MO"}
+GUARANI_COUNTRIES = {"PY"}
+SPANISH_COUNTRIES = (LATAM | {"ES", "GQ"}) - PORTUGUESE_COUNTRIES - GUARANI_COUNTRIES - {"HT", "GY", "SR", "GF", "BZ"}
 
-_DICT_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "i18n", "en.json")
-try:
-    with open(_DICT_PATH, encoding="utf-8") as fh:
-        _EN: dict = json.load(fh)
-except (OSError, ValueError):
-    _EN = {}
+_I18N_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "i18n")
+
+
+def _load(lang: str) -> dict:
+    try:
+        with open(os.path.join(_I18N_DIR, f"{lang}.json"), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+_EN: dict = _load("en")
+_DICTS: dict = {"en": _EN, "pt": _load("pt"), "gn": _load("gn")}  # texto en español → traducción; sin entrada = español
 
 
 def norm_lang(v: Optional[str]) -> Optional[str]:
@@ -41,11 +51,32 @@ def lang_for_country(country: Optional[str], device_lang: Optional[str] = None, 
     cc = str(country or "").upper()
     if cc == "US":
         return "en"
+    if cc in PORTUGUESE_COUNTRIES:
+        return "pt"
+    if cc in GUARANI_COUNTRIES:
+        return "gn"
     if cc in SPANISH_COUNTRIES:
         return "es"
     if len(cc) == 2:
         return "en"
     return norm_lang(device_lang) or default
+
+
+def base_lang(lang: Optional[str]) -> str:
+    """Para textos que solo existen en ES/EN (plantillas antiguas): en → en; es/pt/gn → es (luego tr() lo lleva a pt/gn si hay traducción)."""
+    return "en" if lang == "en" else "es"
+
+
+_STRIPE_LOCALE = {"en": "en", "es": "es", "pt": "pt-BR", "gn": "es-419"}  # Stripe no tiene guaraní: español latinoamericano
+
+
+def stripe_locale(lang: Optional[str] = None) -> str:
+    return _STRIPE_LOCALE.get(lang or current_lang(), "auto")
+
+
+def es_en(es: str, en: str, lang: Optional[str]) -> str:
+    """Texto con versión ES y EN en el código: inglés si lang=en; si no, el español traducido a pt/gn cuando haya entrada."""
+    return en if lang == "en" else tr(es, lang or "es")
 
 
 LANG_CTX: ContextVar[str] = ContextVar("bruno_lang", default=DEFAULT_LANG)
@@ -103,7 +134,7 @@ def tr(text: Optional[str], lang: str) -> Optional[str]:
     """Traducción estática; devuelve el texto original si no hay entrada. Aplica los nombres de producto (B-Card, B-Mall, B-Map)."""
     if not text:
         return text
-    return brandize(text if lang == "es" else _EN.get(text, text))
+    return brandize(text if lang == "es" else (_DICTS.get(lang) or {}).get(text, text))
 
 
 def tr_detail(detail, lang: str):
@@ -121,6 +152,7 @@ def tr_detail(detail, lang: str):
     return detail
 
 
+_LLM_TARGET = {"en": "US English", "pt": "Brazilian Portuguese", "gn": "Paraguayan Guarani (avañe'ẽ, standard spelling; keep everyday Spanish loanwords Paraguayans use, like 'app')"}
 _HASHTAG = re.compile(r"#[\w\u00C0-\u024F]+")
 
 
@@ -129,7 +161,8 @@ async def translate_cached(texts: Iterable[Optional[str]], lang: str) -> dict:
     todo = [t for t in dict.fromkeys(x for x in texts if isinstance(x, str) and x.strip()) if t]
     if lang == "es" or not todo:
         return {t: t for t in todo}
-    out = {t: _EN[t] for t in todo if t in _EN}
+    static = _DICTS.get(lang) or {}
+    out = {t: static[t] for t in todo if t in static}
     rest = [t for t in todo if t not in out]
     keys = {t: hashlib.sha1(f"{lang}:{t}".encode()).hexdigest() for t in rest}
     if keys:
@@ -146,7 +179,7 @@ async def translate_cached(texts: Iterable[Optional[str]], lang: str) -> dict:
             if not api_key:
                 raise RuntimeError("no llm key")
             chat = LlmChat(api_key=api_key, session_id="notif-i18n", system_message=(
-                "You translate short Spanish app notifications into natural, concise US English. Return ONLY a JSON object mapping each original "
+                f"You translate short Spanish app notifications into natural, concise {_LLM_TARGET.get(lang, 'US English')}. Return ONLY a JSON object mapping each original "
                 "string to its translation. Keep names, @mentions, #hashtags, numbers, emojis, «quoted titles» and placeholders unchanged. "
                 "Any segment after a ' · ' separator or inside «» / “” quotes is a user-written name or title: copy it verbatim, never translate it.")).with_model("openai", "gpt-5.4-mini")
             raw = (await chat.send_message(UserMessage(text=json.dumps(missing[:60], ensure_ascii=False)))).strip()

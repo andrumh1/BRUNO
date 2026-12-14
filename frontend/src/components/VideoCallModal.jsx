@@ -74,7 +74,7 @@ function DailyStage({ roomUrl, callType, onLeft, onPeerJoined, onPeerLeft, child
       frame = DailyIframe.createFrame(boxRef.current, {
         showLeaveButton: false, showFullscreenButton: false, showLocalVideo: true, showParticipantsBar: false,
         iframeStyle: { position: "absolute", top: 0, left: 0, width: "100%", height: "calc(100% + 84px)", border: "0", background: "#0c0a09" },
-        theme: { colors: { accent: "#FF6A00", accentText: "#FFFFFF", background: "#0c0a09", backgroundAccent: "#1c1917", baseText: "#FFFFFF", mainAreaBg: "#0c0a09", mainAreaBgAccent: "#1c1917", mainAreaText: "#FFFFFF", supportiveText: "#d6d3d1" } },
+        theme: { colors: { accent: "#FF7000", accentText: "#FFFFFF", background: "#0c0a09", backgroundAccent: "#1c1917", baseText: "#FFFFFF", mainAreaBg: "#0c0a09", mainAreaBgAccent: "#1c1917", mainAreaText: "#FFFFFF", supportiveText: "#d6d3d1" } },
       });
       frameRef.current = frame;
       frame.on("joined-meeting", async () => {

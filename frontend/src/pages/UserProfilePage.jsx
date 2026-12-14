@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { ProfileSkeleton } from "@/components/bruno/Skeletons";
 import { OfficialBadge } from "@/components/OfficialBadge";
 import { RankingBadge } from "@/components/octo/RankingBadge";
 import { RankingHistoryStrip } from "@/components/octo/RankingHistoryStrip";
 import { useShareHit } from "@/lib/shareStats";
-import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { SeriesList } from "@/components/series/SeriesList";
 import { useAuth } from "@/contexts/AuthContext";
@@ -40,13 +40,14 @@ import { useNavScroll } from "@/contexts/NavScrollContext";
 import LocationShareSheet from "@/components/bruno/LocationShareSheet";
 import SeriesHighlights from "@/components/series/SeriesHighlights";
 import ProfileTabs from "@/components/profile/ProfileTabs";
-import { t as __t, getLanguage } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage, dateLocale } from "@/contexts/LanguageContext";
 import { HiveLogo } from "@/components/hive/HiveLogo";
 import { openHiveChatWith } from "@/lib/hive";
 import { CommunityPanel } from "@/components/community/CommunityPanel";
 import { TopFansStrip } from "@/components/community/TopFansStrip";
 import { GroupsStrip } from "@/components/community/GroupsStrip";
 import ReportContentModal from "@/components/ReportContentModal";
+import BrunoAvatar from "@/components/bruno/BrunoAvatar";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -94,7 +95,8 @@ const UserProfilePage = () => {
     try {
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const response = await axios.get(`${API}/users/${userId}/posts`, { headers });
-      setPosts(response.data);
+      const d = response.data;
+      setPosts(Array.isArray(d) ? d : (Array.isArray(d?.posts) ? d.posts : Array.isArray(d?.items) ? d.items : []));
     } catch (error) {
       console.warn("UserProfilePage: fetchUserPosts failed", error);
     }
@@ -186,8 +188,9 @@ const UserProfilePage = () => {
     setListLoading(true);
     try {
       const res = await axios.get(`${API}/users/${userId}/${type}`);
-      if (type === "followers") setFollowersList(res.data);
-      else setFollowingList(res.data);
+      const list = Array.isArray(res.data) ? res.data : (Array.isArray(res.data?.users) ? res.data.users : Array.isArray(res.data?.items) ? res.data.items : []);
+      if (type === "followers") setFollowersList(list);
+      else setFollowingList(list);
     } catch (e) {
       console.warn("UserProfilePage: load followers list failed", e);
     } finally {
@@ -204,13 +207,11 @@ const UserProfilePage = () => {
   };
 
   const formatDate = (dateString) => {
-    return new Date(dateString).toLocaleDateString(getLanguage() === "en" ? "en-US" : "es-ES", { month: "long", year: "numeric" });
+    return new Date(dateString).toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
   };
 
   if (loading) {
-    return (
-      <BrunoLoader />
-    );
+    return <ProfileSkeleton />;
   }
 
   if (!profile) {
@@ -271,7 +272,7 @@ const UserProfilePage = () => {
   const mediaFromPosts = posts.filter(p => (p.media && p.media.length > 0) || p.image_url || p.video_url);
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-20 profile-shell">
       {/* Header */}
       <header className="border-b bg-card/50 backdrop-blur-xl sticky top-0 z-50">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -338,12 +339,9 @@ const UserProfilePage = () => {
           <div className="flex flex-wrap justify-between items-end gap-y-3 -mt-14 mb-4" data-testid="profile-head-row">
             <div className="relative">
               {profile.avatar_url ? (
-                <img 
-                  src={profile.avatar_url} 
-                  alt={profile.display_name}
-                  className="w-24 h-24 rounded-full border-4 border-background object-cover shrink-0 bg-muted"
-                  data-testid="profile-avatar"
-                />
+                <div className="rounded-full bg-background p-1" data-testid="profile-avatar">
+                  <BrunoAvatar userId={userId} src={profile.avatar_url} name={profile.display_name || profile.name} size={88} thickness={3} tapMenu />
+                </div>
               ) : (
                 <div className="w-24 h-24 rounded-full border-4 border-background bg-primary/20 flex items-center justify-center text-primary text-3xl font-bold">
                   {(profile.display_name || profile.name || "U")[0].toUpperCase()}
@@ -443,7 +441,7 @@ const UserProfilePage = () => {
           { id: "media", icon: Film, label: __t("Reels") },
           { id: "posts", icon: Grid3X3, label: __t("Posts") },
           { id: "cards", icon: CreditCard, label: __t("Tarjetas") },
-          { id: "series", icon: ListVideo, label: __t("Series") },
+          { id: "series", icon: ListVideo, label: __t("B-Series") },
         ]} />
 
         {/* Content */}

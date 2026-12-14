@@ -79,7 +79,7 @@ function ProfileBubble({ item, onClick, testId }) {
       : item.kind === "mall"
         ? "ring-2 ring-offset-1 ring-offset-transparent"
         : "ring-2 ring-zinc-200 dark:ring-zinc-700";
-  const ringStyle = item.kind === "mall" ? { "--tw-ring-color": item.category_color || "#FF6A00" } : undefined;
+  const ringStyle = item.kind === "mall" ? { "--tw-ring-color": item.category_color || "#FF7000" } : undefined;
 
   return (
     <motion.button

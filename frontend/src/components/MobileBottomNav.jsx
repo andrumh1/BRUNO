@@ -4,12 +4,16 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { useBrunoCamera } from "@/contexts/BrunoCameraContext";
 import BrunoPublishMenu from "@/components/bruno/BrunoPublishMenu";
+import BrunoOptionsMenu from "@/components/bruno/BrunoOptionsMenu";
+import { APP_BY_ID, getAppPrefs, syncAppPrefs } from "@/lib/brunoApps";
 import axios from "axios";
 import { isVideoFile, videoTooLarge, videoTooLargeMsg, setVideoLimit, sniffMediaKind, UNSUPPORTED_MEDIA_MSG } from "@/lib/media";
 import { uploadVideoDirect, getUploadLimits } from "@/lib/videoUpload";
 import { setPendingMedia } from "@/lib/pendingMedia";
 import { triggerHaptic } from "@/native/nativeApis";
 import { motion } from "framer-motion";
+import { preloadMap as preloadBrunoMap } from "@/lib/mapPreload";
+import { preloadBrunoMall } from "@/components/BrunoMall";
 import { 
   Film, Map, ShoppingBag, User, Plus, Bell, Search,
   ChevronDown
@@ -25,9 +29,30 @@ const MobileBottomNav = () => {
   const { minimized, setMinimized, touchHandlers, idle, bumpIdle } = useNavScroll();
   const { open: openCamera, isOpen: cameraOpen } = useBrunoCamera();
   const [publishMenuOpen, setPublishMenuOpen] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  // Las 2 apps de la barra (por defecto B-Mall y B-Map) las elige cada persona en el menú BRUNO → Organizar
+  const [navApps, setNavApps] = useState(() => getAppPrefs().nav);
+  useEffect(() => {
+    const on = (e) => setNavApps(e.detail?.nav || getAppPrefs().nav);
+    window.addEventListener("bruno:apps-changed", on);
+    return () => window.removeEventListener("bruno:apps-changed", on);
+  }, []);
+  useEffect(() => { if (token) syncAppPrefs(token); }, [token]);
+  // Otras pantallas pueden abrir el menú de publicar (p. ej. «Publicar» dentro de las opciones BRUNO)
+  useEffect(() => {
+    const on = () => setPublishMenuOpen(true);
+    window.addEventListener("bruno:open-publish", on);
+    return () => window.removeEventListener("bruno:open-publish", on);
+  }, []);
   const [unread, setUnread] = useState(0);
 
   // Contador real de notificaciones (se refresca al navegar, cada 30 s y con eventos realtime)
+  // B-Map abre al instante: su código se descarga en segundo plano cuando la app queda libre
+  useEffect(() => {
+    const run = () => { preloadBrunoMap().catch(() => {}); };
+    const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 8000 }) : setTimeout(run, 4000);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
   useEffect(() => {
     if (!token) { setUnread(0); return; }
     let alive = true;
@@ -41,7 +66,8 @@ const MobileBottomNav = () => {
   const hiddenPaths = ['/login', '/register', '/landing', '/website', '/bruno', '/sso/', '/choose-username', '/stories/', '/servicios/', '/settings/delete-account', '/cuenta-eliminada'];
   const shouldHide = hiddenPaths.some(path => location.pathname.startsWith(path)) || 
                      location.pathname.match(/^\/lives\/[^/]+$/) ||
-                     location.pathname.startsWith('/chat/');
+                     location.pathname.startsWith('/chat/') || /^\/cards\/(new|[^/]+\/edit)/.test(location.pathname) ||
+                     /^\/mall\/store\/[^/]+\/space/.test(location.pathname) || /^\/book\/(read|comments|report|terms)/.test(location.pathname) || /^\/book\/p\/[^/]+\/review$/.test(location.pathname);
 
   // Auto-minimize when camera opens to free up the capture button space
   const wasMinimizedBeforeCamera = useRef(null);
@@ -72,9 +98,13 @@ const MobileBottomNav = () => {
   // Orden: Reels · Tienda · Mapa · Crear (+) · Buscar · Notificaciones · Perfil  (el acceso a HIVE vive dentro del chat)
   const navItems = [
     { id: 'reels', icon: Film, label: 'Reels', path: '/reels', matchPaths: ['/', '/feed', '/reels', '/lives', '/video'], hasIndicator: true },
-    { id: 'marketplace', icon: ShoppingBag, label: 'B-MALL', path: '/mall', matchPaths: ['/mall', '/marketplace', '/store'] },
-    { id: 'map', icon: Map, label: 'B-Map', path: '/map', matchPaths: ['/map'] },
-    { id: 'create', icon: Plus, label: '', path: '/camera', isCreate: true },
+    ...navApps.map((id) => {
+      const a = APP_BY_ID[id];
+      // se conservan los ids de siempre (nav-marketplace / nav-map) para B-Mall y B-Map
+      const navId = id === 'mall' ? 'marketplace' : id;
+      return { id: navId, icon: id === 'mall' ? ShoppingBag : id === 'map' ? Map : a.Icon, label: a.name, path: a.path, matchPaths: a.match || [a.path] };
+    }),
+    { id: 'create', icon: Plus, label: 'BRUNO', path: '/camera', isCreate: true },
     { id: 'search', icon: Search, label: 'Buscar', path: '/search', matchPaths: ['/search', '/hashtag'] },
     { id: 'notifications', icon: Bell, label: 'Notificaciones', path: '/notifications', matchPaths: ['/notifications', '/settings/notifications'], hasBadge: true },
     { id: 'profile', icon: User, label: 'Perfil', path: '/my-profile', matchPaths: ['/my-profile', '/dashboard'], showAvatar: true }
@@ -160,16 +190,18 @@ const MobileBottomNav = () => {
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = !item.isCreate && isActive(item);
-              const go = () => { triggerHaptic("light"); if (item.isCreate) setPublishMenuOpen(true); else navigate(item.path); };
+              const go = () => { triggerHaptic("light"); if (item.isCreate) setOptionsOpen(true); else navigate(item.path); };
               return (
                 <button
                   key={item.id}
                   onClick={go}
+                  onPointerEnter={item.id === 'map' ? preloadBrunoMap : item.id === 'marketplace' ? preloadBrunoMall : undefined}
+                  onTouchStart={item.id === 'map' ? preloadBrunoMap : item.id === 'marketplace' ? preloadBrunoMall : undefined}
                   className="relative flex items-center justify-center h-11 w-full min-w-[40px] rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 transition-transform duration-200 active:scale-90"
                   data-testid={`nav-${item.id}`}
-                  aria-label={__t(item.isCreate ? __t("Crear") : item.label)}
+                  aria-label={__t(item.isCreate ? __t("Opciones BRUNO") : item.label)}
                   aria-current={active ? 'page' : undefined}
-                  title={__t(item.isCreate ? __t("Crear") : item.label)}
+                  title={__t(item.isCreate ? __t("Opciones BRUNO") : item.label)}
                 >
                   {active && (
                     <motion.span
@@ -184,9 +216,10 @@ const MobileBottomNav = () => {
                   )}
                   <span className="relative z-10 flex items-center justify-center">
                     {item.isCreate ? (
-                      <span className="w-7 h-7 rounded-full border border-foreground/30 dark:border-white/30 flex items-center justify-center bg-foreground/[0.03]">
-                        <Icon className="w-4 h-4 text-foreground/75" strokeWidth={2} />
-                      </span>
+                      /* Botón de opciones BRUNO (antes «+»): apps internas + Publicar */
+                      /* misma línea que los demás íconos: transparente, trazo en el color del texto */
+                      <span className={`block w-[24px] h-[24px] transition-colors duration-200 ${optionsOpen ? 'text-zinc-700 dark:text-zinc-100' : 'text-muted-foreground/75'}`} data-testid="nav-bruno-options"
+                        style={{ background: 'currentColor', WebkitMask: 'url(/brand/icon-white.png) center / contain no-repeat', mask: 'url(/brand/icon-white.png) center / contain no-repeat' }} />
                     ) : item.showAvatar && user?.avatar_url ? (
                       <span className={`block w-6 h-6 rounded-full overflow-hidden ${active ? 'ring-2 ring-zinc-600/70 dark:ring-zinc-200/70 ring-offset-1 ring-offset-background' : ''}`}>
                         <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
@@ -222,6 +255,7 @@ const MobileBottomNav = () => {
         </div>
       </nav>
 
+      <BrunoOptionsMenu open={optionsOpen} onClose={() => setOptionsOpen(false)} onPublish={() => setTimeout(() => setPublishMenuOpen(true), 180)} />
       <BrunoPublishMenu
         open={publishMenuOpen}
         onClose={() => setPublishMenuOpen(false)}
@@ -313,7 +347,7 @@ const MobileBottomNav = () => {
           if (type === "post") {
             if (source === "gallery" && file) return toEditor(file);
             if (source === "camera") {
-              openCamera({ mode: "both", onCapture: async (capturedFile, meta) => publishPost(capturedFile, meta) });
+              openCamera({ mode: "both", surface: "reel", onCapture: async (capturedFile, meta) => publishPost(capturedFile, meta) });
               return;
             }
             navigate("/compose");
@@ -332,6 +366,7 @@ const MobileBottomNav = () => {
             if (source === "gallery" && file) return toEditor(file);
             openCamera({
               mode: "video",
+              surface: "reel",
               onCapture: async (capturedFile, meta) => publishPost(capturedFile, meta),
             });
             return;
@@ -348,6 +383,8 @@ const MobileBottomNav = () => {
           // camera (live)
           openCamera({
             mode: "both",
+            surface: "story",
+            startWith: "camera",
             onCapture: async (capturedFile, meta) => publishStory(capturedFile, meta),
           });
         }}

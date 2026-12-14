@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
-import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
+import BrunoStoryViewer from "@/components/bruno/LazyBrunoStoryViewer";
 import { 
   Plus, 
   X, 

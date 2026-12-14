@@ -48,14 +48,14 @@ export default function OctoCoinsPage() {
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/"))} aria-label={__t("Volver")} data-testid="octocoins-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
           <Coins className="w-5 h-5 text-primary" />
-          <h1 className="text-lg font-bold leading-tight" data-testid="octocoins-title">Octocoins <span className="text-muted-foreground font-normal text-sm">· {T("la moneda de BRUNO", "BRUNO's currency")}</span></h1>
+          <h1 className="text-lg font-bold leading-tight" data-testid="octocoins-title">{T("Dudas sobre Octo", "Octo FAQ")} <span className="text-muted-foreground font-normal text-sm">· {T("cómo funciona", "how it works")}</span></h1>
           <Link to="/octo/terminos" className="ml-auto text-xs font-semibold text-primary inline-flex items-center gap-1 hover:underline" data-testid="octocoins-terms-link-top"><FileText className="w-3.5 h-3.5" />{T("Términos de Octo", "Octo Terms")}</Link>
         </div>
       </div>
 
       <div className="max-w-4xl mx-auto px-4 pt-8 space-y-6">
         <header className="space-y-3" data-testid="octocoins-hero">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-primary font-bold">Octo · Oro · Plata · Bronce</p>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-primary font-bold">{T("Dudas e inquietudes", "Questions & answers")} · Octo · Oro · Plata · Bronce</p>
           <h2 className="text-4xl sm:text-5xl font-black leading-[1.05] tracking-tight">{T("Qué es Octo y cómo funciona", "What Octo is and how it works")}</h2>
           <p className="text-base text-muted-foreground max-w-2xl">{T(
             "Octo es el sistema de monedas de BRUNO. Tiene tres monedas con naturaleza distinta: Oro es dinero real, Plata premia la interacción y Bronce cuenta las vistas. Los saldos viven únicamente en los servidores de BRUNO y cada movimiento queda en un libro mayor que no se edita ni se borra.",

@@ -247,6 +247,13 @@ async def create_comment(user: dict, target_type: str, target_id: str, content: 
                 await O.earn(tgt["owner_id"], "comment_received", idem=f"comment:{doc['id']}", ref={"video_id": target_id, "comment_id": doc["id"], "from_user_id": user["id"]})
         except Exception as e:  # noqa: BLE001
             logger.warning(f"octo comment credit failed: {e}")
+        if tgt.get("owner_id") and tgt["owner_id"] != user["id"]:
+            try:  # Puntos (una vez por comentario, con tope diario)
+                from routers.points import award_points  # noqa: PLC0415
+                await award_points(tgt["owner_id"], "receive_comment", ref=f"comment:{doc['id']}")
+            except Exception:  # noqa: BLE001
+                pass
+
         name = user.get("name") or "Alguien"
         preview = content[:80]
         link = _deep_link(tgt, doc["id"])

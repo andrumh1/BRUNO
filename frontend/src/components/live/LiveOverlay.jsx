@@ -7,6 +7,7 @@ import { Heart, Send, Gift, Eye, X, Loader2 } from "lucide-react";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 
 import LiveGiftSheet from "@/components/live/LiveGiftSheet";
+import GiftCelebration from "@/components/live/plus/GiftCelebration";
 import { t as __t } from "@/contexts/LanguageContext";
 import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -51,7 +52,7 @@ export function LiveEvents({ events, hearts }) {
   useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight, behavior: "smooth" }); }, [events.length]);
   return (
     <>
-      <GiftBursts events={events} />
+      <GiftCelebration events={events} />
       <div className="pointer-events-none absolute right-6 bottom-32 w-16 h-72 z-20">
         {hearts.map((h) => (
           <Heart key={h.id} className="live-heart absolute bottom-0 left-4 w-7 h-7 text-red-500 fill-red-500" style={{ "--dx": `${h.dx}px` }} />
@@ -62,8 +63,8 @@ export function LiveEvents({ events, hearts }) {
         {events.map((e) => (
           <div key={e.id} className="inline-flex max-w-full items-start gap-2 rounded-2xl bg-black/35 backdrop-blur-sm px-3 py-1.5 text-white text-[12px]" data-testid={e.kind === "comment" ? `live-msg-${e.id}` : undefined}>
             {e.kind === "join" && <span className="text-white/70">{e.user_name || "Alguien"} {__t("se unió 👋")}</span>}
-            {e.kind === "gift" && <span><b className="text-amber-300">{e.user_name}</b> {__t("envió")} <GiftIcon e={e} className="w-4 h-4 mx-0.5" /> {e.name || ""} ×{e.amount}</span>}
-            {e.kind === "comment" && <span className="break-words pointer-events-auto"><b className="text-white/80 mr-1">{e.user_name}</b><MentionText text={e.text} resolve={resolverFor(e.mentions_map, [])} linkClass="font-semibold text-amber-300 underline decoration-1 underline-offset-2" /></span>}
+            {e.kind === "gift" && <span><b className="text-amber-300">{e.user_name}</b> {__t("envió")} <GiftIcon e={e} className="w-4 h-4 mx-0.5" /> {e.name || ""} ×{e.amount}{e.receiver_name ? <> · {__t("para")} <b>{e.receiver_name}</b></> : null}</span>}
+            {e.kind === "comment" && <span className="break-words pointer-events-auto">{e.fan?.rank && <span className="inline-flex items-center h-4 px-1.5 mr-1 rounded-full bg-gradient-to-r from-[#FF7000] to-[#FFB067] text-[9px] font-black text-white align-middle" data-testid="live-msg-rank">👑 N.º{e.fan.rank}</span>}{e.fan?.level > 0 && <span className="inline-flex items-center h-4 px-1.5 mr-1 rounded-full bg-[#1E8BFF]/85 text-[9px] font-black text-white align-middle" data-testid="live-msg-fan">🐙 {e.fan.level}</span>}<b className="text-white/80 mr-1">{e.user_name}</b><MentionText text={e.text} resolve={resolverFor(e.mentions_map, [])} linkClass="font-semibold text-amber-300 underline decoration-1 underline-offset-2" /></span>}
           </div>
         ))}
       </div>

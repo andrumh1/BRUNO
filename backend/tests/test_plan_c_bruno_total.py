@@ -1,4 +1,4 @@
-"""Plan C · BRUNO Total US$50 — pago primero (Stripe, mismo patrón que A/B), formulario C, creación (tarjeta + tienda), imprimibles y entrega.
+"""Plan C · BRUNO Total US$80 — pago primero (Stripe, mismo patrón que A/B), formulario C, creación (tarjeta + tienda), imprimibles y entrega.
 cd /app/backend && python3 tests/test_plan_c_bruno_total.py"""
 import asyncio, io, os, sys, uuid, requests
 sys.path.insert(0, "/app/backend")
@@ -37,7 +37,7 @@ async def main():
     # ---- catálogo público
     plans = requests.get(f"{API}/bruno-service/plans").json()
     C = plans["plans"]["C"]
-    ok("plan C publicado: US$50, sin Wompi, landing /servicios/bruno-total/", C["price_usd"] == 50 and C["price_label_us"] == "US$50" and C["price_label_co"] is None and C["wompi"] is False and C["landing"] == "/servicios/bruno-total/", C)
+    ok("plan C publicado: US$80, sin Wompi, landing /servicios/bruno-total/", C["price_usd"] == 80 and C["price_label_us"] == "US$80" and C["price_label_co"] is None and C["wompi"] is False and C["landing"] == "/servicios/bruno-total/", C)
     ok("planes A/B intactos (US$30 · COP $30.000)", plans["plans"]["A"]["price_usd"] == 30 and plans["plans"]["B"]["price_label_co"] == "COP $30.000" and plans["plans"]["A"]["landing"] == "/servicios/tarjeta-bruno/")
 
     # ---- Stripe checkout C = 5000 centavos
@@ -49,7 +49,7 @@ async def main():
         if "sk_test_emergent" in stripe.api_key:
             stripe.api_base = "https://integrations.emergentagent.com/stripe"
         s = stripe.checkout.Session.retrieve(r.json()["session_id"])
-        ok("sesión Stripe C: US$50.00, metadata plan=C", s.amount_total == 5000 and s.currency == "usd" and s.metadata.get("plan") == "C" and s.metadata.get("kind") == "bruno_plan", (s.amount_total, dict(s.metadata)))
+        ok("sesión Stripe C: US$80.00, metadata plan=C", s.amount_total == 8000 and s.currency == "usd" and s.metadata.get("plan") == "C" and s.metadata.get("kind") == "bruno_plan", (s.amount_total, dict(s.metadata)))
     r = requests.post(f"{API}/bruno-service/plans/A/checkout", json={"language": "es"}, headers=H_ORIGIN)
     ok("regresión: checkout A sigue abriendo Stripe", r.status_code == 200, r.text[:200])
     r = requests.post(f"{API}/bruno-service/plans/C/wompi-checkout", json={"email": email}, headers=H_ORIGIN)
@@ -60,11 +60,11 @@ async def main():
     ok("sesión de US$30 con plan=C → no se acepta como pagada", bad["paid"] is False and bad.get("order_id") is None, bad)
 
     # ---- pago confirmado C (simulación de la verificación con Stripe) → orden + token del formulario
-    res = await paid_order("C", email, 5000)
+    res = await paid_order("C", email, 8000)
     ok("pago C confirmado → orden creada PAGADA con token", res["paid"] and res["created"] and res.get("form_token"), res)
     oid, tok = res["order_id"], res["form_token"]
     o = await db.service_requests.find_one({"id": oid}, {"_id": 0})
-    ok("orden: plan C · USD 50 · flow plan · PAGADO", o["plan"] == "C" and o["amount"] == 50 and o["currency"] == "USD" and o["production_status"] == "paid", {k: o.get(k) for k in ("plan", "amount", "currency", "production_status")})
+    ok("orden: plan C · USD 80 · flow plan · PAGADO", o["plan"] == "C" and o["amount"] == 80 and o["currency"] == "USD" and o["production_status"] == "paid", {k: o.get(k) for k in ("plan", "amount", "currency", "production_status")})
 
     # ---- formulario: sin token → 403; con token → ok
     r = requests.get(f"{API}/bruno-service/plans/orders/{oid}/form")
@@ -121,7 +121,7 @@ async def main():
         dl = requests.get(r.json()["items"][0]["url"], timeout=30)
         ok("enlace firmado del PDF descarga el archivo", dl.status_code == 200 and dl.content.startswith(b"%PDF"), (dl.status_code, dl.content[:20]))
     pub = requests.get(f"{API}/bruno-service/orders/{oid}/public").json()
-    ok("pedido público muestra plan C, US$50 y 2 imprimibles", pub["plan"] == "C" and pub["label"] == "US$50" and pub["deliverables_count"] == 2, pub)
+    ok("pedido público muestra plan C, US$80 y 2 imprimibles", pub["plan"] == "C" and pub["label"] == "US$80" and pub["deliverables_count"] == 2, pub)
     # quitar uno
     r = requests.delete(f"{API}/bruno-service/plans/admin/orders/{oid}/deliverables/{did}", headers=HA)
     ok("quitar imprimible", r.status_code == 200)

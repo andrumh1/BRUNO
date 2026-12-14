@@ -184,7 +184,7 @@ export default function PWAInstallPrompt() {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">2</span>
-                      <span>{__t("Desliza hacia abajo y elige")} <b>&quot;Añadir a pantalla de inicio&quot;</b> <Plus className="inline w-3.5 h-3.5 text-stone-500" /></span>
+                      <span>{__t("Desliza hacia abajo y elige")} <b>{__t("\"Añadir a pantalla de inicio\"")}</b> <Plus className="inline w-3.5 h-3.5 text-stone-500" /></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">3</span>
@@ -205,7 +205,7 @@ export default function PWAInstallPrompt() {
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">2</span>
-                      <span>{__t("Elige")} <b>&quot;Instalar app&quot;</b> o <b>&quot;Añadir a pantalla de inicio&quot;</b></span>
+                      <span>{__t("Elige")} <b>&quot;Instalar app&quot;</b> o <b>{__t("\"Añadir a pantalla de inicio\"")}</b></span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="mt-0.5 inline-flex w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-bold items-center justify-center shrink-0">3</span>

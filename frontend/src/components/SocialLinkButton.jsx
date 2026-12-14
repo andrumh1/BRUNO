@@ -64,7 +64,7 @@ export const socialMediaConfig = {
   },
   website: {
     icon: Globe,
-    color: "#FF6A00",
+    color: "#FF7000",
     label: __t("Sitio Web")
   },
   location: {

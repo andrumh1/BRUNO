@@ -8,15 +8,10 @@ import { isNative } from "@/native/capacitor";
 import { saveToDevice } from "@/native/files";
 
 /* Tamaños listos para redes: historia 9:16 · post 1:1 · post vertical 4:5 · perfil 1:1 (zona segura circular) · horizontal 16:9. */
-export const SHARE_FORMATS = {
-  story: { W: 1080, H: 1920, label: "Historia 9:16", hint: "1080×1920 · Instagram, WhatsApp, TikTok" },
-  square: { W: 1080, H: 1080, label: "Post 1:1", hint: "1080×1080 · feed Instagram, Facebook, LinkedIn" },
-  portrait: { W: 1080, H: 1350, label: "Post 4:5", hint: "1080×1350 · post vertical Instagram / Facebook" },
-  profile: { W: 1080, H: 1080, label: "Perfil 1:1", hint: "1080×1080 · foto de perfil, zona segura circular", circle: true },
-  landscape: { W: 1920, H: 1080, label: "Horizontal 16:9", hint: "1920×1080 · portadas y publicaciones horizontales", wide: true },
-};
+import { SHARE_FORMATS } from "@/lib/shareFormats";
+export { SHARE_FORMATS };
 const FORMATS = SHARE_FORMATS;
-export const ORANGE = "#ff6a00", CREAM = "#f9f1ea", GRAY = "#474747";
+export const ORANGE = "#ff7000", CREAM = "#f9f1ea", GRAY = "#333333";
 
 export const loadImg = (src) => new Promise((res) => {
   if (!src) return res(null);
@@ -40,7 +35,7 @@ export async function renderCardImage(card, { qr, url, dark = false, format = "s
   if (bgColor) d = deepMerge(d, { background: { color: bgColor, type: ["image", "fullimage"].includes(d.background.type) ? d.background.type : d.background.type === "animated" ? "gradient" : d.background.type }, colors: { text: lum(bgColor) > 0.72 ? GRAY : "#ffffff" } });
   if (phrase) card = { ...card, description: phrase };
   const F = FORMATS[format] || FORMATS.story; const W = F.W, H = F.H;
-  if (!qr && url) { try { qr = await QRCode.toDataURL(url, { width: 520, margin: 1, color: { dark: "#474747", light: "#ffffff" } }); } catch { /* sin QR */ } }
+  if (!qr && url) { try { qr = await QRCode.toDataURL(url, { width: 520, margin: 1, color: { dark: "#333333", light: "#ffffff" } }); } catch { /* sin QR */ } }
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const ctx = c.getContext("2d");
   const bg = d.background.color || ORANGE;
@@ -157,7 +152,7 @@ export async function shareCardImage(card, opts) {
 export async function renderReelCover(reel, { url, phrase, bgColor } = {}) {
   const W = 1080, H = 1920;
   const c = document.createElement("canvas"); c.width = W; c.height = H; const ctx = c.getContext("2d");
-  let qr = null; try { qr = await QRCode.toDataURL(url, { width: 520, margin: 1, color: { dark: "#474747", light: "#ffffff" } }); } catch { /* sin QR */ }
+  let qr = null; try { qr = await QRCode.toDataURL(url, { width: 520, margin: 1, color: { dark: "#333333", light: "#ffffff" } }); } catch { /* sin QR */ }
   const [coverImg, avatar, bear, wordmark, qrImg, seal] = await Promise.all([
     loadImg(reel.thumbnail_url || reel.poster_url || reel.image_url), loadImg(reel.user?.avatar_url || reel.avatar_url), loadImg("/brand/icon-white.png"), loadImg("/brand/logo-h-white.png"), loadImg(qr), loadImg(getCustomSeal()),
   ]);

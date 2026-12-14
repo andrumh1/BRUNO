@@ -88,6 +88,9 @@ class PostCreate(BaseModel):
     ai_question: Optional[str] = None
     place: Optional[dict] = None  # lugar guardado etiquetado {lat, lng, name, address, place_id}
     group_id: Optional[str] = None  # publicación solo para los miembros de un grupo (Comunidades Fase 2)
+    area: Optional[str] = None  # "gamer": reel publicado en B-Gamer (sale en el feed gamer y en su comunidad)
+    gamer_community_id: Optional[str] = None
+    gamer_game_id: Optional[str] = None
 
 class Like(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -324,6 +327,12 @@ async def create_post(
     if post_data.source == "bruno_ai":
         post_doc["source"] = "bruno_ai"
         post_doc["ai_question"] = (post_data.ai_question or "")[:300]
+    if post_data.area == "gamer":  # B-Gamer: mismo post, marcado para el feed gamer
+        post_doc["area"] = "gamer"
+        if post_data.gamer_community_id:
+            post_doc["gamer_community_id"] = str(post_data.gamer_community_id)[:64]
+        if post_data.gamer_game_id:
+            post_doc["gamer_game_id"] = str(post_data.gamer_game_id)[:64]
     if group:
         post_doc["group_id"] = group["id"]
         post_doc["visibility"] = "group"
@@ -342,6 +351,11 @@ async def create_post(
             post_doc["visibility"] = "scheduled"
     
     await db.posts.insert_one(post_doc)
+    try:  # Puntos (una vez por publicación, con tope diario)
+        from routers.points import award_points  # noqa: PLC0415
+        await award_points(current_user.id, "create_post", ref=f"post:{post_doc['id']}")
+    except Exception:  # noqa: BLE001
+        pass
     octo_upload = None
     try:  # OCTO Plata: subir un video (importe y tope diario desde la configuración Octo), una sola vez por post; publicar cualquier cosa cuenta para la racha
         from services import octo as O  # noqa: PLC0415
@@ -574,11 +588,16 @@ async def get_recommended_videos(
         async for pr in db.user_profiles.find({"user_id": {"$in": author_ids}}, {"_id": 0, "user_id": 1, "followers_count": 1}):
             followers[pr["user_id"]] = pr.get("followers_count", 0) or 0
 
+    # Algoritmo por idioma y país del usuario (EE. UU. en inglés, Latinoamérica en español por país, Brasil en portugués, Paraguay en guaraní/español)
+    from services import locale_affinity as LA  # noqa: PLC0415
+    viewer_loc = await LA.viewer_locale(user_id)
+    author_loc = await LA.author_locales(author_ids)
+
     rng = _random.Random(seed if seed is not None else (hash(user_id or "anon") ^ skip))
     now = datetime.now(timezone.utc)
 
     def score(p):
-        s = 1.0
+        s = LA.factor(viewer_loc, author_loc.get(p.get("user_id")))
         if kind == "all":
             media_types = {m.get("type") for m in (p.get("media") or []) if isinstance(m, dict)}
             if "video" in media_types or p.get("post_type") == "video": s *= 2.2
@@ -1382,6 +1401,12 @@ async def set_post_like(post: dict, user_id: str, user_name: str, liked: Optiona
                 await O.earn(post["user_id"], "like_received", idem=f"like:{post_id}:{user_id}", ref={"video_id": post_id, "from_user_id": user_id})
             except Exception as e:  # noqa: BLE001
                 logger.warning(f"octo like credit failed: {e}")
+            try:  # Puntos (una vez por like, con tope diario)
+                from routers.points import award_points  # noqa: PLC0415
+                await award_points(post["user_id"], "receive_like", ref=f"like:{post_id}:{user_id}")
+            except Exception:  # noqa: BLE001
+                pass
+
             await _push_notification(user_id=post["user_id"], actor_id=user_id, ntype="like", target_id=post_id, target_type="post")
             from routers.push_notifications import notify_new_like
             await notify_new_like(post["user_id"], user_name or "Alguien", "publicación")
@@ -1478,6 +1503,14 @@ async def get_user_profile(user_id: str, current_user: Optional[User] = Depends(
     
     return result
 
+@router.put("/users/{user_id}/profile")
+async def update_user_profile_by_id(user_id: str, profile_update: UserProfileUpdate, current_user: User = Depends(get_current_user)):
+    """Ruta que usa «Editar perfil» (también en versiones ya publicadas de la app): solo el propio usuario puede editar su perfil."""
+    if user_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Solo puedes editar tu propio perfil")
+    return await update_user_profile(profile_update, current_user)
+
+
 @router.put("/profile")
 async def update_user_profile(
     profile_update: UserProfileUpdate,
@@ -1498,6 +1531,13 @@ async def update_user_profile(
     
     try:
         await search_sync.index_user(current_user.id)
+    except Exception:  # noqa: BLE001
+        pass
+    try:  # Puntos: perfil completo (foto, nombre visible y bio) → una sola vez
+        prof = await db.user_profiles.find_one({"user_id": current_user.id}, {"_id": 0, "avatar_url": 1, "display_name": 1, "bio": 1}) or {}
+        if prof.get("avatar_url") and (prof.get("display_name") or "").strip() and (prof.get("bio") or "").strip():
+            from routers.points import award_points  # noqa: PLC0415
+            await award_points(current_user.id, "complete_profile")
     except Exception:  # noqa: BLE001
         pass
     return {"message": "Profile updated successfully"}
@@ -1877,6 +1917,12 @@ async def get_for_you_feed(
             score = 10 + (p.get("likes_count", 0) * 0.5)
             scored_posts.append((score, p))
     
+    # 4b. Idioma y país: prioriza lo del idioma/país del usuario sin ocultar lo demás
+    from services import locale_affinity as LA  # noqa: PLC0415
+    viewer_loc = await LA.viewer_locale(current_user.id)
+    author_loc = await LA.author_locales(p.get("user_id") for _, p in scored_posts)
+    scored_posts = [(sc * LA.factor(viewer_loc, author_loc.get(p.get("user_id"))), p) for sc, p in scored_posts]
+
     # 5. Sort by score, apply pagination
     scored_posts.sort(key=lambda x: x[0], reverse=True)
     paginated = [p for _, p in scored_posts[skip:skip + limit]]
@@ -1990,15 +2036,22 @@ async def get_preferences(current_user: User = Depends(get_current_user)):
     prefs.pop("_id", None)
     prefs["watch_history"] = {"enabled": True, "retention_days": HISTORY_DEFAULT_DAYS, **(prefs.get("watch_history") or {})}
     # Idioma: solo cuenta como elección del usuario si la fijó él (language_set_at); el antiguo valor por defecto "es" equivale a «automático»
-    if prefs.get("language") not in ("auto", "es", "en") or (prefs.get("language") in ("es", "en") and not prefs.get("language_set_at")):
+    if prefs.get("language") not in ("auto", "es", "en", "pt", "gn") or (prefs.get("language") in ("es", "en", "pt", "gn") and not prefs.get("language_set_at")):
         prefs["language"] = "auto"
     return prefs
 
 @router.put("/settings/preferences")
 async def update_preferences(prefs_data: dict, current_user: User = Depends(get_current_user)):
     """Update user preferences"""
-    allowed_keys = {"feed_mode", "language", "language_resolved", "theme", "accent_color", "notifications", "privacy", "content", "auto_translate", "custom_seal_url", "watch_history"}
+    allowed_keys = {"feed_mode", "language", "language_resolved", "country_resolved", "theme", "accent_color", "notifications", "privacy", "content", "auto_translate", "custom_seal_url", "watch_history", "bruno_apps"}
     update = {k: v for k, v in prefs_data.items() if k in allowed_keys}
+    if "bruno_apps" in update:  # menú BRUNO: orden de las apps internas y las 2 que van en la barra
+        import re as _re
+        ba = update["bruno_apps"] if isinstance(update["bruno_apps"], dict) else {}
+        ok = lambda x: isinstance(x, str) and _re.fullmatch(r"[a-z0-9_-]{2,24}", x)  # noqa: E731
+        order = [x for x in (ba.get("order") or []) if ok(x)][:40]
+        nav = [x for x in (ba.get("nav") or []) if ok(x)][:2]
+        update["bruno_apps"] = {"order": list(dict.fromkeys(order)), "nav": nav if len(nav) == 2 and nav[0] != nav[1] else ["mall", "map"]}
     if "watch_history" in update:
         wh = update["watch_history"] if isinstance(update["watch_history"], dict) else {}
         current = await _history_prefs(current_user.id)
@@ -2008,9 +2061,17 @@ async def update_preferences(prefs_data: dict, current_user: User = Depends(get_
         update["watch_history"] = {"enabled": bool(wh.get("enabled", current["enabled"])), "retention_days": days}
         await apply_history_prefs(current_user.id, update["watch_history"])
     if "language" in update:
-        if update["language"] not in ("auto", "es", "en"):
+        if update["language"] not in ("auto", "es", "en", "pt", "gn"):
             raise HTTPException(status_code=400, detail="Idioma no válido")
         update["language_set_at"] = datetime.now(timezone.utc).isoformat()
+    if "language_resolved" in update and update["language_resolved"] not in ("es", "en", "pt", "gn"):
+        update.pop("language_resolved")
+    if "country_resolved" in update:
+        cc = str(update.get("country_resolved") or "").upper()
+        if len(cc) == 2 and cc.isalpha():
+            update["country_resolved"] = cc
+        else:
+            update.pop("country_resolved")
     if "custom_seal_url" in update:
         u = await db.users.find_one({"id": current_user.id}, {"_id": 0, "subscription_tier": 1})
         if update["custom_seal_url"] and (u or {}).get("subscription_tier", "free") == "free":
@@ -2029,10 +2090,10 @@ async def update_preferences(prefs_data: dict, current_user: User = Depends(get_
 # -------------------- CHAT / MESSAGING --------------------
 
 @router.get("/chats")
-async def get_chats(current_user: User = Depends(get_current_user)):
-    """Get all chat rooms for current user"""
+async def get_chats(space: Optional[str] = None, current_user: User = Depends(get_current_user)):
+    """Get all chat rooms for current user. Los chats de espacios propios (p. ej. B-Gamer: ?space=gamer) se listan aparte y no se mezclan con los demás."""
     chats = await db.chats.find(
-        {"participants": current_user.id},
+        {"participants": current_user.id, **({"space": space} if space else {"space": {"$in": [None]}})},
         {"_id": 0}
     ).sort("last_message_at", -1).to_list(100)
     

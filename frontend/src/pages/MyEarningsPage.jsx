@@ -131,10 +131,10 @@ export default function MyEarningsPage() {
   const reqSeq = useRef(0);
   const headers = { Authorization: `Bearer ${token}` };
 
-  const load = () => axios.get(`${API}/earnings/summary`, { headers }).then((r) => setSum(r.data)).catch(() => brunoToast.error(__t("No se pudieron cargar tus ingresos")));
+  const load = () => axios.get(`${API}/earnings/summary`, { headers }).then((r) => setSum({ fees: {}, by_source: {}, withdrawals: [], ...(r.data || {}), fees: { ...(r.data?.fees || {}) }, by_source: { ...(r.data?.by_source || {}) }, withdrawals: Array.isArray(r.data?.withdrawals) ? r.data.withdrawals : [] })).catch(() => brunoToast.error(__t("No se pudieron cargar tus ingresos")));
   // Solo la última petición de historial puede pintar filas (evita que una respuesta tardía de "Todo" pise el filtro activo).
-  const loadRows = (s) => { const seq = ++reqSeq.current; return axios.get(`${API}/earnings/history`, { headers, params: { source: s, limit: 100 } }).then((r) => { if (seq === reqSeq.current) setRows(r.data.rows); }).catch(() => {}); };
-  useEffect(() => { if (token) { load(); axios.get(`${API}/earnings/statements`, { headers }).then((r) => setStatements(r.data)).catch(() => {}); } /* eslint-disable-next-line */ }, [token]);
+  const loadRows = (s) => { const seq = ++reqSeq.current; return axios.get(`${API}/earnings/history`, { headers, params: { source: s, limit: 100 } }).then((r) => { if (seq === reqSeq.current) setRows(Array.isArray(r.data?.rows) ? r.data.rows : []); }).catch(() => {}); };
+  useEffect(() => { if (token) { load(); axios.get(`${API}/earnings/statements`, { headers }).then((r) => setStatements(Array.isArray(r.data) ? r.data : (r.data?.items || []))).catch(() => {}); } /* eslint-disable-next-line */ }, [token]);
   useEffect(() => { if (token) loadRows(source); /* eslint-disable-next-line */ }, [token, source]);
   useEffect(() => {
     const c = params.get("connect");
@@ -190,6 +190,7 @@ export default function MyEarningsPage() {
 
         {sum.goal && <GoalRing goal={sum.goal} cur={cur} onSave={saveGoal} />}
 
+        {params.get("activate") === "octo" && !acct.ready && <div className="rounded-2xl bg-[#FF7000]/10 border border-[#FF7000]/30 p-3 text-xs" data-testid="earnings-octo-activate"><b className="block text-sm">{__t("Activa tus Octo")}</b>{__t("Confirma tu cuenta bancaria aquí abajo, una sola vez. Activa tus Octo y metas diarias, los regalos de tus lives, las ventas y tiendas del B-Mall (confirmadas al instante), el cobro de entradas y los retiros.")}<span className="block mt-1.5 opacity-80" data-testid="earnings-privacy-note">🔒 {__t("Tus datos (nombre, dirección y banco) los guarda el procesador de pagos, cifrados. BRUNO no los ve ni los muestra a nadie: solo sabe que tu cuenta está verificada y quién es el responsable si la ley lo exige.")}</span></div>}
         <section className="rounded-3xl border border-border/60 p-4 space-y-3" data-testid="earnings-account" data-connected={acct.connected ? "1" : "0"} data-ready={acct.ready ? "1" : "0"}>
           <div className="flex items-center gap-3"><div className={`w-11 h-11 rounded-2xl grid place-items-center ${acct.ready ? "bg-emerald-500/15 text-emerald-600" : "bg-amber-500/15 text-amber-600"}`}><Landmark className="w-5 h-5" /></div>
             <div className="min-w-0 flex-1"><p className="font-semibold text-sm">{__t("Cuenta de cobros (Stripe)")}</p>
@@ -219,7 +220,7 @@ export default function MyEarningsPage() {
         <section className="rounded-3xl border border-border/60 p-4" data-testid="earnings-fees">
           <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">{__t("Cómo se reparte")}</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-            {[[__t("MALL"), `${100 - sum.fees.marketplace_pct} %`, sum.by_source.marketplace], [__t("Regalos"), `${100 - sum.fees.gift_pct} %`, sum.by_source.gift], [__t("Live privado"), `${100 - sum.fees.live_ticket_pct} %`, sum.by_source.live_ticket], [__t("Views"), "Octo Bronce por cada view válida", sum.by_source.views]].map(([l, v, s]) => (
+            {[[__t("MALL"), `${100 - (sum.fees?.marketplace_pct ?? 0)} %`, sum.by_source?.marketplace], [__t("Regalos"), `${100 - (sum.fees?.gift_pct ?? 0)} %`, sum.by_source?.gift], [__t("Live privado"), `${100 - (sum.fees?.live_ticket_pct ?? 0)} %`, sum.by_source?.live_ticket], [__t("Views"), "Octo Bronce por cada view válida", sum.by_source?.views]].map(([l, v, s]) => (
               <div key={l}><p className="text-[11px] text-muted-foreground">{l} · {__t("recibes")} {v}</p><p className="tabular-nums font-semibold">{s ? fmtMoney(s.net, cur) : "—"}</p></div>
             ))}
           </div>

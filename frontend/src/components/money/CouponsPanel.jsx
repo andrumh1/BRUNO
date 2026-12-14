@@ -68,7 +68,7 @@ export const CouponsPanel = ({ token }) => {
 
   const [stats, setStats] = useState({});
   const load = () => {
-    axios.get(`${API}/money/coupons`, { headers }).then((r) => setList(r.data)).catch(() => setList([]));
+    axios.get(`${API}/money/coupons`, { headers }).then((r) => setList(Array.isArray(r.data) ? r.data : (r.data?.items || []))).catch(() => setList([]));
     axios.get(`${API}/money/coupons/stats`, { headers }).then((r) => setStats(Object.fromEntries((r.data.items || []).map((i) => [i.id, i])))).catch(() => {});
   };
   useEffect(() => { if (token) load(); /* eslint-disable-next-line */ }, [token]);
@@ -88,7 +88,7 @@ export const CouponsPanel = ({ token }) => {
     <section className="rounded-3xl border border-border/60 p-4 space-y-3" data-testid="coupons-panel">
       <div className="flex items-center gap-2">
         <div className="w-9 h-9 rounded-2xl bg-primary/10 text-primary grid place-items-center"><Ticket className="w-4 h-4" /></div>
-        <div className="flex-1"><h2 className="text-sm font-bold">{__t("Cupones de descuento")}</h2><p className="text-[11px] text-muted-foreground">Compártelos por enlace o en una historia: al abrirlo, el cupón se aplica solo cuando te paguen. El descuento sale de tu parte; la comisión BRUNO se calcula sobre el importe ya rebajado.</p></div>
+        <div className="flex-1"><h2 className="text-sm font-bold">{__t("Cupones de descuento")}</h2><p className="text-[11px] text-muted-foreground">{__t("Compártelos por enlace o en una historia: al abrirlo, el cupón se aplica solo cuando te paguen. El descuento sale de tu parte; la comisión BRUNO se calcula sobre el importe ya rebajado.")}</p></div>
         <Button size="sm" className="rounded-full" onClick={() => setOpen((o) => !o)} data-testid="coupon-new-btn"><Plus className="w-4 h-4 mr-1" /> {__t("Nuevo")}</Button>
       </div>
       {open && (

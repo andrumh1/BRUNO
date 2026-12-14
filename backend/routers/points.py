@@ -192,6 +192,11 @@ async def daily_check_in(current_user: User = Depends(get_current_user)):
         "created_at": datetime.now(timezone.utc).isoformat()
     })
     
+    try:
+        doc = await db.user_points.find_one({"user_id": current_user.id}, {"_id": 0, "total_points": 1}) or {}
+        await grant_level_rewards(current_user.id, int(doc.get("total_points") or 0))
+    except Exception:  # noqa: BLE001
+        pass
     return {
         "already_checked_in": False,
         "streak_days": streak,
@@ -260,33 +265,95 @@ async def get_points_history(
     return transactions
 
 
-# Helper function to award points (called from other parts of the app)
-async def award_points(user_id: str, action: str, custom_description: str = None):
-    """Award points to a user for an action"""
-    if action not in POINT_VALUES:
+# ───────────── Rangos ↔ Octo: premio en Bronce/Plata/Oro al alcanzar cada rango (idempotente) ─────────────
+async def grant_level_rewards(user_id: str, total_points: int) -> list:
+    """Acredita (una vez por rango) el premio Octo de cada rango alcanzado. Seguro de llamar siempre."""
+    from services import octo as O  # noqa: PLC0415
+    cfg = await O.get_config()
+    pr = cfg.get("points_rewards") or {}
+    if not pr.get("enabled", True):
+        return []
+    from services import octo_goals as OG  # noqa: PLC0415
+    if not await OG.is_active(user_id, cfg):
+        return []  # Octo sin activar: el premio del rango se cobra al confirmar la cuenta bancaria (la llamada es idempotente)
+    granted = []
+    for lv in LEVELS:
+        r = (pr.get("levels") or {}).get(str(lv["level"])) or {}
+        amount, cur = int(r.get("amount") or 0), r.get("currency")
+        if total_points < lv["min_points"] or amount <= 0 or cur not in ("A", "B", "C"):
+            continue
+        ok = await O.credit(user_id, cur, amount, idem=f"points_level:{user_id}:{lv['level']}", kind="earn", event="points_level",
+                            ref={"level": lv["level"], "name": lv["name"]}, note=f"Premio por rango {lv['name']} {lv['badge']}")
+        if ok:
+            granted.append({"level": lv["level"], "currency": cur, "amount": amount})
+            try:
+                await db.notifications.insert_one({"id": str(uuid.uuid4()), "user_id": user_id, "type": "points_level", "read": False,
+                                                   "message": f"¡Subiste a {lv['name']} {lv['badge']}! Recibiste {O.fmt(amount, cur, cfg)}.", "link": "/points",
+                                                   "created_at": datetime.now(timezone.utc).isoformat()})
+            except Exception:  # noqa: BLE001
+                pass
+    return granted
+
+
+@router.get("/rewards")
+async def points_rewards(current_user: User = Depends(get_current_user)):
+    """Rangos con su premio Octo (estado: cobrado / por alcanzar / próximamente), saldo Octo, premios del ranking semanal y competencias abiertas."""
+    from services import octo as O  # noqa: PLC0415
+    cfg = await O.get_config()
+    doc = await db.user_points.find_one({"user_id": current_user.id}, {"_id": 0}) or {}
+    total = int(doc.get("total_points") or 0)
+    await grant_level_rewards(current_user.id, total)
+    claimed = {m.get("ref", {}).get("level") async for m in db.octo_movements.find({"user_id": current_user.id, "event": "points_level"}, {"_id": 0, "ref": 1})}
+    pr = (cfg.get("points_rewards") or {}).get("levels") or {}
+    levels = []
+    for lv in LEVELS:
+        r = pr.get(str(lv["level"])) or {}
+        amount, cur = int(r.get("amount") or 0), r.get("currency")
+        levels.append({**lv, "reached": total >= lv["min_points"], "claimed": lv["level"] in claimed,
+                       "reward": ({"currency": cur, "amount": amount, "label": O.fmt(amount, cur, cfg)} if cur in ("A", "B", "C") else None),
+                       "coming_soon": cur in ("A", "B", "C") and amount <= 0})
+    wr = cfg.get("weekly_ranking") or {}
+    comps = await db.point_competitions.find({"status": {"$in": ["open", "upcoming"]}}, {"_id": 0}).sort("ends_at", 1).limit(20).to_list(20)
+    return {"total_points": total, "levels": levels, "wallet": await O.balances(current_user.id),
+            "weekly_ranking": {"enabled": wr.get("enabled", True), "prizes": [{"rank": i + 1, "amount": p, "label": O.fmt(p, wr.get("currency", "B"), cfg)} for i, p in enumerate(wr.get("prizes") or [])]},
+            "competitions": comps, "units": cfg.get("short")}
+
+
+# Topes diarios por acción (anti-trampa): pasado el tope del día la acción no suma más puntos ese día.
+POINT_DAILY_CAPS = {"create_post": 10, "receive_like": 50, "receive_comment": 30, "receive_follow": 50, "share_card": 10}
+ONCE_ACTIONS = {"complete_profile", "first_card", "verified_account"}  # una sola vez en la vida de la cuenta
+
+
+async def award_points(user_id: str, action: str, custom_description: str = None, ref: Optional[str] = None):
+    """Otorga los puntos de `action` UNA vez por `ref` (p. ej. like:{post}:{usuario}), respetando el tope diario.
+    Sube de rango → premio Octo automático (grant_level_rewards). Nunca lanza: los puntos no bloquean la acción principal."""
+    try:
+        if not user_id or action not in POINT_VALUES:
+            return None
+        idem = f"{action}:{user_id}" if action in ONCE_ACTIONS else (f"{action}:{ref}" if ref else None)
+        if idem and await db.point_transactions.find_one({"idem": idem}, {"_id": 0, "id": 1}):
+            return 0
+        cap = POINT_DAILY_CAPS.get(action)
+        if cap:
+            day = datetime.now(timezone.utc).date().isoformat()
+            if await db.point_transactions.count_documents({"user_id": user_id, "action": action, "created_at": {"$gte": day}}) >= cap:
+                return 0
+        points = POINT_VALUES[action]
+        description = custom_description or POINT_LABELS.get(action) or f"Puntos por: {action.replace('_', ' ')}"
+        await db.point_transactions.insert_one({
+            "id": str(uuid.uuid4()), "user_id": user_id, "action": action, "points": points, "description": description,
+            "idem": idem, "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        await db.user_points.update_one({"user_id": user_id}, {"$inc": {"total_points": points}, "$set": {"updated_at": datetime.now(timezone.utc).isoformat()}}, upsert=True)
+        doc = await db.user_points.find_one({"user_id": user_id}, {"_id": 0, "total_points": 1}) or {}
+        await grant_level_rewards(user_id, int(doc.get("total_points") or 0))
+        return points
+    except Exception:  # noqa: BLE001
         return None
-    
-    points = POINT_VALUES[action]
-    description = custom_description or f"Puntos por: {action.replace('_', ' ')}"
-    
-    # Update total points
-    await db.user_points.update_one(
-        {"user_id": user_id},
-        {
-            "$inc": {"total_points": points},
-            "$set": {"updated_at": datetime.now(timezone.utc).isoformat()}
-        },
-        upsert=True
-    )
-    
-    # Log transaction
-    await db.point_transactions.insert_one({
-        "id": str(uuid.uuid4()),
-        "user_id": user_id,
-        "action": action,
-        "points": points,
-        "description": description,
-        "created_at": datetime.now(timezone.utc).isoformat()
-    })
-    
-    return points
+
+
+POINT_LABELS = {
+    "create_post": "Crear publicación", "receive_like": "Recibiste un like", "receive_comment": "Recibiste un comentario",
+    "receive_follow": "Nuevo seguidor", "share_card": "Abrieron tu B-Card compartida", "complete_profile": "Completaste tu perfil",
+    "first_card": "Creaste tu primera B-Card", "invite_friend": "Invitaste a un amigo", "verified_account": "Cuenta verificada",
+}

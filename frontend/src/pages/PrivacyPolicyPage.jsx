@@ -55,7 +55,7 @@ const PrivacyPolicyPage = () => {
           <section className="mb-8">
             <h2 className="text-xl font-bold mb-4">{__t("1. Información que Recopilamos")}</h2>
             
-            <h3 className="text-lg font-semibold mb-2">1.1 Información que nos proporcionas:</h3>
+            <h3 className="text-lg font-semibold mb-2">{__t("1.1 Información que nos proporcionas:")}</h3>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2 mb-4">
               <li>{__t("Datos de registro (nombre, email, contraseña)")}</li>
               <li>{__t("Información de perfil (foto, biografía, ubicación, sitio web)")}</li>
@@ -65,7 +65,7 @@ const PrivacyPolicyPage = () => {
               <li>{__t("Información de pago (procesada por terceros seguros)")}</li>
             </ul>
 
-            <h3 className="text-lg font-semibold mb-2">1.2 Información recopilada automáticamente:</h3>
+            <h3 className="text-lg font-semibold mb-2">{__t("1.2 Información recopilada automáticamente:")}</h3>
             <ul className="list-disc pl-6 text-muted-foreground space-y-2">
               <li>{__t("Datos de uso y navegación")}</li>
               <li>{__t("Información del dispositivo")}</li>

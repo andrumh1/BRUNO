@@ -2613,8 +2613,9 @@ from routers.smart_cards import router as smart_cards_router  # noqa: E402
 api_router.include_router(smart_cards_router)
 from routers.piup_admin import router as piup_admin_router  # noqa: E402
 api_router.include_router(piup_admin_router)
-from routers.marketplace_orders import router as marketplace_orders_router  # noqa: E402
+from routers.marketplace_orders import router as marketplace_orders_router, legacy_orders_router as marketplace_orders_legacy_router  # noqa: E402
 api_router.include_router(marketplace_orders_router)
+api_router.include_router(marketplace_orders_legacy_router)
 from routers.ai import router as ai_router
 api_router.include_router(ai_router)
 from routers.location_share import router as location_share_router
@@ -2625,8 +2626,9 @@ from routers.admin_maintenance import router as admin_maintenance_router
 api_router.include_router(admin_maintenance_router)
 
 # Share / OG meta-cards
-from routers.share_og import router as share_og_router
+from routers.share_og import router as share_og_router, short_router as share_short_router
 api_router.include_router(share_og_router)
+api_router.include_router(share_short_router)
 from routers.link_preview import router as link_preview_router  # noqa: E402
 api_router.include_router(link_preview_router)
 from routers.mall import router as mall_router  # noqa: E402
@@ -2672,6 +2674,14 @@ from routers.map_pins import router as map_pins_router
 api_router.include_router(map_pins_router)
 from routers.map_explore import router as map_explore_router, ensure_indexes as _map_explore_indexes
 api_router.include_router(map_explore_router)
+from routers.bruno_world import router as bruno_world_router  # noqa: E402  Mapa v2 + B-Mall 3D
+api_router.include_router(bruno_world_router)
+from routers.gamer import router as gamer_router  # noqa: E402  B-Gamer (juegos, comunidades, arcade, chats con enlace)
+api_router.include_router(gamer_router)
+from routers.bmall_shop import router as bmall_shop_router  # noqa: E402  B-Mall: tiendas, físico/digital, Mi B-Mall, escaneo 360°
+api_router.include_router(bmall_shop_router)
+from routers.book import router as book_router  # noqa: E402  B-ook: leer, escuchar y publicar
+api_router.include_router(book_router)
 from routers.video_calls import router as video_calls_router
 api_router.include_router(video_calls_router)
 from routers.chat_groups import router as chat_groups_router
@@ -2726,6 +2736,12 @@ app.include_router(compliance_router)
 # Set database for lives router
 lives_set_db(db)
 app.include_router(lives_router)
+from routers.live_plus import router as live_plus_router, ensure_indexes as live_plus_indexes  # B-Live+: batallas, pantallas, regalos v2, productos
+app.include_router(live_plus_router)
+from routers.card_invites import router as card_invites_router, ensure_indexes as card_invites_indexes  # Invitación: envíos ilimitados con enlace personal
+app.include_router(card_invites_router)
+from routers.event_publish import router as event_publish_router  # Evento: publicar en Feed, B-Map y cartelera del B-Mall
+app.include_router(event_publish_router)
 from routers.post_drafts import router as post_drafts_router  # noqa: E402
 api_router.include_router(post_drafts_router)
 
@@ -2768,6 +2784,12 @@ from routers.credits import router as credits_router  # noqa: E402
 app.include_router(credits_router)
 from routers.octo import router as octo_router  # noqa: E402
 app.include_router(octo_router)
+from routers.octo_bank import router as octo_bank_router  # noqa: E402
+app.include_router(octo_bank_router)
+from routers.store_crm import router as store_crm_router  # noqa: E402
+app.include_router(store_crm_router)  # clientes de mi tienda (CRM B-Mall 2D/3D)
+from routers.discover import router as discover_router  # noqa: E402
+app.include_router(discover_router)  # minicuadros de Descubrir en los Feeds
 from routers.creator_gifts import router as creator_gifts_router  # noqa: E402
 app.include_router(creator_gifts_router)
 app.include_router(stripe_webhook_router)
@@ -2836,7 +2858,9 @@ app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
     allow_origins=list(dict.fromkeys(_CORS_FIXED + [o for o in _cors_extra if o and o != '*'])),
-    allow_origin_regex=r"^https://[a-z0-9-]+(\.[a-z0-9-]+)*\.(preview\.emergentagent\.com|emergent\.host)$",
+    # Seguridad: cualquier persona puede crear un subdominio en emergent.host; con credenciales eso permitiría robar sesiones.
+    # Solo se aceptan si se activa a propósito (CORS_ALLOW_EMERGENT_PREVIEW=1); lo normal es poner la URL exacta en CORS_ORIGINS/FRONTEND_URL.
+    allow_origin_regex=(r"^https://[a-z0-9-]+(\.[a-z0-9-]+)*\.(preview\.emergentagent\.com|emergent\.host)$" if os.environ.get("CORS_ALLOW_EMERGENT_PREVIEW") == "1" else None),
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["Server-Timing"],
@@ -2910,6 +2934,49 @@ async def auth_hardening_startup():
             await db.audit_logs.insert_one({"id": str(uuid.uuid4()), "user_id": None, "action": "global_session_reset", "created_at": datetime.now(timezone.utc).isoformat()})
             logger.warning("AUTH: all sessions issued before now were invalidated (global reset)")
         await db.revoked_tokens.create_index("jti", unique=True)
+        # B-Mall (actualización 1.1): colecciones nuevas, índices aditivos
+        try:
+            await db.mall_saved_stores.create_index([("user_id", 1), ("store_id", 1)], unique=True)
+            await db.point_transactions.create_index("idem", sparse=True)
+            await live_plus_indexes(db)
+            await card_invites_indexes()
+            await db.octo_confirm_fails.create_index([("user_id", 1), ("at", -1)])
+            await db.octo_requests.create_index("id", unique=True)
+            await db.octo_terms_acceptances.create_index([("user_id", 1), ("version", 1)], unique=True)
+            await db.octo_requests.create_index([("payer_id", 1), ("created_at", -1)])
+            await db.octo_requests.create_index([("requester_id", 1), ("status", 1)])
+            await db.point_transactions.create_index([("user_id", 1), ("action", 1), ("created_at", -1)])
+            await db.mall_saved_stores.create_index([("user_id", 1), ("saved_at", -1)])
+            await db.mall_saved_stores.create_index([("store_id", 1), ("saved_at", -1)])
+            await db.mall_store_events.create_index([("store_id", 1), ("at", -1)])
+            await db.discover_dismissed.create_index([("user_id", 1), ("kind", 1), ("item_id", 1)], unique=True)
+            await db.discover_hidden_shelves.create_index([("user_id", 1), ("kind", 1)], unique=True)
+            await db.discover_topic_prefs.create_index([("user_id", 1), ("tag", 1)], unique=True)
+            await db.mall_store_promos.create_index([("store_id", 1), ("created_at", -1)])
+            await db.mall_store_promos.create_index([("audience", 1), ("expires_at", -1)])
+            await db.mall_store_promo_sends.create_index([("store_id", 1), ("user_id", 1), ("at", -1)])
+            await db.share_links.create_index("code", unique=True)
+            await db.share_links.create_index([("kind", 1), ("target_id", 1)], unique=True)
+            await db.transfer_inbox.create_index("token", unique=True)
+            await db.mall_scans.create_index("id", unique=True)
+            await db.mall_scans.create_index("user_id")
+            await db.book_pubs.create_index("id", unique=True)
+            await db.book_pubs.create_index([("status", 1), ("followers", -1)])
+            await db.book_pubs.create_index("author_id")
+            await db.book_chapters.create_index("id", unique=True)
+            await db.book_chapters.create_index([("pub_id", 1), ("n", 1)])
+            await db.book_progress.create_index([("user_id", 1), ("chapter_id", 1), ("mode", 1)], unique=True)
+            await db.book_progress.create_index([("user_id", 1), ("updated_at", -1)])
+            await db.book_saved.create_index([("user_id", 1), ("pub_id", 1)], unique=True)
+            await db.book_follows.create_index([("user_id", 1), ("pub_id", 1)], unique=True)
+            await db.book_purchases.create_index([("user_id", 1), ("pub_id", 1)], unique=True)
+            await db.book_bookmarks.create_index([("user_id", 1), ("at", -1)])
+            await db.book_comments.create_index([("chapter_id", 1), ("at", -1)])
+            await db.book_reviews.create_index([("pub_id", 1), ("user_id", 1)], unique=True)
+            await db.book_reports.create_index([("comment_id", 1), ("reporter_id", 1)], unique=True)
+            await db.book_reports.create_index([("pub_id", 1), ("status", 1)])
+        except Exception as e:  # noqa: BLE001
+            logging.getLogger(__name__).warning("Índices B-Mall: %s", e)
         await db.revoked_tokens.create_index("expires_at", expireAfterSeconds=0)
         await db.native_auth_handoffs.create_index("nonce", unique=True)
         try:  # una sola cuenta Stripe Connect por usuario (idempotencia del botón «Conectar cuenta»)

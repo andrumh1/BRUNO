@@ -100,10 +100,11 @@ const NFCManagerPage = () => {
         axios.get(`${API}/store/products`),
         axios.get(`${API}/cards`, { headers: { Authorization: `Bearer ${token}` } }),
       ]);
-      setMyNfcCards(nfcRes.data);
-      setSchemas(schemasRes.data);
-      setStoreProducts(productsRes.data.filter(p => p.category?.startsWith("nfc") || p.id?.startsWith("nfc")));
-      setUserCards(cardsRes.data);
+      const arr = (x, k) => (Array.isArray(x) ? x : Array.isArray(x?.[k]) ? x[k] : []);
+      setMyNfcCards(arr(nfcRes.data, "cards"));
+      setSchemas(schemasRes.data && typeof schemasRes.data === "object" ? schemasRes.data : {});
+      setStoreProducts(arr(productsRes.data, "products").filter(p => p.category?.startsWith("nfc") || p.id?.startsWith("nfc")));
+      setUserCards(arr(cardsRes.data, "cards"));
     } catch (err) {
       // error handled
     } finally {
@@ -241,7 +242,7 @@ const NFCManagerPage = () => {
                   checked={configData[field.key] === card.id}
                   onChange={() => setConfigData({ ...configData, [field.key]: card.id })}
                 />
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-sm" style={{ backgroundColor: card.background_color || "#FF6A00" }}>
+                <div className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-sm" style={{ backgroundColor: card.background_color || "#FF7000" }}>
                   {card.title?.charAt(0) || "?"}
                 </div>
                 <div className="flex-1 min-w-0">

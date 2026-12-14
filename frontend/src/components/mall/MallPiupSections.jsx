@@ -111,7 +111,7 @@ export const PiupCommunitySections = ({ subscriptions, piupProducts, piupGroups,
                     {__t("Ver todos")} <ChevronRight className="w-4 h-4" />
                   </Link>
                 </div>
-                <p className="text-xs text-muted-foreground mb-3">{__t("Medidas:")} <b>C</b> {__t("círculo ·")} <b>U</b> {__t("cuadrado ·")} <b>R</b> rectángulo — 1 = 1x1 · 2 = 3x3 · 3 = 5x5 · 4 = 7x7 · 5 = 3x5 · 6 = 4x7 · 7 = tarjeta ID</p>
+                <p className="text-xs text-muted-foreground mb-3">{__t("Medidas:")} <b>C</b> {__t("círculo ·")} <b>U</b> {__t("cuadrado ·")} <b>R</b> {__t("rectángulo — 1 = 1x1 · 2 = 3x3 · 3 = 5x5 · 4 = 7x7 · 5 = 3x5 · 6 = 4x7 · 7 = tarjeta ID")}</p>
                 <div className="space-y-5">
                   {piupGroups.map((g) => {
                     const items = piupProducts.filter((p) => p.group === g.id);

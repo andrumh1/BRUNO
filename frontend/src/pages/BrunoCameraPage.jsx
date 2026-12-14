@@ -51,6 +51,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
+import BrunoCamera, { brunoCameraSupported } from "@/components/camera/BrunoCamera";
 import { canComposite, startCompositor } from "@/lib/filterCompositor";
 import { isNativePlatform, nativeCaptureEnabled, setNativeCaptureEnabled, captureNativePhoto, captureNativeVideo } from "@/lib/nativeCapture";
 
@@ -114,7 +115,7 @@ const TEXT_STYLES = [
   { id: "mono", name: __t("Tech"), font: "monospace", weight: "600" },
 ];
 
-const TEXT_COLORS = ["#FFFFFF", "#000000", "#FF6A00", "#FF3366", "#00D4FF", "#39FF14", "#FFD700", "#FF00FF", "#00FFFF", "#FF6B6B"];
+const TEXT_COLORS = ["#FFFFFF", "#000000", "#FF7000", "#FF3366", "#00D4FF", "#39FF14", "#FFD700", "#FF00FF", "#00FFFF", "#FF6B6B"];
 
 const MODES = [
   { id: "photo", label: __t("Foto") },
@@ -167,6 +168,8 @@ const BrunoCameraPage = () => {
 
   // Capture & Edit
   const [capturedMedia, setCapturedMedia] = useState(null);
+  // Cámara BRUNO nueva (filtros, efectos, fondos…). La captura de abajo queda de respaldo si el teléfono no la soporta.
+  const [v2, setV2] = useState(() => brunoCameraSupported());
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [activePanel, setActivePanel] = useState(null); // 'filters', 'ar', 'beauty', 'stickers', 'text'
 
@@ -326,8 +329,9 @@ const BrunoCameraPage = () => {
     }
   };
 
-  // Load Face-API models
+  // Load Face-API models (solo la cámara de respaldo los usa)
   useEffect(() => {
+    if (v2) return;
     const loadModels = async () => {
       try {
         await Promise.all([
@@ -341,18 +345,26 @@ const BrunoCameraPage = () => {
       }
     };
     loadModels();
-  }, []);
+  }, [v2]);
 
   // Initialize camera — restart when facing OR mode changes so recording
   // modes correctly acquire the audio track (photo mode intentionally
   // skips audio to avoid unnecessary permission prompts).
   useEffect(() => {
+    if (v2) return undefined;
     startCamera();
     return () => {
       if (stream) stream.getTracks().forEach((t) => t.stop());
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     };
-  }, [facingMode, mode === "photo"]);
+  }, [facingMode, mode === "photo", v2]);
+
+  const onV2Capture = (file, meta = {}) => {
+    const isVideo = meta.type === "video" || (file.type || "").startsWith("video");
+    setCapturedMedia({ type: isVideo ? "video" : "photo", data: URL.createObjectURL(file), blob: file, fileKey: `${file.size}_${file.lastModified}`, lastModified: file.lastModified, ext: fileExt(file) || (isVideo ? "mp4" : "jpg"), native: true });
+    if (meta.mode === "story") setAsStory(true);
+    if (meta.music?.url) setSound((cur) => cur || { source_post_id: meta.music.trackId, name: meta.music.title, url: meta.music.url });
+  };
 
   // Face detection loop
   useEffect(() => {
@@ -869,6 +881,15 @@ const BrunoCameraPage = () => {
 
   return (
     <div className="fixed inset-0 bg-black flex flex-col" style={{ zIndex: 50 }} data-testid="camera-page" data-no-safe-top>
+      {v2 && !capturedMedia && !draftsOpen && (
+        <BrunoCamera
+          mode={searchParams.get("story") === "1" ? "story" : "reel"}
+          startWith={searchParams.get("gallery") === "1" ? "gallery" : "camera"}
+          onCapture={onV2Capture}
+          onClose={() => (window.history.length > 1 ? navigate(-1) : navigate("/feed"))}
+          onFail={() => setV2(false)}
+        />
+      )}
       {/* Camera / recording error overlay — dismissible, non-blocking */}
       {cameraError && (
         <div
@@ -1260,7 +1281,7 @@ const BrunoCameraPage = () => {
 
               {/* Flip */}
               {isNativePlatform() && (
-                <button onClick={toggleNativeCapture} title={nativeCapture ? __t("Captura nativa activada") : __t("Captura web activada")} className={`absolute left-4 bottom-[88px] px-2.5 h-7 rounded-full text-[10px] font-semibold tracking-wide backdrop-blur-xl border ${nativeCapture ? "bg-[#FF6A00]/80 border-white/40 text-white" : "bg-white/10 border-white/30 text-white/80"}`} data-testid="camera-native-toggle">
+                <button onClick={toggleNativeCapture} title={nativeCapture ? __t("Captura nativa activada") : __t("Captura web activada")} className={`absolute left-4 bottom-[88px] px-2.5 h-7 rounded-full text-[10px] font-semibold tracking-wide backdrop-blur-xl border ${nativeCapture ? "bg-[#FF7000]/80 border-white/40 text-white" : "bg-white/10 border-white/30 text-white/80"}`} data-testid="camera-native-toggle">
                   {nativeCapture ? __t("Nativa") : __t("Web")}
                 </button>
               )}

@@ -1,19 +1,19 @@
-/* Plan C · BRUNO Total US$50 · pago PRIMERO con Stripe, formulario DESPUÉS (mismo patrón técnico que los planes de $30).
+/* Plan C · BRUNO Total US$80 · pago PRIMERO con Stripe, formulario DESPUÉS (mismo patrón técnico que los planes de $30).
    El formulario solo se abre con el pago confirmado (enlace personal por correo y en la página de retorno). */
 (function(){
 const PLAN='C';
 const t=(es,en)=>window.BRUNO_LOCALE?.lang==='en'?en:es;
 const $=id=>document.getElementById(id);
-let plans=null,busy=false,statusMsg=null;
+let plans=null,loaded=false,busy=false,statusMsg=null;const FALLBACK_NAME=['BRUNO Total $80','BRUNO Total $80'];
 const show=(es,en,kind)=>{statusMsg=[es,en];const el=$('payStatus');if(!el)return;el.textContent=t(es,en);el.dataset.kind=kind||'';};
 window.addEventListener('bruno:locale',()=>{if(statusMsg)show(...statusMsg);render();});
-fetch('/api/bruno-service/plans').then(r=>r.ok?r.json():null).then(d=>{plans=d;render();}).catch(()=>{plans=null;render();});
+fetch('/api/bruno-service/plans').then(r=>r.ok?r.json():null).then(d=>{plans=d&&d.plans?d:null;loaded=true;render();}).catch(()=>{plans=null;loaded=true;render();});
 function render(){
- const p=plans?.plans?.[PLAN];const label=p?.price_label_us||'US$50';
+ const p=plans?.plans?.[PLAN];const label=p?.price_label_us||'US$80';
  const stripeBtn=$('payStripe'),planLabel=$('payPlanLabel'),mode=$('payMode');
- if(planLabel)planLabel.textContent=p?(t(p.name.es,p.name.en)+' · '+label):t('Cargando…','Loading…');
+ if(planLabel)planLabel.textContent=p?(t(p.name.es,p.name.en)+' · '+label):(loaded?t(...FALLBACK_NAME):(loaded?t(...FALLBACK_NAME):t('Cargando…','Loading…')));
  if(stripeBtn){stripeBtn.disabled=!plans||!plans.stripe_ready;stripeBtn.textContent=t('Pagar '+label+' con Stripe ↗','Pay '+label+' with Stripe ↗');}
- if(mode)mode.textContent=plans?.stripe_mode==='live'?'':t('Entorno de pruebas: no se realizan cobros reales.','Test environment: no real charges are made.');
+ if(mode)mode.textContent=loaded&&!plans?t('No pudimos conectar con el sistema de pago. Inténtalo más tarde o escríbenos a bruno@brunocard.com.','We could not reach the payment system. Try again later or email bruno@brunocard.com.'):plans?.stripe_mode==='live'?'':t('Entorno de pruebas: no se realizan cobros reales.','Test environment: no real charges are made.');
 }
 async function payStripe(){
  if(busy)return;busy=true;show('Abriendo el pago seguro…','Opening secure payment…');

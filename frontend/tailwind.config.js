@@ -1,8 +1,8 @@
 /** @type {import('tailwindcss').Config} */
-// BRUNO corporate palette: #ffffff · #f9f1ea · #ff6a00 · #474747
+// BRUNO corporate palette: #ffffff · #f5e8d5 · #ff7000 · #333333
 const brandOrange = {
   50: '#fff5ec', 100: '#ffe8d4', 200: '#ffcea8', 300: '#ffad70', 400: '#ff8a38',
-  500: '#ff6a00', 600: '#e65f00', 700: '#bf4f00', 800: '#993f00', 900: '#7a3300', 950: '#421b00',
+  500: '#ff7000', 600: '#e66500', 700: '#bf4f00', 800: '#993f00', 900: '#7a3300', 950: '#421b00',
 };
 // Acento dinámico: las utilidades orange-* siguen la apariencia elegida (data-accent en <html>)
 const accent = Object.fromEntries([50,100,200,300,400,500,600,700,800,900,950].map((k) => [k, `rgb(var(--ac-${k}) / <alpha-value>)`]));
@@ -30,9 +30,9 @@ module.exports = {
   		colors: {
   			brand: {
   				white: '#ffffff',
-  				cream: '#f9f1ea',
-  				orange: '#ff6a00',
-  				gray: '#474747'
+  				cream: '#f5e8d5',
+  				orange: '#ff7000',
+  				gray: '#333333'
   			},
   			orange: accent,
   			pink: accent,

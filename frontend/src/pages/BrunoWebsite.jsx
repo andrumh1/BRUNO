@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CreditCard, Languages, Mail, Map, Menu, Nfc, QrCode, Radio, Search, ShoppingBag, Sparkles, Video, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CreditCard, Languages, Mail, Map, Menu, Nfc, QrCode, Radio, Search, ShoppingBag, Sparkles, Video, X, Box } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { openService } from "@/components/bruno/ServicePromoBubble";
@@ -11,12 +11,14 @@ import { t as __t } from "@/contexts/LanguageContext";
 const LANG_KEY = "bruno-service-language";
 const readLang = () => { try { const v = localStorage.getItem(LANG_KEY); if (v === "en" || v === "es") return v; } catch { /* ignore */ } return (navigator.language || "es").toLowerCase().startsWith("en") ? "en" : "es"; };
 
+const PUB = (process.env.PUBLIC_URL || "").replace(/\/$/, "");
 const COPY = {
   es: {
-    nav: ["B-Card", "B-MALL", "Reels", "En vivo", "B-Map"], service: "Lo hacemos por ti", plansTitle: "Lo hacemos por ti: tres planes, un solo pago", plansText: "Elige lo que necesitas: tu B-Card, tu tienda en el B-MALL o el paquete completo con imprimibles. Lo creamos por ti; pagas una vez y sin suscripción.", plansAll: "Ver planes",
+    nav: ["B-Card", "B-MALL", "Reels", "En vivo", "B-Map"], service: "Lo hacemos por ti", plansTitle: "Lo hacemos por ti: cuatro planes, un solo pago", plansText: "Elige lo que necesitas: tu B-Card, tu tienda en el B-MALL, tu tienda en 3D o el paquete completo con imprimibles. Lo creamos por ti; pagas una vez y sin suscripción.", plansAll: "Ver planes",
     planA: { eyebrow: "Plan A", name: "B-Card $30", text: "Tu perfil + hasta 3 tarjetas: perfil completo armado por nosotros, logo, descripción, contactos, links de WhatsApp y redes, links y QR digitales. Una ronda de revisiones.", cta: "Quiero mi B-Card", price: "US$30 · pago único" },
     planB: { eyebrow: "Plan B", name: "B-Mall $30", text: "Tu tienda en B-Mall: creada y armada con logo, descripción y contactos, ubicada en su piso y pasillo por categoría, con link y QR. Una ronda de revisiones.", cta: "Quiero mi tienda", price: "US$30 · pago único" },
-    planC: { eyebrow: "Plan C · El paquete completo", name: "BRUNO Total $50", text: "Perfil + tienda + 3 tarjetas + imprimibles: todo lo del Plan A, todo lo del Plan B y además tus tarjetas y QR en archivos listos para imprimir en alta resolución. Una ronda de revisiones.", cta: "Quiero BRUNO Total", price: "US$50 · pago único" }, login: "Entrar", signup: "Crear cuenta gratis", profile: "Ir a mi perfil", back: "Volver a la app",
+    planD: { eyebrow: "Plan 50 B-Mall", name: "B-Mall 3D $50", text: "Todo lo del Plan B (perfil + tienda con hasta 20 productos) y además tu tienda en 3D dentro de la torre B-MALL: fachada con tu logo, vitrina y productos destacados. Una ronda de revisiones.", cta: "Quiero mi tienda 3D", price: "US$50 · pago único" },
+    planC: { eyebrow: "Plan C · El paquete completo", name: "BRUNO Total $80", text: "Perfil + tienda 3D + 3 tarjetas + imprimibles: todo lo del Plan A, todo lo del Plan 50 B-Mall y además tus tarjetas y QR en archivos listos para imprimir en alta resolución. Una ronda de revisiones.", cta: "Quiero BRUNO Total", price: "US$80 · pago único" }, login: "Entrar", signup: "Crear cuenta gratis", profile: "Ir a mi perfil", back: "Volver a la app",
     heroEyebrow: "Una nueva forma de conectar", heroTitle: "Tu mundo, en un solo enlace.", heroText: "BRUNO reúne tu B-Card, lo que vendes, lo que creas y dónde estás. Base gratuita, con servicios opcionales si quieres que lo hagamos por ti.",
     heroCta: "Empezar gratis", heroAlt: "Ver ejemplos de B-Cards", free: "Experiencia base gratuita · Servicios opcionales de pago",
     focusTitle: "Cinco formas de presentarte", focusText: "Todo vive en la misma cuenta y se comparte con un enlace o un QR.",
@@ -29,14 +31,15 @@ const COPY = {
     ],
     serviceEyebrow: "BRUNO × OVC", serviceTitle: "Tu perfil completo + 3 B-Cards digitales. Lo creamos por ti.", serviceText: "Preparamos tu perfil BRUNO (presentación, foto y contacto) y 3 B-Cards digitales completas con sus enlaces y QR, con una ronda de ajustes. Un solo pago, sin suscripción: COP $30.000 en Colombia o US$30 en Estados Unidos.",
     priceTitle: "Gratis en su base. Opcional cuando quieras más.", priceText: "Crear tu cuenta, tu B-Card, publicar, vender y transmitir no tiene costo. Pagas solo por servicios opcionales:",
-    priceItems: [["Plan A · B-Card $30", "Perfil completo + hasta 3 B-Cards digitales. COP $30.000 (Colombia) · US$30 (Estados Unidos). Pago único, no es suscripción."], ["Plan B · B-Mall $30", "Tu tienda en el B-MALL con hasta 20 productos. COP $30.000 · US$30. Pago único."], ["Plan C · BRUNO Total $50", "Perfil + tienda + 3 tarjetas + imprimibles en alta resolución. US$50. Pago único."], ["Productos NFC compatibles", "Disponibles en la tienda BRUNO según existencias."]],
+    priceItems: [["Plan A · B-Card $30", "Perfil completo + hasta 3 B-Cards digitales. COP $30.000 (Colombia) · US$30 (Estados Unidos). Pago único, no es suscripción."], ["Plan B · B-Mall $30", "Tu tienda en el B-MALL con hasta 20 productos. COP $30.000 · US$30. Pago único."], ["Plan D · B-Mall 3D $50", "Todo lo del Plan B + tu tienda en 3D dentro de la torre B-MALL. US$50. Pago único."], ["Plan C · BRUNO Total $80", "Perfil + tienda 3D + 3 tarjetas + imprimibles en alta resolución. US$80. Pago único."], ["Productos NFC compatibles", "Disponibles en la tienda BRUNO según existencias."]],
     store: "Ver tienda", contactTitle: "¿Hablamos?", contactText: "Escríbenos para pedidos, alianzas o soporte.", legal: ["Términos", "Privacidad", "Cookies", "Centro legal", "Ayuda", "Contacto", "Octocoins", "Términos de Octo"], owner: "BRUNO pertenece a Octopus Vision Company.",
   },
   en: {
-    nav: ["B-Card", "B-MALL", "Reels", "Live", "B-Map"], service: "We can do it for you", plansTitle: "We can do it for you: three plans, one payment", plansText: "Pick what you need: your B-Card, your B-MALL store or the complete package with printables. We create it for you; one payment, no subscription.", plansAll: "See plans",
+    nav: ["B-Card", "B-MALL", "Reels", "Live", "B-Map"], service: "We can do it for you", plansTitle: "We can do it for you: four plans, one payment", plansText: "Pick what you need: your B-Card, your B-MALL store, your 3D store or the complete package with printables. We create it for you; one payment, no subscription.", plansAll: "See plans",
     planA: { eyebrow: "Plan A", name: "B-Card $30", text: "Your profile + up to 3 cards: complete profile built by us, logo, description, contacts, WhatsApp and social links, digital links and QR codes. One round of revisions.", cta: "I want my B-Card", price: "US$30 · one-time payment" },
     planB: { eyebrow: "Plan B", name: "B-Mall $30", text: "Your store in B-Mall: created and set up with logo, description and contacts, placed on its floor and aisle by category, with link and QR. One round of revisions.", cta: "I want my store", price: "US$30 · one-time payment" },
-    planC: { eyebrow: "Plan C · The complete package", name: "BRUNO Total $50", text: "Profile + store + 3 cards + printables: everything in Plan A, everything in Plan B, plus your cards and QR codes as high-resolution print-ready files. One round of revisions.", cta: "I want BRUNO Total", price: "US$50 · one-time payment" }, login: "Sign in", signup: "Create free account", profile: "Go to my profile", back: "Back to the app",
+    planD: { eyebrow: "Plan 50 B-Mall", name: "B-Mall 3D $50", text: "Everything in Plan B (profile + store with up to 20 products) plus your 3D store inside the B-MALL tower: storefront with your logo, display window and featured products. One round of revisions.", cta: "I want my 3D store", price: "US$50 · one-time payment" },
+    planC: { eyebrow: "Plan C · The complete package", name: "BRUNO Total $80", text: "Profile + 3D store + 3 cards + printables: everything in Plan A, everything in Plan 50 B-Mall, plus your cards and QR codes as high-resolution print-ready files. One round of revisions.", cta: "I want BRUNO Total", price: "US$80 · one-time payment" }, login: "Sign in", signup: "Create free account", profile: "Go to my profile", back: "Back to the app",
     heroEyebrow: "A new way to connect", heroTitle: "Your world, in a single link.", heroText: "BRUNO brings together your B-Card, what you sell, what you create and where you are. Free at its core, with optional services if you want us to do it for you.",
     heroCta: "Start for free", heroAlt: "See B-Card examples", free: "Free base experience · Optional paid services",
     focusTitle: "Five ways to present yourself", focusText: "Everything lives in the same account and is shared with a link or a QR.",
@@ -49,16 +52,16 @@ const COPY = {
     ],
     serviceEyebrow: "BRUNO × OVC", serviceTitle: "Your complete profile + 3 digital B-Cards. We create it for you.", serviceText: "We prepare your BRUNO profile (bio, photo and contact) and 3 complete digital B-Cards with their links and QR, with one round of adjustments. One payment, no subscription: COP $30.000 in Colombia or US$30 in the United States.",
     priceTitle: "Free at its core. Optional when you want more.", priceText: "Creating your account, your B-Card, publishing, selling and streaming is free. You only pay for optional services:",
-    priceItems: [["Plan A · B-Card $30", "Complete profile + up to 3 digital B-Cards. COP $30.000 (Colombia) · US$30 (United States). One-time payment, not a subscription."], ["Plan B · B-Mall $30", "Your B-MALL store with up to 20 products. COP $30.000 · US$30. One-time payment."], ["Plan C · BRUNO Total $50", "Profile + store + 3 cards + high-resolution printables. US$50. One-time payment."], ["Compatible NFC products", "Available in the BRUNO store while stocks last."]],
+    priceItems: [["Plan A · B-Card $30", "Complete profile + up to 3 digital B-Cards. COP $30.000 (Colombia) · US$30 (United States). One-time payment, not a subscription."], ["Plan B · B-Mall $30", "Your B-MALL store with up to 20 products. COP $30.000 · US$30. One-time payment."], ["Plan D · B-Mall 3D $50", "Everything in Plan B + your 3D store inside the B-MALL tower. US$50. One-time payment."], ["Plan C · BRUNO Total $80", "Profile + 3D store + 3 cards + high-resolution printables. US$80. One-time payment."], ["Compatible NFC products", "Available in the BRUNO store while stocks last."]],
     store: "Visit store", contactTitle: "Let's talk", contactText: "Write to us for orders, partnerships or support.", legal: ["Terms", "Privacy", "Cookies", "Legal center", "Help", "Contact", "Octocoins", "Octo Terms"], owner: "BRUNO belongs to Octopus Vision Company.",
   },
 };
 const FOCUS = [
-  { id: "tarjetas", icon: CreditCard, to: "/cards/examples", img: "/servicios/tarjeta-bruno/assets/personas.jpeg", extra: [QrCode, Nfc] },
-  { id: "marketplace", icon: ShoppingBag, to: "/mall", img: "/brand/mascot-laptop.webp" },
-  { id: "reels", icon: Video, to: "/reels", img: "/servicios/tarjeta-bruno/assets/curriculum.jpeg" },
-  { id: "envivo", icon: Radio, to: "/lives", img: "/brand/mascot-wave.webp" },
-  { id: "mapa", icon: Map, to: "/map", img: "/servicios/tarjeta-bruno/assets/guardian.jpeg", extra: [Search] },
+  { id: "tarjetas", icon: CreditCard, to: "/cards/examples", img: `${PUB}/servicios/tarjeta-bruno/assets/personas.jpeg`, extra: [QrCode, Nfc] },
+  { id: "marketplace", icon: ShoppingBag, to: "/mall", img: `${PUB}/brand/mascot-laptop.webp` },
+  { id: "reels", icon: Video, to: "/reels", img: `${PUB}/servicios/tarjeta-bruno/assets/curriculum.jpeg` },
+  { id: "envivo", icon: Radio, to: "/lives", img: `${PUB}/brand/mascot-wave.webp` },
+  { id: "mapa", icon: Map, to: "/map", img: `${PUB}/servicios/tarjeta-bruno/assets/guardian.jpeg`, extra: [Search] },
 ];
 const LEGAL = ["/terms", "/privacy", "/cookies", "/legal", "/help", "/contact", "/octocoins", "/octo/terminos"];
 const glass = "rounded-[32px] border border-white/70 bg-white/55 backdrop-blur-2xl shadow-[inset_0_1px_0_#fff,0_18px_50px_rgba(52,59,50,0.10)]";
@@ -81,7 +84,7 @@ export default function BrunoWebsite() {
       <header className="sticky top-0 z-40 px-3 sm:px-6 pt-3" data-testid="website-nav">
         <div className={`${glass} rounded-full flex items-center gap-2 px-3 sm:px-5 h-14 max-w-6xl mx-auto`}>
           <button type="button" onClick={() => (isAuthenticated ? go("/settings") : window.history.length > 1 ? navigate(-1) : go("/"))} className="inline-flex w-9 h-9 rounded-full items-center justify-center hover:bg-white/70 shrink-0" aria-label={c.back} data-testid="website-back"><ArrowLeft className="w-4 h-4" /></button>
-          <Link to="/website" className="flex items-center gap-2 shrink-0" data-testid="website-logo"><img src="/brand/logo-h-orange.png" alt="BRUNO" className="h-7 sm:h-8 object-contain" /></Link>
+          <Link to="/website" className="flex items-center gap-2 shrink-0" data-testid="website-logo"><img src={`${PUB}/brand/logo-h-orange.png`} alt="BRUNO" className="h-7 sm:h-8 object-contain" /></Link>
           <nav className="hidden lg:flex items-center gap-1 ml-4 text-sm font-medium">
             {FOCUS.map((f, i) => <a key={f.id} href={`#${f.id}`} className="px-3 py-1.5 rounded-full hover:bg-white/80 transition-colors whitespace-nowrap">{c.nav[i]}</a>)}
             <a href="#servicio-tarjeta" className="px-3 py-1.5 rounded-full text-[#c84a17] font-semibold hover:bg-white/80 transition-colors inline-flex items-center gap-1 whitespace-nowrap"><Sparkles className="w-3.5 h-3.5" />{c.service}</a>
@@ -116,7 +119,7 @@ export default function BrunoWebsite() {
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15 }} className="relative flex justify-center">
             <div className={`${glass} p-6 w-full max-w-sm rounded-[48px_48px_32px_32px] relative`}>
-              <img src="/brand/mascot-wave.webp" alt="" className="w-56 h-56 mx-auto object-contain drop-shadow-xl" loading="eager" />
+              <img src={`${PUB}/brand/mascot-wave.webp`} alt="" className="w-56 h-56 mx-auto object-contain drop-shadow-xl" loading="eager" />
               <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 4 }} className="absolute -left-4 top-10 rounded-full bg-white/80 backdrop-blur-xl border border-white px-4 py-2 text-xs font-semibold shadow-lg inline-flex items-center gap-2"><QrCode className="w-4 h-4 text-[#fa632e]" />{lang === "es" ? __t("Enlace + QR") : __t("Link + QR")}</motion.div>
               <motion.div animate={{ y: [0, 8, 0] }} transition={{ repeat: Infinity, duration: 5 }} className="absolute -right-3 bottom-16 rounded-full bg-white/80 backdrop-blur-xl border border-white px-4 py-2 text-xs font-semibold shadow-lg inline-flex items-center gap-2"><Nfc className="w-4 h-4 text-[#fa632e]" />NFC</motion.div>
             </div>
@@ -148,7 +151,7 @@ export default function BrunoWebsite() {
         </div>
       </section>
 
-      {/* Lo hacemos por ti: A (B-Card $30), B (B-Mall $30) y C (BRUNO Total $50, destacado) · botón «Ver planes» → página única /servicios */}
+      {/* Lo hacemos por ti: A (B-Card $30), B (B-Mall $30), D (B-Mall 3D $50) y C (BRUNO Total $80, destacado) · botón «Ver planes» → página única /servicios */}
       <section id="servicio-tarjeta" className="px-4 py-12 scroll-mt-24" data-testid="website-service-section">
         <motion.div {...reveal} className="max-w-5xl mx-auto mb-8 flex flex-col sm:flex-row sm:items-end gap-4">
           <div className="text-center sm:text-left flex-1">
@@ -158,9 +161,9 @@ export default function BrunoWebsite() {
           </div>
           <Button variant="outline" className="rounded-full bg-white/60 self-center sm:self-end" onClick={() => openService("/website#servicio-tarjeta", "HUB")} data-testid="website-plans-all"><Sparkles className="w-4 h-4 mr-2" />{c.plansAll}<ArrowRight className="w-4 h-4 ml-2" /></Button>
         </motion.div>
-        <div className="max-w-5xl mx-auto grid md:grid-cols-3 gap-5" data-testid="website-plans">
-          {[["A", c.planA, "/servicios/tarjeta-bruno/assets/bruno-mascota.webp", CreditCard, "linear-gradient(150deg,#ffffffa8,#ffb36c55)", "#c84a17"], ["B", c.planB, "/brand/mascot-laptop.webp", ShoppingBag, "linear-gradient(150deg,#ffffffa8,#9fd0f055)", "#0489D8"], ["C", c.planC, "/brand/mascot-wave.webp", Sparkles, "linear-gradient(150deg,#ffffffd0,#ffd1c455)", "#B10E0E"]].map(([pid, plan, img, Icon, bg, accent]) => (
-            <motion.article key={pid} {...reveal} id={pid === "B" ? "servicio-tienda" : pid === "C" ? "servicio-total" : undefined} className="relative rounded-[32px] p-7 flex flex-col gap-4 scroll-mt-24" style={{ background: bg, border: pid === "C" ? "2px solid #ffffff" : "1px solid #ffffffb3", boxShadow: "inset 0 1px 0 #fff,0 15px 40px #343b3210", backdropFilter: "blur(20px)" }} data-testid={`website-plan-${pid}`}>
+        <div className="max-w-5xl mx-auto grid sm:grid-cols-2 lg:grid-cols-4 gap-5" data-testid="website-plans">
+          {[["A", c.planA, `${PUB}/servicios/tarjeta-bruno/assets/bruno-mascota.webp`, CreditCard, "linear-gradient(150deg,#ffffffa8,#ffb36c55)", "#c84a17"], ["B", c.planB, `${PUB}/brand/mascot-laptop.webp`, ShoppingBag, "linear-gradient(150deg,#ffffffa8,#9fd0f055)", "#0489D8"], ["D", c.planD, `${PUB}/brand/mascot-laptop.webp`, Box, "linear-gradient(150deg,#ffffffa8,#c9b8ff55)", "#6d3cff"], ["C", c.planC, `${PUB}/brand/mascot-wave.webp`, Sparkles, "linear-gradient(150deg,#ffffffd0,#ffd1c455)", "#B10E0E"]].map(([pid, plan, img, Icon, bg, accent]) => (
+            <motion.article key={pid} {...reveal} id={pid === "B" ? "servicio-tienda" : pid === "D" ? "servicio-tienda-3d" : pid === "C" ? "servicio-total" : undefined} className="relative rounded-[32px] p-7 flex flex-col gap-4 scroll-mt-24" style={{ background: bg, border: pid === "C" ? "2px solid #ffffff" : "1px solid #ffffffb3", boxShadow: "inset 0 1px 0 #fff,0 15px 40px #343b3210", backdropFilter: "blur(20px)" }} data-testid={`website-plan-${pid}`}>
               {pid === "C" && <span className="absolute -top-3 left-7 rounded-full bg-[#B10E0E] text-white text-[10px] font-bold tracking-[1.5px] uppercase px-3 py-1.5 shadow-lg shadow-red-900/30" data-testid="website-plan-C-tag">{lang === "es" ? "El paquete completo" : "The complete package"}</span>}
               <div className="flex items-center gap-4">
                 <img src={img} alt="" className="w-16 h-20 object-cover rounded-[32px_32px_14px_14px] border-4 border-white shadow-lg shrink-0 bg-white" loading="lazy" />
@@ -193,7 +196,7 @@ export default function BrunoWebsite() {
       <footer className="px-4 pt-10 pb-28 lg:pb-14" data-testid="website-footer">
         <div className={`${glass} max-w-6xl mx-auto p-8 sm:p-10 grid md:grid-cols-[1fr_auto] gap-8`}>
           <div>
-            <img src="/brand/logo-h-orange.png" alt="BRUNO" className="h-8 object-contain mb-4" />
+            <img src={`${PUB}/brand/logo-h-orange.png`} alt="BRUNO" className="h-8 object-contain mb-4" />
             <h2 className="text-xl font-semibold mb-1">{c.contactTitle}</h2>
             <p className="text-sm text-[#4a4b45] mb-3">{c.contactText}</p>
             <a href="mailto:bruno@brunocard.com" className="inline-flex items-center gap-2 font-semibold text-[#c84a17] hover:underline" data-testid="website-contact-email"><Mail className="w-4 h-4" />bruno@brunocard.com</a>

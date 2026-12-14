@@ -132,6 +132,24 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+INAUGURATION_DAYS = 3  # «gran inauguración» al ocupar un local del B-Mall (2D y 3D)
+
+
+def inauguration_fields(s: dict) -> dict:
+    """opened_at = pago o creación de la tienda; dura INAUGURATION_DAYS días."""
+    from datetime import datetime as _dt, timedelta as _td, timezone as _tz  # noqa: PLC0415
+    opened = s.get("paid_at") or s.get("created_at")
+    if not opened:
+        return {"opened_at": None, "inauguration_until": None, "is_inaugurating": False}
+    try:
+        t0 = _dt.fromisoformat(str(opened).replace("Z", "+00:00"))
+        t0 = t0 if t0.tzinfo else t0.replace(tzinfo=_tz.utc)
+    except ValueError:
+        return {"opened_at": opened, "inauguration_until": None, "is_inaugurating": False}
+    until = t0 + _td(days=INAUGURATION_DAYS)
+    return {"opened_at": opened, "inauguration_until": until.isoformat(), "is_inaugurating": _dt.now(_tz.utc) < until}
+
+
 def public_filter() -> dict:
     """Solo publicaciones activas de cuentas reales: lo marcado como prueba nunca sale en listados públicos."""
     return {"status": "active", "is_test": {"$ne": True}}
@@ -167,7 +185,12 @@ def validate_listing(data: dict) -> dict:
     price = data.get("price")
     if price is None or float(price) < 0 or float(price) > 10_000_000:
         raise HTTPException(status_code=400, detail="Precio no válido")
-    if lt == "product":
+    if lt == "product" and data.get("product_kind") == "digital":
+        # B-Mall · producto digital: sin stock físico ni envío (se entrega por descarga / acceso)
+        if float(price) <= 0:
+            raise HTTPException(status_code=400, detail="El precio debe ser mayor que 0")
+        out.update({"stock": None, "condition": "new", "shipping_available": False, "chat_delivery": False, "price_from": False, "coverage_zone": None, "eta": None, "rental_period": None, "deposit": None, "availability": None})
+    elif lt == "product":
         if data.get("condition") not in CONDITIONS:
             raise HTTPException(status_code=400, detail="Condición no válida (nuevo / usado / reacondicionado)")
         if data.get("stock") is None:
@@ -493,7 +516,12 @@ async def notify_followers_new_listing(product: dict) -> int:
         from routers.push_notifications import send_push_notification, NotificationPayload
     except Exception:  # noqa: BLE001
         emit_notification_ws = send_push_notification = NotificationPayload = None
-    async for f in db.mall_store_follows.find({"store_id": store["id"], "notify": {"$ne": False}}, {"_id": 0, "user_id": 1}):
+    # seguidores con avisos + clientes que guardaron la tienda en su B-Mall (sin repetir; quien siguió y apagó avisos no recibe)
+    muted = {f["user_id"] async for f in db.mall_store_follows.find({"store_id": store["id"], "notify": False}, {"_id": 0, "user_id": 1})}
+    audience = [f["user_id"] async for f in db.mall_store_follows.find({"store_id": store["id"], "notify": {"$ne": False}}, {"_id": 0, "user_id": 1})]
+    audience += [s_["user_id"] async for s_ in db.mall_saved_stores.find({"store_id": store["id"]}, {"_id": 0, "user_id": 1}) if s_["user_id"] not in muted]
+    for uid in dict.fromkeys(audience):
+        f = {"user_id": uid}
         if f["user_id"] == product.get("seller_id"):
             continue
         import uuid as _uuid

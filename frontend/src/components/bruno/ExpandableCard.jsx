@@ -19,7 +19,7 @@ export const ExpandableCard = ({
   summary,
   details,
   defaultOpen = false,
-  accent = "#FF6A00",
+  accent = "#FF7000",
   onToggle,
   icon = null,
   className = "",

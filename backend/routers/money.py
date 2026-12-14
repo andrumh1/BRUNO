@@ -6,6 +6,7 @@ bruto · tarifa Stripe (la absorbe el vendedor por defecto, configurable) · fee
 La transferencia real al vendedor ocurre cuando RETIRA su saldo disponible (routers/earnings.py), nunca en el momento de la venta.
 Reembolsos/contracargos = entradas negativas ligadas a la original. Importes siempre en unidades menores.
 """
+from utils.locale import stripe_locale  # noqa: E402
 import asyncio
 import time as _time
 import csv
@@ -39,7 +40,7 @@ router = APIRouter(prefix="/api/money", tags=["money"])
 stripe.api_key = resolve_stripe_key()
 
 # Kinds whose revenue is BRUNO's own (no creator share, no commission split)
-PLATFORM_KINDS = {"piup", "promotion", "credits", "mall_store", "premium_template", "card_activation"}
+PLATFORM_KINDS = {"piup", "promotion", "credits", "mall_store", "premium_template", "card_activation", "avatar_body"}
 CREATOR_KINDS = {"live_ticket": "live_ticket_pct", "gift": "gift_pct", "marketplace": "marketplace_pct"}
 
 # Stripe Connect Express payout eligibility (seller side). Accepting a buyer card from a country ≠ paying a seller there.
@@ -419,6 +420,9 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         pk = CREDIT_PACKS.get(body.option or "")
         if not pk:
             raise HTTPException(status_code=404, detail="Paquete de Octo Oro no válido")
+        from services import octo_goals as OG  # noqa: PLC0415
+        if not await OG.is_active(buyer.id):
+            raise HTTPException(status_code=403, detail=OG.inactive_detail(OG.OctoInactive(buyer.id)))
         return {"name": pk["name"], "unit_minor": pk["usd"], "currency": "usd", "seller_id": None, "meta": {"pack": body.option, "credits_minor": pk["usd"], "return_live_id": body.ref_id if body.ref_id and body.ref_id != "none" else None}}
     if k == "mall_store":
         from services import mall as MALL
@@ -437,7 +441,7 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         if await has_license(body.ref_id, body.option):
             raise HTTPException(status_code=400, detail="Esta plantilla ya está comprada para esta tarjeta")
         body.quantity = 1
-        return {"name": f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PT.PREMIUM_TEMPLATES[body.option]['name']} · {target['name'] or 'tarjeta'}", "unit_minor": PT.PRICE_USD_MINOR, "currency": "usd", "seller_id": None,
+        return {"name": f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PT.PREMIUM_TEMPLATES[body.option]['name']} · {target['name'] or 'tarjeta'}", "unit_minor": PT.usd_minor_of(body.option), "currency": "usd", "seller_id": None,
                 "meta": {"card_id": body.ref_id, "template_id": body.option, "target_kind": target["kind"], "gift": bool(target.get("gift")), "owner_id": target["owner_id"]}}
     if k == "card_activation":
         from routers.card_activation import PAID_TYPES, TYPE_CATALOG, entitlement_of, quote, _own_card as _own_act_card
@@ -454,6 +458,15 @@ async def _price_for(body: CheckoutBody, buyer: User) -> dict:
         tname = next((t["name"]["es"] for t in TYPE_CATALOG if t["id"] == card["card_type"]), card["card_type"])
         return {"name": f"Activación de tarjeta {tname} · {card.get('title') or 'tarjeta'}" + (" + plantilla premium" if q["with_template"] else ""), "unit_minor": q["totals"]["usd_minor"], "currency": "usd", "seller_id": None,
                 "meta": {"card_id": card["id"], "card_type": card["card_type"], "template_id": q["preset"] if q["with_template"] else None, "owner_id": buyer.id}}
+    if k == "avatar_body":  # cuerpo premium del avatar del B-Mall 3D (US$3, para la cuenta del comprador)
+        from services import avatar_bodies as AB
+        if not AB.is_premium(body.option):
+            raise HTTPException(status_code=404, detail="Cuerpo de avatar no válido")
+        if await AB.owns(buyer.id, body.option):
+            raise HTTPException(status_code=409, detail={"code": "already_owned", "message": "Ya tienes este cuerpo"})
+        body.quantity = 1
+        return {"name": f"Avatar BRUNO · cuerpo {AB.NAMES.get(body.option, body.option)}", "unit_minor": AB.PRICE_USD_MINOR, "currency": "usd", "seller_id": None,
+                "meta": {"body": body.option, "owner_id": buyer.id}}
     if k == "promotion":
         pk = PROMO_PACKAGES.get(body.option or "")
         post = await db.posts.find_one({"id": body.ref_id, "user_id": buyer.id}, {"_id": 0, "id": 1})
@@ -688,7 +701,7 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
         line_items.append({"price_data": ship_pd, "quantity": 1})
     meta = {"ledger_id": entry_id, "kind": body.kind, "ref_id": body.ref_id, "buyer_id": current_user.id, "seller_id": item.get("seller_id") or ""}
     kwargs = dict(mode="subscription" if is_sub else "payment", line_items=line_items, client_reference_id=entry_id,
-                  **({"expires_at": int(_time.time()) + CHECKOUT_TTL_MINUTES * 60} if body.kind in ("marketplace", "premium_template", "card_activation") and not is_sub else {}),
+                  **({"expires_at": int(_time.time()) + CHECKOUT_TTL_MINUTES * 60} if body.kind in ("marketplace", "premium_template", "card_activation", "avatar_body") and not is_sub else {}),
                   success_url=f"{body.origin_url}/payment/success?session_id={{CHECKOUT_SESSION_ID}}&kind={body.kind}&ref={body.ref_id}",
                   cancel_url=f"{body.origin_url}/payment/cancel?kind={body.kind}&ref={body.ref_id}", metadata=meta)
     if is_sub:
@@ -698,7 +711,7 @@ async def create_checkout(body: CheckoutBody, current_user: User = Depends(get_c
     if body.kind == "marketplace" and m.get("shipping_available"):
         kwargs["shipping_address_collection"] = {"allowed_countries": SHIP_COUNTRIES}
     try:
-        session = stripe.checkout.Session.create(locale=current_lang(), **kwargs)
+        session = stripe.checkout.Session.create(locale=stripe_locale(), **kwargs)
     except stripe.error.StripeError as e:
         if ob["b"] > 0:
             from services import octo as O
@@ -785,7 +798,10 @@ async def _fulfil(entry: dict):
         if m.get("template_id"):
             from routers.premium_templates import grant_license
             from utils import premium_templates as PT
-            await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=PT.PRICE_USD_MINOR, channel_tx_id=entry.get("payment_intent"))
+            await grant_license(user_id=m.get("owner_id") or entry["buyer_id"], card_id=m["card_id"], template_id=m["template_id"], paid_via="stripe", ledger_id=entry["id"], amount_minor=PT.usd_minor_of(m["template_id"]), channel_tx_id=entry.get("payment_intent"))
+    elif k == "avatar_body":
+        from services import avatar_bodies as AB
+        await AB.grant(user_id=m.get("owner_id") or entry["buyer_id"], body=m["body"], channel="stripe_web", channel_tx_id=entry.get("payment_intent"), ledger_id=entry["id"], amount_minor=int(entry.get("total_minor") or 0))
     elif k == "promotion":
         from datetime import timedelta
         ends = (datetime.now(timezone.utc) + timedelta(days=int(m.get("days") or 7))).isoformat()
@@ -921,7 +937,7 @@ async def _mark_paid(session: dict) -> Optional[dict]:
     return entry
 
 
-LEDGER_SOURCE = {"live_ticket": "live_ticket", "gift": "gift", "marketplace": "marketplace", "piup": "platform_sale", "promotion": "platform_sale", "mall_store": "platform_sale", "credits": "coins_sale", "premium_template": "platform_sale"}
+LEDGER_SOURCE = {"live_ticket": "live_ticket", "gift": "gift", "marketplace": "marketplace", "piup": "platform_sale", "promotion": "platform_sale", "mall_store": "platform_sale", "credits": "coins_sale", "premium_template": "platform_sale", "avatar_body": "platform_sale"}
 
 
 async def _ledger_credit(entry: dict):
@@ -989,7 +1005,7 @@ async def _notify_sale(entry: dict):
         logger.warning(f"sale email failed for {entry['id']}: {getattr(e, 'detail', e)}")
 
 
-KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro", "mall_store": "Tienda adicional en el B-MALL", "premium_template": "Plantilla premium de tarjeta"}
+KIND_RECEIPT = {"live_ticket": "Entrada a live privado", "gift": "Regalo en vivo", "marketplace": "Compra en Marketplace", "marketplace_order": "Pedido Marketplace", "piup": "Pedido PIUP", "promotion": "Promoción de publicación", "credits": "Octo Oro", "mall_store": "Tienda adicional en el B-MALL", "premium_template": "Plantilla premium de tarjeta", "avatar_body": "Cuerpo premium de avatar"}
 
 
 async def _send_receipt(entry: dict, quiet: bool = False) -> Optional[str]:

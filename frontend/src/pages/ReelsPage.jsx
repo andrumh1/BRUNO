@@ -5,12 +5,12 @@
  *  Engine: useReelsFeed (algorithmic, paginated, dedupe) + ReelsPager (arrastre 1:1 que sigue el dedo, encaje por
  *  distancia+velocidad) + ventana de montaje (solo activo ±1 montan <video>; ±2 muestran la miniatura).
  */
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import { ReelSkeleton } from "@/components/bruno/Skeletons";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useShareHit } from "@/lib/shareStats";
-import BrunoLoader from "@/components/bruno/BrunoLoader";
-import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams, useLocation, Link } from "react-router-dom";
 import axios from "axios";
-import { Loader2, Radio, Film, Plus, ArrowLeft, Clock, Camera, ListVideo } from "lucide-react";
+import { Loader2, Radio, Film, Plus, ArrowLeft, Clock, Camera, ListVideo, Sparkles, Bookmark, UserPlus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavScroll } from "@/contexts/NavScrollContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
@@ -25,6 +25,7 @@ import ReelsStoriesStrip from "@/components/reels/ReelsStoriesStrip";
 import ContinueWatchingRow from "@/components/reels/ContinueWatchingRow";
 import ReelsQuickRail from "@/components/reels/ReelsQuickRail";
 import ReelsPager from "@/components/reels/ReelsPager";
+import { useDiscoverShelves, DiscoverProvider, ShelfSlot } from "@/components/discover/FeedShelves";
 import { ChaptersSheet, getChapters } from "@/components/reels/LongVideoExtras";
 import { AnimatePresence, useMotionValue, animate } from "framer-motion";
 import { getMutedPref, setMutedPref } from "@/lib/soundPref";
@@ -37,7 +38,8 @@ export default function ReelsPage() {
   const { userId: profileUserId, videoId } = useParams();
   const [searchParams] = useSearchParams();
   useShareHit("reel");
-  const longMode = !!videoId || window.location.pathname.startsWith("/video");
+  const routeLoc = useLocation();
+  const longMode = !!videoId || routeLoc.pathname.startsWith("/video");
   const seriesId = longMode ? searchParams.get("series") : null;
   const initialReelIdRaw = videoId || searchParams.get("id");
   const initialMediaIndex = Math.max(0, parseInt(searchParams.get("m") || "0", 10) || 0);
@@ -48,7 +50,15 @@ export default function ReelsPage() {
   const { token, user, isLoading: authLoading } = useAuth();
   const { addMinimizedItem } = useNavScroll();
 
-  const [tab, setTab] = useState(() => { const qt = new URLSearchParams(window.location.search).get("tab"); if (["lives", "series", "following", "for_you"].includes(qt)) return qt; return window.location.pathname.startsWith("/lives") ? "lives" : "for_you"; });
+  const [tab, setTab] = useState(() => { const qt = searchParams.get("tab") || new URLSearchParams(window.location.search).get("tab"); if (["lives", "series", "following", "for_you"].includes(qt)) return qt; return routeLoc.pathname.startsWith("/lives") ? "lives" : "for_you"; });
+  // Al tocar Reels se abre el Feed (se baja con el dedo para ver los videos); no en enlaces a un video, perfil, lives o B-Series
+  // Si llega ?tab=… estando ya en Reels (p. ej. B-Series desde el menú BRUNO), cambia de pestaña
+  const qTab = searchParams.get("tab");
+  useEffect(() => { if (["lives", "series", "following", "for_you"].includes(qTab)) setTab(qTab); }, [qTab]);
+  // B-Live (/lives) abre directo «En vivo», también si ya estabas en Reels (misma pantalla, otra ruta)
+  const onLivesPath = routeLoc.pathname.startsWith("/lives");
+  useEffect(() => { if (onLivesPath && !qTab) setTab("lives"); }, [onLivesPath, qTab]);
+  const [feedOnEnter] = useState(() => !longMode && !profileMode && (tab === "for_you" || tab === "following") && !searchParams.get("tab"));
   const initialReelId = tab === "following" ? null : initialReelIdRaw; // el deep link no se inyecta en "Siguiendo"
   const [activeIndex, setActiveIndex] = useState(0);
   // Sonido activo por defecto; si el usuario silencia, se respeta en los siguientes reels durante la sesión.
@@ -57,6 +67,7 @@ export default function ReelsPage() {
   const [commentsFor, setCommentsFor] = useState(null);
   const [shareFor, setShareFor] = useState(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [reelsMenu, setReelsMenu] = useState(false);
   const [remixFor, setRemixFor] = useState(null);      // reel → choose duet/stitch
   const [studio, setStudio] = useState(null);          // { reel, mode }
   const [remixesOf, setRemixesOf] = useState(null);    // source post id
@@ -104,6 +115,25 @@ export default function ReelsPage() {
     if (activeIndex >= reels.length - 3) loadMore();
   }, [activeIndex, reels.length]);
 
+  /* Minicuadros de Descubrir intercalados (personas, reels en miniatura, historias, B-Cards, productos, almacenes, publicidad):
+     pantallas extra en el paginador después del 4.º reel y luego cada 7. `activeIndex` sigue siendo el índice del REEL;
+     `pos` es la posición en el paginador (reels + estantes). */
+  const shelvesOn = !profileMode && !longMode && !seriesId && (tab === "for_you" || tab === "following");
+  const discover = useDiscoverShelves("reels", { enabled: shelvesOn });
+  const slots = useMemo(() => {
+    const out = []; let sh = 0;
+    reels.forEach((r, i) => {
+      out.push({ type: "reel", ri: i });
+      if (shelvesOn && discover.shelves.length && (i + 1 === 4 || (i + 1 > 4 && (i + 1 - 4) % 7 === 0)) && i < reels.length - 1) out.push({ type: "shelf", ri: i, slot: sh++ });
+    });
+    return out;
+  }, [reels, shelvesOn, discover.shelves.length]);
+  const reelToSlot = useMemo(() => { const m = []; slots.forEach((x, k) => { if (x.type === "reel") m[x.ri] = k; }); return m; }, [slots]);
+  const [pos, setPos] = useState(0);
+  useEffect(() => { const cur = slots[pos]; if (!cur || cur.ri !== activeIndex) { const k = reelToSlot[activeIndex]; if (k != null && k !== pos) setPos(k); } }, [activeIndex, slots]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onPagerIndex = (k) => { setPos(k); const x = slots[k]; if (x) setActiveIndex(x.ri); };
+  const onShelf = slots[pos]?.type === "shelf";
+
   /* Historias + rail + «Continuar viendo»: aparecen con el gesto de bajar (hacia el anterior) y se ocultan al avanzar */
   const reveal = useMotionValue(1);
   const [chromeOn, setChromeOn] = useState(true);
@@ -117,6 +147,7 @@ export default function ReelsPage() {
     m.timer = setTimeout(() => { const v = reveal.get(); if (v > 0 && v < 1) animate(reveal, v >= 0.5 ? 1 : 0, { duration: 0.18, onComplete: syncChrome }); }, 140);
   };
   useEffect(() => { if (activeIndex === 0) { reveal.set(1); setChromeOn(true); } }, [activeIndex]);
+  useEffect(() => { if (onShelf) { reveal.set(0); setChromeOn(false); } }, [onShelf]); // en un estante de Descubrir no se superponen historias ni el rail
 
   const prevTab = useRef(tab);
   useEffect(() => { if (prevTab.current === tab) return; prevTab.current = tab; setActiveIndex(0); reveal.set(1); setChromeOn(true); }, [tab]);
@@ -191,43 +222,62 @@ export default function ReelsPage() {
         {(profileMode || longMode) ? (
           <button onClick={() => navigate(-1)} className="w-9 h-9 grid place-items-center rounded-full bg-black/35 text-white" data-testid="reels-back-btn"><ArrowLeft className="w-5 h-5" /></button>
         ) : (
-          <button onClick={() => setHistoryOpen(true)} className="w-9 h-9 grid place-items-center rounded-full bg-black/35 text-white" data-testid="reels-history-btn" aria-label={__t("Historial")}><Clock className="w-5 h-5" /></button>
+          <div className="relative">
+            <button onClick={() => setReelsMenu((v) => !v)} className="w-11 h-11 grid place-items-center rounded-full text-white bubble-glass bubble-glass--media !bg-black/30" data-testid="reels-history-btn" aria-label={__t("Menú de reels")}><Clock className="w-5 h-5" /></button>
+            {reelsMenu && (
+              <div className="absolute left-0 top-12 w-52 rounded-2xl bg-[#1C1917]/95 backdrop-blur text-white shadow-2xl border border-white/10 p-1.5 z-40" data-testid="reels-menu">
+                <button onClick={() => { setReelsMenu(false); window.dispatchEvent(new CustomEvent("bruno:open-algorithm")); }} className="w-full flex items-center gap-2.5 px-3 h-11 rounded-xl hover:bg-white/10 text-sm font-semibold" data-testid="reels-menu-algorithm"><Sparkles className="w-4 h-4" />{__t("Tu algoritmo")}</button>
+                <button onClick={() => { setReelsMenu(false); navigate("/saved"); }} className="w-full flex items-center gap-2.5 px-3 h-11 rounded-xl hover:bg-white/10 text-sm font-semibold"><Bookmark className="w-4 h-4" />{__t("Guardado")}</button>
+                <button onClick={() => { setReelsMenu(false); setHistoryOpen(true); }} className="w-full flex items-center gap-2.5 px-3 h-11 rounded-xl hover:bg-white/10 text-sm font-semibold" data-testid="reels-menu-history"><Clock className="w-4 h-4" />{__t("Historial")}</button>
+                <button onClick={() => { setReelsMenu(false); navigate("/discover"); }} className="w-full flex items-center gap-2.5 px-3 h-11 rounded-xl hover:bg-white/10 text-sm font-semibold"><UserPlus className="w-4 h-4" />{__t("Descubrir personas")}</button>
+              </div>
+            )}
+          </div>
         )}
         {longMode ? (
           <button onClick={() => seriesId && navigate(`/series/${seriesId}`)} className="text-white font-bold text-sm max-w-[60vw] truncate" data-testid="long-player-title">{seriesId && reels[activeIndex]?.series ? `${reels[activeIndex].series.title} · ${reels[activeIndex].series.index + 1}/${reels[activeIndex].series.count}` : "Videos largos"}</button>
         ) : profileMode ? (
           <span className="text-white font-bold text-sm">{__t("Reels del perfil")}</span>
         ) : (
-          <div className="flex items-center gap-3 sm:gap-5 max-w-[calc(100vw-110px)] overflow-x-auto scrollbar-none" data-testid="reels-tabs">
-            {[["following", __t("Siguiendo")], ["for_you", __t("Para ti")], ["lives", __t("En vivo")], ["series", __t("Series")]].map(([id, label]) => (
+          <div className="flex items-center gap-2.5 min-[400px]:gap-3.5 sm:gap-5 max-w-[calc(100vw-120px)] overflow-x-auto scrollbar-none" data-testid="reels-tabs">
+            {[["following", __t("Siguiendo")], ["for_you", __t("Para ti")], ["lives", __t("En vivo")], ["series", __t("B-Series")]].map(([id, label]) => (
               <button key={id} onClick={() => setTab(id)} data-testid={`reels-tab-${id}`}
-                className={`relative text-[14px] sm:text-[15px] font-bold transition-colors flex items-center gap-1 shrink-0 ${tab === id ? "text-white" : "text-white/55"}`}>
+                className={`relative h-10 text-[14px] min-[400px]:text-[15px] sm:text-[16px] font-bold transition-colors flex items-center gap-1 shrink-0 [text-shadow:0_1px_8px_rgba(0,0,0,0.55)] ${tab === id ? "text-[#FF7000]" : "text-white/75"}`}>
                 {id === "lives" && <Radio className="w-3.5 h-3.5" />}{id === "series" && <ListVideo className="w-3.5 h-3.5" />}{label}
-                {tab === id && <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-6 h-[2.5px] rounded-full bg-white" />}
+                {tab === id && <span className="absolute bottom-0.5 inset-x-0 h-[2.5px] rounded-full bg-[#FF7000] shadow-[0_0_10px_rgba(255,112,0,0.8)]" />}
               </button>
             ))}
           </div>
         )}
-        <button onClick={() => navigate(tab === "lives" ? "/lives/start" : tab === "series" ? "/series/new" : "/camera")} className="w-9 h-9 grid place-items-center rounded-full bg-black/35 text-white" data-testid="reels-create-btn" aria-label={__t("Crear")}>
+        <button onClick={() => navigate(tab === "lives" ? "/lives/start" : tab === "series" ? "/series/new" : "/camera")} className="w-11 h-11 grid place-items-center rounded-full text-white bubble-glass bubble-glass--media !bg-black/30" data-testid="reels-create-btn" aria-label={__t("Crear")}>
           {tab === "lives" ? <Radio className="w-5 h-5" /> : tab === "series" ? <ListVideo className="w-5 h-5" /> : <Camera className="w-5 h-5" />}
         </button>
       </div>
 
       {!profileMode && !longMode && tab !== "lives" && tab !== "series" && <ReelsStoriesStrip token={token} user={user} visible={chromeOn && !loading && reels.length > 0} reveal={reveal} />}
       {!profileMode && !longMode && tab !== "lives" && tab !== "series" && <ContinueWatchingRow token={token} variant="reels" visible={cwVisible} reveal={reveal} />}
-      <ReelsQuickRail token={token} user={user} visible={!profileMode && !longMode && tab !== "lives" && tab !== "series" && !loading && chromeOn} reveal={reveal} onOpenChange={setRailSheetOpen} />
+      <ReelsQuickRail token={token} user={user} visible={!profileMode && !longMode && tab !== "lives" && tab !== "series" && !loading && chromeOn} reveal={reveal} onOpenChange={setRailSheetOpen} startOpen={feedOnEnter ? "feed" : null} />
 
       {tab === "series" ? (
         <SeriesGrid token={token} />
       ) : tab !== "lives" ? (
         loading ? (
-          <BrunoLoader fullScreen={false} className="h-full" />
+          <ReelSkeleton />
         ) : reels.length === 0 ? (
           <EmptyReels profileMode={profileMode} following={tab === "following"} onCreate={() => navigate("/camera")} onForYou={() => setTab("for_you")} />
         ) : (
           <>
-            <ReelsPager rootRef={containerRef} count={reels.length} index={activeIndex} onIndexChange={setActiveIndex} onDrag={onPagerDrag}
-              renderItem={(index, { isActive, isNear }) => {
+            <DiscoverProvider value={discover}>
+            <ReelsPager rootRef={containerRef} count={slots.length} index={pos} onIndexChange={onPagerIndex} onDrag={onPagerDrag}
+              renderItem={(k, { isActive, isNear }) => {
+                const sl = slots[k]; if (!sl) return null;
+                if (sl.type === "shelf") return (
+                  <div className="h-full w-full bg-[#0f0d0c] text-white overflow-hidden flex flex-col justify-center px-2.5 max-w-xl mx-auto" style={{ paddingTop: "calc(var(--safe-top, 0px) + 64px)", paddingBottom: "var(--content-bottom, 96px)" }} data-testid={`reels-shelf-${sl.slot}`}>
+                    {(isActive || isNear) && <ShelfSlot slot={sl.slot} dark />}
+                    <p className="mt-3 text-center text-[11px] text-white/50">{__t("Desliza para seguir viendo reels")}</p>
+                  </div>
+                );
+                const index = sl.ri;
                 const reel = reels[index]; if (!reel) return null;
                 // Activo ±1 montan el <video> (el siguiente precargado, el anterior disponible); ±2 solo su miniatura → límite de memoria.
                 return isActive || isNear ? (
@@ -247,6 +297,7 @@ export default function ReelsPage() {
                   <div className="h-full w-full reels-surface bg-center bg-cover opacity-70" style={{ backgroundImage: reel.poster_url || reel.thumbnail_url ? `url(${reel.poster_url || reel.thumbnail_url})` : undefined }} data-testid={`reel-poster-${reel.id}`} />
                 );
               }} />
+            </DiscoverProvider>
             {loadingMore && <div className="absolute bottom-24 inset-x-0 grid place-items-center pointer-events-none"><Loader2 className="w-5 h-5 text-white/70 animate-spin" /></div>}
           </>
         )

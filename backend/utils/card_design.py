@@ -39,6 +39,75 @@ PRESETS = {
     "animated": {"preset": "animated", "background": {"type": "animated", "color": "#FF6A00", "color2": "#7C3AED", "angle": 135}, "colors": {"text": "#FFFFFF"}, "banner": {"enabled": False}, "avatar": {"shape": "bubble", "position": "center", "size": 104}, "layout": {"align": "center"}, "buttons": {"style": "glass", "radius": 999}, "glass": {"enabled": True, "opacity": 65, "blur": 40}, "animations": {"enabled": True}, "effects": {"depth": "floating", "glow": True}},
 }
 
+# Invitación: plantillas exclusivas con formato de invitación (espejo de frontend/src/lib/inviteStyles.js)
+INVITE_STYLES = {
+    "inv_dorada": ("Dorada clásica", "Golden classic", "#FBF6EC", "#F3E7CF", "#3B2F22", "#B08A3E", "script", "serif"),
+    "inv_floral": ("Floral acuarela", "Watercolor floral", "#FFF7F4", "#FCE9E4", "#4A3A3A", "#C46D7E", "script", "serif"),
+    "inv_noche": ("Noche estrellada", "Starry night", "#0E1730", "#1D2C55", "#F5EBD3", "#E2BE6A", "script", "serif"),
+    "inv_minimal": ("Minimal editorial", "Minimal editorial", "#FFFFFF", "#F4F4F2", "#141414", "#141414", "serif", "minimal"),
+    "inv_fiesta": ("Fiesta", "Party", "#FFF4E6", "#FFE1C2", "#2A1A3A", "#FF7000", "display", "creative"),
+    "inv_infantil": ("Infantil", "Kids", "#F2F8FF", "#FDEFF7", "#2D3A5A", "#6C8CFF", "rounded", "rounded"),
+    "inv_gala": ("Gala", "Gala", "#0C0C0E", "#1A1712", "#F2E6C9", "#C9A44C", "serif", "corporate"),
+    "inv_arco": ("Arco con foto", "Photo arch", "#F6EEE6", "#EADBCB", "#4B3427", "#B4643C", "script", "serif"),
+    "inv_quince": ("Quince brillos", "Sweet fifteen", "#FFF1F7", "#EFE3FF", "#4A2A4F", "#C25BB0", "script", "serif"),
+}
+INVITE_IDS = list(INVITE_STYLES)
+INVITE_KEEP_CLASSIC = ["classic", "photo", "animated"]
+for _iid, (_n, _ne, _bg, _bg2, _tx, _ac, _tf, _bf) in INVITE_STYLES.items():
+    PRESETS[_iid] = {"preset": _iid, "layout": {"align": "center", "spacing": "medium", "radius": 26, "header": "invite"},
+                     "background": {"type": "gradient", "color": _bg, "color2": _bg2, "angle": 180}, "colors": {"text": _tx, "accent": _ac},
+                     "typography": {"family": _tf, "bodyFamily": _bf, "titleSize": 3, "weight": 400, "letterSpacing": 0}, "banner": {"enabled": False},
+                     "avatar": {"enabled": True, "shape": "circle", "position": "center", "size": 96}, "buttons": {"style": "outline", "radius": 999, "size": "md", "stack": True},
+                     "effects": {"depth": "soft", "glow": False, "reflection": False}, "invite": {"style": _iid, "envelope": True, "countdown": True},
+                     "components": {"typeFields": False, "contact": False, "social": False, "featured": False, "pro": False, "purposeContacts": False, "qr": True},
+                     "componentOrder": ["bio", "subcards", "gallery", "location", "links", "qr", "contact", "social", "typeFields", "featured", "pro", "purposeContacts", "cta"]}
+
+# Evento: carteles dinámicos con piezas ordenables (espejo de frontend/src/lib/eventStyles.js)
+EVENT_STYLES = {
+    "evt_neon": ("Neón concierto", "Neon concert", "#07070F", "#16102B", "#F5F3FF", "#FF2E88", "display", "modern", "gradient", ["cover", "badge", "title", "info", "lineup", "price", "countdown", "actions"]),
+    "evt_festival": ("Festival atardecer", "Sunset festival", "#FF7000", "#7C3AED", "#FFFFFF", "#FFE66D", "display", "creative", "animated", ["cover", "title", "badge", "lineup", "info", "countdown", "price", "actions"]),
+    "evt_conferencia": ("Conferencia", "Conference", "#F8FAFC", "#E2E8F0", "#0F172A", "#2563EB", "corporate", "corporate", "gradient", ["badge", "title", "info", "cover", "lineup", "price", "countdown", "actions"]),
+    "evt_deportivo": ("Deportivo", "Sports", "#0B0F0A", "#1A2414", "#F7FEE7", "#A3E635", "display", "modern", "gradient", ["cover", "title", "info", "countdown", "badge", "lineup", "price", "actions"]),
+    "evt_feria": ("Feria y mercado", "Fair & market", "#FFF8EC", "#FDEBD0", "#3A2414", "#E4572E", "creative", "creative", "gradient", ["title", "badge", "cover", "info", "price", "lineup", "countdown", "actions"]),
+    "evt_club": ("Noche de club", "Club night", "#14061F", "#2A0B3D", "#FCE7F3", "#E879F9", "display", "modern", "gradient", ["cover", "badge", "title", "lineup", "info", "price", "countdown", "actions"]),
+    "evt_cultural": ("Cultural", "Cultural", "#F3EEE6", "#E9E1D4", "#1C1917", "#C2410C", "serif", "serif", "gradient", ["badge", "title", "cover", "info", "lineup", "countdown", "price", "actions"]),
+    "evt_gastro": ("Gastronómico", "Food & drink", "#24160F", "#3A2417", "#FFF7ED", "#F59E0B", "serif", "creative", "gradient", ["cover", "title", "badge", "info", "price", "lineup", "countdown", "actions"]),
+}
+EVENT_IDS = list(EVENT_STYLES)
+EVENT_KEEP_CLASSIC = ["modern", "glass", "photo"]
+for _eid, (_n, _ne, _bg, _bg2, _tx, _ac, _tf, _bf, _bt, _ord) in EVENT_STYLES.items():
+    PRESETS[_eid] = {"preset": _eid, "layout": {"align": "left", "spacing": "medium", "radius": 24, "header": "event"},
+                     "background": {"type": _bt, "color": _bg, "color2": _bg2, "angle": 160}, "colors": {"text": _tx, "accent": _ac},
+                     "typography": {"family": _tf, "bodyFamily": _bf, "titleSize": 3, "weight": 700, "letterSpacing": 0}, "banner": {"enabled": True, "height": "lg", "style": "image"},
+                     "avatar": {"enabled": True, "shape": "circle", "position": "left", "size": 72}, "buttons": {"style": "solid", "radius": 14, "size": "md", "stack": False},
+                     "effects": {"depth": "soft", "glow": True, "reflection": False}, "event": {"style": _eid, "order": list(_ord), "hidden": [], "countdown": True},
+                     "components": {"typeFields": False, "featured": False, "pro": False, "purposeContacts": False, "qr": True},
+                     "componentOrder": ["bio", "subcards", "gallery", "location", "links", "contact", "social", "qr", "typeFields", "featured", "pro", "purposeContacts", "cta"]}
+
+# Empleo: ofertas formales e informales con información legal por país (espejo de frontend/src/lib/jobStyles.js)
+JOB_STYLES = {
+    "job_corporativo": ("Corporativo", "Corporate", "formal", "#F8FAFC", "#E8EEF6", "#0B1B33", "#1D4ED8", "corporate", "corporate", ["brand", "title", "tags", "salary", "place", "summary", "requirements", "benefits", "process", "deadline", "legal", "actions"]),
+    "job_ejecutivo": ("Ejecutivo", "Executive", "formal", "#0D0D0F", "#1C1A16", "#F5F1E8", "#C9A24B", "serif", "corporate", ["brand", "title", "tags", "summary", "salary", "place", "requirements", "benefits", "process", "deadline", "legal", "actions"]),
+    "job_institucional": ("Institucional", "Institutional", "formal", "#F4F7F2", "#E3ECDF", "#12261A", "#1F7A4D", "serif", "serif", ["brand", "title", "tags", "place", "summary", "requirements", "salary", "benefits", "process", "deadline", "legal", "actions"]),
+    "job_salud": ("Salud y ciencia", "Health & science", "formal", "#FFFFFF", "#E6F6F4", "#0F2A2E", "#0F9488", "modern", "modern", ["brand", "title", "tags", "salary", "place", "requirements", "summary", "benefits", "process", "deadline", "legal", "actions"]),
+    "job_startup": ("Startup", "Startup", "informal", "#1A0B2E", "#3B1170", "#FFFFFF", "#FF7000", "display", "modern", ["title", "brand", "tags", "salary", "benefits", "summary", "requirements", "place", "process", "deadline", "legal", "actions"]),
+    "job_creativo": ("Creativo", "Creative", "informal", "#FFE66D", "#FFB4A2", "#1E1B18", "#E4572E", "creative", "creative", ["title", "tags", "brand", "summary", "benefits", "salary", "requirements", "place", "process", "deadline", "legal", "actions"]),
+    "job_oficios": ("Oficios y campo", "Trades & field", "informal", "#2B2118", "#4A3626", "#FFF7ED", "#F59E0B", "display", "modern", ["title", "salary", "place", "tags", "requirements", "benefits", "brand", "summary", "process", "deadline", "legal", "actions"]),
+    "job_turnos": ("Turnos y temporada", "Shifts & seasonal", "informal", "#B91C1C", "#7F1D1D", "#FFFFFF", "#FDE047", "display", "modern", ["title", "salary", "tags", "place", "benefits", "requirements", "brand", "process", "deadline", "summary", "legal", "actions"]),
+    "job_ya": ("¡Se busca ya!", "Hiring now!", "informal", "#0B0B0B", "#1F1F1F", "#FFFFFF", "#22C55E", "display", "modern", ["title", "deadline", "salary", "tags", "place", "requirements", "benefits", "brand", "process", "summary", "legal", "actions"]),
+}
+JOB_IDS = list(JOB_STYLES)
+JOB_KEEP_CLASSIC = ["modern", "formal", "minimal"]
+for _jid, (_n, _ne, _tone, _bg, _bg2, _tx, _ac, _tf, _bf, _ord) in JOB_STYLES.items():
+    _f = _tone == "formal"
+    PRESETS[_jid] = {"preset": _jid, "layout": {"align": "left", "spacing": "medium", "radius": 16 if _f else 26, "header": "job"},
+                     "background": {"type": "gradient", "color": _bg, "color2": _bg2, "angle": 160}, "colors": {"text": _tx, "accent": _ac},
+                     "typography": {"family": _tf, "bodyFamily": _bf, "titleSize": 3, "weight": 700, "letterSpacing": 0}, "banner": {"enabled": True, "height": "md", "style": "image"},
+                     "avatar": {"enabled": True, "shape": "rounded" if _f else "circle", "position": "left", "size": 64}, "buttons": {"style": "solid", "radius": 10 if _f else 16, "size": "md", "stack": False},
+                     "effects": {"depth": "soft", "glow": not _f, "reflection": False}, "job": {"style": _jid, "order": list(_ord), "hidden": []},
+                     "components": {"typeFields": False, "featured": False, "pro": False, "purposeContacts": False, "qr": True},
+                     "componentOrder": ["bio", "subcards", "gallery", "location", "links", "contact", "social", "qr", "typeFields", "featured", "pro", "purposeContacts", "cta"]}
+
 from utils.premium_templates import PREMIUM_IDS, premium_patch  # noqa: E402
 for _pid in PREMIUM_IDS:
     PRESETS[_pid] = premium_patch(_pid)

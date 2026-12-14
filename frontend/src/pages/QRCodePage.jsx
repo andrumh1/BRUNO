@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/sounds";
 import React, { useState, useEffect } from "react";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useParams, useNavigate } from "react-router-dom";
@@ -5,7 +6,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import axios from "axios";
-import { ArrowLeft, Download, Share2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, Download, Share2 } from "lucide-react";
+import { brunoToast } from "@/components/bruno/BrunoToast";
 import { saveToDevice } from "@/native/files";
 import { t as __t } from "@/contexts/LanguageContext";
 
@@ -18,6 +20,7 @@ const QRCodePage = () => {
   const { token } = useAuth();
   const [qrData, setQrData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     fetchQRCode();
@@ -30,8 +33,7 @@ const QRCodePage = () => {
       });
       setQrData(response.data);
     } catch (error) {
-      // error handled
-      alert("Error al generar el código QR");
+      brunoToast.error(__t("Error al generar el código QR"));
     } finally {
       setLoading(false);
     }
@@ -39,7 +41,19 @@ const QRCodePage = () => {
 
   const handleDownload = () => saveToDevice(qrData.qr_code, `bruno-qr-${cardId}.png`, { title: __t("Mi QR de BRUNO") }).catch(() => {});
 
+  // «Copiar enlace»: copia exactamente el enlace que codifica el QR (mismo destino)
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(qrData.card_url);
+    } catch {
+      const ta = document.createElement("textarea"); ta.value = qrData.card_url; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); playSound("copiarEnlace"); } catch { /* ignore */ } ta.remove();
+    }
+    setCopied(true); brunoToast.success(__t("Enlace copiado")); setTimeout(() => setCopied(false), 1800);
+  };
+
   const handleShare = async () => {
+    playSound("compartirBCard");
     if (navigator.share) {
       try {
         await navigator.share({
@@ -51,14 +65,20 @@ const QRCodePage = () => {
         // share cancelled or unsupported
       }
     } else {
-      navigator.clipboard.writeText(qrData.card_url);
-      alert("¡Enlace copiado!");
+      handleCopy();
     }
   };
 
   if (loading) {
     return (
       <BrunoLoader message="Generando código QR…" />
+    );
+  }
+  if (!qrData) {
+    return (
+      <div className="min-h-screen grid place-items-center p-6 text-center">
+        <div className="space-y-3"><p className="font-semibold">{__t("No se pudo generar el código QR")}</p><Button onClick={() => { setLoading(true); fetchQRCode(); }}>{__t("Reintentar")}</Button></div>
+      </div>
     );
   }
 
@@ -90,12 +110,11 @@ const QRCodePage = () => {
               <img src={qrData.qr_code} alt={__t("QR Code")} className="w-64 h-64" />
             </div>
 
-            {/* URL */}
-            <div className="w-full p-4 bg-muted rounded-lg">
-              <p className="text-sm text-center text-muted-foreground break-all">
-                {qrData.card_url}
-              </p>
-            </div>
+            {/* URL: es el mismo enlace que abre el QR; tocarlo lo copia */}
+            <button type="button" onClick={handleCopy} className="w-full flex items-center gap-3 p-3 pl-4 rounded-2xl bg-muted text-left" data-testid="qr-copy-row" aria-label={__t("Copiar enlace")}>
+              <span className="flex-1 min-w-0 text-sm text-muted-foreground truncate">{qrData.card_url.replace(/^https?:\/\//, "")}</span>
+              <span className="shrink-0 inline-flex items-center gap-1.5 text-sm font-semibold text-[#B34700] dark:text-primary">{copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}{copied ? __t("Copiado") : __t("Copiar enlace")}</span>
+            </button>
 
             {/* Actions */}
             <div className="flex gap-3 w-full">
@@ -115,7 +134,7 @@ const QRCodePage = () => {
                 {__t("Este código QR dirige a tu tarjeta digital.")}
               </p>
               <p className="text-sm text-muted-foreground">
-                {__t("Puédalo imprimir en tarjetas físicas, folletos o cualquier material.")}
+                {__t("Puedes imprimirlo en tarjetas físicas, folletos o cualquier material.")}
               </p>
             </div>
           </CardContent>

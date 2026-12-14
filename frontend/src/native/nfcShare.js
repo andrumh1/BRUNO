@@ -16,6 +16,9 @@ const BrunoNfcHce = registerPlugin("BrunoNfcHce", {
     isSupported: async () => ({ supported: false, enabled: false }),
     startEmulation: async () => ({ emulating: false }),
     stopEmulation: async () => {},
+    startReader: async () => { throw new Error("NFC no disponible"); },
+    stopReader: async () => {},
+    addListener: async () => ({ remove: () => {} }),
   }),
 });
 let hceSupported = null;
@@ -84,8 +87,21 @@ export const writeUrlToTag = async (url, { signal } = {}) => {
   return true;
 };
 
-/** Listen for a tag; resolves with the first URL record found. */
+/* Android nativo: modo lector propio (enableReaderMode). El plugin genérico no escanea en Android
+ * («startScan» se rechaza), y el modo lector además apaga el P2P que mostraba «usa el correo / Quick Share». */
+const androidRead = (signal) => new Promise((resolve, reject) => {
+  let done = false;
+  const subs = [];
+  const finish = (fn) => { if (done) return; done = true; subs.forEach((h) => { Promise.resolve(h).then((x) => x?.remove?.()).catch(() => {}); }); BrunoNfcHce.stopReader().catch(() => {}); fn(); };
+  subs.push(BrunoNfcHce.addListener("tagUrl", (e) => { if (e?.url) finish(() => resolve(e.url)); }));
+  subs.push(BrunoNfcHce.addListener("resumed", () => { if (!done) BrunoNfcHce.startReader().catch(() => {}); }));
+  signal?.addEventListener("abort", () => finish(() => reject(abortError())));
+  BrunoNfcHce.startReader().catch((e) => finish(() => reject(new Error(String(e?.message || e).includes("NFC_DISABLED") ? "NFC_DISABLED" : (e?.message || "NFC error")))));
+});
+
+/** Listen for a tag (or a phone emitting one); resolves with the first URL record found. */
 export const readTagUrl = async ({ signal } = {}) => {
+  if (isNative() && isAndroid()) return androidRead(signal);
   if (await checkNativeNfc()) return nativeRead(signal);
   return new Promise((resolve, reject) => {
     if (!("NDEFReader" in window)) return reject(new Error("NFC no disponible en este navegador"));
@@ -106,7 +122,20 @@ export const readTagUrl = async ({ signal } = {}) => {
 /** Android native HCE (phone acts as an NFC tag the iPhone can read). No-op if plugin missing. */
 export const startHceEmulation = async (url) => {
   if (!(await checkHceSupport())) return false;
-  try { return !!(await BrunoNfcHce.startEmulation({ url }))?.emulating; } catch { return false; }
+  try { return !!(await BrunoNfcHce.startEmulation({ url }))?.emulating; } catch (e) { if (String(e?.message || e).includes("NFC_DISABLED")) throw new Error("NFC_DISABLED"); return false; }
+};
+/** Vuelve a emitir al regresar a la app (Android suelta la preferencia en segundo plano). */
+export const onNfcResume = (fn) => { const h = BrunoNfcHce.addListener("resumed", fn); return () => Promise.resolve(h).then((x) => x?.remove?.()).catch(() => {}); };
+
+/* Enlaces que viajan por NFC/QR: /t/<token> = una tarjeta para guardar · /rx/<token> = un teléfono esperando recibir. */
+export const parseBrunoLink = (url) => {
+  try {
+    const u = new URL(url);
+    const m = u.pathname.match(/^\/(t|rx)\/([A-Za-z0-9_-]{4,64})\/?$/);
+    if (m) return { kind: m[1] === "t" ? "card" : "inbox", token: m[2], path: u.pathname };
+    if (/brunocard\.com$/i.test(u.hostname) || u.origin === window.location.origin) return { kind: "page", path: u.pathname + u.search };
+  } catch { /* ignore */ }
+  return null;
 };
 export const stopHceEmulation = async () => {
   if (hceSupported !== true) return;

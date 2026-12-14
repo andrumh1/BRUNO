@@ -1,4 +1,5 @@
 """Series (listas de reproducción de videos largos) + capítulos automáticos con IA."""
+from utils.locale import base_lang  # noqa: E402
 import asyncio
 import json
 import logging
@@ -461,7 +462,7 @@ async def series_related(series_id: str, current_user: Optional[User] = Depends(
         following = {f["following_id"] async for f in db.follows.find({"follower_id": current_user.id, "following_id": {"$in": ids}}, {"_id": 0, "following_id": 1})}
     creators = [{**users[i], "series_count": next(o["n"] for o in owners if o["_id"] == i), "is_following": i in following} for i in ids if i in users]
     lang = current_lang() if current_lang() in ("es", "en") else "es"
-    return {"category": cat, "category_name": LC.BY_ID[cat]["name"][lang], "series": rows, "lives": lives, "creators": creators}
+    return {"category": cat, "category_name": LC.BY_ID[cat]["name"][base_lang(lang)], "series": rows, "lives": lives, "creators": creators}
 
 
 class MediaDurationBody(BaseModel):

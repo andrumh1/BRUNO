@@ -10,7 +10,7 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
-export const SUGGEST_GROUP_LABEL = { user: "Personas", card: "B-Cards", store: "Tiendas", product: "Productos", place: "Lugares", live: "Lives", series: "Series", hashtag: "Hashtags", video: "Videos", post: "Publicaciones" };
+export const SUGGEST_GROUP_LABEL = { user: "Personas", card: "B-Cards", store: "Tiendas", product: "Productos", place: "Lugares", live: "Lives", series: "B-Series", hashtag: "Hashtags", video: "Videos", post: "Publicaciones" };
 const ICON = { user: User, card: CreditCard, store: Store, product: ShoppingBag, place: MapPin, live: Radio, series: Clapperboard, hashtag: Hash };
 
 /** Sugerencias en vivo con debounce (300 ms). `scope`: global | mall | map. */

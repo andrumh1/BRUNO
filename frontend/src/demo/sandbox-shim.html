@@ -1,0 +1,8 @@
+<script>/* Demo: el visor de enlaces aísla la página (sin localStorage ni cookies). Memoria en su lugar. */
+(function(){function mem(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}
+["localStorage","sessionStorage"].forEach(function(n){var ok=true;try{var s=window[n];s.setItem("__t","1");s.removeItem("__t")}catch(e){ok=false}if(!ok){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(e){}}});
+try{if(!localStorage.getItem("bruno_language_pref"))localStorage.setItem("bruno_language_pref","es")}catch(e){}
+try{Object.defineProperty(navigator,"locks",{value:undefined,configurable:true})}catch(e){}
+try{document.cookie}catch(e){var c="";try{Object.defineProperty(document,"cookie",{get:function(){return c},set:function(v){},configurable:true})}catch(e2){}}
+try{if(!window.indexedDB){}}catch(e){try{Object.defineProperty(window,"indexedDB",{value:undefined,configurable:true})}catch(e2){}}
+})();</script>

@@ -1,3 +1,5 @@
+import { playSound } from "@/lib/sounds";
+import { shareUrlFor, shortenShareUrl } from "@/lib/share";
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ExternalLink, Share2, MapPin, Eye } from "lucide-react";
@@ -9,7 +11,7 @@ const CardPreviewModal = ({ card, isOpen, onClose }) => {
   const navigate = useNavigate();
   if (!isOpen || !card) return null;
 
-  const bg = card.background_color || "#FF6A00";
+  const bg = card.background_color || "#FF7000";
   const fg = card.text_color || "#FFFFFF";
 
   return (
@@ -90,7 +92,8 @@ const CardPreviewModal = ({ card, isOpen, onClose }) => {
                   {__t("Abrir")}
                 </Button>
                 <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => {
-                  navigator.share?.({ url: `${window.location.origin}/c/${card.id}`, title: card.title });
+                  playSound("compartirBCard");
+                  shortenShareUrl(shareUrlFor.card(card.id)).then((url) => navigator.share?.({ url, title: card.title })).catch(() => {});
                 }}>
                   <Share2 className="w-3 h-3" />
                 </Button>

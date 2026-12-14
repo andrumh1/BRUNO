@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useBrunoCheckout, detailMsg } from "@/hooks/useBrunoCheckout";
 import { useStoreBilling, storeErrorMsg } from "@/hooks/useStoreBilling";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { premiumTemplate, PREMIUM_PRICE_USD, PREMIUM_PRICE_OCTO_A } from "@/lib/premiumTemplates";
+import { premiumTemplate, priceUsdOf, priceOctoOf } from "@/lib/premiumTemplates";
 import { fmtOcto } from "@/components/octo/octoFormat";
 import { t as __t } from "@/contexts/LanguageContext";
 
@@ -30,12 +30,12 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId: r
   if (!tpl) return null;
   const licensed = info?.licensed?.includes(templateId);
   const balance = info?.octo_a_balance ?? null;
-  const enough = balance !== null && balance >= PREMIUM_PRICE_OCTO_A;
+  const enough = balance !== null && balance >= priceOctoOf(tpl?.id);
   const buyOcto = async () => {
     setBusy(true);
     try {
       const r = await axios.post(`${API}/premium-templates/purchase/octo`, { template_id: templateId, card_id: cardId, currency: "A" }, { headers: { Authorization: `Bearer ${token}` } });
-      brunoToast.success(gift ? `${__t("Regalo enviado")} · ${__t(tpl.name)} · −${PREMIUM_PRICE_OCTO_A} Oro` : `${__t("Plantilla")} ${__t(tpl.name)} ${__t("activada en esta tarjeta")} · −${PREMIUM_PRICE_OCTO_A} Oro`);
+      brunoToast.success(gift ? `${__t("Regalo enviado")} · ${__t(tpl.name)} · −${priceOctoOf(tpl?.id)} Oro` : `${__t("Plantilla")} ${__t(tpl.name)} ${__t("activada en esta tarjeta")} · −${priceOctoOf(tpl?.id)} Oro`);
       onPurchased?.(r.data.license); onOpenChange(false);
     } catch (e) { brunoToast.error(detailMsg(e) || __t("No se pudo completar la compra")); }
     finally { setBusy(false); }
@@ -69,11 +69,11 @@ export const PremiumPurchaseSheet = ({ open, onOpenChange, templateId, cardId: r
               </Button>
             ) : (
               <Button className="h-12 rounded-full justify-between px-4" onClick={buyStripe} disabled={stripeBusy || busy || !cardId} data-testid="premium-buy-card">
-                <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" />{__t("Pagar con tarjeta")}</span><span className="font-bold">US$ {PREMIUM_PRICE_USD.toFixed(2)}</span>
+                <span className="inline-flex items-center gap-2"><CreditCard className="w-4 h-4" />{__t("Pagar con tarjeta")}</span><span className="font-bold">US$ {priceUsdOf(tpl?.id).toFixed(2)}</span>
               </Button>
             )}
             <Button variant="secondary" className="h-12 rounded-full justify-between px-4" onClick={buyOcto} disabled={busy || !cardId || !enough} data-testid="premium-buy-octo">
-              <span className="inline-flex items-center gap-2">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4 text-emerald-600" />}{__t("Pagar con Octo Oro")}</span><span className="font-bold">{PREMIUM_PRICE_OCTO_A} {__t("Oro")}</span>
+              <span className="inline-flex items-center gap-2">{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4 text-emerald-600" />}{__t("Pagar con Octo Oro")}</span><span className="font-bold">{priceOctoOf(tpl?.id)} {__t("Oro")}</span>
             </Button>
             <p className="text-[11px] text-muted-foreground px-1" data-testid="premium-octo-balance">
               {info?.error ? __t("No pudimos consultar tu saldo de Octo Oro; inténtalo de nuevo") : balance === null ? __t("Consultando tu saldo…") : <>{__t("Tienes")} {fmtOcto(balance, "A")}{!enough && <> · <Link to="/octo" className="underline font-semibold">{__t("Comprar Octo Oro")}</Link></>}</>}

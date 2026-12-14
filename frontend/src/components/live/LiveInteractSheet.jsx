@@ -41,7 +41,7 @@ export function LivePollCard({ poll, liveId, token, canModerate, onClose }) {
 }
 
 /** Panel de interacción: Encuesta · Preguntas · Invitados. Mismo componente para anfitrión/moderador y espectador. */
-export default function LiveInteractSheet({ live, token, rtc, canModerate, isHost, userId, onClose, initialTab = "poll" }) {
+export default function LiveInteractSheet({ live, token, rtc, canModerate, isHost, userId, onClose, initialTab = "poll", onJoin }) {
   const [tab, setTab] = useState(initialTab);
   const [q, setQ] = useState(""); const [opts, setOpts] = useState(["", ""]); const [question, setQuestion] = useState(""); const [busy, setBusy] = useState("");
   const headers = { Authorization: `Bearer ${token}` };
@@ -90,15 +90,15 @@ export default function LiveInteractSheet({ live, token, rtc, canModerate, isHos
 
         {tab === "guests" && (
           <div className="space-y-3">
-            <p className="text-[11px] text-muted-foreground">{__t("Los invitados aparecen con su cámara y micrófono junto al anfitrión (máx. 3). Audio y video van por Daily.co.")}</p>
+            <p className="text-[11px] text-muted-foreground">{__t("Los invitados aparecen con su cámara junto al anfitrión, o como comentaristas de solo voz (hasta 8). Audio y video van por Daily.co.")}</p>
             {!isHost && (
               rtc.guestStatus === "accepted" ? <button onClick={async () => { await post("guest/cancel", {}, "Saliste como invitado"); rtc.setGuestStatus("none"); rtc.setGuestRtc(null); }} className="w-full h-11 rounded-full bg-destructive text-white text-sm font-semibold" data-testid="live-guest-leave">{__t("Salir como invitado")}</button>
               : rtc.guestStatus === "pending" ? <button onClick={async () => { await post("guest/cancel"); rtc.setGuestStatus("none"); }} className="w-full h-11 rounded-full bg-foreground/[0.06] text-sm" data-testid="live-guest-cancel"><Loader2 className="inline w-4 h-4 animate-spin mr-1" /> {__t("Esperando al anfitrión… (cancelar)")}</button>
-              : <button onClick={async () => { if (await post("guest/request", {}, "Solicitud enviada")) rtc.setGuestStatus("pending"); }} className="w-full h-11 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center justify-center gap-2" data-testid="live-guest-request"><Hand className="w-4 h-4" /> {__t("Pedir unirme al live")}</button>
+              : <button onClick={async () => { if (onJoin) { onClose(); onJoin(); return; } if (await post("guest/request", {}, "Solicitud enviada")) rtc.setGuestStatus("pending"); }} className="w-full h-11 rounded-full bg-primary text-white text-sm font-semibold inline-flex items-center justify-center gap-2" data-testid="live-guest-request"><Hand className="w-4 h-4" /> {__t("Pedir unirme al live")}</button>
             )}
             {isHost && <>
               <p className="text-xs font-semibold">Solicitudes ({rtc.guestRequests.length})</p>
-              {rtc.guestRequests.map((g) => <div key={g.id} className="flex items-center gap-2 rounded-2xl bg-foreground/[0.04] px-3 py-2" data-testid={`live-guest-req-${g.id}`}><div className="w-8 h-8 rounded-full bg-foreground/10 overflow-hidden">{g.avatar && <img src={g.avatar} alt="" className="w-full h-full object-cover" />}</div><span className="flex-1 text-sm font-medium truncate">{g.name}</span><button onClick={() => post("guest/accept", { user_id: g.id }, `${g.name} se unió`)} className="h-8 px-3 rounded-full bg-primary text-white text-xs font-semibold" data-testid={`live-guest-accept-${g.id}`}>{__t("Aceptar")}</button><button onClick={() => post("guest/reject", { user_id: g.id })} className="w-8 h-8 rounded-full bg-foreground/[0.06] grid place-items-center" data-testid={`live-guest-reject-${g.id}`}><X className="w-4 h-4" /></button></div>)}
+              {rtc.guestRequests.map((g) => <div key={g.id} className="flex items-center gap-2 rounded-2xl bg-foreground/[0.04] px-3 py-2" data-testid={`live-guest-req-${g.id}`}><div className="w-8 h-8 rounded-full bg-foreground/10 overflow-hidden">{g.avatar && <img src={g.avatar} alt="" className="w-full h-full object-cover" />}</div><span className="flex-1 text-sm font-medium truncate">{g.name}<span className="ml-1 text-[10px] text-muted-foreground">{g.mode === "audio" ? __t("· comentarista") : __t("· cámara")}</span></span><button onClick={() => post("guest/accept", { user_id: g.id }, `${g.name} se unió`)} className="h-8 px-3 rounded-full bg-primary text-white text-xs font-semibold" data-testid={`live-guest-accept-${g.id}`}>{__t("Aceptar")}</button><button onClick={() => post("guest/reject", { user_id: g.id })} className="w-8 h-8 rounded-full bg-foreground/[0.06] grid place-items-center" data-testid={`live-guest-reject-${g.id}`}><X className="w-4 h-4" /></button></div>)}
             </>}
             <p className="text-xs font-semibold">En el live ({rtc.guests.length})</p>
             {rtc.guests.map((g) => <div key={g.id} className="flex items-center gap-2 rounded-2xl bg-foreground/[0.04] px-3 py-2" data-testid={`live-guest-${g.id}`}><span className="flex-1 text-sm">{g.name}</span>{canModerate && g.id !== userId && <button onClick={() => post("guest/remove", { user_id: g.id }, "Invitado retirado")} className="w-8 h-8 rounded-full bg-foreground/[0.06] grid place-items-center text-destructive" data-testid={`live-guest-remove-${g.id}`}><UserMinus className="w-4 h-4" /></button>}</div>)}

@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from utils.database import db
 from utils.security import get_current_user, get_current_user_optional
 from models.user import User
-from utils.premium_templates import PREMIUM_TEMPLATES, PRICE_USD_MINOR, PRICE_OCTO_A, is_premium, card_ref, is_gift_ref, GALLERY_VIDEO_MAX, GALLERY_VIDEO_MAX_SECONDS, GALLERY_VIDEO_TOTAL_SECONDS, BG_VIDEO_MAX_SECONDS
+from utils.premium_templates import PREMIUM_TEMPLATES, PRICE_USD_MINOR, PRICE_OCTO_A, usd_minor_of, octo_a_of, tier_of, is_premium, card_ref, is_gift_ref, GALLERY_VIDEO_MAX, GALLERY_VIDEO_MAX_SECONDS, GALLERY_VIDEO_TOTAL_SECONDS, BG_VIDEO_MAX_SECONDS
 from services import octo as O
 
 logger = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ def _now():
 
 
 def catalog_items() -> list:
-    return [{"id": k, **{x: v[x] for x in ("name", "desc", "kind", "entrance", "decor")}, "price_usd": PRICE_USD_MINOR / 100, "price_octo_a": PRICE_OCTO_A, "palette": {**v["bg"], **v["colors"]}} for k, v in PREMIUM_TEMPLATES.items()]
+    return [{"id": k, **{x: v[x] for x in ("name", "desc", "kind", "entrance", "decor")}, "tier": tier_of(k), "price_usd": usd_minor_of(k) / 100, "price_octo_a": octo_a_of(k), "palette": {**v["bg"], **v["colors"]}} for k, v in PREMIUM_TEMPLATES.items()]
 
 
 async def owns_card_ref(card_id: str, user: User) -> dict:
@@ -152,7 +152,8 @@ async def get_catalog(card_id: Optional[str] = None, current_user: Optional[User
             bal = None
     return {"items": items, "price_usd": PRICE_USD_MINOR / 100, "price_octo_a": PRICE_OCTO_A, "licensed": sorted(lic), "octo_a_balance": bal,
             "limits": {"bg_video_seconds": BG_VIDEO_MAX_SECONDS, "gallery_videos": GALLERY_VIDEO_MAX, "gallery_video_seconds": GALLERY_VIDEO_MAX_SECONDS, "gallery_total_seconds": GALLERY_VIDEO_TOTAL_SECONDS},
-            "rule": "Cada compra desbloquea esa plantilla solo para esa tarjeta. Pago en US$ (Stripe) o 300 Octo Oro; no se acepta Plata ni Bronce."}
+            "tiers": {"premium": {"price_usd": 3, "price_octo_a": 300}, "3d": {"price_usd": 5, "price_octo_a": 500}},
+            "rule": "Cada compra desbloquea esa plantilla solo para esa tarjeta. Premium: US$ 3 o 300 Octo Oro · 3D: US$ 5 o 500 Octo Oro; no se acepta Plata ni Bronce."}
 
 
 @router.get("/licenses")
@@ -183,10 +184,10 @@ async def purchase_with_octo(body: OctoPurchase, current_user: User = Depends(ge
     idem = f"premium:{target['kind']}:{target['id']}:{body.template_id}" + (f":gift:{current_user.id}" if target.get("gift") else "")
     note = f"Plantilla premium {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}"
     try:
-        res = await O.spend(current_user.id, "A", PRICE_OCTO_A, idem=idem, kind="premium_template", ref={"card_id": body.card_id, "template_id": body.template_id}, note=note)
+        res = await O.spend(current_user.id, "A", octo_a_of(body.template_id), idem=idem, kind="premium_template", ref={"card_id": body.card_id, "template_id": body.template_id}, note=note)
         if res.get("duplicate"):  # intento anterior revertido (no hay licencia): cobrar con una clave nueva
             idem = f"{idem}:{uuid.uuid4().hex[:8]}"
-            await O.spend(current_user.id, "A", PRICE_OCTO_A, idem=idem, kind="premium_template", ref={"card_id": body.card_id, "template_id": body.template_id}, note=note)
+            await O.spend(current_user.id, "A", octo_a_of(body.template_id), idem=idem, kind="premium_template", ref={"card_id": body.card_id, "template_id": body.template_id}, note=note)
     except O.InsufficientFunds as e:
         raise HTTPException(status_code=402, detail={"code": "octo_insufficient", "currency": "A", "balance": e.balance, "needed": e.needed, "message": f"Saldo de Octo Oro insuficiente: tienes {O.fmt(e.balance, 'A')} y necesitas {O.fmt(e.needed, 'A')}"})
     try:
@@ -194,15 +195,15 @@ async def purchase_with_octo(body: OctoPurchase, current_user: User = Depends(ge
         ledger_id = str(uuid.uuid4())
         # Historial de pagos del usuario (misma lista que Stripe), sin tarifa ni cuenta de vendedor
         await db.ledger_entries.insert_one({"id": ledger_id, "kind": "premium_template", "ref_id": body.card_id, "buyer_id": current_user.id, "seller_id": None, "seller_account": None, "currency": "usd", "status": "paid", "paid_via": "octo_a",
-                                            "session_id": None, "payment_intent": f"octo:{ledger_id}", "quantity": 1, "subtotal_minor": PRICE_USD_MINOR, "shipping_minor": 0, "discount_minor": 0, "discount_code": None, "total_minor": PRICE_USD_MINOR,
-                                            "fee_minor": 0, "fee_pct": 0, "seller_net_minor": 0, "platform_revenue_minor": 0, "refunded_minor": 0, "disputed": False, "octo_a_spent": PRICE_OCTO_A,
+                                            "session_id": None, "payment_intent": f"octo:{ledger_id}", "quantity": 1, "subtotal_minor": usd_minor_of(body.template_id), "shipping_minor": 0, "discount_minor": 0, "discount_code": None, "total_minor": usd_minor_of(body.template_id),
+                                            "fee_minor": 0, "fee_pct": 0, "seller_net_minor": 0, "platform_revenue_minor": 0, "refunded_minor": 0, "disputed": False, "octo_a_spent": octo_a_of(body.template_id),
                                             "name": f"{'Regalo · ' if target.get('gift') else ''}Plantilla premium · {PREMIUM_TEMPLATES[body.template_id]['name']} · {target['name'] or 'tarjeta'}", "meta": {"card_id": body.card_id, "template_id": body.template_id, "target_kind": target["kind"], "gift": bool(target.get("gift")), "owner_id": target["owner_id"]},
                                             "created_at": ts, "paid_at": ts, "updated_at": ts})
-        lic = await grant_license(user_id=target["owner_id"], card_id=body.card_id, template_id=body.template_id, paid_via="octo_a", ledger_id=ledger_id, amount_minor=PRICE_USD_MINOR, gifted_by=current_user.id if target.get("gift") else None, channel_tx_id=idem)
+        lic = await grant_license(user_id=target["owner_id"], card_id=body.card_id, template_id=body.template_id, paid_via="octo_a", ledger_id=ledger_id, amount_minor=usd_minor_of(body.template_id), gifted_by=current_user.id if target.get("gift") else None, channel_tx_id=idem)
     except Exception as e:  # noqa: BLE001 — si no pudimos registrar la compra, devolvemos el Oro
-        await O.credit(current_user.id, "A", PRICE_OCTO_A, idem=f"{idem}:refund", kind="premium_template_refund", ref={"card_id": body.card_id, "template_id": body.template_id}, note="Reverso: compra premium no registrada")
+        await O.credit(current_user.id, "A", octo_a_of(body.template_id), idem=f"{idem}:refund", kind="premium_template_refund", ref={"card_id": body.card_id, "template_id": body.template_id}, note="Reverso: compra premium no registrada")
         await db.octo_movements.update_one({"idem": idem}, {"$set": {"status": "reversed"}})
         logger.exception("premium octo purchase failed after spend: %s", e)
         raise HTTPException(status_code=500, detail="No pudimos registrar la compra; te devolvimos los 300 Octo Oro. Intenta de nuevo.")
     bal = await O.balances(current_user.id)
-    return {"license": lic, "balances": {k: bal[k]["amount"] for k in ("A", "B", "C")}, "paid_via": "octo_a", "octo_a_spent": PRICE_OCTO_A}
+    return {"license": lic, "balances": {k: bal[k]["amount"] for k in ("A", "B", "C")}, "paid_via": "octo_a", "octo_a_spent": octo_a_of(body.template_id)}

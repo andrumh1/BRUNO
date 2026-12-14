@@ -117,6 +117,17 @@ async def publish_due_scheduled_stories() -> int:
     return published
 
 
+@router.get("/archive/mine")
+async def my_story_archive(limit: int = 60, current_user: User = Depends(get_current_user)):
+    """Archivo de tus historias (activas y vencidas) para destacarlas fácil desde el perfil."""
+    limit = max(1, min(int(limit or 60), 200))
+    rows = await db.stories.find({"user_id": current_user.id}, {"_id": 0, "id": 1, "media_url": 1, "media_type": 1, "thumbnail_url": 1, "caption": 1, "created_at": 1, "expires_at": 1, "is_highlighted": 1}).sort("created_at", -1).to_list(limit)
+    now = datetime.now(timezone.utc).isoformat()
+    for r in rows:
+        r["active"] = str(r.get("expires_at") or "") > now
+    return rows
+
+
 @router.get("/scheduled/mine")
 async def my_scheduled_stories(current_user: User = Depends(get_current_user)):
     return await db.scheduled_stories.find({"user_id": current_user.id}, {"_id": 0}).sort("scheduled_at", 1).to_list(50)

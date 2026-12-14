@@ -5,7 +5,9 @@ import { t as __t } from "@/contexts/LanguageContext";
 
 // Paths where the bottom nav is hidden; show a floating back button unless the page already has one.
 const NO_NAV = [/^\/lives\/[^/]+$/, /^\/camera/, /^\/website/, /^\/bruno$/, /^\/chat\/[^/]+$/];
-const OWN_BACK = '[data-testid$="back-btn"], [data-testid$="close-btn"], [data-testid$="-back"], [data-testid^="back-"], [aria-label="Volver"], [aria-label="Atrás"], [aria-label="Back"], [aria-label="Salir"], [aria-label="Cerrar"], [aria-label="Close"]';
+// Selector de "esta página ya tiene su botón de volver": incluye las etiquetas traducidas (es/en/pt/gn).
+const OWN_BACK = () => ['[data-testid$="back-btn"]', '[data-testid$="close-btn"]', '[data-testid$="-back"]', '[data-testid^="back-"]',
+  ...[...new Set(["Volver", "Atrás", "Salir", "Cerrar", "Back", "Close"].flatMap((l) => [l, __t(l)]))].map((l) => `[aria-label="${String(l).replace(/["\\]/g, "\\$&")}"]`)].join(", ");
 
 export default function FloatingBackButton() {
   const { pathname } = useLocation();
@@ -17,7 +19,7 @@ export default function FloatingBackButton() {
     let tries = 0;
     let t;
     const check = () => {
-      const has = [...document.querySelectorAll(OWN_BACK)].some((el) => {
+      const has = [...document.querySelectorAll(OWN_BACK())].some((el) => {
         if (el.dataset.testid === "global-back-btn") return false;
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && r.top < window.innerHeight * 0.35 && getComputedStyle(el).visibility !== "hidden";

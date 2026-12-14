@@ -22,16 +22,45 @@ export const TextField = ({ label, value, onChange, placeholder, textarea, testI
   </Field>
 );
 
-// Segmented pill choice — the primary visual selector of the builder.
-export const Choice = ({ label, value, options, onChange, testId }) => (
-  <Field label={label}>
-    <div className="flex flex-wrap gap-1.5" data-testid={testId}>
-      {options.map((o) => (
-        <button key={o.value} type="button" onClick={() => onChange(o.value)} className={`px-3 h-8 rounded-full text-xs font-medium border transition-all ${value === o.value ? "bg-primary text-primary-foreground border-primary shadow-sm" : "bg-background/60 border-border hover:border-primary/50"}`} data-testid={`${testId}-${o.value}`}>{o.label}</button>
-      ))}
-    </div>
-  </Field>
-);
+// Elección como desplegable: muestra la opción elegida y se abre en línea (empuja el contenido, nunca se monta
+// sobre otras opciones ni queda escondido). Al elegir se cierra y la tarjeta se actualiza al instante.
+export const Choice = ({ label, value, options, onChange, testId }) => {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef(null);
+  const cur = options.find((o) => o.value === value) || options[0];
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <Field label={label}>
+      <div ref={ref} className="min-w-0" data-testid={testId}>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="listbox" aria-expanded={open}
+          className={`w-full h-10 px-3 rounded-xl border text-sm font-medium flex items-center gap-2 transition-colors ${open ? "border-primary ring-2 ring-primary/20" : "border-input"} bg-background/60`}
+          data-testid={testId ? `${testId}-toggle` : undefined}>
+          <span className="min-w-0 flex-1 truncate text-left">{cur ? cur.label : "—"}</span>
+          <ChevronDown className={`w-4 h-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        {open && (
+          <div role="listbox" className="mt-1.5 rounded-xl border border-border bg-card shadow-lg p-1 max-h-64 overflow-y-auto" data-dropdown="">
+            {options.map((o) => (
+              <button key={o.value} type="button" role="option" aria-selected={value === o.value} onClick={() => { onChange(o.value); setOpen(false); }}
+                className={`w-full min-h-[40px] px-3 py-2 rounded-lg text-sm text-left flex items-center gap-2 ${value === o.value ? "bg-primary/10 text-primary font-semibold" : "hover:bg-muted"}`}
+                data-testid={testId ? `${testId}-${o.value}` : undefined}>
+                <span className="min-w-0 flex-1 break-words">{o.label}</span>
+                {value === o.value && <span aria-hidden className="text-primary">✓</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Field>
+  );
+};
 
 export const ColorField = ({ label, value, onChange, testId }) => (
   <Field label={label}>

@@ -1,17 +1,17 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Sparkles,
   Users,
   Lock,
   Globe2,
   Check,
   Loader2,
   Type,
+  Camera,
 } from "lucide-react";
 import axios from "axios";
 import { isVideoFile } from "@/lib/media";
-import BrunoQuickCamera from "@/components/bruno/BrunoQuickCamera";
+import BrunoQuickCamera from "@/components/bruno/LazyBrunoQuickCamera";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -227,7 +227,7 @@ export default function QuickStoryButton({
       "fixed bottom-24 right-4 z-40 grid place-items-center h-14 w-14 rounded-full bg-orange-500 text-white shadow-2xl shadow-orange-500/40 hover:bg-orange-600",
     inline:
       "inline-flex items-center gap-2 rounded-full px-4 py-2.5 bg-orange-500 text-white text-sm font-semibold shadow-md shadow-orange-500/30 hover:bg-orange-600",
-    icon: "grid place-items-center h-11 w-11 rounded-full bg-orange-500 text-white shadow-md shadow-orange-500/30 hover:bg-orange-600",
+    icon: "grid place-items-center h-10 w-10 shrink-0 rounded-full bg-orange-500 text-white hover:bg-orange-600 bruno-pill--solid",
   }[variant];
 
   return (
@@ -238,13 +238,16 @@ export default function QuickStoryButton({
         onClick={() => setOpen(true)}
         data-testid={testId}
         className={buttonClass}
-        aria-label={__t("Crear story rápida")}
+        aria-label={__t("Abrir cámara para publicar")}
+        title={__t("Abrir cámara para publicar")}
       >
-        <Sparkles className={variant === "inline" ? "h-4 w-4" : "h-6 w-6"} />
+        <Camera className={variant === "inline" ? "h-4 w-4" : "h-6 w-6"} />
         {variant === "inline" && <span>{__t("Story rápida")}</span>}
       </motion.button>
 
       <BrunoQuickCamera
+        surface="story"
+        startWith="camera"
         open={open}
         onClose={() => setOpen(false)}
         onCapture={handleCapture}

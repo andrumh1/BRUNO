@@ -1,3 +1,4 @@
+import { playSound, playIncomingMessage } from "@/lib/sounds";
 import React, {
   createContext,
   useContext,
@@ -58,6 +59,18 @@ const COLORS = {
   deal_commission: { bg: "bg-orange-500/15", text: "text-orange-500" },
   default: { bg: "bg-zinc-500/15", text: "text-zinc-500" },
 };
+
+// Sonido según el tipo de aviso (los mensajes del chat abierto los suena la pantalla de chat, sin repetir)
+function notifSound(n) {
+  const t = n.type || "";
+  if (t === "card_received" || t === "card_shared") return playSound("bcardRecibida", { key: `card:${n.target_id || ""}` });
+  if (/mail/.test(t)) return playSound("correoNuevo");
+  if (t === "new_message" || t === "group_message") {
+    const chatId = n.chat_id || n.data?.chat_id || n.target_id;
+    return playIncomingMessage({ chatId, isGroup: t === "group_message" || !!n.is_group, chatOpen: window.location.pathname.startsWith("/chat") && chatId && window.location.pathname.includes(chatId) });
+  }
+  return playSound("notificacion", { key: `n:${n.id || t}` });
+}
 
 const SUPPRESS_PATTERNS = [/^\/chat\//, /^\/notifications/, /^\/login/, /^\/register/];
 
@@ -202,6 +215,7 @@ export const RealtimeNotificationProvider = ({ children }) => {
               const notif = data.notification;
               broadcast(notif);
               queueBanner(notif);
+              notifSound(notif);
             }
           } catch (_) {
             /* ignore */

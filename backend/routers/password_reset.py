@@ -1,4 +1,5 @@
 """Recuperación de contraseña por correo (BRUNO / OVC)."""
+from utils.locale import base_lang, tr  # noqa: E402
 import os
 import hashlib
 import secrets
@@ -57,7 +58,7 @@ async def forgot_password(body: ForgotBody, request: Request):
         from utils.locale import recipient_lang, request_lang  # noqa: PLC0415
         pref = await db.user_preferences.find_one({"user_id": user["id"]}, {"_id": 0, "language": 1})
         lang = await recipient_lang(user["id"]) if (pref or {}).get("language") in ("es", "en") else request_lang(request)
-        await send_email(to=email, subject=ACCOUNT_EMAIL_SUBJECTS[lang]["reset"], html=reset_password_html(name=user.get("name") or "", reset_url=reset_url, minutes=RESET_TTL_MIN, lang=lang))
+        await send_email(to=email, subject=tr(ACCOUNT_EMAIL_SUBJECTS[base_lang(lang)]["reset"], lang), html=reset_password_html(name=user.get("name") or "", reset_url=reset_url, minutes=RESET_TTL_MIN, lang=lang))
     except HTTPException as e:
         if e.status_code in (503, 502, 500, 400):
             # Proveedor caído o correo no entregable: respuesta genérica (sin revelar si la cuenta existe) y registro para soporte

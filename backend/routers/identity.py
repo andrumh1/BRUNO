@@ -1,4 +1,5 @@
 """Identidad única OVC — @usuario, teléfono verificado (Twilio), recuperación por SMS, sesiones y auditoría de login."""
+from utils.locale import base_lang, tr  # noqa: E402
 import hashlib
 import logging
 import secrets
@@ -274,7 +275,7 @@ async def _after_remote_close(user: User, request: Request, fams: list) -> None:
         from utils.email import ACCOUNT_EMAIL_SUBJECTS  # noqa: PLC0415
         from utils.locale import recipient_lang  # noqa: PLC0415
         lang = await recipient_lang(user.id)
-        await send_email(to=user.email, subject=ACCOUNT_EMAIL_SUBJECTS[lang]["closed"],
+        await send_email(to=user.email, subject=tr(ACCOUNT_EMAIL_SUBJECTS[base_lang(lang)]["closed"], lang),
                          html=session_closed_html(name=user.name or "", when=when, closed_device=", ".join(closed) or ("Device" if lang == "en" else "Dispositivo"), by_device=by_device, ip=ip or ("unknown" if lang == "en" else "desconocida"), settings_url=f"{_base_url()}/settings/devices", lang=lang))
     except Exception as e:  # noqa: BLE001
         logger.warning(f"session closed email failed for {user.email}: {getattr(e, 'detail', e)}")

@@ -1,0 +1,96 @@
+/* Banca Octo · tarjetas 3D con el toque BRUNO */
+.ob-card-wrap { perspective: 1100px; width: 100%; }
+.ob-lg { max-width: 380px; }
+.ob-md { max-width: 300px; }
+.ob-mini { max-width: 150px; }
+.ob-card {
+  position: relative; display: block; width: 100%; aspect-ratio: 1.586; border: 0; padding: 0; background: none; cursor: pointer;
+  transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2,.8,.2,1); border-radius: 18px; color: var(--ob-ink); -webkit-tap-highlight-color: transparent;
+}
+.ob-mini .ob-card { border-radius: 12px; }
+.ob-card.is-tilt { transition: transform .08s linear; }
+.ob-float { animation: obFloat 6s ease-in-out infinite; }
+.ob-card.is-tilt.ob-float { animation-play-state: paused; }
+@keyframes obFloat { 0%,100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.ob-face {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; isolation: isolate; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; padding: 6% 7%; text-align: left;
+  box-shadow: 0 18px 40px -14px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.2);
+}
+.ob-mini .ob-face { padding: 9% 9%; box-shadow: 0 8px 18px -8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.5); }
+.ob-back { transform: rotateY(180deg); }
+.ob-metal { position: absolute; inset: 0; background: var(--ob-bg); z-index: -3; }
+.ob-metal::after { /* cepillado metálico */
+  content: ""; position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay;
+  background: repeating-linear-gradient(100deg, rgba(255,255,255,.5) 0 1px, rgba(0,0,0,.18) 1px 2px, transparent 2px 4px);
+}
+.ob-holo { /* reflejo holográfico que se mueve con la inclinación */
+  position: absolute; inset: -40%; z-index: -2; opacity: .35; mix-blend-mode: color-dodge; transition: opacity .3s;
+  background: linear-gradient(115deg, transparent 30%, rgba(255,112,0,.55) 42%, rgba(255,225,150,.5) 48%, rgba(140,220,255,.45) 54%, transparent 66%);
+  transform: translate(calc((var(--gx) - 50%) * .6), calc((var(--gy) - 50%) * .4));
+}
+.ob-glare { position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at var(--gx) var(--gy), rgba(255,255,255,.65), rgba(255,255,255,0) 45%); mix-blend-mode: soft-light; }
+.ob-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ob-brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; letter-spacing: .08em; font-size: clamp(11px, 3.2vw, 14px); }
+.ob-mini .ob-brand { font-size: 9px; gap: 3px; }
+.ob-octo { width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.ob-mini .ob-octo { width: 14px; height: 14px; }
+.ob-tier { font-size: clamp(9px, 2.6vw, 11px); font-weight: 800; letter-spacing: .22em; color: var(--ob-soft); }
+.ob-mini .ob-tier { font-size: 7px; letter-spacing: .14em; }
+.ob-mid { justify-content: flex-start; gap: 10px; }
+.ob-chip { width: 15%; min-width: 34px; height: auto; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.ob-nfc { width: 22px; height: 22px; }
+.ob-amount { font-weight: 900; font-size: clamp(20px, 6.4vw, 30px); line-height: 1.05; letter-spacing: -.01em; text-shadow: 0 1px 0 rgba(255,255,255,.35); font-variant-numeric: tabular-nums; display: flex; flex-direction: column; }
+.ob-amount small { font-size: .45em; font-weight: 700; color: var(--ob-soft); margin-top: 2px; letter-spacing: 0; }
+.ob-bottom { align-items: flex-end; }
+.ob-num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: clamp(10px, 3vw, 13px); letter-spacing: .12em; color: var(--ob-soft); white-space: nowrap; }
+.ob-name { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; font-size: clamp(8px, 2.3vw, 10.5px); font-weight: 800; letter-spacing: .1em; text-align: right; }
+.ob-name small { font-weight: 600; letter-spacing: .02em; color: var(--ob-soft); font-size: 1em; text-transform: none; }
+.ob-mini-info { display: flex; flex-direction: column; gap: 1px; font-size: 10px; line-height: 1.15; }
+.ob-mini-info b { font-size: 10px; letter-spacing: .02em; }
+.ob-mini-info span { font-weight: 800; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ob-stripe { position: absolute; left: 0; right: 0; top: 13%; height: 18%; background: linear-gradient(180deg,#1a1a1a,#3a3a3a 50%,#111); }
+.ob-sign { margin-top: 30%; display: flex; align-items: center; gap: 8px; }
+.ob-sign i { flex: 1; height: 26px; border-radius: 4px; display: flex; align-items: center; padding: 0 8px; font-family: "Brush Script MT", cursive; font-size: 15px; color: #333;
+  background: repeating-linear-gradient(135deg,#fbf6ea 0 6px,#efe6d2 6px 12px); }
+.ob-sign b { font-family: ui-monospace, monospace; font-size: 12px; background: #fff; color: #222; padding: 3px 6px; border-radius: 4px; }
+.ob-back-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: clamp(9px, 2.5vw, 12px); font-weight: 700; color: var(--ob-ink); }
+.ob-back-info span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ob-back-info span:nth-child(n+2) { font-weight: 600; color: var(--ob-soft); }
+.ob-card-wrap.is-active .ob-face { outline: 3px solid #FF7000; outline-offset: -3px; }
+.ob-card-wrap.is-active { filter: drop-shadow(0 6px 14px rgba(255,112,0,.35)); }
+.ob-mini .ob-card { transition: transform .25s; }
+.ob-mini:not(.is-active) { opacity: .78; }
+
+/* carrusel de tarjetas */
+.ob-carousel { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 10px 12% 18px; margin: 0 -1rem; scrollbar-width: none; }
+.ob-carousel::-webkit-scrollbar { display: none; }
+.ob-carousel > * { flex: 0 0 78%; scroll-snap-align: center; }
+@media (min-width: 640px) { .ob-carousel > * { flex-basis: 360px; } }
+@media (min-width: 1024px) { .ob-carousel { overflow: visible; justify-content: center; padding: 10px 0 18px; margin: 0; } .ob-carousel > * { flex: 1 1 0; max-width: 360px; } }
+
+/* animación de pago con tarjeta */
+.ob-payfx { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: rgba(15,10,5,.55); backdrop-filter: blur(6px); animation: obFade .25s ease-out; }
+.ob-payfx .ob-card-wrap { width: min(78vw, 320px); animation: obSwipe 1.25s cubic-bezier(.3,.7,.2,1) forwards; }
+.ob-payfx-ok { position: absolute; display: grid; place-items: center; gap: 10px; color: #fff; font-weight: 800; text-align: center; opacity: 0; animation: obOk .5s .95s forwards; }
+.ob-payfx-ok i { width: 72px; height: 72px; border-radius: 999px; background: #FF7000; display: grid; place-items: center; box-shadow: 0 0 0 10px rgba(255,112,0,.25); }
+@keyframes obFade { from { opacity: 0; } }
+@keyframes obSwipe { 0% { transform: translateY(40px) rotateX(35deg) scale(.9); opacity: 0; } 35% { transform: translateY(0) rotateX(0) scale(1); opacity: 1; } 70% { transform: translateY(-6px) rotateY(-12deg) scale(1.02); opacity: 1; } 100% { transform: translateX(120%) rotateY(-30deg) scale(.8); opacity: 0; } }
+@keyframes obOk { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+
+/* pestañas tipo app de banco */
+.ob-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px; }
+.ob-tabs::-webkit-scrollbar { display: none; }
+.ob-tab { flex: 0 0 auto; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .2s, color .2s; }
+.ob-tab.is-on { background: #FF7000; color: #fff; box-shadow: 0 6px 14px -6px rgba(255,112,0,.7); }
+.ob-action { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-align: center; min-width: 0; }
+.ob-action > span:first-child { width: 52px; height: 52px; border-radius: 18px; display: grid; place-items: center; transition: transform .15s; }
+.ob-action:active > span:first-child { transform: scale(.92); }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .ob-print, .ob-print * { visibility: visible !important; }
+  .ob-print { position: absolute; left: 0; top: 0; width: 100%; padding: 16px; }
+  .ob-noprint { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .ob-float { animation: none; } .ob-card { transition: none; } }

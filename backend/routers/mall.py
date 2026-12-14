@@ -215,6 +215,7 @@ def _store_out(s: dict, viewer: Optional[User] = None, counts: Optional[dict] = 
     out["floor"], out["aisle"] = s.get("floor"), s.get("aisle")
     out["mall_location"] = MB.label(s.get("floor"), s.get("aisle"), current_lang()) if s.get("floor") and s.get("aisle") else None
     out["location_pinned_by_admin"] = bool(s.get("location_pinned_by_admin"))
+    out.update(M.inauguration_fields(s))  # gran inauguración de 3 días (2D y 3D)
     return out
 
 
@@ -788,14 +789,24 @@ async def request_confirmation(store_id: str, body: ConfirmationBody, current_us
     resp = (body.responsible or "").strip()
     if not legal and not resp:
         raise HTTPException(status_code=400, detail="Indica el nombre legal del negocio o la persona responsable")
-    udoc = await db.users.find_one({"id": current_user.id}, {"_id": 0, "email": 1, "email_verified": 1, "phone": 1, "phone_verified": 1})
-    verified = bool(udoc and (udoc.get("email_verified") or udoc.get("phone_verified")))
+    udoc = await db.users.find_one({"id": current_user.id}, {"_id": 0, "email": 1, "email_verified": 1, "phone": 1, "phone_verified": 1}) or {}
+    from services import octo_goals as OG  # noqa: PLC0415
+    bank_ok = await OG.is_bank_verified(current_user.id)  # cuenta bancaria confirmada = identidad verificada por el procesador de pagos
+    verified = bool(bank_ok or udoc.get("email_verified") or udoc.get("phone_verified"))
     if not verified:
         raise HTTPException(status_code=400, detail={"code": "contact_unverified", "message": "Verifica tu correo o tu teléfono en Ajustes antes de solicitar la confirmación"})
     contact = M.validate_contact({"phone": body.contact_phone, "email": body.contact_email})
     conf = {"status": "pending", "legal_name": legal or None, "responsible": resp or None, "tax_id": (body.tax_id or "").strip() or None, "address": body.address.strip(),
             "contact_phone": contact["phone"], "contact_email": contact["email"], "verified_contact": {"email": bool(udoc.get("email_verified")), "phone": bool(udoc.get("phone_verified"))},
             "notes": (body.notes or "").strip() or None, "requested_at": M.now_iso(), "requested_by": current_user.id, "reviewed_at": None, "reviewed_by": None, "review_note": None}
+    if bank_ok:  # activación rápida: con la cuenta bancaria confirmada la insignia se concede al instante, sin esperar revisión
+        # Responsable legal verificado por el procesador de pagos (KYC). BRUNO NO copia nombre, dirección ni datos bancarios:
+        # guarda solo la referencia de la cuenta para poder identificar al responsable ante un requerimiento legal. Nunca es pública.
+        acct = await db.connected_accounts.find_one({"user_id": current_user.id}, {"_id": 0, "account_id": 1, "rail": 1}) or {}
+        conf.update({"status": "approved", "reviewed_at": M.now_iso(), "reviewed_by": "bank_verified", "review_note": "Confirmada al instante: cuenta bancaria verificada", "instant": True,
+                     "responsible_verified": True, "responsible_ref": f"{acct.get('rail') or 'stripe'}:{acct.get('account_id') or ''}", "responsible_verified_at": M.now_iso()})
+        await db.mall_stores.update_one({"id": s["id"]}, {"$set": {"confirmation": conf, "is_confirmed": True, "updated_at": M.now_iso()}})
+        return {"ok": True, "confirmation": conf, "instant": True}
     await db.mall_stores.update_one({"id": s["id"]}, {"$set": {"confirmation": conf, "updated_at": M.now_iso()}})
     return {"ok": True, "confirmation": conf}
 

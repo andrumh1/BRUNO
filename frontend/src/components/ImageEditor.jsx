@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { 
   RotateCcw, 
@@ -121,7 +122,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
 
     // Dibujar área de recorte si está activo
     if (isCropping && cropStart && cropEnd) {
-      ctx.strokeStyle = "#FF6A00";
+      ctx.strokeStyle = "#FF7000";
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 5]);
       ctx.strokeRect(
@@ -249,12 +250,12 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
     );
   }
 
-  return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+  return createPortal(
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[400] flex items-center justify-center p-2 sm:p-4" style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))", paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }} data-testid="image-editor">
+      <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh] overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <h3 className="text-lg font-semibold">{__t("Editar Imagen")}</h3>
+        <div className="flex items-center justify-between px-4 py-2.5 sm:p-4 border-b border-border shrink-0">
+          <h3 className="text-base sm:text-lg font-semibold">{__t("Editar Imagen")}</h3>
           <div className="flex gap-2">
             <Button variant="ghost" size="sm" onClick={handleReset}>
               <RefreshCw className="w-4 h-4 mr-1" />
@@ -267,10 +268,10 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
         </div>
 
         {/* Canvas */}
-        <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-muted/30">
+        <div className="flex-1 min-h-[120px] overflow-hidden p-2 sm:p-4 flex items-center justify-center bg-muted/30">
           <canvas
             ref={canvasRef}
-            className={`max-w-full max-h-[400px] rounded-lg shadow-lg ${isCropping ? 'cursor-crosshair' : 'cursor-default'}`}
+            className={`max-w-full max-h-full sm:max-h-[400px] object-contain touch-none rounded-lg shadow-lg ${isCropping ? 'cursor-crosshair' : 'cursor-default'}`}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
@@ -282,7 +283,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
         </div>
 
         {/* Controles */}
-        <div className="p-4 border-t border-border space-y-4">
+        <div className="p-3 sm:p-4 border-t border-border space-y-3 sm:space-y-4 shrink-0 overflow-y-auto max-h-[58dvh] overscroll-contain">
           {/* Botones de transformación */}
           <div className="flex flex-wrap gap-2 justify-center">
             <Button
@@ -343,7 +344,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
           </div>
 
           {/* Sliders usando input range nativo para mejor compatibilidad */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
@@ -384,7 +385,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
           </div>
 
           {/* Botones de acción */}
-          <div className="flex gap-3">
+          <div className="flex gap-3 sticky bottom-0 bg-card pt-2 -mb-1">
             <Button variant="outline" className="flex-1" onClick={onCancel}>
               {__t("Cancelar")}
             </Button>
@@ -396,7 +397,7 @@ const ImageEditor = ({ imageUrl, onSave, onCancel }) => {
         </div>
       </div>
     </div>
-  );
+  , document.body);
 };
 
 export default ImageEditor;

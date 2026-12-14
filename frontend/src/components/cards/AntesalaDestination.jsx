@@ -29,7 +29,7 @@ export const AntesalaDestination = ({ cards = [], selected, onSelect, compact = 
         const on = selected === a.id;
         return (
           <button type="button" key={a.id} onClick={() => onSelect(a.id)} className={`w-full flex items-center gap-3 rounded-xl border-2 p-2.5 text-left transition-colors ${on ? "border-primary bg-background shadow-sm" : "border-transparent bg-background/70 hover:border-primary/40"}`} data-testid={`${testid}-${a.id}`} aria-pressed={on}>
-            <span className="w-9 h-9 rounded-lg grid place-items-center text-white font-bold overflow-hidden shrink-0" style={{ backgroundColor: a.background_color || "#FF6A00" }}>{a.avatar_url ? <img src={a.avatar_url} alt="" className="w-full h-full object-cover" /> : (a.title?.charAt(0) || "A")}</span>
+            <span className="w-9 h-9 rounded-lg grid place-items-center text-white font-bold overflow-hidden shrink-0" style={{ backgroundColor: a.background_color || "#FF7000" }}>{a.avatar_url ? <img src={a.avatar_url} alt="" className="w-full h-full object-cover" /> : (a.title?.charAt(0) || "A")}</span>
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-medium truncate">{a.title || __t("Antesala")}</span>
               {!compact && <span className="block text-[11px] text-muted-foreground truncate">{a.is_draft ? __t("Borrador · publícala para que el destino funcione") : (a.subtitle || __t("Antesala publicada"))}</span>}

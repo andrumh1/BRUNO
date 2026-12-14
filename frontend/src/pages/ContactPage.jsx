@@ -92,7 +92,7 @@ const ContactPage = () => {
                     <Input
                       name="email"
                       type="email"
-                      placeholder="tu@email.com"
+                      placeholder={__t("tu@email.com")}
                       value={formData.email}
                       onChange={handleChange}
                       required
@@ -219,7 +219,7 @@ const ContactPage = () => {
                   </a>
                 </div>
                 <p className="text-sm text-muted-foreground mt-4">
-                  @bruno.oficial (Ejemplo - Actualizar cuando estén listos)
+                  {__t("@bruno.oficial (Ejemplo - Actualizar cuando estén listos)")}
                 </p>
               </CardContent>
             </Card>

@@ -47,7 +47,7 @@ export const CoverageCircles = ({ items }) => {
   const map = useMap();
   useEffect(() => {
     if (!map || !window.google?.maps?.Circle) return;
-    const circles = (items || []).filter((i) => i.radius_m > 0).map((i) => new window.google.maps.Circle({ map, center: { lat: i.lat, lng: i.lng }, radius: i.radius_m, strokeColor: i.background_color || "#FF6A00", strokeOpacity: 0.8, strokeWeight: 2, fillColor: i.background_color || "#FF6A00", fillOpacity: 0.12, clickable: false }));
+    const circles = (items || []).filter((i) => i.radius_m > 0).map((i) => new window.google.maps.Circle({ map, center: { lat: i.lat, lng: i.lng }, radius: i.radius_m, strokeColor: i.background_color || "#FF7000", strokeOpacity: 0.8, strokeWeight: 2, fillColor: i.background_color || "#FF7000", fillOpacity: 0.12, clickable: false }));
     return () => circles.forEach((c) => c.setMap(null));
   }, [map, items]);
   return null;

@@ -2,7 +2,7 @@
 import logging
 import re
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -23,7 +23,8 @@ logger = logging.getLogger(__name__)
 def _public_config(cfg: dict) -> dict:
     return {"brand": cfg["brand"], "names": cfg["names"], "short": cfg["short"], "unit": cfg["unit"], "rates": cfg["rates"], "earn": cfg["earn"], "transfer": cfg["transfer"], "marketplace_b_discount_pct": cfg["marketplace_b_discount_pct"],
             "fee_rounding": cfg["fee_rounding"], "referral_claim_days": cfg["referral_claim_days"], "day_reset": cfg["day_reset"], "streak": cfg["streak"], "custom_gifts": cfg["custom_gifts"],
-            "weekly_ranking": cfg["weekly_ranking"], "streak_reminders": cfg["streak_reminders"]}
+            "weekly_ranking": cfg["weekly_ranking"], "streak_reminders": cfg["streak_reminders"],
+            "activation": cfg.get("activation"), "daily_goals": cfg.get("daily_goals")}
 
 
 def _localize_config(cfg: dict, lang: str) -> dict:
@@ -74,11 +75,43 @@ async def wallet(request: Request, response: Response, limit: int = 40, current_
         for h in hist:
             h["concept"] = m.get(h.get("concept"), h.get("concept"))
     today = {ev: await O.events_today(current_user.id, ev) for ev in cfg["earn"]}
-    return {"balances": bal, "history": hist, "config": _localize_config(_public_config(cfg), lang), "earned_today": today, "streak": await O.streak_info(current_user.id, cfg),
+    activation = await _activation_sync(current_user.id, cfg)
+    return {"activation": activation, "balances": bal, "history": hist, "config": _localize_config(_public_config(cfg), lang), "earned_today": today, "streak": await O.streak_info(current_user.id, cfg),
             "custom_gifts_count": await db.creator_gifts.count_documents({"creator_id": current_user.id}),
             "packs": [{"id": k, "usd": v["usd"], "octo_a": v["usd"], "name": tr(v["name"], lang)} for k, v in CREDIT_PACKS.items()],
             "transfer_used_today": {c: await O.transferred_today(current_user.id, c) for c in O.CURRENCIES}, "username": getattr(current_user, "username", None),
             **({"warnings": [{"code": "wallet_scope_missing", "message": "Tu sesión de esta app no incluye el permiso «wallet»; vuelve a entrar con BRUNO para concederlo."}]} if _wallet_warn(request, response) else {})}
+
+
+async def _activation_sync(user_id: str, cfg: dict) -> dict:
+    """Estado de activación; al quedar activa cobra lo pendiente que es idempotente (premios de rango y metas de hoy)."""
+    from services import octo_goals as OG  # noqa: PLC0415
+    st = await OG.activation_status(user_id, cfg)
+    if st["active"]:
+        try:
+            from routers.points import grant_level_rewards  # noqa: PLC0415
+            up = await db.user_points.find_one({"user_id": user_id}, {"_id": 0, "total_points": 1}) or {}
+            await grant_level_rewards(user_id, int(up.get("total_points") or 0))
+            await OG.evaluate(user_id, cfg)
+        except Exception:  # noqa: BLE001
+            pass
+    return st
+
+
+@router.get("/activation")
+async def activation(current_user: User = Depends(user_native_or_sso)):
+    """¿Octo activados? (cuenta bancaria confirmada). Si no, a dónde ir para confirmarla."""
+    return await _activation_sync(current_user.id, await O.get_config())
+
+
+@router.get("/goals")
+async def daily_goals(current_user: User = Depends(user_native_or_sso)):
+    """Metas del día con progreso, premio y bono por cumplir todas (crece con los días seguidos)."""
+    from services import octo_goals as OG  # noqa: PLC0415
+    cfg = await O.get_config()
+    await _activation_sync(current_user.id, cfg)
+    await O.touch_streak(current_user.id)  # abrir las metas cuenta como actividad del día
+    return await OG.status(current_user.id, cfg)
 
 
 def _wallet_warn(request: Request, response: Response) -> bool:
@@ -111,6 +144,37 @@ class TransferBody(BaseModel):
     amount: int  # se valida en el servicio (0, negativos y no enteros → 400 sin tocar el libro)
     note: Optional[str] = Field(None, max_length=140)
     idem: str = Field(..., min_length=8, max_length=80)  # OBLIGATORIA: reintentos y doble pulsación ejecutan UNA sola transferencia
+    password: Optional[str] = Field(None, max_length=200)  # confirmación de identidad para montos altos (nunca se guarda)
+
+
+async def _confirm_identity_if_needed(user: User, body: "TransferBody", request: Request) -> None:
+    """Montos altos piden la contraseña (o, en cuentas sin contraseña —Apple/Google—, un inicio de sesión de los últimos 10 min).
+    5 contraseñas erróneas en una hora bloquean las transferencias de la cuenta durante esa hora (protege ante robo del teléfono o de la sesión)."""
+    cur = (body.currency or "").upper()
+    try:
+        amount = int(body.amount)
+    except (TypeError, ValueError):
+        return  # el servicio responde el error de cantidad
+    limits = (await G.guard_config()).get("confirm_over") or {}
+    limit = int(limits.get(cur) or 0)
+    if not limit or amount < limit:
+        return
+    since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    fails = await db.octo_confirm_fails.count_documents({"user_id": user.id, "at": {"$gte": since}})
+    if fails >= 5:
+        raise HTTPException(status_code=423, detail={"code": "octo_confirm_locked", "message": "Demasiados intentos. Por seguridad, las transferencias quedan pausadas una hora."})
+    from utils import security as _sec  # noqa: PLC0415
+    u = await db.users.find_one({"id": user.id}, {"_id": 0, "hashed_password": 1})
+    if (u or {}).get("hashed_password"):
+        if not body.password:
+            raise HTTPException(status_code=428, detail={"code": "octo_confirm_required", "message": "Por seguridad, confirma con tu contraseña las transferencias altas.", "over": limit, "currency": cur})
+        if not _sec.verify_password(body.password, u["hashed_password"]):
+            await db.octo_confirm_fails.insert_one({"user_id": user.id, "at": datetime.now(timezone.utc).isoformat()})
+            raise HTTPException(status_code=403, detail={"code": "octo_confirm_wrong", "message": "Contraseña incorrecta"})
+        return
+    tok = _sec.decode_token(_sec.token_from_request(request, None) or "") or {}
+    if int(tok.get("iat") or 0) < int(datetime.now(timezone.utc).timestamp()) - 600:
+        raise HTTPException(status_code=428, detail={"code": "octo_reauth_required", "message": "Por seguridad, vuelve a iniciar sesión para confirmar esta transferencia.", "over": limit, "currency": cur})
 
 
 @router.post("/transfer")
@@ -118,6 +182,7 @@ async def transfer(body: TransferBody, request: Request, current_user: User = De
     """Transferencia privada, sin corte, conserva la moneda. A en centavos (100 = 1 USD). Acepta sesión nativa o token SSO (HIVE)."""
     sender = {"id": current_user.id, "username": getattr(current_user, "username", None), "name": current_user.name}
     idem = f"{current_user.id}:{body.idem}"  # la clave del cliente solo vale para su propia cuenta
+    await _confirm_identity_if_needed(current_user, body, request)
     try:
         out = await O.transfer(sender, body.to_username, (body.currency or "").upper(), body.amount, body.note or "", idem=idem)
     except G.Blocked as e:
@@ -191,6 +256,11 @@ async def settle_referral(user_id: str) -> Optional[dict]:
     u = await db.users.find_one({"id": user_id}, {"_id": 0, "referred_by": 1, "email_verified": 1, "username": 1})
     if not u or not u.get("referred_by") or not u.get("email_verified"):
         return None
+    try:  # Puntos por invitar (una vez por referido)
+        from routers.points import award_points  # noqa: PLC0415
+        await award_points(u["referred_by"], "invite_friend", ref=f"invite:{user_id}")
+    except Exception:  # noqa: BLE001
+        pass
     return await O.earn(u["referred_by"], "referral", idem=f"referral:{user_id}", ref={"referred_user_id": user_id}, note=f"Referido @{u.get('username') or ''} completó su registro")
 
 
@@ -319,6 +389,12 @@ def _validate_config(c: dict) -> list:
     wr = c.get("weekly_ranking") or {}
     if wr.get("board") not in ("all", "gifts") or wr.get("currency") not in ("B", "C") or not isinstance(wr.get("prizes"), list) or not 1 <= len(wr["prizes"]) <= 10 or any(not isinstance(p, int) or p < 0 for p in wr["prizes"]):
         errs.append("ranking semanal: tabla all|gifts, premio en Plata o Bronce y lista de 1–10 premios enteros ≥ 0")
+    pr = c.get("points_rewards") or {}
+    if not isinstance(pr.get("enabled", True), bool) or not isinstance(pr.get("levels"), dict):
+        errs.append("premios por rango: activado verdadero/falso y lista de rangos")
+    for lv, r in (pr.get("levels") or {}).items():
+        if not str(lv).isdigit() or not isinstance(r, dict) or r.get("currency") not in ("A", "B", "C") or not isinstance(r.get("amount"), int) or r["amount"] < 0:
+            errs.append(f"premio del rango {lv}: moneda Oro/Plata/Bronce e importe entero ≥ 0")
     sr = c.get("streak_reminders") or {}
     if not isinstance(sr.get("hours_utc"), list) or not 1 <= len(sr["hours_utc"]) <= 4 or any(not isinstance(h, int) or not 0 <= h <= 23 for h in sr["hours_utc"]):
         errs.append("recordatorios de racha: entre 1 y 4 horas UTC (0–23)")

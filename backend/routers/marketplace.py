@@ -17,6 +17,8 @@ from models.user import User
 from services import mall as M
 from services.financial import is_admin
 
+from routers import bmall_shop as BS
+
 router = APIRouter(prefix="/marketplace", tags=["marketplace"])
 
 
@@ -80,6 +82,11 @@ class ProductCreate(BaseModel):
     preparation_days: Optional[int] = Field(None, ge=1, le=365)
     sale_type: str = "one_time"
     subscription_interval: str = "month"
+    # B-Mall · físico o digital (ver routers/bmall_shop.py)
+    product_kind: str = "physical"
+    digital_format: Optional[str] = Field(None, max_length=80)   # p. ej. «PDF · SVG · ZIP»
+    digital_access: Optional[str] = None                          # download | link | license | code
+    digital_includes: Optional[str] = Field(None, max_length=400) # qué recibe el cliente
 
 
 class ProductUpdate(BaseModel):
@@ -124,6 +131,10 @@ class ProductUpdate(BaseModel):
     preparation_days: Optional[int] = Field(None, ge=1, le=365)
     sale_type: Optional[str] = None
     subscription_interval: Optional[str] = None
+    product_kind: Optional[str] = None
+    digital_format: Optional[str] = Field(None, max_length=80)
+    digital_access: Optional[str] = None
+    digital_includes: Optional[str] = Field(None, max_length=400)
 
 
 class CartItem(BaseModel):
@@ -237,9 +248,12 @@ async def create_product(
     """Create a new product listing"""
     M.rate_limit(f"listing_create:{current_user.id}", 40)
     data = product.model_dump()
+    data.update(BS.clean_product_extras(data))
     data.update(normalize_options(data))
     data.update(M.validate_listing(data))
     data.update(await M.check_store_access(data.get("store_id"), data.get("collection_id"), current_user.id, data["listing_type"]))
+    if data.get("store_id"):
+        await BS.check_catalog_capacity(current_user.id)  # capacidad del plan: físicos + digitales juntos
     for u in data.get("images") or []:
         if not str(u).startswith("https://"):
             raise HTTPException(status_code=400, detail="Las fotos deben ser archivos subidos a BRUNO")
@@ -439,6 +453,10 @@ async def update_product(
     
     raw = updates.model_dump(exclude_unset=True)
     update_data = {k: v for k, v in raw.items() if v is not None or k in ("store_id", "collection_id", "geo", "subcategory")}
+    if any(k in update_data for k in ("product_kind", "digital_format", "digital_access", "digital_includes")):
+        update_data.update(BS.clean_product_extras(update_data, product))
+    if update_data.get("store_id") and not product.get("store_id"):
+        await BS.check_catalog_capacity(current_user.id)
     if any(k in update_data for k in ("colors", "sizes", "variants", "delivery_mode", "preparation_days", "sale_type", "subscription_interval")):
         merged = {**product, **update_data}
         update_data.update(normalize_options(merged))
@@ -642,6 +660,9 @@ async def add_to_cart(
     if (product.get("sale_type") or "one_time") == "subscription":
         raise HTTPException(status_code=400, detail={"code": "subscription_direct", "message": "Las suscripciones se contratan con «Comprar», no por carrito"})
     item.variant_id = variant["id"] if variant else None
+    digital = (product.get("product_kind") or "physical") == "digital"
+    if digital:
+        item.quantity = 1  # un producto digital se compra una vez
     
     # Get or create cart
     cart = await db.shopping_carts.find_one({"user_id": current_user.id})
@@ -653,23 +674,25 @@ async def add_to_cart(
             None
         )
         
+        if existing_item and digital:
+            return {"status": "added", "already": True}
         if existing_item:
             # Update quantity
             await db.shopping_carts.update_one(
                 {"user_id": current_user.id, "items": {"$elemMatch": {"product_id": item.product_id, "variant_id": item.variant_id}}},
-                {"$inc": {"items.$.quantity": item.quantity}}
+                {"$inc": {"items.$.quantity": item.quantity}, "$set": {"items.$.added_at": datetime.now(timezone.utc).isoformat()}}
             )
         else:
             # Add new item
             await db.shopping_carts.update_one(
                 {"user_id": current_user.id},
-                {"$push": {"items": item.model_dump()}}
+                {"$push": {"items": {**item.model_dump(), "added_at": datetime.now(timezone.utc).isoformat()}}}
             )
     else:
         # Create new cart
         await db.shopping_carts.insert_one({
             "user_id": current_user.id,
-            "items": [item.model_dump()],
+            "items": [{**item.model_dump(), "added_at": datetime.now(timezone.utc).isoformat()}],
             "created_at": datetime.now(timezone.utc).isoformat()
         })
     

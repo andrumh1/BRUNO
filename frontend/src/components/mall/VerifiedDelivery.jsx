@@ -27,10 +27,10 @@ export const VerifiedDeliveryPanel = ({ order, role, headers, onChange }) => {
   const [rejecting, setRejecting] = useState(false);
   if (!vd?.applies) return null;
   const run = async (fn, ok) => { setBusy(true); try { await fn(); if (ok) brunoToast.success(ok); onChange?.(); } catch (e) { brunoToast.error(detail(e) || __t("No se pudo completar")); } finally { setBusy(false); } };
-  const onEvidence = (e) => { const f = e.target.files?.[0]; if (!f) return; run(async () => { const url = await uploadPhoto(f, headers); await axios.post(`${API}/orders/${order.id}/evidence`, { photo_url: url, note }, { headers }); }, __t("Foto enviada al comprador")); };
-  const onShip = () => run(() => axios.post(`${API}/orders/${order.id}/shipment`, { carrier: carrier || null, tracking_number: tracking || null }, { headers }), __t("Envío registrado"));
-  const onConfirm = (ok) => run(() => axios.post(`${API}/orders/${order.id}/confirm`, { ok, reason: ok ? null : reason, photos: [] }, { headers }), ok ? __t("¡Gracias! El pago se liberó al vendedor.") : __t("Reporte enviado. BRUNO revisará el caso."));
-  const onCancel = () => run(() => axios.post(`${API}/orders/${order.id}/cancel-no-evidence`, {}, { headers }), __t("Pedido cancelado y reembolsado"));
+  const onEvidence = (e) => { const f = e.target.files?.[0]; if (!f) return; run(async () => { const url = await uploadPhoto(f, headers); await axios.post(`${API}/marketplace/orders/${order.id}/evidence`, { photo_url: url, note }, { headers }); }, __t("Foto enviada al comprador")); };
+  const onShip = () => run(() => axios.post(`${API}/marketplace/orders/${order.id}/shipment`, { carrier: carrier || null, tracking_number: tracking || null }, { headers }), __t("Envío registrado"));
+  const onConfirm = (ok) => run(() => axios.post(`${API}/marketplace/orders/${order.id}/confirm`, { ok, reason: ok ? null : reason, photos: [] }, { headers }), ok ? __t("¡Gracias! El pago se liberó al vendedor.") : __t("Reporte enviado. BRUNO revisará el caso."));
+  const onCancel = () => run(() => axios.post(`${API}/marketplace/orders/${order.id}/cancel-no-evidence`, {}, { headers }), __t("Pedido cancelado y reembolsado"));
   const released = !!vd.released_at;
   return (
     <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/5 p-3 space-y-2 text-xs" data-testid={`vd-panel-${order.id}`} data-state={vd.state || "none"}>

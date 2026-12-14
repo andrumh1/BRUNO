@@ -52,7 +52,7 @@ def test_paid_type_blocked_until_paid(owner, state):
     assert r.status_code == 402, r.text
     state["card"] = r.json()["detail"]["card_id"]
     q = owner.get(f"{API}/card-activation/cards/{state['card']}").json()
-    assert q["required"] is True and q["entitled"] is False and q["totals"]["usd_minor"] == 500
+    assert q["required"] is True and q["entitled"] is False and q["totals"]["usd_minor"] == 3000
 
 
 def test_checkout_without_webhook_does_not_activate(owner, state):

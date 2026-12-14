@@ -433,6 +433,7 @@ export default function BrunoQuickCamera({
           exit={{ opacity: 0 }}
           className="fixed inset-0 z-[120] bg-black"
           data-testid="bruno-quick-camera"
+          data-swipe-sheet=""
         >
           {/* Top bar */}
           <div className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/60 to-transparent" style={{ paddingTop: "calc(var(--safe-top) + 0.75rem)" }}>

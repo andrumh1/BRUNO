@@ -1,4 +1,5 @@
 """Pedidos del servicio «Creamos tu tarjeta»: pago (Stripe US / Wompi CO), producción privada, revisión, aprobación y entrega."""
+from utils.locale import stripe_locale  # noqa: E402
 import asyncio
 import hashlib
 import hmac
@@ -180,7 +181,7 @@ async def _stripe_checkout(o: dict, attempt_id: str) -> str:
     _stripe()
     offer = OFFERS["US"]
     base = f"{_frontend()}/pedido/{o['id']}/pago"
-    session = await asyncio.to_thread(stripe.checkout.Session.create, locale=current_lang(), mode="payment", line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": offer["amount"] * 100,
+    session = await asyncio.to_thread(stripe.checkout.Session.create, locale=stripe_locale(), mode="payment", line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": offer["amount"] * 100,
                                       "product_data": {"name": "BRUNO + OVC · Diseño y configuración de tarjeta", "description": f"Pedido {o['id'][:8]} · Octopus Vision Company"}}}],
                                       customer_email=o["email"], client_reference_id=o["id"], metadata={"order_id": o["id"], "attempt_id": attempt_id, "kind": "bruno_service"},
                                       payment_intent_data={"metadata": {"order_id": o["id"], "kind": "bruno_service"}},

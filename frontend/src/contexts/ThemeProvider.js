@@ -4,7 +4,7 @@ const KEY = "bruno_theme";
 const ACCENT_KEY = "bruno_accent";
 export const ACCENTS = [
   { id: "neutral", label: "Neutro", desc: "Sin color de acento", swatch: "#6b6b6b" },
-  { id: "orange", label: "Naranja", desc: "Original BRUNO", swatch: "#ff6a00" },
+  { id: "orange", label: "Naranja", desc: "Original BRUNO", swatch: "#ff7000" },
   { id: "blue", label: "Azul", swatch: "#2f6fe4" },
   { id: "purple", label: "Morado", swatch: "#8b47e8" },
   { id: "green", label: "Verde", swatch: "#25a06f" },

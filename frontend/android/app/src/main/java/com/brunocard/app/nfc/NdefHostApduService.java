@@ -31,10 +31,13 @@ public class NdefHostApduService extends HostApduService {
     public byte[] processCommandApdu(byte[] apdu, Bundle extras) {
         if (apdu == null || apdu.length < 4) return SW_UNKNOWN;
         int cla = apdu[0] & 0xFF, ins = apdu[1] & 0xFF, p1 = apdu[2] & 0xFF, p2 = apdu[3] & 0xFF;
-        if (cla != 0x00) return SW_UNKNOWN;
+        if ((cla & 0xF0) != 0x00) return SW_UNKNOWN; // algunos lectores usan CLA con canal lógico
         if (ins == 0xA4) { // SELECT
             if (p1 == 0x04) { // by AID
                 byte[] aid = Arrays.copyOfRange(apdu, 5, 5 + (apdu[4] & 0xFF));
+                // Solo respondemos mientras BRUNO está emitiendo (pantalla Transferir/Recibir abierta).
+                // Un teléfono con BRUNO en reposo NO se presenta como tag: así no «choca» con el otro teléfono.
+                if (currentUrl == null) return SW_NOT_FOUND;
                 return Arrays.equals(aid, NDEF_AID) ? SW_OK : SW_NOT_FOUND;
             }
             if (p1 == 0x00 && apdu.length >= 7) { // by file id
@@ -44,7 +47,7 @@ public class NdefHostApduService extends HostApduService {
             }
             return SW_NOT_FOUND;
         }
-        if (ins == 0xB0 && selected != null) { // READ BINARY
+        if (ins == 0xB0 && selected != null && currentUrl != null) { // READ BINARY
             int offset = (p1 << 8) | p2;
             int le = apdu.length > 4 ? (apdu[4] & 0xFF) : 0;
             if (le == 0) le = 256;

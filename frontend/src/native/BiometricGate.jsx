@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { App } from "@capacitor/app";
 import { Fingerprint, ScanFace, Lock } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { t as __t } from "@/contexts/LanguageContext";
 import { isNative } from "./capacitor";
 import { authenticateBiometric, biometricInfo, getBiometricLock, BIOMETRIC_EVENT } from "./biometric";
 
@@ -49,14 +50,14 @@ export default function BiometricGate() {
     <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-6 bg-background px-8 text-center" data-testid="biometric-gate">
       <img src="/brand/icon-orange.png" alt="BRUNO" className="h-20 w-20 object-contain" />
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">BRUNO está bloqueado</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">{__t("BRUNO está bloqueado")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">Usa {type === "face" ? "tu rostro" : type === "fingerprint" ? "tu huella" : "el código del teléfono"} para entrar.</p>
       </div>
       <button type="button" onClick={unlock} disabled={busy} className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform active:scale-95 disabled:opacity-60" data-testid="biometric-unlock-btn" aria-label="Desbloquear">
         <Icon className="h-10 w-10" />
       </button>
       <button type="button" onClick={() => { setLocked(false); logout?.(); }} className="text-xs font-medium text-muted-foreground underline-offset-4 hover:underline" data-testid="biometric-logout-btn">
-        Cerrar sesión y usar otra cuenta
+        {__t("Cerrar sesión y usar otra cuenta")}
       </button>
     </div>,
     document.body

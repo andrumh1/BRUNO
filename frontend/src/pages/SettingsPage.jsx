@@ -1,3 +1,4 @@
+import { playSound, setSoundsEnabled, soundsEnabled } from "@/lib/sounds";
 import React, { useState, useEffect } from "react";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { VoiceSettings } from "@/components/tts/VoiceSettings";
@@ -105,6 +106,7 @@ const SettingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState(null);
+  const [sounds, setSounds] = useState(soundsEnabled());
   const { theme, setTheme, accent, setAccent } = useTheme();
   const [posePref, setPosePref] = useState(() => { try { return localStorage.getItem(POSE_PREF_KEY) || "auto"; } catch { return "auto"; } });
   const savePose = (id) => { setPosePref(id); try { localStorage.setItem(POSE_PREF_KEY, id); } catch { /* ignore */ } };
@@ -244,6 +246,7 @@ const SettingsPage = () => {
                 <Toggle label={__t("Seguidores nuevos")} value={prefs.notifications.follows} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, follows: v } })} />
                 <Toggle label={__t("Mensajes")} value={prefs.notifications.messages} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, messages: v } })} />
                 <Toggle label={__t("Menciones")} value={prefs.notifications.mentions} onChange={(v) => savePrefs({ notifications: { ...prefs.notifications, mentions: v } })} />
+                <Toggle label={__t("Sonidos de BRUNO")} value={sounds} onChange={(v) => { setSounds(v); setSoundsEnabled(v); if (v) playSound("notificacion", { force: true }); }} />
               </div>
             </CardContent>
           </Card>
@@ -385,7 +388,7 @@ const SettingsPage = () => {
                     <span className="flex-1 h-2 rounded-full bg-muted overflow-hidden"><span className="block h-full w-2/3 rounded-full bg-primary" /></span>
                     <span className="w-9 h-9 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-300 grid place-items-center"><Palette className="w-4 h-4" /></span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-2">Se aplica al instante en toda la app y se guarda en tu cuenta. Las fotos y los videos no se tiñen; los avisos de error, éxito y advertencia conservan sus colores.</p>
+                  <p className="text-[11px] text-muted-foreground mt-2">{__t("Se aplica al instante en toda la app y se guarda en tu cuenta. Las fotos y los videos no se tiñen; los avisos de error, éxito y advertencia conservan sus colores.")}</p>
                 </div>
                 <div className="py-3" data-testid="pose-selector">
                   <span className="text-sm block mb-2">{__t("Personaje en pantallas de carga")}</span>
@@ -517,6 +520,8 @@ const SettingsPage = () => {
                   <OptionRow icon={FileText} label={__t("Terminos y condiciones")} onClick={() => navigate("/terms")} />
                   <OptionRow icon={FileText} label={__t("Politica de privacidad")} onClick={() => navigate("/privacy")} />
                   <OptionRow icon={FileText} label={__t("Centro legal")} onClick={() => navigate("/legal")} />
+                  <OptionRow icon={Coins} label={__t("Octo · Términos y Condiciones")} onClick={() => navigate("/octo/terminos")} data-testid="settings-octo-terms" />
+                  <OptionRow icon={Coins} label={__t("Octo · Dudas e inquietudes")} onClick={() => navigate("/octocoins")} data-testid="settings-octo-faq" />
                 </div>
               </CardContent>
             </Card>

@@ -48,7 +48,7 @@ export default function MyGroupsPage() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [creating, setCreating] = useState(false);
-  const load = () => axios.get(`${API}/groups/mine`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setData(r.data)).catch(() => setData({ owned: [], joined: [], can_create: false }));
+  const load = () => axios.get(`${API}/groups/mine`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => { const d = r.data || {}; setData({ ...d, owned: Array.isArray(d.owned) ? d.owned : [], joined: Array.isArray(d.joined) ? d.joined : [], can_create: d.can_create !== false }); }).catch(() => setData({ owned: [], joined: [], can_create: false }));
   useEffect(() => { if (token) load(); }, [token]);
   return (
     <div className="min-h-screen bg-background" data-testid="my-groups-page">

@@ -311,6 +311,11 @@ async def create_card(card_input: CardCreate, current_user: User = Depends(get_c
     card_doc['updated_at'] = card_doc['updated_at'].isoformat()
 
     await db.cards.insert_one(card_doc)
+    try:  # Puntos (una vez por cuenta, con tope diario)
+        from routers.points import award_points  # noqa: PLC0415
+        await award_points(current_user.id, "first_card", ref=None)
+    except Exception:  # noqa: BLE001
+        pass
     try:
         await search_sync.index_card(card_doc); await search_sync.index_user(current_user.id)
     except Exception:
@@ -655,6 +660,12 @@ async def get_card_qr(card_id: str, template: Optional[str] = None, lang: Option
         if not card_dict:
             raise HTTPException(status_code=404, detail="Card not found")
         card_url = f"{frontend_url}/c/{card_id}"
+        # Tarjeta pública y publicada → el QR y «Copiar enlace» usan el mismo enlace corto (/l/<code>): mismo destino, más fácil de escanear
+        if card_dict.get("is_public") and not card_dict.get("is_draft"):
+            try:
+                card_url = f"{frontend_url}/l/{await _ensure_short_code(card_dict)}"
+            except HTTPException:
+                pass
     fill_color = card_dict.get('background_color', '#FF5A00')
 
     qr = qrcode.QRCode(
@@ -700,6 +711,7 @@ async def get_card_qr(card_id: str, template: Optional[str] = None, lang: Option
     return {
         "qr_code": f"data:image/png;base64,{img_base64}",
         "card_url": card_url,
+        "long_url": f"{frontend_url}/c/{card_id}",
         "color": fill_color,
         "note": "QR optimizado para miniatura - funciona incluso impreso pequeño",
     }

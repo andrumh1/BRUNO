@@ -5,13 +5,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Globe, Check } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
-const LABELS = { auto: "Automático según mi país", es: "Español", en: "English" };
-const SHORT = { auto: "AUTO", es: "ES", en: "EN" };
+const LABELS = { auto: "Automático según mi país", es: "Español", en: "English", pt: "Português", gn: "Avañe'ẽ (Guaraní)" };
+const SHORT = { auto: "AUTO", es: "ES", en: "EN", pt: "PT", gn: "GN" };
 
-/** Selector de idioma unificado (acceso, bienvenida, cabeceras y Ajustes). Lee y guarda la MISMA preferencia (auto | es | en).
+/** Selector de idioma unificado (acceso, bienvenida, cabeceras y Ajustes). Lee y guarda la MISMA preferencia (auto | es | en | pt | gn).
  *  variants: pill (segmentado Auto/ES/EN) · segmented (3 botones anchos, Ajustes) · minimal · icon · default (menú desplegable) */
 const LanguageSwitcher = ({ variant = "default", showLabel = false, className = "" }) => {
-  const { language, pref, setPref, prefs = ["auto", "es", "en"], country } = useLanguage();
+  const { language, pref, setPref, prefs = ["auto", "es", "en", "pt", "gn"], country } = useLanguage();
   const autoHint = country ? `${__t("Automático según mi país")} (${country} → ${language.toUpperCase()})` : __t("Automático según mi país");
 
   if (variant === "pill" || variant === "segmented") {

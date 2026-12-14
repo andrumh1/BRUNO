@@ -20,8 +20,8 @@ const pinIcon = (pin, sz = 44) =>
     iconAnchor: [sz / 2, sz + 8],
     popupAnchor: [0, -48],
     html: `<div style="display:flex;flex-direction:column;align-items:center">
-      <div style="width:${sz}px;height:${sz}px;border-radius:9999px;border:3px solid #fff;background:${pin.category_color || "#FF6A00"};display:grid;place-items:center;font-size:18px;box-shadow:0 6px 16px rgba(0,0,0,.25)">${pin.category_icon || "📍"}</div>
-      <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${pin.category_color || "#FF6A00"};margin-top:-2px"></div>
+      <div style="width:${sz}px;height:${sz}px;border-radius:9999px;border:3px solid #fff;background:${pin.category_color || "#FF7000"};display:grid;place-items:center;font-size:18px;box-shadow:0 6px 16px rgba(0,0,0,.25)">${pin.category_icon || "📍"}</div>
+      <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${pin.category_color || "#FF7000"};margin-top:-2px"></div>
     </div>`,
   });
 
@@ -74,13 +74,13 @@ const cardIcon = (card, sz = 44) =>
     iconAnchor: [sz / 2, sz + 8],
     popupAnchor: [0, -48],
     html: `<div style="display:flex;flex-direction:column;align-items:center">
-      <div data-testid="map-card-marker-${card.id}" style="width:${sz}px;height:${sz}px;border-radius:9999px;border:3px solid ${isLightHex(card.background_color) ? "#FF5A00" : "#fff"};background:${card.background_color || "#FF5A00"};overflow:hidden;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)">${card.avatar_url || card.banner_url ? `<img src="${card.avatar_url || card.banner_url}" style="width:100%;height:100%;object-fit:cover" alt="" />` : `<span style="color:${isLightHex(card.background_color) ? "#474747" : "#fff"};font-weight:700;font-size:${Math.round(sz * 0.38)}px">${(card.title || card.name || "B").charAt(0).toUpperCase()}</span>`}</div>
+      <div data-testid="map-card-marker-${card.id}" style="width:${sz}px;height:${sz}px;border-radius:9999px;border:3px solid ${isLightHex(card.background_color) ? "#FF5A00" : "#fff"};background:${card.background_color || "#FF5A00"};overflow:hidden;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25)">${card.avatar_url || card.banner_url ? `<img src="${card.avatar_url || card.banner_url}" style="width:100%;height:100%;object-fit:cover" alt="" />` : `<span style="color:${isLightHex(card.background_color) ? "#333333" : "#fff"};font-weight:700;font-size:${Math.round(sz * 0.38)}px">${(card.title || card.name || "B").charAt(0).toUpperCase()}</span>`}</div>
       <div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${card.background_color || "#FF5A00"};margin-top:-2px"></div>
     </div>`,
   });
 
 const mallIcon = (item, sz = 44) => {
-  const color = item.category_color || item.background_color || "#FF6A00";
+  const color = item.category_color || item.background_color || "#FF7000";
   return L.divIcon({
     className: "bruno-osm-pin", iconSize: [sz, sz + 8], iconAnchor: [sz / 2, sz + 8],
     html: `<div style="display:flex;flex-direction:column;align-items:center;position:relative">
@@ -118,7 +118,7 @@ export default function OsmFallbackMap({ center, mapRef, pendingRef, showPins, n
         ))}
         {showPins && pins.filter((p) => p.kind === "mall").map((p) => (
           <React.Fragment key={`mall-${p.id}`}>
-            {p.radius_m > 0 && <Circle center={[p.lat, p.lng]} radius={p.radius_m} pathOptions={{ color: p.category_color || "#FF6A00", fillColor: p.category_color || "#FF6A00", fillOpacity: 0.12, weight: 2 }} />}
+            {p.radius_m > 0 && <Circle center={[p.lat, p.lng]} radius={p.radius_m} pathOptions={{ color: p.category_color || "#FF7000", fillColor: p.category_color || "#FF7000", fillOpacity: 0.12, weight: 2 }} />}
             <Marker position={[p.lat, p.lng]} icon={mallIcon(p, markerSize)} eventHandlers={{ click: () => onSelect?.(p) }} />
           </React.Fragment>
         ))}

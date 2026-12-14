@@ -27,7 +27,7 @@ const Row = ({ it, isMe, prizeUnit }) => (
     <span className={`w-7 text-center font-black tabular-nums ${MEDAL[it.rank] || "text-muted-foreground"}`}>{it.rank <= 3 ? <Medal className="w-5 h-5 mx-auto" /> : it.rank}</span>
     <Avatar u={it} />
     <div className="min-w-0 flex-1">
-      <p className="text-sm font-semibold truncate">{it.name || it.username || "Creador"} {isMe && <span className="text-[10px] text-primary font-bold ml-1">(tú)</span>}</p>
+      <p className="text-sm font-semibold truncate">{it.name || it.username || "Creador"} {isMe && <span className="text-[10px] text-primary font-bold ml-1">{__t("(tú)")}</span>}</p>
       <p className="text-[11px] text-muted-foreground truncate">@{it.username}</p>
     </div>
     <div className="text-right shrink-0">
@@ -67,26 +67,26 @@ export default function RankingPage() {
     <div className="min-h-screen bg-background" style={{ paddingBottom: "calc(var(--content-bottom) + 1rem)" }} data-testid="ranking-page">
       <div className="sticky top-0 z-30 bg-background/90 backdrop-blur border-b">
         <div className="max-w-2xl mx-auto px-4 h-14 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full hover:bg-muted grid place-items-center" aria-label="Volver" data-testid="ranking-back"><ArrowLeft className="w-5 h-5" /></button>
+          <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full hover:bg-muted grid place-items-center" aria-label={__t("Volver")} data-testid="ranking-back"><ArrowLeft className="w-5 h-5" /></button>
           <h1 className="font-bold text-lg flex items-center gap-2"><Trophy className="w-5 h-5 text-amber-500" /> {__t("Ranking semanal")}</h1>
           <span className="ml-auto text-[10px] text-muted-foreground">{OCTO_BRAND}</span>
         </div>
       </div>
       <div className="max-w-2xl mx-auto px-4 py-5 space-y-4">
         <div className="flex gap-1 rounded-full bg-muted p-1" data-testid="ranking-boards">
-          {BOARDS.map((b) => <button key={b.id} onClick={() => setBoard(b.id)} className={`flex-1 h-9 rounded-full text-xs font-semibold transition-colors ${board === b.id ? "bg-background shadow" : "text-muted-foreground"}`} aria-pressed={board === b.id} data-testid={`ranking-board-${b.id}`}>{b.label}</button>)}
+          {BOARDS.map((b) => <button key={b.id} onClick={() => setBoard(b.id)} className={`flex-1 h-9 rounded-full text-xs font-semibold transition-colors ${board === b.id ? "bg-background shadow" : "text-muted-foreground"}`} aria-pressed={board === b.id} data-testid={`ranking-board-${b.id}`}>{__t(b.label)}</button>)}
         </div>
         <div className="flex items-center gap-2 text-xs">
           <button onClick={() => setWeek("current")} className={`h-7 px-3 rounded-full border ${week === "current" ? "bg-foreground text-background" : ""}`} data-testid="ranking-week-current">{__t("Esta semana")}</button>
           <button onClick={() => setWeek("last")} className={`h-7 px-3 rounded-full border ${week === "last" ? "bg-foreground text-background" : ""}`} data-testid="ranking-week-last">{__t("Semana pasada")}</button>
-          {data && <span className="ml-auto text-muted-foreground inline-flex items-center gap-1" data-testid="ranking-countdown"><Clock className="w-3.5 h-3.5" /> {data.is_current ? `Cierra en ${fmtLeft(data.seconds_to_close)}` : `Semana ${data.week} · cerrada`}</span>}
+          {data && <span className="ml-auto text-muted-foreground inline-flex items-center gap-1" data-testid="ranking-countdown"><Clock className="w-3.5 h-3.5" /> {data.is_current ? `${__t("Cierra en")} ${fmtLeft(data.seconds_to_close)}` : `${__t("Semana")}${data.week ? ` ${data.week}` : ""} · ${__t("cerrada")}`}</span>}
         </div>
         {data && (
           <div className="rounded-2xl border p-4 bg-amber-500/5 border-amber-500/30 flex items-start gap-3" data-testid="ranking-prizes">
             <Crown className="w-6 h-6 text-amber-500 shrink-0 mt-0.5" />
             <div className="text-xs">
               <p className="font-semibold text-sm">{__t("Premios al cerrar la semana (lunes 00:00 UTC)")}</p>
-              <p className="text-muted-foreground">{data.prizes.map((p, i) => `#${i + 1} +${fmtOcto(p, prizeUnit)}`).join(" · ")} — {data.prize_board === board ? __t("en esta tabla.") : `se reparten en la tabla «${BOARDS.find((b) => b.id === data.prize_board)?.label}».`} {__t("Aquí cuenta:")} {BOARDS.find((b) => b.id === board)?.hint}{__t(". Oro, Plata y Bronce suman 1:1.")}</p>
+              <p className="text-muted-foreground">{(data.prizes || []).map((p, i) => `#${i + 1} +${fmtOcto(p, prizeUnit)}`).join(" · ")} — {data.prize_board === board ? __t("en esta tabla.") : `se reparten en la tabla «${BOARDS.find((b) => b.id === data.prize_board)?.label}».`} {__t("Aquí cuenta:")} {BOARDS.find((b) => b.id === board)?.hint}{__t(". Oro, Plata y Bronce suman 1:1.")}</p>
             </div>
           </div>
         )}
@@ -106,18 +106,18 @@ export default function RankingPage() {
                 )}
               </div>
             )}
-            {me && <ShareImageSheet open={shareOpen} onClose={() => setShareOpen(false)} title={__t("Mi puesto en el ranking")} defaultColor="#FF6A00" defaultPhrase={me.rank && me.rank <= 3 ? __t("¡Gracias por cada Octo! 🐙") : __t("Sígueme y sube conmigo en el ranking 🐙")} render={renderShare} kind="ranking" />}
-            {data.items.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="ranking-empty">{week === "current" ? __t("Aún nadie ha recibido Octo esta semana. ¡Sé el primero!") : __t("Nadie recibió Octo esa semana.")}</p> : (
-              <ul className="space-y-1" data-testid="ranking-list">{data.items.map((it) => <Row key={it.id} it={it} isMe={it.id === user?.id} prizeUnit={prizeUnit} />)}</ul>
+            {me && <ShareImageSheet open={shareOpen} onClose={() => setShareOpen(false)} title={__t("Mi puesto en el ranking")} defaultColor="#FF7000" defaultPhrase={me.rank && me.rank <= 3 ? __t("¡Gracias por cada Octo! 🐙") : __t("Sígueme y sube conmigo en el ranking 🐙")} render={renderShare} kind="ranking" />}
+            {!(data.items || []).length ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="ranking-empty">{week === "current" ? __t("Aún nadie ha recibido Octo esta semana. ¡Sé el primero!") : __t("Nadie recibió Octo esa semana.")}</p> : (
+              <ul className="space-y-1" data-testid="ranking-list">{(data.items || []).map((it) => <Row key={it.id} it={it} isMe={it.id === user?.id} prizeUnit={prizeUnit} />)}</ul>
             )}
             {data.history?.length > 0 && (
               <section className="pt-2" data-testid="ranking-history">
                 <p className="text-xs font-semibold text-muted-foreground mb-2">{__t("Ganadores de semanas anteriores")}</p>
                 <ul className="space-y-2">
-                  {data.history.map((h) => (
+                  {(data.history || []).map((h) => (
                     <li key={h.week} className="rounded-2xl border p-3 text-xs" data-testid={`ranking-history-${h.week}`}>
                       <p className="font-semibold mb-1">Semana {h.week} · {h.participants} creadores</p>
-                      {h.winners.length === 0 ? <p className="text-muted-foreground">{__t("Sin premios esa semana.")}</p> : h.winners.map((w) => <p key={w.rank} className="text-muted-foreground">#{w.rank} @{w.username} · {fmtScore(w.score)} Octo · +{fmtOcto(w.prize, prizeUnit)}</p>)}
+                      {!(h.winners || []).length ? <p className="text-muted-foreground">{__t("Sin premios esa semana.")}</p> : (h.winners || []).map((w) => <p key={w.rank} className="text-muted-foreground">#{w.rank} @{w.username} · {fmtScore(w.score)} Octo · +{fmtOcto(w.prize, prizeUnit)}</p>)}
                     </li>
                   ))}
                 </ul>

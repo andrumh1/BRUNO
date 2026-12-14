@@ -54,7 +54,7 @@ const FONT_FAMILIES = [
   { name: __t("Impact"), value: "Impact, sans-serif" },
 ];
 
-const TEXT_COLORS = ["#FFFFFF", "#000000", "#FF6A00", "#3B82F6", "#10B981", "#EF4444", "#F59E0B", "#8B5CF6", "#EC4899", "#06B6D4"];
+const TEXT_COLORS = ["#FFFFFF", "#000000", "#FF7000", "#3B82F6", "#10B981", "#EF4444", "#F59E0B", "#8B5CF6", "#EC4899", "#06B6D4"];
 
 // Draggable text overlay item
 const DraggableText = ({ item, onUpdate, onDelete, isSelected, onSelect }) => {
@@ -369,7 +369,7 @@ const StoryEditor = ({ isOpen, onClose, onCreated }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-black flex flex-col" data-testid="story-editor">
+    <div className="fixed inset-0 z-[9999] bg-black flex flex-col" data-no-swipe="" data-testid="story-editor">
       {/* Top toolbar */}
       <div className="flex items-center justify-between px-3 py-2 bg-black/80 backdrop-blur-md z-20">
         <Button variant="ghost" size="icon" onClick={() => { handleReset(); onClose(); }} className="text-white" data-testid="story-editor-close">

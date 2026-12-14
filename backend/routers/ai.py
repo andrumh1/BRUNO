@@ -19,6 +19,7 @@ from models.user import User
 
 
 router = APIRouter(prefix="/ai", tags=["ai"])
+logger = logging.getLogger(__name__)
 
 # In-memory session cache so repeat /ai/chat calls reuse the same LlmChat object.
 ai_chat_sessions: dict = {}
@@ -113,6 +114,12 @@ def _resolve_model(requested: Optional[str]) -> str:
     return requested if requested in _ALLOWED_MODELS else DEFAULT_CHATGPT_MODEL
 
 
+def _own_session(session_id: Optional[str], user_id: str) -> str:
+    """La sesión de chat pertenece a su usuario: un id ajeno o inventado abre una sesión nueva (nadie lee la conversación de otro)."""
+    pre = f"bruno_ai_{user_id}_"
+    return session_id if session_id and session_id.startswith(pre) and len(session_id) <= len(pre) + 40 else f"{pre}{uuid.uuid4().hex[:12]}"
+
+
 def _get_chat(session_id: str, model: str):
     """Reuse the cached LlmChat for the session; rebuild it when the user switches model."""
     from emergentintegrations.llm.chat import LlmChat
@@ -121,7 +128,8 @@ def _get_chat(session_id: str, model: str):
         raise HTTPException(status_code=500, detail="AI service not configured")
     cached = ai_chat_sessions.get(session_id)
     if cached is None or getattr(cached, "_bruno_model", None) != model:
-        chat = LlmChat(api_key=api_key, session_id=session_id, system_message=BRUNO_SYSTEM_MESSAGE).with_model("openai", model)
+        from services.bruno_agent import AGENT_GUIDE  # noqa: PLC0415
+        chat = LlmChat(api_key=api_key, session_id=session_id, system_message=BRUNO_SYSTEM_MESSAGE + "\n" + AGENT_GUIDE).with_model("openai", model)
         chat._bruno_model = model
         ai_chat_sessions[session_id] = chat
     return ai_chat_sessions[session_id]
@@ -248,6 +256,62 @@ async def speak_card(card_id: str, request: Request, lang: str = "es", current_u
     return _mp3(await tts.synthesize(tts.card_script(card, lang), owner_prefs))
 
 
+class AgentAction(BaseModel):
+    action: str
+    args: Optional[dict] = None
+
+
+@router.post("/agent/execute")
+async def agent_execute(body: AgentAction, current_user: User = Depends(get_current_user)):
+    """Ejecuta una acción que BRUNO IA propuso y el usuario CONFIRMÓ con un toque (lista blanca, permisos del propio usuario).
+    Tope: 30 acciones por hora por usuario. El dinero nunca se mueve aquí (solo se prepara en la billetera)."""
+    from services import bruno_agent as AG
+    since = datetime.fromtimestamp(datetime.now(timezone.utc).timestamp() - 3600, tz=timezone.utc).isoformat()
+    if (body.action or "") not in AG.READ_ACTIONS and await db.ai_agent_actions.count_documents({"user_id": current_user.id, "created_at": {"$gte": since}}) >= 30:
+        raise HTTPException(status_code=429, detail="Demasiadas acciones seguidas de BRUNO IA. Espera un momento.")
+    res = await AG.execute(current_user, (body.action or "").strip(), body.args or {})
+    if (body.action or "") not in AG.READ_ACTIONS:  # las consultas no cuentan para el tope de acciones
+        await AG.log_action(current_user.id, body.action, body.args or {}, res)
+    return res
+
+
+@router.post("/transcribe")
+async def transcribe_voice(file: UploadFile = File(...), current_user: User = Depends(get_current_user)):
+    """Micrófono de BRUNO IA: audio corto (≤ 60 s, ≤ 8 MB) → texto en el idioma del usuario (whisper). No guarda el audio."""
+    import tempfile
+    from utils.locale import current_lang
+    api_key = os.environ.get("EMERGENT_LLM_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="El dictado por voz no está disponible ahora")
+    data = await file.read()
+    if len(data) < 800:
+        raise HTTPException(status_code=400, detail="Audio demasiado corto")
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio demasiado largo")
+    name = (file.filename or "").lower()
+    ext = "mp4" if name.endswith((".mp4", ".m4a")) else "wav" if name.endswith(".wav") else "mp3" if name.endswith(".mp3") else "webm"
+    path = None
+    try:
+        from emergentintegrations.llm.openai import OpenAISpeechToText
+        with tempfile.NamedTemporaryFile(suffix=f".{ext}", delete=False) as tmp:
+            tmp.write(data); path = tmp.name
+        lang = {"en": "en", "pt": "pt"}.get(current_lang(), "es")  # whisper no trae guaraní: se dicta en español
+        with open(path, "rb") as f:
+            res = await OpenAISpeechToText(api_key=api_key).transcribe(file=f, model="whisper-1", response_format="json", language=lang)
+        return {"text": (getattr(res, "text", "") or "").strip()[:2000]}
+    except HTTPException:
+        raise
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"ai transcribe failed: {str(e)[:120]}")
+        raise HTTPException(status_code=502, detail="No pudimos entender el audio. Intenta de nuevo.")
+    finally:
+        if path:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+
+
 @router.post("/voice-note")
 async def send_voice_note(body: VoiceNoteInput, current_user: User = Depends(get_current_user)):
     """Nota de voz generada por IA: texto → MP3 → Cloudinary → mensaje de audio en el chat (con transcripción ya lista)."""
@@ -353,10 +417,16 @@ async def chat_with_bruno_ai(
 ):
     """Chat with BRUNO AI assistant - with public card knowledge and action buttons"""
     try:
-        session_id = input_data.session_id or f"bruno_ai_{current_user.id}_{str(uuid.uuid4())[:8]}"
+        session_id = _own_session(input_data.session_id, current_user.id)
         model = _resolve_model(input_data.model)
         chat = _get_chat(session_id, model)
         enriched_message, cards_context = await _build_enriched_message(input_data)
+        try:  # modo agente: la IA conoce el estado del usuario (privado) y responde en su idioma
+            from services import bruno_agent as AG  # noqa: PLC0415
+            from utils.locale import current_lang  # noqa: PLC0415
+            enriched_message = await AG.context(current_user, current_lang()) + enriched_message
+        except Exception as _e:  # noqa: BLE001
+            logging.warning(f"agent context failed: {_e}")
         image = await _image_content_from_attachment(input_data.attachment_url, input_data.attachment_type)
         response = await chat.send_message(_user_message(enriched_message, image))
 
@@ -401,10 +471,16 @@ async def chat_with_bruno_ai_stream(
     from emergentintegrations.llm.chat import TextDelta, StreamDone
     import json as _json
 
-    session_id = input_data.session_id or f"bruno_ai_{current_user.id}_{str(uuid.uuid4())[:8]}"
+    session_id = _own_session(input_data.session_id, current_user.id)
     model = _resolve_model(input_data.model)
     chat = _get_chat(session_id, model)
     enriched_message, cards_context = await _build_enriched_message(input_data)
+    try:  # modo agente: la IA conoce el estado del usuario (privado) y responde en su idioma
+        from services import bruno_agent as AG  # noqa: PLC0415
+        from utils.locale import current_lang  # noqa: PLC0415
+        enriched_message = await AG.context(current_user, current_lang()) + enriched_message
+    except Exception as _e:  # noqa: BLE001
+        logging.warning(f"agent context failed: {_e}")
     image = await _image_content_from_attachment(input_data.attachment_url, input_data.attachment_type)
     cards_for_response = [
         {"id": c.get("id", ""), "title": c.get("title", ""), "card_type": c.get("card_type", ""),

@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/sounds";
 import React, { useEffect, useRef, useState } from "react";
 import { releaseVideo } from "./PremiumBackground";
 import { createPortal } from "react-dom";
@@ -70,7 +71,7 @@ export const GalleryBlock = ({ data, design }) => {
       <SectionTitle design={design}>{__t("Galería")}</SectionTitle>
       {videos.length > 0 && <div className="grid grid-cols-3 gap-2 mb-2" data-testid="card-gallery-videos">{videos.map((v, i) => <GalleryVideo key={`${v.url}-${i}`} video={v} radius={Math.max(8, design.layout.radius - 12)} />)}</div>}
       {photos.length > 0 && <div className="grid grid-cols-3 gap-2">
-        {photos.map((p, i) => <button type="button" key={`${p}-${i}`} onClick={() => setOpen(i)} className="aspect-square overflow-hidden block w-full" style={{ borderRadius: Math.max(8, design.layout.radius - 10) }} aria-label={`Ampliar foto ${i + 1}`} data-testid={`card-gallery-photo-${i}`}><img src={p} alt={`Foto ${i + 1}`} loading="lazy" className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" /></button>)}
+        {photos.map((p, i) => <button type="button" key={`${p}-${i}`} onClick={() => { playSound("ampliarPortafolio"); setOpen(i); }} className="aspect-square overflow-hidden block w-full" style={{ borderRadius: Math.max(8, design.layout.radius - 10) }} aria-label={`Ampliar foto ${i + 1}`} data-testid={`card-gallery-photo-${i}`}><img src={p} alt={`Foto ${i + 1}`} loading="lazy" className="w-full h-full object-cover hover:scale-105 transition-transform duration-300" /></button>)}
       </div>}
       {open !== null && <Lightbox photos={photos} index={open} onClose={() => setOpen(null)} onStep={step} />}
     </div>

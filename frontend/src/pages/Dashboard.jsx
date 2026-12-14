@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { shareUrlFor, shortenShareUrl } from "@/lib/share";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -100,7 +101,7 @@ const Dashboard = () => {
   };
 
   const handleShare = async (card) => {
-    const url = `${window.location.origin}/c/${card.id}`;
+    const url = await shortenShareUrl(shareUrlFor.card(card.id)); // enlace corto con vista previa
     if (navigator.share) {
       try {
         await navigator.share({

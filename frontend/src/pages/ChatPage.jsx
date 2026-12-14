@@ -1,4 +1,5 @@
 /* eslint-disable */
+import { playSound, playIncomingMessage } from "@/lib/sounds";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { OfficialBadge } from "@/components/OfficialBadge";
 import { CommunityBadges } from "@/components/community/CommunityBadge";
@@ -13,7 +14,7 @@ import { StickerPicker, StickerMessage } from "@/components/StickerPicker";
 import { CardPicker, CardMessagePreview } from "@/components/CardPicker";
 import { ChatAttachmentMenu } from "@/components/ChatAttachmentMenu";
 import BrunoPillInput from "@/components/bruno/BrunoPillInput";
-import BrunoQuickCamera from "@/components/bruno/BrunoQuickCamera";
+import BrunoQuickCamera from "@/components/bruno/LazyBrunoQuickCamera";
 import MessageReactionsBubble from "@/components/bruno/MessageReactionsBubble";
 import CircularVideoMessage from "@/components/bruno/CircularVideoMessage";
 import BrunoAudioWaveform from "@/components/bruno/BrunoAudioWaveform";
@@ -29,6 +30,7 @@ import ChatList, { ChatAvatar, chatTitle } from "@/components/chat/ChatList";
 import NewChatModal from "@/components/chat/NewChatModal";
 import NewGroupModal from "@/components/chat/NewGroupModal";
 import GroupInfoSheet from "@/components/chat/GroupInfoSheet";
+import AddByHandleSheet from "@/components/chat/AddByHandleSheet";
 import MuteMenu, { formatMutedUntil } from "@/components/chat/MuteMenu";
 import { useMentionSuggest, MentionSuggestions, MentionText, resolverFor } from "@/components/mentions/Mentions";
 import LocationMessagePreview from "@/components/chat/LocationMessagePreview";
@@ -61,6 +63,7 @@ import {
   Clock,
   Wallet,
   ShoppingBag,
+  Mail,
 } from "lucide-react";
 import OfflineBanner from "@/components/chat/OfflineBanner";
 import ChatSearchBar from "@/components/chat/ChatSearchBar";
@@ -70,7 +73,9 @@ import PinnedBanner from "@/components/chat/PinnedBanner";
 import ShareCardToChatSheet from "@/components/chat/ShareCardToChatSheet";
 import { Pin, Forward, FileText } from "lucide-react";
 import { HiveLogo } from "@/components/hive/HiveLogo";
-import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab } from "@/lib/hive";
+import HiveMoreSheet, { ViaHiveTag } from "@/components/hive/HiveMoreSheet";
+import LocationShareSheet from "@/components/bruno/LocationShareSheet";
+import { HIVE_URL, hiveAuthorizeUrl, reserveHiveTab, sendToHiveTab, openHiveThread } from "@/lib/hive";
 import TranslateButton from "@/components/TranslateButton";
 import GroupSummaryCard from "@/components/chat/GroupSummaryCard";
 import { PollMessage, CreatePollSheet } from "@/components/chat/Poll";
@@ -153,6 +158,8 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const [replyTo, setReplyTo] = useState(null);
   const [callLoading, setCallLoading] = useState(false);
   const [hiveLoading, setHiveLoading] = useState(false);
+  const [hiveMore, setHiveMore] = useState(false);
+  const [showLocationSheet, setShowLocationSheet] = useState(false);
   // HIVE (hivemsn.com): misma conversación cuando la sincronía lo permite; si no, su bandeja con el @usuario como pista.
   const openInHive = async () => {
     setHiveLoading(true);
@@ -179,6 +186,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
   const [muteState, setMuteState] = useState({ muted: !!chat?.is_muted, until: chat?.muted_until || null });
   const [showGroupInfo, setShowGroupInfo] = useState(false);
   const [groupMembers, setGroupMembers] = useState([]);
+  const [showAddHandle, setShowAddHandle] = useState(false);
   useEffect(() => {
     if (!isGroup || !chat?.id) { setGroupMembers([]); return; }
     axios.get(`${API}/chats/${chat.id}/info`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setGroupMembers(r.data?.members || [])).catch(() => {});
@@ -298,6 +306,11 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
             if (prev.some(m => m.id === data.message.id)) return prev;
             return [...prev, data.message];
           });
+          // sonidos: tu propio mensaje confirmado = enviado; de otra persona = recibido (suave, el chat está abierto)
+          const mine = data.message.sender_id === currentUserId;
+          if (mine) { if (data.message.message_type !== "card") playSound("mensajeEnviado", { key: `sent:${data.message.id}` }); }
+          else if (data.message.message_type === "card") playSound("bcardRecibida", { key: `msg:${chat.id}` });
+          else playIncomingMessage({ chatId: chat.id, chatOpen: true });
         }
         
         if (data.type === "typing" && data.chat_id === chat.id) {
@@ -463,6 +476,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           headers: { Authorization: `Bearer ${token}` }
         });
       }
+      playSound("compartirBCard");
     } catch (error) {
       // error handled
     } finally {
@@ -545,6 +559,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
             { headers: { Authorization: `Bearer ${token}` }, timeout: 15000 }
           );
           setMessages([...messages, response.data]);
+          playSound("mensajeEnviado", { key: `sent:${response.data?.id}` });
         } catch (err) {
           if (err?.response) throw err;
           outbox.queue({ ...messageData, sender_id: currentUserId }); // network error → keep for later
@@ -690,10 +705,10 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
         ) : (
         <Link to={`/profile/${participant.id}`} className="flex-1 min-w-0">
           <h3 className="font-semibold text-sm truncate hover:text-primary transition-colors flex items-center gap-1.5" data-testid="chat-header-title">{participant.display_name || participant.username}<OfficialBadge show={!isGroup && participant.is_official} compact /><CommunityBadges badges={peerBadges} max={2} testid="chat-peer-badges" /></h3>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[10px] text-muted-foreground truncate whitespace-nowrap">
             {isTyping ? (
               <TypingDots label="escribiendo" />
-            ) : muted ? formatMutedUntil(muteState.until) : __t("En linea")}
+            ) : muted ? formatMutedUntil(muteState.until) : <><span className="text-green-500">{__t("en línea")}</span><span className="text-[#C99400] dark:text-[#F5B700]"> · {__t("ver B-Card")}</span></>}
           </p>
         </Link>
         )}
@@ -703,38 +718,29 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           <Button
             variant="ghost" size="icon"
             className="rounded-full h-9 w-9 hover:bg-[#F4B701]/15"
-            onClick={openInHive}
+            onClick={() => setHiveMore(true)}
             disabled={hiveLoading}
-            aria-label={__t("Abrir en HIVE")}
-            title={__t("Abrir en HIVE")}
+            aria-label={__t("Más en HIVE")}
+            title={__t("Más en HIVE")}
             data-testid="chat-open-hive-btn"
           >
             {hiveLoading ? <Loader2 className="w-4 h-4 animate-spin text-[#F4B701]" /> : <HiveLogo className="w-[22px] h-[22px]" />}
           </Button>
+          {isGroup && (
+            <Button variant="ghost" size="icon" className="rounded-full h-9 w-9 hover:bg-muted relative" onClick={() => setShowAddHandle(true)} aria-label={__t("Agregar al grupo por @")} title={__t("Agregar al grupo por @")} data-testid="chat-add-by-handle">
+              <span className="text-[17px] font-black leading-none text-[#FF7000]">@</span><span className="absolute right-1 bottom-1 w-3.5 h-3.5 rounded-full bg-[#FF7000] text-white text-[10px] leading-[14px] font-black">+</span>
+            </Button>
+          )}
           <Button variant="ghost" size="icon" className={`rounded-full h-9 w-9 ${showSearch ? "text-primary bg-primary/10" : "hover:bg-muted"}`} onClick={() => setShowSearch((v) => !v)} aria-label={__t("Buscar en el chat")} data-testid="chat-search-toggle">
             <Search className="w-4 h-4" />
           </Button>
           <MuteMenu chatId={chat.id} token={token} muted={muted} mutedUntil={muteState.until} onChange={handleMuteChange} autoTranslate={autoTranslate} onAutoTranslate={toggleAutoTranslate} />
-          <Button 
-            variant="ghost" size="icon" 
-            className="rounded-full h-9 w-9 hover:bg-green-500/10 hover:text-green-500"
-            onClick={() => startVideoCall("audio")}
-            disabled={callLoading}
-            aria-label={isGroup ? __t("Llamada grupal") : __t("Llamar")}
-            data-testid="start-audio-call-btn"
-          >
-            <Phone className="w-4 h-4" />
-          </Button>
-          <Button 
-            variant="ghost" size="icon" 
-            className="rounded-full h-9 w-9 hover:bg-blue-500/10 hover:text-blue-500"
-            onClick={() => startVideoCall("video")}
-            disabled={callLoading}
-            aria-label={isGroup ? __t("Videollamada grupal") : __t("Videollamada")}
-            data-testid="start-video-call-btn"
-          >
-            {callLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Video className="w-4 h-4" />}
-          </Button>
+          {/* Como en HIVE: correo · videollamada · llamada en una sola píldora */}
+          <div className="flex items-center gap-0.5 rounded-full bg-foreground/[0.07] p-0.5" data-testid="chat-actions-pill">
+            <button type="button" className="w-8 h-8 rounded-full grid place-items-center hover:bg-foreground/10" onClick={() => openHiveThread({ chatId: chat.id, token, action: "mail", api: API })} aria-label={__t("Enviar correo")} title={__t("Enviar correo")} data-testid="chat-mail-btn"><Mail className="w-4 h-4" /></button>
+            <button type="button" className="w-8 h-8 rounded-full grid place-items-center hover:bg-foreground/10" onClick={() => startVideoCall("video")} disabled={callLoading} aria-label={isGroup ? __t("Videollamada grupal") : __t("Videollamada")} data-testid="start-video-call-btn">{callLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Video className="w-4 h-4" />}</button>
+            <button type="button" className="w-8 h-8 rounded-full grid place-items-center hover:bg-foreground/10" onClick={() => startVideoCall("audio")} disabled={callLoading} aria-label={isGroup ? __t("Llamada grupal") : __t("Llamar")} data-testid="start-audio-call-btn"><Phone className="w-4 h-4" /></button>
+          </div>
         </div>
       </div>
 
@@ -746,7 +752,12 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
       {/* Group info */}
       {isGroup && (
         <GroupInfoSheet chat={chat} isOpen={showGroupInfo} onClose={() => setShowGroupInfo(false)} token={token} currentUserId={currentUserId}
-          onUpdated={(patch) => onChatUpdated?.(chat.id, patch)} onLeft={(id) => onLeftGroup?.(id)} onCall={(kind) => startVideoCall(kind)} />
+          onUpdated={(patch) => onChatUpdated?.(chat.id, patch)} onLeft={(id) => onLeftGroup?.(id)} onCall={(kind) => startVideoCall(kind)}
+          onAddByHandle={() => { setShowGroupInfo(false); setShowAddHandle(true); }} />
+      )}
+      {isGroup && (
+        <AddByHandleSheet open={showAddHandle} onClose={() => setShowAddHandle(false)} chat={chat} token={token} memberIds={[currentUserId, ...(chat.participants || []), ...groupMembers.map((m) => m.id)]}
+          onAdded={(added) => { setGroupMembers((g) => [...g, ...added.filter((a) => !g.some((x) => x.id === a.id))]); onChatUpdated?.(chat.id, { members_count: (chat.members_count || groupMembers.length) + added.length }); }} />
       )}
 
       {/* Messages */}
@@ -820,6 +831,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                             <span className="text-[9px] text-muted-foreground">
                               {formatTime(message.created_at)}
                             </span>
+                            <ViaHiveTag message={message} />
                             {isOwn && (message.is_read ? (
                               <CheckCheck className="w-3.5 h-3.5 text-muted-foreground" />
                             ) : (
@@ -987,6 +999,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
                         <span className={`text-[9px] ${isOwn ? "text-primary-foreground/60" : "text-muted-foreground"}`}>
                           {formatTime(message.created_at)}
                         </span>
+                        <ViaHiveTag message={message} className={isOwn ? "!text-primary-foreground/80" : ""} />
                         {isOwn && (
                           message.status === "pending" ? (
                             <Clock className="w-3 h-3 text-primary-foreground/70" data-testid="msg-pending-icon" />
@@ -1060,7 +1073,13 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
         onStickerPick={() => { setShowStickerPicker(true); setShowAttachMenu(false); }}
         onPollPick={() => { setShowPoll(true); setShowAttachMenu(false); }}
         onAiVoicePick={() => { setShowAiVoice(true); setShowAttachMenu(false); }}
+        onAudioPick={() => { setShowAttachMenu(false); startRecording(); }}
+        onLocationPick={chat.is_group ? undefined : () => { setShowAttachMenu(false); setShowLocationSheet(true); }}
+        onInsertText={(t) => setNewMessage((v) => (v ? `${v} ${t}` : t))}
+        chat={chat}
+        token={token}
       />
+      {!chat.is_group && <LocationShareSheet open={showLocationSheet} onClose={() => setShowLocationSheet(false)} toUserId={chat.other_participants?.[0]?.id} chatId={chat.id} peerName={chat.other_participants?.[0]?.display_name || chat.other_participants?.[0]?.username} />}
       <AiVoiceNoteSheet chatId={chat.id} token={token} isOpen={showAiVoice} onClose={() => setShowAiVoice(false)} onSent={(m) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))} />
       <CreatePollSheet chatId={chat.id} token={token} isOpen={showPoll} onClose={() => setShowPoll(false)} onCreated={(m) => setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]))} />
 
@@ -1073,6 +1092,8 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
 
       {/* Bruno Pro Camera */}
       <BrunoQuickCamera
+        surface="chat"
+        startWith="camera"
         open={showCamera}
         onClose={() => setShowCamera(false)}
         onCapture={async (file, meta) => {
@@ -1181,6 +1202,7 @@ const ChatView = ({ chat, onBack, currentUserId, ws, onNewMessage, autoCall = nu
           }
         }}
       />
+      {hiveMore && chat && <HiveMoreSheet chat={chat} token={token} onClose={() => setHiveMore(false)} otherName={chat.other_user?.name || chat.name} />}
     </div>
   );
 };
@@ -1210,6 +1232,10 @@ const ChatPage = () => {
   }, []);
   const [chats, setChats] = useState([]);
   const [selectedChat, setSelectedChat] = useState(null);
+  const chatsRef = useRef(chats);
+  chatsRef.current = chats;
+  const selectedRef = useRef(null);
+  selectedRef.current = selectedChat;
   const [loading, setLoading] = useState(true);
   const [showNewChat, setShowNewChat] = useState(false);
   const [showNewGroup, setShowNewGroup] = useState(false);
@@ -1243,6 +1269,12 @@ const ChatPage = () => {
               fetchChatsRef.current?.();
             }
             if (data.type === "new_message") {
+              // sonido para mensajes de otros chats (el chat abierto suena desde su propia vista)
+              if (data.message.sender_id !== user?.id && selectedRef.current?.id !== data.message.chat_id) {
+                const c0 = chatsRef.current?.find?.((c) => c.id === data.message.chat_id);
+                if (data.message.message_type === "card") playSound("bcardRecibida", { key: `msg:${data.message.chat_id}` });
+                else playIncomingMessage({ chatId: data.message.chat_id, isGroup: !!c0?.is_group });
+              }
               setChats(prev => {
                 if (!prev.some(c => c.id === data.message.chat_id)) { fetchChatsRef.current?.(); return prev; }
                 const updated = prev.map(c => {
@@ -1308,6 +1340,8 @@ const ChatPage = () => {
         headers: { Authorization: `Bearer ${token}` }
       });
       setChats(response.data);
+      // B-Gamer: sus chats viven en su propio espacio y se listan aparte (no se mezclan con los demás)
+      axios.get(`${API}/chats`, { params: { space: "gamer" }, headers: { Authorization: `Bearer ${token}` } }).then((r) => setGamerChats(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     } catch (error) {
       // error handled
     } finally {
@@ -1344,15 +1378,18 @@ const ChatPage = () => {
   // navigation in a transition, so right after handleBack the old chatId is still visible for one
   // render → guard with a ref so we only react to REAL URL changes (fixes "back button does nothing").
   const syncedChatIdRef = useRef(null);
+  const [gamerChats, setGamerChats] = useState([]);
+  const [space, setSpace] = useState("main");
   useEffect(() => {
     if (!chatId) { syncedChatIdRef.current = null; return; }
-    if (chats.length === 0 || syncedChatIdRef.current === chatId) return;
-    const target = chats.find(c => c.id === chatId);
+    if ((chats.length === 0 && gamerChats.length === 0) || syncedChatIdRef.current === chatId) return;
+    const target = chats.find(c => c.id === chatId) || gamerChats.find(c => c.id === chatId);
     if (target) {
       syncedChatIdRef.current = chatId;
+      if (target.space === "gamer") setSpace("gamer");
       setSelectedChat(target);
     }
-  }, [chatId, chats]);
+  }, [chatId, chats, gamerChats]);
 
   const handleSelectChat = (chat) => {
     syncedChatIdRef.current = chat.id;
@@ -1427,15 +1464,22 @@ const ChatPage = () => {
       style={{ top: "var(--app-vv-top, 0px)", height: "var(--app-vh, 100dvh)" }}
     >
       {/* Chat List - Hidden on mobile when chat is selected */}
-      <div className={`${isMobile && selectedChat ? "hidden" : "flex"} w-full md:w-96 min-w-0 border-r`}>
+      <div className={`${isMobile && selectedChat ? "hidden" : "flex"} flex-col w-full md:w-96 min-w-0 border-r`}>
+        {gamerChats.length > 0 && (
+          <div className="flex gap-1 p-2 pb-0 shrink-0" role="tablist" aria-label={__t("Espacios de chat")} data-testid="chat-spaces">
+            {[["main", __t("Chats")], ["gamer", "B-Gamer"]].map(([k, l]) => <button type="button" key={k} role="tab" aria-selected={space === k} onClick={() => setSpace(k)} className={`flex-1 h-8 rounded-full text-xs font-semibold ${space === k ? (k === "gamer" ? "bg-emerald-500 text-black" : "bg-primary text-white") : "bg-muted"}`} data-testid={`chat-space-${k}`}>{l}{k === "gamer" ? ` · ${gamerChats.length}` : ""}</button>)}
+          </div>
+        )}
+        <div className="flex-1 min-h-0 flex">
         <ChatList
-          chats={chats}
+          chats={space === "gamer" ? gamerChats : chats}
           onSelectChat={handleSelectChat}
           selectedChatId={selectedChat?.id}
           onNewChat={() => setShowNewChat(true)}
           onNewGroup={() => setShowNewGroup(true)}
           token={token}
         />
+        </div>
       </div>
 
       {/* Chat View */}

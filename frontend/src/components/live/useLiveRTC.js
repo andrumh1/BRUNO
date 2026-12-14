@@ -64,7 +64,8 @@ export function useLiveRTC({ liveId, token, role, accessCode, enabled = true }) 
         case "host_online": setHostOnline(true); break;
         case "host_offline": setHostOnline(false); break;
         case "new_comment": pushEvent({ kind: "comment", ...msg.comment }); break;
-        case "new_gift": pushEvent({ kind: "gift", id: msg.gift.id, user_name: msg.gift.sender_name, gift_type: msg.gift.gift_type, amount: msg.gift.amount, emoji: msg.gift.emoji, name: msg.gift.name, image_url: msg.gift.image_url, animation: msg.gift.animation, octo_currency: msg.gift.octo_currency, ts: Date.now() }); break;
+        case "new_gift": pushEvent({ kind: "gift", id: msg.gift.id, user_name: msg.gift.sender_name, user_id: msg.gift.sender_id, user_avatar: msg.gift.sender_avatar, gift_type: msg.gift.gift_type, amount: msg.gift.amount, emoji: msg.gift.emoji, name: msg.gift.name, image_url: msg.gift.image_url, animation: msg.gift.animation, octo_currency: msg.gift.octo_currency,
+          tier: msg.gift.tier, category: msg.gift.category, price_minor: msg.gift.price_minor, receiver_id: msg.gift.receiver_id, receiver_name: msg.gift.receiver_name, points: msg.gift.points, ts: Date.now() }); break;
         case "heart": { if (msg.hearts_count != null) setHeartsCount(Number(msg.hearts_count)); const n = Math.min(6, Number(msg.count) || 1); const ids = Array.from({ length: n }, (_, i) => `${Date.now()}-${i}-${Math.random()}`); setHearts((p) => [...p.slice(-20), ...ids.map((id) => ({ id, dx: Math.round(Math.random() * 80 - 40) }))]); setTimeout(() => setHearts((p) => p.filter((h) => !ids.includes(h.id))), 2500); break; }
         case "pinned": setPinned(msg.comment || null); break;
         case "mod_status": window.dispatchEvent(new CustomEvent("bruno:live-mod-status", { detail: { is_moderator: !!msg.is_moderator } })); break;
@@ -76,7 +77,7 @@ export function useLiveRTC({ liveId, token, role, accessCode, enabled = true }) 
         case "live_ended": setEnded(msg.reason || true); setEndedReason(msg.reason || null); if (msg.message) setEndedMessage(msg.message); break;
         case "guest_request": setGuestRequests((p) => [...p.filter((g) => g.id !== msg.user.id), msg.user]); break;
         case "guest_request_cancel": setGuestRequests((p) => p.filter((g) => g.id !== msg.user_id)); break;
-        case "guest_accepted": setGuestStatus("accepted"); setGuestRtc(msg.rtc); break;
+        case "guest_accepted": setGuestStatus("accepted"); setGuestRtc({ ...(msg.rtc || {}), mode: msg.mode || "video" }); break;
         case "guest_rejected": setGuestStatus("rejected"); break;
         case "guest_added": setGuests((p) => [...p.filter((g) => g.id !== msg.user.id), msg.user]); setGuestRequests((p) => p.filter((g) => g.id !== msg.user.id)); break;
         case "guest_removed": setGuests((p) => p.filter((g) => g.id !== msg.user_id)); break;
@@ -85,6 +86,8 @@ export function useLiveRTC({ liveId, token, role, accessCode, enabled = true }) 
         case "question": setQuestions((p) => { const rest = p.filter((q) => q.id !== msg.question.id); return [...rest, msg.question].sort((a, b) => (a.answered - b.answered) || (b.upvotes - a.upvotes)); }); break;
         default: break;
       }
+      // B-Live+: batallas, distribución, productos, invitaciones y mega regalos se escuchan en useLivePlus
+      window.dispatchEvent(new CustomEvent("bruno:live-ws", { detail: { liveId, msg } }));
     };
     const ping = setInterval(() => send({ type: "ping" }), 25000);
     return () => { closedByUs = true; clearInterval(ping); clearTimeout(retry); try { ws.close(); } catch (_) { /* ignore */ } wsRef.current = null; };
@@ -100,5 +103,5 @@ export function useLiveRTC({ liveId, token, role, accessCode, enabled = true }) 
 
   const seedEvents = useCallback((list) => setEvents((p) => { const ids = new Set(p.map((e) => e.id)); return [...list.filter((e) => !ids.has(e.id)), ...p].slice(-120); }), []);
   return { connected, hostOnline, viewerCount, events, hearts, pinned, settings, mutedIds, ended, denied, kicked, sendHeart, reconnecting: !connected && attempt > 0, heartsCount, setHeartsCount, seedEvents,
-    guestRequests, guests, guestStatus, setGuestStatus, guestRtc, setGuestRtc, poll, setPoll, questions, setQuestions, recording, setRecording, endedReason, endedMessage };
+    guestRequests, guests, setGuests, guestStatus, setGuestStatus, guestRtc, setGuestRtc, poll, setPoll, questions, setQuestions, recording, setRecording, endedReason, endedMessage };
 }

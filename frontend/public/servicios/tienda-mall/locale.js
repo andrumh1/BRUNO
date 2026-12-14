@@ -1,9 +1,10 @@
 (()=>{
-const entries=`Ver los 3 planes →|See all 3 plans →
+const entries=`Ver los 4 planes →|See all 4 plans →
 BRUNO × OVC — Tu tienda en el B-MALL de BRUNO|BRUNO × OVC — Your store in the BRUNO B-MALL
 Qué es el B-MALL|What is the B-MALL
 Quiero mi tienda|Get my store
 Plan B-Card BRUNO $30 →|BRUNO B-Card $30 plan →
+¿Tienda 3D? Plan 50 B-Mall →|3D store? Plan 50 B-Mall →
 Quiero mi tienda ↗|Get my store ↗
 Tu tienda, lista para vender.|Your store, ready to sell.
 Tu negocio dentro del B-MALL de BRUNO.|Your business inside the BRUNO B-MALL.

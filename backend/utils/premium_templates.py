@@ -1,8 +1,10 @@
 """Plantillas PREMIUM dinámicas de tarjetas BRUNO (línea aparte de las gratuitas, que no cambian ni se cobran).
-Licencia por tarjeta: US$ 3,00 (Stripe) o 300 Octo Oro; nunca Plata ni Bronce. Espejo de frontend/src/lib/premiumTemplates.js."""
+Licencia por tarjeta: línea premium US$ 3,00 / 300 Octo Oro; línea 3D US$ 5,00 / 500 Octo Oro; nunca Plata ni Bronce.
+Espejo de frontend/src/lib/premiumTemplates.js."""
 
-PRICE_USD_MINOR = 300
+PRICE_USD_MINOR = 300  # línea premium (precio base, compatibilidad)
 PRICE_OCTO_A = 300
+TIER_PRICES = {"premium": {"usd_minor": 300, "octo_a": 300}, "3d": {"usd_minor": 500, "octo_a": 500}}
 
 # id → ficha. `kind` = animación viva de BRUNO (aurora, neon, ocean, gold, cinematic, forest, snow, galaxy); `fallback` = versión fija de la misma plantilla.
 PREMIUM_TEMPLATES = {
@@ -22,8 +24,37 @@ PREMIUM_TEMPLATES = {
              "bg": {"color": "#0E1A2B", "color2": "#2A3F5F"}, "colors": {"text": "#F7FBFF", "accent": "#E6F2FF"}, "typography": {"family": "elegant", "titleSize": 3, "weight": 600, "letterSpacing": 0.5}},
     "galaxy": {"name": "Galaxia", "desc": "Estrellas que titilan y nebulosa lenta", "kind": "galaxy", "entrance": "zoom", "decor": "sparkles",
                "bg": {"color": "#05030F", "color2": "#1A0B3D"}, "colors": {"text": "#F3EEFF", "accent": "#B388FF"}, "typography": {"family": "creative", "titleSize": 3, "weight": 800, "letterSpacing": -0.5}},
+    # ── línea 3D (US$ 5): profundidad real, cámara que responde al dedo/giroscopio y movimiento continuo ──
+    "prism": {"name": "Prisma 3D", "desc": "Cristales facetados girando en el espacio", "kind": "prism", "entrance": "zoom", "decor": "glow", "tier": "3d",
+              "bg": {"color": "#08060F", "color2": "#1C1240"}, "colors": {"text": "#FFFFFF", "accent": "#9EE7FF"}, "typography": {"family": "modern", "titleSize": 3, "weight": 800, "letterSpacing": -0.5}},
+    "warp": {"name": "Hiperespacio", "desc": "Túnel de estrellas a toda velocidad", "kind": "warp", "entrance": "zoom", "decor": "glow", "tier": "3d",
+             "bg": {"color": "#02030A", "color2": "#0B1638"}, "colors": {"text": "#F4F8FF", "accent": "#7AA8FF"}, "typography": {"family": "display", "bodyFamily": "minimal", "titleSize": 3, "weight": 600, "letterSpacing": 1}},
+    "synthwave": {"name": "Synthwave", "desc": "Horizonte retro con montañas de neón en 3D", "kind": "synthwave", "entrance": "rise", "decor": "frame", "tier": "3d",
+                  "bg": {"color": "#12002B", "color2": "#3A0B4F"}, "colors": {"text": "#FFF3FD", "accent": "#FF4FD8"}, "typography": {"family": "creative", "titleSize": 3, "weight": 800, "letterSpacing": 0.5}},
+    "orbit": {"name": "Órbita", "desc": "Planetas de cristal girando alrededor de tu foto", "kind": "orbit", "entrance": "zoom", "decor": "glow", "tier": "3d",
+              "bg": {"color": "#050812", "color2": "#132447"}, "colors": {"text": "#F2F6FF", "accent": "#FFB347"}, "typography": {"family": "modern", "titleSize": 3, "weight": 700, "letterSpacing": 0}},
+    "hologram": {"name": "Holograma", "desc": "Globo holográfico, escaneo y destellos", "kind": "hologram", "entrance": "flicker", "decor": "frame", "tier": "3d",
+                 "bg": {"color": "#001418", "color2": "#00303A"}, "colors": {"text": "#E9FFFF", "accent": "#2EF2E0"}, "typography": {"family": "minimal", "titleSize": 2, "weight": 700, "letterSpacing": 1}},
+    "lava": {"name": "Lava líquida", "desc": "Gotas de luz que se funden y separan", "kind": "lava", "entrance": "wave", "decor": "glow", "tier": "3d",
+             "bg": {"color": "#1A0303", "color2": "#3D0A06"}, "colors": {"text": "#FFF4EC", "accent": "#FF7A1A"}, "typography": {"family": "elegant", "titleSize": 3, "weight": 700, "letterSpacing": 0}},
+    "cubes": {"name": "Cubos", "desc": "Cubos de cristal flotando y girando en 3D", "kind": "cubes", "entrance": "rise", "decor": "sparkles", "tier": "3d",
+              "bg": {"color": "#0B0B14", "color2": "#1E2142"}, "colors": {"text": "#FFFFFF", "accent": "#7CFFB2"}, "typography": {"family": "modern", "titleSize": 3, "weight": 800, "letterSpacing": -0.3}},
+    "silk": {"name": "Seda", "desc": "Cintas de seda que ondulan con profundidad", "kind": "silk", "entrance": "fade", "decor": "glow", "tier": "3d",
+             "bg": {"color": "#140812", "color2": "#3B1530"}, "colors": {"text": "#FFF5FA", "accent": "#FFB3D9"}, "typography": {"family": "elegant", "titleSize": 3, "weight": 600, "letterSpacing": 0.5}},
 }
 PREMIUM_IDS = tuple(PREMIUM_TEMPLATES.keys())
+
+
+def tier_of(template_id) -> str:
+    return (PREMIUM_TEMPLATES.get(str(template_id or "").lower()) or {}).get("tier", "premium")
+
+
+def usd_minor_of(template_id) -> int:
+    return TIER_PRICES[tier_of(template_id)]["usd_minor"]
+
+
+def octo_a_of(template_id) -> int:
+    return TIER_PRICES[tier_of(template_id)]["octo_a"]
 FALLBACK_PRESET = "glass"  # la versión fija conserva la paleta de la premium (ver static_fallback)
 
 # Límites de rendimiento (obligatorios): video de fondo corto y comprimido; galería con videos cortos cargados al llegar a ella.

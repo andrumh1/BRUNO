@@ -1,8 +1,9 @@
 /* MALL · vista general tipo centro comercial: directorio de tiendas, zona de comidas, destacados y publicaciones con filtros. Pestaña PIUP intacta. */
 import React, { useState, useEffect, useCallback } from "react";
+import MallEventsBoard from "@/components/mall/MallEventsBoard";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Search, Filter, Plus, ShoppingCart, Package, ChevronRight, Store, UtensilsCrossed, BadgeCheck, Grid3X3, List, X } from "lucide-react";
+import { ArrowLeft, Search, Filter, Plus, ShoppingCart, Package, ChevronRight, Store, UtensilsCrossed, BadgeCheck, Grid3X3, List, X, Box } from "lucide-react";
 import { useLiveSuggest, SuggestDropdown } from "@/components/search/SuggestDropdown";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -17,16 +18,26 @@ import { PiupTab, PiupCommunitySections } from "@/components/mall/MallPiupSectio
 import { MALL_TYPES } from "@/components/mall/mallCatalog";
 import { ServicePromoBubble } from "@/components/bruno/ServicePromoBubble";
 import { MallBuilding, useMallBuilding } from "@/components/mall/MallBuilding";
+import CreateChooserSheet from "@/components/mall/CreateChooserSheet";
+import { useDiscoverShelves, DiscoverProvider, ShelfSlot, withShelves } from "@/components/discover/FeedShelves";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 const MallPage = () => {
+  const discover = useDiscoverShelves("mall");
+  return <DiscoverProvider value={discover}><MallPageInner /></DiscoverProvider>;
+};
+
+const MallPageInner = () => {
   const navigate = useNavigate();
   const { user, token } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get("tab") === "piup" ? "piup" : "mall";
   const setTab = (t) => { const next = new URLSearchParams(searchParams); if (t === "piup") next.set("tab", "piup"); else next.delete("tab"); setSearchParams(next); };
   const [home, setHome] = useState(null);
+  // «+»: primero pregunta qué crear (producto suelto o tienda; con tienda: dentro o fuera de ella)
+  const [chooser, setChooser] = useState(() => searchParams.get("chooser") === "1");
+  const closeChooser = () => { setChooser(false); if (searchParams.get("chooser")) { const n = new URLSearchParams(searchParams); n.delete("chooser"); setSearchParams(n, { replace: true }); } };
   const [products, setProducts] = useState([]);
   const [matchedStores, setMatchedStores] = useState([]);
   const [piupOfficial, setPiupOfficial] = useState([]);
@@ -51,7 +62,7 @@ const MallPage = () => {
   const H = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
   const filtering = !!(searchQuery || filters.category || filters.type || filters.store || filters.location || filters.minPrice || filters.maxPrice || filters.condition || filters.period);
 
-  useEffect(() => { axios.get(`${API}/marketplace/categories`).then((r) => setCategories(r.data)).catch(() => {}); axios.get(`${API}/mall/home`).then((r) => setHome(r.data)).catch(() => setHome({ stores: [], featured: [], counts: {} })); }, []);
+  useEffect(() => { axios.get(`${API}/marketplace/categories`).then((r) => setCategories(Array.isArray(r.data) ? r.data : r.data?.categories || [])).catch(() => {}); axios.get(`${API}/mall/home`).then((r) => setHome(r.data)).catch(() => setHome({ stores: [], featured: [], counts: {} })); }, []);
   useEffect(() => { if (tab !== "piup" || piupCatalog) return; axios.get(`${API}/piup/catalog`).then((r) => setPiupCatalog(r.data)).catch(() => setPiupCatalog({ products: [], categories: [] })); }, [tab, piupCatalog]);
   useEffect(() => { axios.get(`${API}/store/plans`).then((r) => setSubscriptions(r.data || [])).catch(() => {}); }, []);
   useEffect(() => { if (!token) return; axios.get(`${API}/marketplace/cart`, H).then((r) => setCartCount(r.data.items?.length || 0)).catch(() => {}); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -92,6 +103,7 @@ const MallPage = () => {
           <div className="flex items-center gap-3">
             <Link to="/feed"><Button variant="ghost" size="icon" className="rounded-full"><ArrowLeft className="w-5 h-5" /></Button></Link>
             <h1 className="text-xl font-bold flex-1 min-w-0 truncate flex items-center gap-2" data-testid="mall-title"><BrunoHeaderMark />B-MALL</h1>
+            <Button variant="ghost" size="sm" className="rounded-full px-2 shrink-0" onClick={() => { try { localStorage.setItem("bruno_mall_mode", "3d"); } catch { /* ignore */ } navigate("/mall?view=3d"); }} data-testid="mall-open-3d" aria-label={__t("Mall 3D")}><Box className="w-4 h-4 mr-1" />3D</Button>
             <ServicePromoBubble variant="icon" plan="B" from="/mall" />
             {user && (<>
               <Link to="/mall/my-stores" className="shrink-0"><Button variant="ghost" size="sm" className="whitespace-nowrap px-2" data-testid="mall-my-stores-link"><Store className="w-4 h-4 mr-1" />{__t("Mis tiendas")}</Button></Link>
@@ -110,9 +122,15 @@ const MallPage = () => {
             <Button variant="outline" size="icon" onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}>{viewMode === "grid" ? <List className="w-4 h-4" /> : <Grid3X3 className="w-4 h-4" />}</Button>
           </div>
         </div>
-        <div className="px-4 pt-2 flex gap-1 p-1 mx-4 mt-1 rounded-full bg-muted w-fit" data-testid="marketplace-tabs">
-          <button onClick={() => setTab("mall")} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors ${tab === "mall" ? "bg-background shadow text-foreground" : "text-muted-foreground"}`} data-testid="mall-tab-community">B-MALL</button>
-          <button onClick={() => setTab("piup")} className={`px-4 h-8 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${tab === "piup" ? "bg-orange-500 text-white shadow" : "text-muted-foreground"}`} data-testid="mall-tab-piup"><BadgeCheck className="w-3.5 h-3.5" />PIUP</button>
+        {/* Mismo selector que en el B-Mall 3D: burbuja de vidrio centrada; tocar «B-Mall 3D» cambia el entorno */}
+        <div className="flex justify-center mt-2">
+          <div className="relative flex gap-1 p-1 rounded-full border border-white/40 dark:border-white/15 bg-gradient-to-b from-white/70 to-white/30 dark:from-white/15 dark:to-white/5 backdrop-blur-xl shadow-[0_10px_28px_rgba(0,0,0,.18),inset_0_1px_0_rgba(255,255,255,.55)] overflow-hidden" role="tablist" data-testid="marketplace-tabs">
+            <span aria-hidden className="pointer-events-none absolute inset-x-3 top-0 h-1/2 rounded-full bg-gradient-to-b from-white/50 to-transparent dark:from-white/15" />
+            <button role="tab" aria-selected={false} onClick={() => { try { localStorage.setItem("bruno_mall_mode", "3d"); } catch { /* ignore */ } navigate("/mall?view=3d"); }} className="relative inline-flex items-center justify-center whitespace-nowrap px-4 h-9 rounded-full text-[13px] font-bold leading-none text-[#24170d] dark:text-white" data-testid="mall-tab-3d">B-Mall 3D</button>
+            <button role="tab" aria-selected={tab === "mall"} onClick={() => setTab("mall")} className={`relative inline-flex items-center justify-center whitespace-nowrap px-4 h-9 rounded-full text-[13px] font-bold leading-none transition-colors ${tab === "mall" ? "bg-[#FF7000] text-white shadow" : "text-[#24170d] dark:text-white"}`} data-testid="mall-tab-community">B-Mall 2D</button>
+            {/* PIUP ya no es pestaña: es una tienda oficial dentro de todos los malls (tarjeta PIUP y piso de entrada en 3D) */}
+            {tab === "piup" && <button role="tab" aria-selected onClick={() => setTab("piup")} className="relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-4 h-9 rounded-full text-[13px] font-bold leading-none bg-[#FF7000] text-white shadow" data-testid="mall-tab-piup"><BadgeCheck className="w-3.5 h-3.5" />PIUP</button>}
+          </div>
         </div>
         {tab === "mall" && (
           <div className="overflow-x-auto px-4 py-2 border-t mt-2">
@@ -134,10 +152,12 @@ const MallPage = () => {
 
         {tab === "mall" && !filtering && (
           <div className="flex items-center gap-1 p-1 rounded-full bg-muted w-fit" data-testid="mall-view-toggle">
+            <button onClick={() => { try { localStorage.setItem("bruno_mall_mode", "3d"); } catch { /* ignore */ } navigate("/mall?view=3d"); }} className="px-3 h-8 rounded-full text-xs font-semibold text-muted-foreground" data-testid="mall-view-3d">{__t("Mall 3D")}</button>
             <button onClick={() => switchMallView("floors")} className={`px-3 h-8 rounded-full text-xs font-semibold ${mallView === "floors" ? "bg-background shadow" : "text-muted-foreground"}`} data-testid="mall-view-floors">{__t("Por pisos")}</button>
             <button onClick={() => switchMallView("list")} className={`px-3 h-8 rounded-full text-xs font-semibold ${mallView === "list" ? "bg-background shadow" : "text-muted-foreground"}`} data-testid="mall-view-list">{__t("Lista")}</button>
           </div>
         )}
+        {tab === "mall" && !filtering && <MallEventsBoard />}
         {tab === "mall" && !filtering && mallView === "floors" && (
           <>
             <MallBuilding building={building} />
@@ -180,6 +200,7 @@ const MallPage = () => {
           </>
         )}
 
+        {tab === "mall" && !filtering && <ShelfSlot slot={2} />}
         {tab === "mall" && filtering && matchedStores.length > 0 && (
           <section data-testid="mall-matched-stores">
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{__t("Tiendas")}</p>
@@ -201,11 +222,11 @@ const MallPage = () => {
                 <Package className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-xl font-bold mb-2">{__t("No hay publicaciones")}</h3>
                 <p className="text-muted-foreground mb-6">{searchQuery ? `${__t("Sin resultados para")} "${searchQuery}"` : __t("Sé el primero en publicar")}</p>
-                {user && <Link to="/mall/new"><Button><Plus className="w-4 h-4 mr-2" />{__t("Publicar")}</Button></Link>}
+                {user && <Button onClick={() => setChooser(true)}><Plus className="w-4 h-4 mr-2" />{__t("Publicar")}</Button>}
               </div>
             ) : (
               <div className={viewMode === "grid" ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" : "grid grid-cols-1 sm:grid-cols-2 gap-4"}>
-                {products.map((p) => <MallCard key={p.id} product={p} saved={favorites.has(p.id)} onToggleSave={toggleFavorite} size={viewMode === "grid" ? "grid" : "large"} />)}
+                {withShelves(products, (p) => <MallCard product={p} saved={favorites.has(p.id)} onToggleSave={toggleFavorite} size={viewMode === "grid" ? "grid" : "large"} />, { first: 8, every: 12, enabled: !filtering, slotClassName: "col-span-full min-w-0" })}
               </div>
             )}
           </section>
@@ -213,8 +234,9 @@ const MallPage = () => {
       </div>
 
       {user && tab === "mall" && (
-        <Link to="/mall/new"><Button className="fixed bottom-24 right-5 w-14 h-14 rounded-full shadow-lg bg-primary hover:bg-primary/90 z-40" size="icon" data-testid="mall-publish-fab"><Plus className="w-6 h-6" /></Button></Link>
+        <Button onClick={() => setChooser(true)} className="fixed bottom-24 right-5 w-14 h-14 rounded-full shadow-lg bg-primary hover:bg-primary/90 z-40" size="icon" data-testid="mall-publish-fab" aria-label={__t("Crear")}><Plus className="w-6 h-6" /></Button>
       )}
+      {user && <CreateChooserSheet open={chooser} onClose={closeChooser} token={token} />}
     </div>
   );
 };

@@ -19,7 +19,7 @@ const Bars = ({ data, height = 130 }) => {
   );
 };
 
-const NETWORK_COLORS = { instagram: "#E1306C", facebook: "#1877F2", whatsapp: "#25D366", telegram: "#229ED9", x: "#111111", linkedin: "#0A66C2", tiktok: "#010101", snapchat: "#FFFC00", bruno: "#ff6a00", qr: "#474747", web: "#7a7674" };
+const NETWORK_COLORS = { instagram: "#E1306C", facebook: "#1877F2", whatsapp: "#25D366", telegram: "#229ED9", x: "#111111", linkedin: "#0A66C2", tiktok: "#010101", snapchat: "#FFFC00", bruno: "#ff7000", qr: "#333333", web: "#7a7674" };
 
 /* Panel de escaneos de imágenes compartidas (por día y por red). */
 export default function ScanStatsPanel({ token }) {
@@ -52,7 +52,7 @@ export default function ScanStatsPanel({ token }) {
             {nets.map(([n, c]) => (
               <div key={n} className="flex items-center gap-2 text-xs">
                 <span className="w-20 shrink-0 font-medium capitalize">{n === "qr" ? __t("Cámara/QR") : n === "x" ? "X" : n}</span>
-                <div className="flex-1 h-2.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(c / total) * 100}%`, backgroundColor: NETWORK_COLORS[n] || "#ff6a00" }} /></div>
+                <div className="flex-1 h-2.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(c / total) * 100}%`, backgroundColor: NETWORK_COLORS[n] || "#ff7000" }} /></div>
                 <span className="w-12 text-right tabular-nums text-muted-foreground">{c} · {Math.round((c / total) * 100)}%</span>
               </div>
             ))}

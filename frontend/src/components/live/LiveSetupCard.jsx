@@ -88,7 +88,7 @@ export default function LiveSetupCard({ form, setForm, categories, videoRef, onS
                 <select value={form.ticket_currency} onChange={(e) => set("ticket_currency")(e.target.value)} className="h-10 rounded-xl bg-foreground/[0.06] px-2 text-sm" data-testid="live-ticket-currency">{CURRENCIES.map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}</select>
               </div>
             )}
-            {paid && <p className="text-[11px] text-muted-foreground">El comprador ve precio y total antes de pagar. BRUNO retiene su comisión sobre el importe base; el resto queda en tu saldo de creador. Si el live se cancela o no llega a empezar, las entradas se reembolsan.</p>}
+            {paid && <p className="text-[11px] text-muted-foreground">{__t("El comprador ve precio y total antes de pagar. BRUNO retiene su comisión sobre el importe base; el resto queda en tu saldo de creador. Si el live se cancela o no llega a empezar, las entradas se reembolsan.")}</p>}
             <Toggle icon={ShieldCheck} label={__t("Protección anti-captura")} hint={__t("marca de agua · bloqueo de capturas (app nativa)")} value={form.anti_capture} onChange={set("anti_capture")} testid="live-anticapture-toggle" />
           </div>
         )}

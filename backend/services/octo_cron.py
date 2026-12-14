@@ -108,6 +108,10 @@ async def close_week(week: Optional[str] = None, force: bool = False) -> dict:
         prize = int(prizes[it["rank"] - 1])
         if prize <= 0 or not wr.get("enabled", True):
             continue
+        from services import octo_goals as OG  # noqa: PLC0415
+        if not await OG.is_active(it["id"], cfg):
+            winners.append({**it, "prize": prize, "credited": False, "reason": "octo_inactive"})
+            continue
         ok = await O.credit(it["id"], cur, prize, idem=f"weekly_prize:{wk}:{it['rank']}", kind="earn", event="weekly_prize", ref={"week": wk, "rank": it["rank"], "score": it["score"], "board": board["board"]},
                             note=f"Premio ranking semanal {wk} · puesto {it['rank']}")
         winners.append({**it, "prize": prize, "credited": ok})

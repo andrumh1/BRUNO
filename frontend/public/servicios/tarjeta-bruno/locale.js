@@ -1,5 +1,5 @@
 (()=>{
-const entries=`Ver los 3 planes →|See all 3 plans →
+const entries=`Ver los 4 planes →|See all 4 plans →
 01 / PAGAS|01 / YOU PAY
 Un solo pago seguro.|One secure payment.
 Eliges tu plan y pagas US$30 con Stripe (o Wompi en Colombia). Sin pago confirmado no se abre ningún formulario ni se realiza trabajo.|You choose your plan and pay US$30 with Stripe (or Wompi in Colombia). Without a confirmed payment no form opens and no work starts.

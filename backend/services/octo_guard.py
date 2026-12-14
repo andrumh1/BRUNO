@@ -23,6 +23,7 @@ GUARD_DEFAULTS = {
     "single_max": {"A": 50_000, "B": 200_000, "C": 500_000},     # tope por operación (A: 50.000 Oro = US$500)
     "pattern_multiplier": 10, "pattern_min_history": 3, "pattern_floor": {"A": 5_000, "B": 20_000, "C": 50_000},
     "new_recipient_max": {"A": 20_000, "B": 100_000, "C": 200_000},  # primer envío a un @ nuevo
+    "confirm_over": {"A": 1_000, "B": 2_000, "C": 5_000},          # desde este monto la transferencia pide la contraseña (A: 1.000 Oro = US$10)
 }
 
 

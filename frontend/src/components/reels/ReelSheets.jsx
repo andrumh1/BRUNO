@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+import { ListSkeleton } from "@/components/bruno/Skeletons";
 import TranslateButton from "@/components/TranslateButton";
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -11,7 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { normalizeReel } from "./useReelsFeed";
 import ShareImageSheet from "@/components/bruno/ShareImageSheet";
-import { renderReelCover, shareBlob } from "@/lib/cardShareImage";
+const shareLib = () => import("@/lib/cardShareImage"); // se descarga al compartir
 import { canWatermarkInBrowser, watermarkVideo } from "@/lib/videoWatermark";
 import { getCustomSeal } from "@/lib/shareHistory";
 import { t as __t } from "@/contexts/LanguageContext";
@@ -89,7 +90,7 @@ export function ReelLikersSheet({ reel, token, onClose, onFollow }) {
   return (
     <BottomSheet open={!!reel} onClose={onClose} title={data ? `${data.total} me gusta` : "Me gusta"} testid="reel-likers-sheet" height="60vh">
       <div className="flex-1 overflow-y-auto px-3 pb-4">
-        {!data ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+        {!data ? <ListSkeleton rows={5} />
           : data.users.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10" data-testid="reel-likers-empty">{__t("Sé el primero en dar me gusta")}</p>
           : data.users.map((u) => (
             <div key={u.id} className="flex items-center gap-3 py-2" data-testid={`reel-liker-${u.id}`}>
@@ -246,6 +247,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
   const shareText = `${(reel.content || "Mira este reel").slice(0, 80)} · vía BRUNO`;
   const renderCover = async ({ bgColor, phrase, withRef }) => {
     const link = withRef ? withRef(url) : url;
+    const { renderReelCover } = await shareLib();
     const blob = await renderReelCover(reel, { url: link, phrase, bgColor });
     return { blob, name: `bruno-reel-${reel.id.slice(0, 8)}.png`, text: shareText, link, label: reel.content || "Reel", targetId: reel.id };
   };
@@ -253,6 +255,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
     if (dl) return;
     setDl(0);
     try {
+      const { shareBlob } = await shareLib();
       const { data } = await axios.get(`${API}/reels/${reel.id}/download`, { params: { seal: getCustomSeal() || undefined } });
       if (data.watermarked) {
         const r = await fetch(data.url); const blob = await r.blob();
@@ -270,17 +273,17 @@ export function ReelShareSheet({ reel, token, onClose }) {
   };
   const ext = (href) => () => { window.open(href, "_blank", "noopener"); onClose(); };
   const opts = [
-    { id: "native", label: __t("Compartir…"), Icon: Share2, run: native, color: "#ff6a00" },
-    { id: "copy", label: __t("Copiar link"), Icon: Link2, run: copy, color: "#474747" },
+    { id: "native", label: __t("Compartir…"), Icon: Share2, run: native, color: "#ff7000" },
+    { id: "copy", label: __t("Copiar link"), Icon: Link2, run: copy, color: "#333333" },
     { id: "wa", label: "WhatsApp", Icon: MessageSquare, run: ext(`https://wa.me/?text=${encodeURIComponent(`${shareText} ${url}`)}`), color: "#25D366" },
     { id: "tg", label: __t("Telegram"), Icon: Send, run: ext(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#229ED9" },
     { id: "x", label: "X", Icon: X, run: ext(`https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`), color: "#111111" },
     { id: "fb", label: __t("Facebook"), Icon: Layers, run: ext(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`), color: "#1877F2" },
-    { id: "hive", label: "HIVE", Icon: Hexagon, run: () => { navigator.clipboard?.writeText(url).catch(() => {}); window.open(`${HIVE_SHARE_URL}${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer"); }, color: "#ff6a00" },
+    { id: "hive", label: "HIVE", Icon: Hexagon, run: () => { navigator.clipboard?.writeText(url).catch(() => {}); window.open(`${HIVE_SHARE_URL}${encodeURIComponent(url)}&text=${encodeURIComponent(shareText)}`, "_blank", "noopener,noreferrer"); }, color: "#ff7000" },
     { id: "mail", label: __t("Correo"), Icon: Flag, run: ext(`mailto:?subject=${encodeURIComponent("Reel en BRUNO")}&body=${encodeURIComponent(`${shareText}\n${url}`)}`), color: "#7a7674" },
     { id: "sms", label: "SMS", Icon: MessageSquare, run: ext(`sms:?&body=${encodeURIComponent(`${shareText} ${url}`)}`), color: "#34C759" },
     { id: "image", label: __t("Portada IG"), Icon: ImageIcon, run: () => setImgSheet(true), color: "#E1306C" },
-    ...(reel.video_url ? [{ id: "download", label: dl == null ? "Video + sello" : `${dl}%`, Icon: Download, run: downloadWithSeal, color: "#474747" }] : []),
+    ...(reel.video_url ? [{ id: "download", label: dl == null ? "Video + sello" : `${dl}%`, Icon: Download, run: downloadWithSeal, color: "#333333" }] : []),
   ];
   return (
     <BottomSheet open onClose={onClose} title={__t("Enviar a")} testid="reel-share-sheet" height="auto">
@@ -308,7 +311,7 @@ export function ReelShareSheet({ reel, token, onClose }) {
       <div className="px-5 pt-1 pb-2 flex items-center gap-2 text-[11px] text-muted-foreground" data-testid="reel-share-brand">
         <img src="/brand/icon-orange.png" alt="" className="h-4 w-auto" /> {__t("Compartir rápido · el enlace lleva el sello BRUNO")}
       </div>
-      <ShareImageSheet open={imgSheet} onClose={() => setImgSheet(false)} title={__t("Portada del reel")} defaultColor="#474747" defaultPhrase={reel.content || ""} formats={["story"]} render={renderCover} kind="reel" />
+      <ShareImageSheet open={imgSheet} onClose={() => setImgSheet(false)} title={__t("Portada del reel")} defaultColor="#333333" defaultPhrase={reel.content || ""} formats={["story"]} render={renderCover} kind="reel" />
       <div className="grid grid-cols-4 gap-2 px-4 pb-6" data-testid="reel-share-quick">
         {opts.map((o) => (
           <button key={o.id} onClick={o.run} className="flex flex-col items-center gap-1.5 rounded-2xl p-2 active:scale-95 transition-transform hover:bg-foreground/[0.04]" data-testid={`reel-share-${o.id}`}>
@@ -372,7 +375,7 @@ export function ReelHistorySheet({ open, token, onClose, onPick }) {
         </div>
       )}
       {!token ? <p className="text-center text-sm text-muted-foreground py-10">{__t("Inicia sesión para ver tu historial")}</p>
-        : loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+        : loading ? <ListSkeleton rows={5} />
         : items.length === 0 ? <div className="flex flex-col items-center py-12 text-muted-foreground" data-testid="reel-history-empty"><Clock className="w-8 h-8 mb-2" /><p className="text-sm">{retention && retention.enabled === false ? __t("El historial está desactivado en Configuración") : __t("Aún no has visto reels")}</p></div>
         : (
           <div className="grid grid-cols-3 gap-1.5 px-3 pb-4 overflow-y-auto">
@@ -458,7 +461,7 @@ export function ReelRemixesSheet({ sourceId, token, onClose, onPick }) {
   }, [sourceId]);
   return (
     <BottomSheet open={!!sourceId} onClose={onClose} title={__t("Remixes")} testid="reel-remixes-sheet" height="62vh">
-      {loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+      {loading ? <ListSkeleton rows={5} />
         : items.length === 0 ? <p className="text-center text-sm text-muted-foreground py-10">{__t("Aún no hay dúos ni stitches")}</p>
         : (
           <div className="grid grid-cols-3 gap-1.5 px-3 pb-4 overflow-y-auto">
@@ -499,7 +502,7 @@ export function ReelSoundSheet({ reel, token, onClose, onPick }) {
   const sound = data?.sound;
   return (
     <BottomSheet open onClose={onClose} title={__t("Sonido")} testid="reel-sound-sheet" height="70vh">
-      {loading ? <div className="grid place-items-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div> : (
+      {loading ? <ListSkeleton rows={5} /> : (
         <div className="flex-1 overflow-y-auto">
           <div className="px-4 pb-3 flex items-center gap-3">
             <button onClick={togglePreview} className={`w-16 h-16 rounded-2xl bg-zinc-900 grid place-items-center overflow-hidden reel-disc shrink-0 relative ${playing ? "" : "[animation-play-state:paused]"}`} data-testid="reel-sound-preview-btn" aria-label={playing ? __t("Pausar") : __t("Escuchar")}>

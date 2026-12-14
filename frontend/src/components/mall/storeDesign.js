@@ -2,7 +2,7 @@
 import { DEFAULT_DESIGN, applyPreset, deepMerge, sanitizeDesign, PRESETS } from "@/lib/cardDesign";
 import { STORE_KIND_LABELS } from "./mallCatalog";
 
-export const DEFAULT_STORE_DESIGN = { preset: "modern", accent: "#FF6A00" };
+export const DEFAULT_STORE_DESIGN = { preset: "modern", accent: "#FF7000" };
 
 /** Resuelve el diseño de tarjeta a partir de {preset, accent} de la tienda. */
 export const storeDesign = (store) => {

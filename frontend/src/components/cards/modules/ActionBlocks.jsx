@@ -2,7 +2,7 @@ import React from "react";
 import { Phone, Mail, Globe, MessageCircle, MessageSquare, ExternalLink } from "lucide-react";
 import { socialMediaConfig } from "@/components/SocialLinkButton";
 import { Surface, SectionTitle } from "./Surface";
-import { buttonStyle, buttonSizeClass, rgba } from "@/lib/cardDesign";
+import { justifyFor, buttonStyle, buttonSizeClass, rgba } from "@/lib/cardDesign";
 import { useCardT } from "@/lib/cardLabels";
 import { t as __t } from "@/contexts/LanguageContext";
 import { ensureHttp, socialHref, isExternal, digits as clean } from "@/lib/cardLinks";
@@ -28,10 +28,9 @@ export const ActionButton = ({ design, href, label, Icon, primary, full, testId,
 export const ContactBlock = ({ data, design }) => {
   const actions = contactActions(data.contact_info);
   if (!actions.length) return null;
-  const center = design.layout.align === "center";
   return (
     <div data-testid="card-contact-block">
-      <div className={`flex flex-wrap gap-2.5 ${center ? "justify-center" : ""}`}>
+      <div className={`flex flex-wrap gap-2.5 ${justifyFor(design, "contact")}`}>
         {actions.map((a, i) => <ActionButton key={a.id} design={design} href={a.href} label={a.label} Icon={a.Icon} primary={i === 0} testId={`card-action-${a.id}`} />)}
       </div>
     </div>
@@ -49,7 +48,7 @@ export const SocialBlock = ({ data, design }) => {
   if (!links.length) return null;
   const style = design.socialStyle;
   const t = design.colors.text;
-  const center = design.layout.align === "center";
+  const jc = justifyFor(design, "social");
   const item = (l) => socialMediaConfig[l.type] || socialMediaConfig.custom;
   const circleStyle = (l) => {
     const { color } = item(l);
@@ -63,9 +62,9 @@ export const SocialBlock = ({ data, design }) => {
     <a key={`${l.type}-${i}`} {...linkProps(l)} title={l.label || item(l).label} className={`${size} rounded-full flex items-center justify-center hover:scale-110 transition-transform`} style={circleStyle(l)} data-testid={`card-social-${l.type}-${i}`}><Icon className="w-[45%] h-[45%]" /></a>
   ); };
   if (style === "buttons") return <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" data-testid="card-social-block">{links.map((l, i) => { const { icon: Icon } = item(l); return <ActionButton key={i} design={design} href={socialHref(l)} label={l.label || item(l).label} Icon={Icon} full testId={`card-social-${l.type}-${i}`} />; })}</div>;
-  if (style === "iconsNames") return <div className={`flex flex-wrap gap-2 ${center ? "justify-center" : ""}`} data-testid="card-social-block">{links.map((l, i) => { const { icon: Icon } = item(l); return <a key={i} {...linkProps(l)} className="inline-flex items-center gap-2 px-3 h-9 text-xs font-semibold hover:scale-[1.03] transition-transform" style={{ ...buttonStyle(design), borderRadius: design.buttons.radius }} data-testid={`card-social-${l.type}-${i}`}><Icon className="w-4 h-4" />{l.label || item(l).label}</a>; })}</div>;
+  if (style === "iconsNames") return <div className={`flex flex-wrap gap-2 ${jc}`} data-testid="card-social-block">{links.map((l, i) => { const { icon: Icon } = item(l); return <a key={i} {...linkProps(l)} className="inline-flex items-center gap-2 px-3 h-9 text-xs font-semibold hover:scale-[1.03] transition-transform" style={{ ...buttonStyle(design), borderRadius: design.buttons.radius }} data-testid={`card-social-${l.type}-${i}`}><Icon className="w-4 h-4" />{l.label || item(l).label}</a>; })}</div>;
   if (style === "bar") return <Surface design={design} className="px-3 py-2.5" data-testid="card-social-block"><div className="flex items-center justify-around gap-2">{links.map((l, i) => circle(l, i, "w-10 h-10"))}</div></Surface>;
-  return <div className={`flex flex-wrap gap-3 ${center ? "justify-center" : ""}`} data-testid="card-social-block">{links.map((l, i) => circle(l, i, style === "bubbles" ? "w-14 h-14" : "w-11 h-11"))}</div>;
+  return <div className={`flex flex-wrap gap-3 ${jc}`} data-testid="card-social-block">{links.map((l, i) => circle(l, i, style === "bubbles" ? "w-14 h-14" : "w-11 h-11"))}</div>;
 };
 
 export { SectionTitle };

@@ -10,6 +10,7 @@ import { useStoryActivity } from "@/contexts/StoryActivityContext";
 import { ArrowLeft, Send, Plus, Search, Mic, Image as ImageIcon, Users, BellOff, MessageCircle, Phone, UserPlus } from "lucide-react";
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { HiveChatShortcut } from "@/components/hive/HiveChatShortcut";
+import { HiveSyncChip } from "@/components/hive/HiveSyncChip";
 
 export const chatTitle = (chat) => {
   if (chat?.is_group) return chat.name || "Grupo";
@@ -79,7 +80,10 @@ const ChatList = ({ chats, onSelectChat, selectedChatId, onNewChat, onNewGroup, 
             <Link to="/feed">
               <Button variant="ghost" size="icon" className="rounded-full h-9 w-9"><ArrowLeft className="w-5 h-5" /></Button>
             </Link>
-            <h2 className="text-xl font-bold tracking-tight">{__t("Mensajes")}</h2>
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold tracking-tight">{__t("Mensajes")}</h2>
+              <HiveSyncChip />
+            </div>
           </div>
           <div className="relative flex items-center gap-2">
             <HiveChatShortcut token={token} />

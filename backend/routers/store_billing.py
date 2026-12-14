@@ -55,7 +55,7 @@ async def _note(platform: str, notification_id: str, ntype: Optional[str], extra
 
 
 class Claim(BaseModel):
-    product: str = Field(..., pattern="^(premium_template|card_activation)$")
+    product: str = Field(..., pattern="^(premium_template|card_activation|avatar_body)$")
     card_id: str = Field(..., min_length=1, max_length=120)
     option: Optional[str] = Field(None, max_length=60)
 
@@ -86,7 +86,7 @@ class RestoreBody(BaseModel):
 async def catalog(current_user: User = Depends(get_current_user)):
     await FEAT.require(SB.FLAG)
     return {"items": await SB.catalog(), "stores": {"ios": APPLE.configured(), "android": GOOGLE.configured()},
-            "rule": {"es": "En la app, las plantillas premium y las activaciones se pagan con la tienda (Apple/Google) o con Octo Oro. Una compra = una tarjeta.", "en": "In the app, premium templates and activations are paid through the store (Apple/Google) or with Octo Gold. One purchase = one card."}}
+            "rule": {"es": "En la app, las plantillas premium, las activaciones y los cuerpos premium del avatar se pagan con la tienda (Apple/Google). Plantillas y activaciones también con Octo Oro. Una compra = una tarjeta o un cuerpo.", "en": "In the app, premium templates, activations and premium avatar bodies are paid through the store (Apple/Google). Templates and activations can also be paid with Octo Gold. One purchase = one card or one body."}}
 
 
 @router.get("/entitlements")

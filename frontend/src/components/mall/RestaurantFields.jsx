@@ -15,8 +15,14 @@ const Toggle = ({ on, onClick, testid }) => (
 export const HoursEditor = ({ hours, onChange }) => {
   const h = hours || emptyHours();
   const setDay = (d, ranges) => onChange({ ...h, [d]: ranges });
+  const all24 = Object.keys(DAY_LABELS).every((d) => (h[d] || []).some((r) => r.open === "00:00" && r.close === "23:59"));
   return (
     <div className="space-y-2" data-testid="hours-editor">
+      {/* Atajo: abierto 24 horas (en el B-Mall 3D la fachada muestra «24 H», luces y vendedor siempre) */}
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-muted/60 px-3 py-2 text-sm">
+        <span className="font-medium">{__t("Abierto 24 horas, todos los días")}</span>
+        <Toggle on={all24} onClick={() => onChange(all24 ? emptyHours() : Object.fromEntries(Object.keys(DAY_LABELS).map((d) => [d, [{ open: "00:00", close: "23:59" }]])))} testid="hours-24h" />
+      </div>
       {Object.keys(DAY_LABELS).map((d) => (
         <div key={d} className="flex items-center gap-2 text-sm">
           <span className="w-20 shrink-0">{__t(DAY_LABELS[d])}</span>

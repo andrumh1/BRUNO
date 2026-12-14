@@ -50,7 +50,9 @@ export const StoreCatalog = ({ store, onChanged, onAdded }) => {
   const [sub, setSub] = useState(null);
   const H = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
   const isRest = store.kind === "restaurant";
-  const filt = (items) => (sub ? items.filter((p) => p.subcategory === sub) : items);
+  const filt = (items = []) => (sub ? items.filter((p) => p.subcategory === sub) : items);
+  const groups = store.groups || [];
+  const ungrouped = store.ungrouped || [];
   const grid = (items) => <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">{items.map((p) => <ListingCell key={p.id} p={p} store={store} onChanged={onChanged} H={H} onAdded={onAdded} />)}</div>;
   return (
     <div data-testid="store-catalog">
@@ -61,19 +63,19 @@ export const StoreCatalog = ({ store, onChanged, onAdded }) => {
         </div>
       )}
       <div className="space-y-8">
-        {store.groups.map((g) => { const items = filt(g.items); return items.length === 0 && sub ? null : (
+        {groups.map((g) => { const items = filt(g.items || g.products || []); return items.length === 0 && sub ? null : (
           <section key={g.id} data-testid={`store-group-${g.id}`}>
             <div className="mb-3"><h2 className="text-base md:text-lg font-bold">{g.name}</h2>{g.description && <p className="text-xs text-muted-foreground">{g.description}</p>}{g.subcategories_used?.length > 0 && <p className="text-[11px] text-muted-foreground mt-0.5">{g.subcategories_used.join(" · ")}</p>}</div>
             {items.length === 0 ? <p className="text-sm text-muted-foreground">{__t("Sin publicaciones aún")}</p> : grid(items)}
           </section>
         ); })}
-        {filt(store.ungrouped).length > 0 && (
+        {filt(ungrouped).length > 0 && (
           <section data-testid="store-ungrouped">
-            {store.groups.length > 0 && <h2 className="text-base md:text-lg font-bold mb-3">{isRest ? __t("Otros platos") : __t("Más publicaciones")}</h2>}
-            {grid(filt(store.ungrouped))}
+            {groups.length > 0 && <h2 className="text-base md:text-lg font-bold mb-3">{isRest ? __t("Otros platos") : __t("Más publicaciones")}</h2>}
+            {grid(filt(ungrouped))}
           </section>
         )}
-        {store.groups.length === 0 && store.ungrouped.length === 0 && <p className="text-center text-sm text-muted-foreground py-10">{__t("Esta tienda aún no tiene publicaciones.")}</p>}
+        {groups.length === 0 && ungrouped.length === 0 && <p className="text-center text-sm text-muted-foreground py-10">{__t("Esta tienda aún no tiene publicaciones.")}</p>}
       </div>
     </div>
   );

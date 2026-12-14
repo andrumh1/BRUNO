@@ -20,7 +20,7 @@ const Avatar = ({ user, size = 40 }) =>
   );
 
 /** GroupInfoSheet — members, add people, rename/photo (admin), leave group, group calls */
-const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated, onLeft, onCall }) => {
+const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated, onLeft, onCall, onAddByHandle }) => {
   const [info, setInfo] = useState(null);
   const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState("");
@@ -156,6 +156,11 @@ const GroupInfoSheet = ({ chat, isOpen, onClose, token, currentUserId, onUpdated
                   <button onClick={() => setAdding(true)} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted text-primary font-medium text-sm" data-testid="group-add-members-btn">
                     <span className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center"><UserPlus className="w-5 h-5" /></span> {__t("Añadir miembros")}
                   </button>
+                  {onAddByHandle && (
+                    <button onClick={onAddByHandle} className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-muted text-[#FF7000] font-medium text-sm" data-testid="group-add-by-handle-btn">
+                      <span className="w-10 h-10 rounded-full bg-[#FF7000]/12 flex items-center justify-center text-[18px] font-black">@</span> {__t("Agregar por @usuario")}
+                    </button>
+                  )}
                   {info.members?.map((m) => (
                     <div key={m.id} className="flex items-center gap-3 p-3 rounded-xl" data-testid={`group-member-${m.id}`}>
                       <Avatar user={m} />

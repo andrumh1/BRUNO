@@ -8,8 +8,8 @@ export const BRUNO_LOGIN_BUTTON_CSS = `
   transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease}
 .bruno-login-btn:hover{transform:translateY(-1px);background:rgba(250,248,243,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 14px 34px -14px rgba(43,43,43,.5)}
 .bruno-login-btn:active{transform:translateY(1px) scale(.98)}
-.bruno-login-btn:focus-visible{outline:2px solid #474747;outline-offset:3px}
-.bruno-login-btn__mark{width:22px;height:22px;border-radius:9999px;background:radial-gradient(circle at 30% 30%,#fff 0,#FAF8F3 35%,#E8E2D6 100%);box-shadow:inset 0 0 0 1px rgba(71,71,71,.35);display:grid;place-items:center;font-size:12px;font-weight:800;color:#474747}
+.bruno-login-btn:focus-visible{outline:2px solid #333333;outline-offset:3px}
+.bruno-login-btn__mark{width:22px;height:22px;border-radius:9999px;background:radial-gradient(circle at 30% 30%,#fff 0,#FAF8F3 35%,#E8E2D6 100%);box-shadow:inset 0 0 0 1px rgba(71,71,71,.35);display:grid;place-items:center;font-size:12px;font-weight:800;color:#333333}
 .bruno-login-btn--dark{color:#FAF8F3;background:rgba(43,43,43,.32);border-color:rgba(255,255,255,.22)}
 .bruno-login-btn--dark:hover{background:rgba(43,43,43,.46)}
 `;

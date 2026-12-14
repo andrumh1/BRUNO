@@ -53,8 +53,8 @@ export default function LocationPanel({ card, update, token }) {
         {hasCoords ? <span>{loc.lat}, {loc.lng}{loc.address ? ` · ${loc.address}` : ""}</span> : <span className="text-muted-foreground">{__t("Sin coordenadas")}{loc.address ? ` · ${loc.address}` : ""}</span>}
       </div>
       <form onSubmit={search} className="flex gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={loc.address || __t("Buscar dirección o lugar…")} className="flex-1 h-9 rounded-full border border-border bg-background px-3 text-xs" data-testid="location-search-input" />
-        <button type="submit" disabled={busy} className="h-9 px-3 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1" data-testid="location-search-btn">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={loc.address || __t("Buscar dirección o lugar…")} className="flex-1 min-w-0 h-9 rounded-full border border-border bg-background px-3 text-xs" data-testid="location-search-input" />
+        <button type="submit" disabled={busy} className="h-9 px-3 shrink-0 rounded-full bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1" data-testid="location-search-btn">
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}{__t("Buscar")}
         </button>
       </form>

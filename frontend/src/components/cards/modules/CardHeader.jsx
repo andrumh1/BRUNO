@@ -1,9 +1,12 @@
 import React from "react";
+import { InvitationHeader } from "./InvitationHeader";
+import { EventHeader } from "./EventHeader";
+import { JobHeader } from "./JobHeader";
 import { MessageCircle } from "lucide-react";
 import BrunoLogo from "@/components/bruno/BrunoLogo";
 import { Surface } from "./Surface";
 import { HeroHeader, PortraitHeader, EditorialHeader } from "./ShowcaseHeaders";
-import { FONT_FAMILIES, cardTypeLabel, rgba, contrastText } from "@/lib/cardDesign";
+import { FONT_FAMILIES, cardTypeLabel, rgba, contrastText, premiumArrange } from "@/lib/cardDesign";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const BANNER_H = { sm: "h-20 sm:h-24", md: "h-32 sm:h-40 lg:h-48", lg: "h-48 sm:h-60 lg:h-72" };
@@ -20,12 +23,12 @@ const Avatar = ({ data, design, size }) => {
   );
 };
 
-const NameBlock = ({ data, design, center }) => {
+const NameBlock = ({ data, design, center, align }) => {
   const t = design.typography;
   const sizes = { 1: "text-xl sm:text-2xl", 2: "text-2xl sm:text-3xl lg:text-4xl", 3: "text-3xl sm:text-4xl lg:text-5xl" };
   const company = data.contact_info?.company;
   return (
-    <div className={`min-w-0 ${center ? "text-center" : ""}`}>
+    <div className={`min-w-0 ${align ? { left: "text-left", center: "text-center", right: "text-right" }[align] : center ? "text-center" : ""}`}>
       <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-semibold tracking-wide mb-1.5" style={{ backgroundColor: rgba(design.colors.accent, 0.18), color: design.glass.enabled ? design.colors.text : design.colors.accent }} data-testid="card-type-chip">{cardTypeLabel(data.card_type)}</span>
       <h1 className={`${sizes[t.titleSize] || sizes[2]} leading-tight break-words [overflow-wrap:anywhere]`} style={{ fontFamily: FONT_FAMILIES[t.family], fontWeight: t.weight, letterSpacing: `${t.letterSpacing}px` }} data-testid="card-title">{data.title || "Tu nombre"}</h1>
       {(data.subtitle || company) && (
@@ -39,12 +42,57 @@ const ChatBtn = ({ onChat, design }) => onChat ? (
   <button onClick={onChat} className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 hover:scale-105 transition-transform shadow-md" style={{ backgroundColor: design.colors.accent, color: contrastText(design.colors.accent) }} title={__t("Mensaje")} data-testid="card-chat-btn"><MessageCircle className="w-5 h-5" /></button>
 ) : null;
 
+// Plantillas premium: el dueño acomoda foto (centro, a un lado o en una esquina superior) y texto (centro/izq./der.).
+const ArrangedHeader = ({ data, design, onChat, pad, arr }) => {
+  const avatarOn = design.components.avatar && design.avatar.enabled;
+  const a = arr.avatar, txt = arr.text;
+  const items = { left: "items-start", center: "items-center", right: "items-end" }[txt] || "items-center";
+  const corner = a === "corner-left" || a === "corner-right";
+  if (corner) {
+    const size = Math.round(design.avatar.size * 0.72);
+    return (
+      <div style={{ padding: pad }} className="relative" data-testid="card-arranged-header" data-arrange-avatar={a} data-arrange-text={txt}>
+        <div className={`flex items-start justify-between gap-3 ${a === "corner-right" ? "flex-row-reverse" : ""}`}>
+          {avatarOn ? <Avatar data={data} design={design} size={size} /> : <span />}
+          <ChatBtn onChat={onChat} design={design} />
+        </div>
+        <div className={`mt-4 flex flex-col ${items}`}><NameBlock data={data} design={design} align={txt} /></div>
+      </div>
+    );
+  }
+  if (a === "left" || a === "right") {
+    return (
+      <div style={{ padding: pad }} className="relative" data-testid="card-arranged-header" data-arrange-avatar={a} data-arrange-text={txt}>
+        <div className={`flex items-center gap-4 ${a === "right" ? "flex-row-reverse" : ""}`}>
+          {avatarOn && <Avatar data={data} design={design} />}
+          <div className="flex-1 min-w-0"><NameBlock data={data} design={design} align={txt} /></div>
+        </div>
+        {onChat && <div className={`mt-3 flex ${{ left: "justify-start", center: "justify-center", right: "justify-end" }[txt] || "justify-center"}`}><ChatBtn onChat={onChat} design={design} /></div>}
+      </div>
+    );
+  }
+  return (
+    <div style={{ padding: pad }} className="relative" data-testid="card-arranged-header" data-arrange-avatar="center" data-arrange-text={txt}>
+      <div className="flex justify-center">{avatarOn && <Avatar data={data} design={design} />}</div>
+      <div className={`mt-3 flex flex-col ${items}`}>
+        <NameBlock data={data} design={design} align={txt} />
+        {onChat && <div className="mt-3"><ChatBtn onChat={onChat} design={design} /></div>}
+      </div>
+    </div>
+  );
+};
+
 // Banner + avatar + name in every supported arrangement (position drives the layout).
 export const CardHeader = ({ data, design, onChat, pad, narrow = true }) => {
   const header = design.layout.header || "classic";
+  if (header === "invite") return <InvitationHeader data={data} design={design} pad={pad} />;
+  if (header === "event") return <EventHeader data={data} design={design} pad={pad} />;
+  if (header === "job") return <JobHeader data={data} design={design} pad={pad} onChat={onChat} />;
   if (header === "hero") return <HeroHeader data={data} design={design} onChat={onChat} pad={pad} narrow={narrow} />;
   if (header === "portrait") return <PortraitHeader data={data} design={design} onChat={onChat} pad={pad} narrow={narrow} />;
   if (header === "editorial") return <EditorialHeader data={data} design={design} onChat={onChat} pad={pad} narrow={narrow} />;
+  const arr = premiumArrange(design);
+  if (arr) return <ArrangedHeader data={data} design={design} onChat={onChat} pad={pad} arr={arr} />;
   const bannerOn = design.components.banner && design.banner.enabled && design.background.type !== "fullimage";
   const avatarOn = design.components.avatar && design.avatar.enabled;
   const pos = design.avatar.position;

@@ -61,7 +61,7 @@ export default function CardTypeCatalog({ onPick, market: marketProp }) {
               <ul className="mt-3 space-y-1 text-[11px] text-muted-foreground">
                 <li className="flex items-center gap-1.5"><Check className="w-3 h-3 text-emerald-500" />{__t("Plantilla base incluida")} · {__t("todas las plantillas gratuitas")}</li>
                 {item.subcards > 0 && <li className="flex items-center gap-1.5" data-testid={`type-subcards-${item.id}`}><Check className="w-3 h-3 text-emerald-500" />{item.subcards} {__t("subtarjetas incluidas sin cobro adicional")}</li>}
-                <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-amber-500" />{__t("Plantillas premium opcionales: US$3 o 300 Oro")}</li>
+                <li className="flex items-center gap-1.5"><Sparkles className="w-3 h-3 text-amber-500" />{__t("Plantillas premium opcionales: US$3 · 3D US$5")}</li>
               </ul>
               {item.paid && market === "CO" && !item.price?.local && <p className="mt-2 text-[10px] text-amber-700 dark:text-amber-300" data-testid={`type-foreign-${item.id}`}>{__t("Sin tarifa en COP todavía: se cobra US$5 (dólares) con tarjeta, o 500 Octo Oro. Puedes guardar el borrador.")}</p>}
             </button>

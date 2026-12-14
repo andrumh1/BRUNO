@@ -6,7 +6,11 @@ import { triggerHaptic } from "@/native/nativeApis";
 import { t as __t } from "@/contexts/LanguageContext";
 
 // Tarjeta «Abrir HIVE» del perfil: cristal BRUNO + logo oficial. Abre HIVE con la sesión iniciada vía SSO de BRUNO.
-export const HiveQuickCard = ({ className = "" }) => (
+export const HiveQuickCard = ({ className = "", variant }) => variant === "icon" ? (
+  <button type="button" onClick={() => { triggerHaptic("light"); openHiveApp(); }} className={`inline-flex items-center justify-center w-10 h-10 rounded-full border border-[#F4B701]/50 bg-[#F4B701]/10 shrink-0 ${className}`} title={__t("Abrir HIVE")} aria-label={__t("Abrir HIVE")} data-testid="profile-open-hive-btn">
+    <HiveLogo className="w-7 h-7" />
+  </button>
+) : (
   <button
     type="button"
     onClick={() => { triggerHaptic("light"); openHiveApp(); }}

@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
-import { ArrowLeft, Receipt, Wallet, UtensilsCrossed, Store } from "lucide-react";
+import { ArrowLeft, Receipt, Wallet, UtensilsCrossed, Store, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { useAuth } from "@/contexts/AuthContext";
@@ -31,7 +31,7 @@ export default function StoreSalesPage() {
   return (
     <div className="min-h-screen bg-background pb-24" data-testid="store-sales-page">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b" style={{ paddingTop: "var(--safe-top, 0px)" }}>
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3"><Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button><div className="flex-1 min-w-0"><h1 className="text-lg font-bold truncate flex items-center gap-2">{isRest ? <UtensilsCrossed className="w-5 h-5 text-primary" /> : <Store className="w-5 h-5 text-primary" />}{isRest ? __t("Pedidos") : __t("Ventas")} · {data.store.name}</h1></div><Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="store-sales-earnings"><Wallet className="w-4 h-4 mr-1" />{__t("Mis ingresos")}</Button></div>
+        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3"><Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-5 h-5" /></Button><div className="flex-1 min-w-0"><h1 className="text-lg font-bold truncate flex items-center gap-2">{isRest ? <UtensilsCrossed className="w-5 h-5 text-primary" /> : <Store className="w-5 h-5 text-primary" />}{isRest ? __t("Pedidos") : __t("Ventas")} · {data.store.name}</h1></div><Button size="sm" variant="outline" className="rounded-full px-3" onClick={() => navigate(`/mall/store/${storeId}/clientes`)} aria-label={__t("Clientes")} data-testid="store-sales-customers"><Users className="w-4 h-4 sm:mr-1" /><span className="hidden sm:inline">{__t("Clientes")}</span></Button><Button size="sm" variant="outline" className="rounded-full" onClick={() => navigate("/earnings")} data-testid="store-sales-earnings"><Wallet className="w-4 h-4 mr-1" />{__t("Mis ingresos")}</Button></div>
       </div>
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" data-testid="store-sales-totals">

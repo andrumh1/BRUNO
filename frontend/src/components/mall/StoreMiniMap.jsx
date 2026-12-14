@@ -6,14 +6,14 @@ import "leaflet/dist/leaflet.css";
 import { Navigation, MapPin } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
-const icon = (color = "#FF6A00", logo) => L.divIcon({
+const icon = (color = "#FF7000", logo) => L.divIcon({
   className: "bruno-osm-pin", iconSize: [44, 52], iconAnchor: [22, 52],
   html: `<div style="display:flex;flex-direction:column;align-items:center"><div style="width:44px;height:44px;border-radius:14px;border:3px solid #fff;background:${color};display:grid;place-items:center;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.25)">${logo ? `<img src="${logo}" style="width:100%;height:100%;object-fit:cover" alt=""/>` : `<span style="font-size:18px">🛍</span>`}</div><div style="width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid ${color};margin-top:-2px"></div></div>`,
 });
 
 export const StoreMiniMap = ({ store, height = 220 }) => {
   const g = store?.geo;
-  const accent = store?.design?.accent || "#FF6A00";
+  const accent = store?.design?.accent || "#FF7000";
   if (!g) return (
     <div className="rounded-2xl border border-dashed p-5 text-center text-sm text-muted-foreground" data-testid="store-map-empty">
       <MapPin className="w-6 h-6 mx-auto mb-1" />{store?.address || store?.location ? `${store.address || ""}${store.address && store.location ? " · " : ""}${store.location || ""}` : __t("Esta tienda aún no publicó su ubicación en el mapa.")}

@@ -14,7 +14,7 @@ export const StoreTile = ({ store, compact = false }) => {
   const navigate = useNavigate();
   const Icon = KIND_ICON[store.kind] || Store;
   const isRest = store.kind === "restaurant";
-  const accent = store.design?.accent || "#FF6A00";
+  const accent = store.design?.accent || "#FF7000";
   const kindLabel = store.kind_label && store.kind_label !== store.kind ? store.kind_label : (STORE_KIND_LABELS[store.kind] || __t("Tienda"));
   return (
     <button onClick={() => navigate(`/mall/store/${store.id}`)} className={`text-left rounded-2xl border border-white/30 bg-card/70 backdrop-blur-md hover:shadow-lg hover:-translate-y-0.5 transition-all overflow-hidden ${compact ? "w-44 shrink-0" : "w-full"}`} data-testid={`store-tile-${store.id}`}>

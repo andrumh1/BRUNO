@@ -31,7 +31,7 @@ export const RankingBadgeShare = ({ badge, profile }) => {
       <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted transition-colors" title={__t("Compartir mi insignia")} data-testid="badge-share-btn">
         <Share2 className="w-3 h-3" />{__t("Compartir")}
       </button>
-      <ShareImageSheet open={open} onClose={() => setOpen(false)} title={__t("Mi insignia semanal")} defaultColor="#FF6A00" defaultPhrase="¡Gracias por cada Octo! 🐙" render={render} kind="ranking" />
+      <ShareImageSheet open={open} onClose={() => setOpen(false)} title={__t("Mi insignia semanal")} defaultColor="#FF7000" defaultPhrase="¡Gracias por cada Octo! 🐙" render={render} kind="ranking" />
     </>
   );
 };

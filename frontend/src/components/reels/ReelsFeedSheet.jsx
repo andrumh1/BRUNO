@@ -8,7 +8,8 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Loader2, AlertCircle, UserPlus, Camera, RefreshCw, Users, Image as ImageIcon, Film, Type, Plus } from "lucide-react";
 import PostCard from "@/components/PostCard";
-import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
+import { useDiscoverShelves, DiscoverProvider, withShelves } from "@/components/discover/FeedShelves";
+import BrunoStoryViewer from "@/components/bruno/LazyBrunoStoryViewer";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const KINDS = [["all", "Todo", null], ["photo", "Fotos", ImageIcon], ["video", "Videos", Film], ["text", "Texto", Type]];
@@ -58,6 +59,7 @@ export default function ReelsFeedSheet({ token, user, onClose }) {
   const [cursor, setCursor] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | more | idle | error | end
   const [meta, setMeta] = useState({ source: "following", following_count: 0 });
+  const discover = useDiscoverShelves("feed");
   const [error, setError] = useState("");
   const seen = useRef(new Set());
   const sentinel = useRef(null);
@@ -98,12 +100,12 @@ export default function ReelsFeedSheet({ token, user, onClose }) {
       <FeedStoriesStrip token={token} user={user} onClose={onClose} />
       <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-2" data-testid="feed-filters">
         {KINDS.map(([id, label, Icon]) => (
-          <button key={id} onClick={() => setKind(id)} aria-pressed={kind === id} className={`shrink-0 h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${kind === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`} data-testid={`feed-filter-${id}`}>{Icon && <Icon className="w-3.5 h-3.5" />}{label}</button>
+          <button key={id} onClick={() => setKind(id)} aria-pressed={kind === id} className={`shrink-0 h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${kind === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`} data-testid={`feed-filter-${id}`}>{Icon && <Icon className="w-3.5 h-3.5" />}{__t(label)}</button>
         ))}
         <button onClick={() => setOnlyFollowing((v) => !v)} aria-pressed={onlyFollowing} className={`shrink-0 h-8 px-3 rounded-full text-[11px] font-semibold inline-flex items-center gap-1 ${onlyFollowing ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`} data-testid="feed-filter-following"><Users className="w-3.5 h-3.5" />{__t("Solo cuentas que sigo")}</button>
       </div>
       <div className="flex items-center justify-between text-[11px] text-muted-foreground pb-2">
-        <span data-testid="reels-feed-source">{onlyFollowing && meta.following_count === 0 ? __t("Solo cuentas que sigues: aún no sigues a nadie") : meta.source === "public" ? __t("Aún no sigues a nadie: publicaciones públicas recientes") : `Tus publicaciones y las de ${meta.following_count} cuenta${meta.following_count === 1 ? "" : "s"} que sigues`}</span>
+        <span data-testid="reels-feed-source">{onlyFollowing && meta.following_count === 0 ? __t("Solo cuentas que sigues: aún no sigues a nadie") : meta.source === "public" ? __t("Aún no sigues a nadie: publicaciones públicas recientes") : __t(meta.following_count === 1 ? "Tus publicaciones y las de {n} cuenta que sigues" : "Tus publicaciones y las de {n} cuentas que sigues", { n: meta.following_count })}</span>
         <button onClick={refresh} className="w-7 h-7 rounded-full bg-muted grid place-items-center" aria-label={__t("Actualizar")} data-testid="reels-feed-refresh"><RefreshCw className={`w-3.5 h-3.5 ${status === "loading" ? "animate-spin" : ""}`} /></button>
       </div>
 
@@ -129,11 +131,13 @@ export default function ReelsFeedSheet({ token, user, onClose }) {
       )}
 
       <div className="flex flex-col gap-6" data-testid="reels-feed-posts">
-        {items.map((post) => (
-          <div key={post.id} className="pb-6 border-b border-border/40 last:border-0 last:pb-0" data-testid={`reels-feed-post-${post.id}`}>
+        <DiscoverProvider value={discover}>
+        {withShelves(items, (post) => (
+          <div className="pb-6 border-b border-border/40 last:border-0 last:pb-0" data-testid={`reels-feed-post-${post.id}`}>
             <PostCard post={post} onDelete={(id) => setItems((prev) => prev.filter((p) => p.id !== id))} />
           </div>
-        ))}
+        ), { first: 2, every: 4 })}
+        </DiscoverProvider>
       </div>
 
       <div ref={sentinel} className="h-8" />

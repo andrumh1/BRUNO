@@ -99,7 +99,7 @@ export function ForgotPasswordPage() {
           {state.error && <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive" data-testid="forgot-error"><AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />{state.error}</div>}
           <div className="space-y-2">
             <label className="text-sm font-medium">{__t("@usuario, teléfono o correo")}</label>
-            <HandleInput allowContact type="text" required value={identifier} onChange={setIdentifier} placeholder="juan.perez · +57 300… · tu@email.com" prefixTestId="forgot-prefix" data-testid="forgot-email-input" />
+            <HandleInput allowContact type="text" required value={identifier} onChange={setIdentifier} placeholder={__t("juan.perez · +57 300… · tu@email.com")} prefixTestId="forgot-prefix" data-testid="forgot-email-input" />
           </div>
           <div className="grid grid-cols-2 gap-2" data-testid="forgot-channel">
             {[["email", __t("Por correo")], ["sms", __t("Por SMS")]].map(([k, label]) => (

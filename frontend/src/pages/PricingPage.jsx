@@ -201,20 +201,20 @@ const PricingPage = () => {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-card/50 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <Link to="/">
-            <img src="/bruno-logo.png" alt="BRUNO" className="h-10" />
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2">
+          <Link to="/" className="shrink-0">
+            <img src="/bruno-logo.png" alt="BRUNO" className="h-8 sm:h-10" />
           </Link>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1 sm:gap-4 min-w-0">
             <LanguageSwitcher variant="minimal" />
-            <Link to="/contact">
+            <Link to="/contact" className="hidden sm:block">
               <Button variant="ghost">{__t("nav.contact")}</Button>
             </Link>
             <Link to="/login">
-              <Button variant="ghost">{__t("nav.login")}</Button>
+              <Button variant="ghost" className="px-2 sm:px-4">{__t("nav.login")}</Button>
             </Link>
             <Link to="/register">
-              <Button>{__t("nav.register")}</Button>
+              <Button className="px-3 sm:px-4">{__t("nav.register")}</Button>
             </Link>
           </div>
         </div>

@@ -87,10 +87,10 @@ export default function MyPurchasesPage() {
 
   useEffect(() => {
     if (!token) return;
-    axios.get(`${API}/money/purchases`, { headers }).then((r) => setList(r.data)).catch(() => setList([]));
-    axios.get(`${API}/marketplace/orders/mine`, { headers }).then((r) => setOrders(r.data)).catch(() => setOrders({ orders: [], statuses: {} }));
+    axios.get(`${API}/money/purchases`, { headers }).then((r) => setList(Array.isArray(r.data) ? r.data : [])).catch(() => setList([]));
+    axios.get(`${API}/marketplace/orders/mine`, { headers }).then((r) => setOrders({ orders: Array.isArray(r.data?.orders) ? r.data.orders : [], statuses: r.data?.statuses || {} })).catch(() => setOrders({ orders: [], statuses: {} }));
     axios.get(`${API}/piup/orders`, { headers }).then((r) => setPiup(r.data.orders || [])).catch(() => setPiup([]));
-    axios.get(`${API}/money/subscriptions`, { headers }).then((r) => setSubs(r.data)).catch(() => setSubs([]));
+    axios.get(`${API}/money/subscriptions`, { headers }).then((r) => setSubs(Array.isArray(r.data) ? r.data : [])).catch(() => setSubs([]));
     // eslint-disable-next-line
   }, [token]);
 

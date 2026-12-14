@@ -1,4 +1,5 @@
 """Suscripciones BRUNO (planes premium) con Stripe Billing: cobro directo a la plataforma, sin reparto. Cada factura pagada entra al ledger como ingreso propio."""
+from utils.locale import stripe_locale  # noqa: E402
 import logging
 from datetime import datetime, timezone
 from typing import Optional
@@ -79,7 +80,7 @@ async def subscribe(body: SubscribeBody, current_user: User = Depends(get_curren
         price_id = _price_for(body.plan)
         customer = await _customer_for(current_user)
         origin = body.origin_url.rstrip("/")
-        session = stripe.checkout.Session.create(locale=current_lang(), mode="subscription", customer=customer, line_items=[{"price": price_id, "quantity": 1}],
+        session = stripe.checkout.Session.create(locale=stripe_locale(), mode="subscription", customer=customer, line_items=[{"price": price_id, "quantity": 1}],
                                                  success_url=f"{origin}/premium?session_id={{CHECKOUT_SESSION_ID}}", cancel_url=f"{origin}/premium?cancelled=1",
                                                  metadata={"bruno_user_id": current_user.id, "plan": body.plan, "kind": "subscription"},
                                                  subscription_data={"metadata": {"bruno_user_id": current_user.id, "plan": body.plan}})

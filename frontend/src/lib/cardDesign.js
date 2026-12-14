@@ -1,5 +1,9 @@
 // BRUNO Card Design System v2 — single source of truth for defaults, presets and style helpers.
 import { PREMIUM_PRESETS, isPremiumPreset } from "@/lib/premiumTemplates";
+import { t as __t } from "@/contexts/LanguageContext";
+import { invitePresets } from "@/lib/inviteStyles";
+import { eventPresets } from "@/lib/eventStyles";
+import { jobPresets } from "@/lib/jobStyles";
 export const DESIGN_VERSION = 2;
 export { isPremiumPreset };
 
@@ -7,8 +11,8 @@ export const DEFAULT_DESIGN = {
   version: DESIGN_VERSION,
   preset: "custom",
   layout: { align: "left", spacing: "medium", radius: 24, header: "classic" },
-  background: { type: "color", color: "#F9F1EA", color2: "#FF6A00", angle: 135, imageUrl: null, overlay: 45, blur: 0, brightness: 100 },
-  colors: { text: "#474747", accent: "#FF6A00" },
+  background: { type: "color", color: "#F9F1EA", color2: "#FF7000", angle: 135, imageUrl: null, overlay: 45, blur: 0, brightness: 100 },
+  colors: { text: "#333333", accent: "#FF7000" },
   typography: { family: "modern", bodyFamily: null, titleSize: 2, weight: 700, letterSpacing: 0 },
   banner: { enabled: true, height: "md", style: "image" },
   avatar: { enabled: true, shape: "rounded", position: "overlap", size: 96 },
@@ -36,20 +40,34 @@ export const PRESETS = [
   { id: "classic", name: "Clásico", desc: "Avatar centrado y limpio", patch: { layout: { align: "center" }, banner: { enabled: false }, avatar: { shape: "circle", position: "center", size: 112 }, buttons: { style: "solid", radius: 999 } } },
   { id: "minimal", name: "Minimalista", desc: "Aire, poco ruido", patch: { layout: { align: "left", spacing: "airy", radius: 16 }, banner: { enabled: false }, avatar: { shape: "circle", position: "left", size: 72 }, typography: { family: "minimal", titleSize: 1, weight: 600 }, buttons: { style: "minimal", radius: 12, size: "sm" }, socialStyle: "icons", effects: { depth: "flat", reflection: false } } },
   { id: "modern", name: "Moderno", desc: "Banner + avatar flotante", patch: { banner: { enabled: true, height: "md" }, avatar: { shape: "rounded", position: "overlap", size: 96 }, typography: { family: "modern" }, buttons: { style: "solid", radius: 16 }, effects: { depth: "soft" } } },
-  { id: "glass", name: "Cristal", desc: "Bubble Glass BRUNO", patch: { background: { type: "gradient", color: "#FF6A00", color2: "#474747", angle: 135 }, colors: { text: "#FFFFFF" }, avatar: { shape: "circle", position: "overlap", size: 96 }, buttons: { style: "bubble", radius: 999 }, socialStyle: "bubbles", glass: { enabled: true, opacity: 75, blur: 70 }, effects: { depth: "floating", reflection: true, glow: true } } },
+  { id: "glass", name: "Cristal", desc: "Bubble Glass BRUNO", patch: { background: { type: "gradient", color: "#FF7000", color2: "#333333", angle: 135 }, colors: { text: "#FFFFFF" }, avatar: { shape: "circle", position: "overlap", size: 96 }, buttons: { style: "bubble", radius: 999 }, socialStyle: "bubbles", glass: { enabled: true, opacity: 75, blur: 70 }, effects: { depth: "floating", reflection: true, glow: true } } },
   { id: "formal", name: "Formal", desc: "Sobrio y empresarial", patch: { layout: { align: "left", spacing: "medium", radius: 12 }, background: { type: "color", color: "#FFFFFF" }, colors: { text: "#2B2B2B", accent: "#B8860B" }, typography: { family: "elegant", titleSize: 2, weight: 600, letterSpacing: 0.5 }, banner: { enabled: true, height: "sm", style: "color" }, avatar: { shape: "rounded", position: "left", size: 88 }, buttons: { style: "outline", radius: 8 }, socialStyle: "iconsNames", effects: { depth: "flat", reflection: false } } },
   { id: "photo", name: "Foto", desc: "Imagen a pantalla completa", patch: { background: { type: "fullimage", overlay: 55 }, colors: { text: "#FFFFFF" }, banner: { enabled: false }, avatar: { shape: "circle", position: "center", size: 104 }, layout: { align: "center" }, buttons: { style: "glass", radius: 999 }, glass: { enabled: true, opacity: 70, blur: 50 }, effects: { depth: "deep" } } },
-  { id: "animated", name: "Animado", desc: "Gradiente vivo y suave", patch: { background: { type: "animated", color: "#FF6A00", color2: "#7C3AED", angle: 135 }, colors: { text: "#FFFFFF" }, banner: { enabled: false }, avatar: { shape: "bubble", position: "center", size: 104 }, layout: { align: "center" }, buttons: { style: "glass", radius: 999 }, glass: { enabled: true, opacity: 65, blur: 40 }, animations: { enabled: true }, effects: { depth: "floating", glow: true } } },
+  { id: "animated", name: "Animado", desc: "Gradiente vivo y suave", patch: { background: { type: "animated", color: "#FF7000", color2: "#7C3AED", angle: 135 }, colors: { text: "#FFFFFF" }, banner: { enabled: false }, avatar: { shape: "bubble", position: "center", size: 104 }, layout: { align: "center" }, buttons: { style: "glass", radius: 999 }, glass: { enabled: true, opacity: 65, blur: 40 }, animations: { enabled: true }, effects: { depth: "floating", glow: true } } },
   // ─── Showcase: modelos, fotógrafos, creadores, fitness, marcas personales ───
   { id: "glamour", name: "Glamour", desc: "Fotografía protagonista", showcase: true, patch: { layout: { align: "left", spacing: "medium", radius: 28, header: "hero" }, background: { type: "color", color: "#0B0B0D", color2: "#1C1A1F" }, colors: { text: "#FFFFFF", accent: "#E9C2A6" }, typography: { family: "modern", titleSize: 3, weight: 800, letterSpacing: -0.5 }, banner: { enabled: false }, hero: { height: "xl", fade: 72, social: true }, buttons: { style: "glass", radius: 999, size: "lg", stack: true }, socialStyle: "icons", glass: { enabled: true, opacity: 72, blur: 60 }, effects: { depth: "deep", reflection: true, glow: false }, componentOrder: SHOWCASE_ORDER.glamour } },
   { id: "noir", name: "Noir", desc: "Retrato y atmósfera", showcase: true, patch: { layout: { align: "center", spacing: "airy", radius: 24, header: "portrait" }, background: { type: "fullimage", color: "#0A0A0A", color2: "#2C2C2E", angle: 160, overlay: 72, blur: 10, brightness: 80 }, colors: { text: "#F4F4F4", accent: "#F4F4F4" }, typography: { family: "minimal", titleSize: 2, weight: 500, letterSpacing: 1.5 }, banner: { enabled: false }, avatar: { shape: "circle", position: "center", size: 132 }, buttons: { style: "outline", radius: 999, size: "md", stack: false }, socialStyle: "outline", glass: { enabled: false }, effects: { depth: "flat", reflection: false, glow: false }, animations: { enabled: false }, componentOrder: SHOWCASE_ORDER.noir } },
   { id: "editorial", name: "Editorial", desc: "Portafolio de revista", showcase: true, patch: { layout: { align: "left", spacing: "medium", radius: 8, header: "editorial" }, background: { type: "color", color: "#F4EFE6", color2: "#E8D3A8" }, colors: { text: "#141414", accent: "#141414" }, typography: { family: "display", bodyFamily: "minimal", titleSize: 4, weight: 500, letterSpacing: 1 }, banner: { enabled: false }, hero: { fade: 0 }, buttons: { style: "solid", radius: 4, size: "lg", stack: true }, socialStyle: "iconsNames", glass: { enabled: false }, effects: { depth: "flat", reflection: false, glow: false }, componentOrder: SHOWCASE_ORDER.editorial } },
-  { id: "spotlight", name: "Spotlight", desc: "Creador y fitness", showcase: true, patch: { layout: { align: "left", spacing: "medium", radius: 28, header: "hero" }, background: { type: "color", color: "#121114", color2: "#2A1B10" }, colors: { text: "#FFFFFF", accent: "#FF6A00" }, typography: { family: "creative", titleSize: 3, weight: 800, letterSpacing: -0.5 }, banner: { enabled: false }, hero: { height: "lg", fade: 68, social: false }, buttons: { style: "bubble", radius: 999, size: "md", stack: false }, socialStyle: "brand", glass: { enabled: true, opacity: 68, blur: 50 }, effects: { depth: "floating", reflection: true, glow: true }, componentOrder: SHOWCASE_ORDER.spotlight } },
+  { id: "spotlight", name: "Spotlight", desc: "Creador y fitness", showcase: true, patch: { layout: { align: "left", spacing: "medium", radius: 28, header: "hero" }, background: { type: "color", color: "#121114", color2: "#2A1B10" }, colors: { text: "#FFFFFF", accent: "#FF7000" }, typography: { family: "creative", titleSize: 3, weight: 800, letterSpacing: -0.5 }, banner: { enabled: false }, hero: { height: "lg", fade: 68, social: false }, buttons: { style: "bubble", radius: 999, size: "md", stack: false }, socialStyle: "brand", glass: { enabled: true, opacity: 68, blur: 50 }, effects: { depth: "floating", reflection: true, glow: true }, componentOrder: SHOWCASE_ORDER.spotlight } },
+  // ─── Invitación: plantillas exclusivas con formato de invitación (solo tarjetas de tipo Invitación) ───
+  ...invitePresets(),
+  // ─── Evento: carteles dinámicos con piezas ordenables (solo tarjetas de tipo Evento) ───
+  ...eventPresets(),
+  // ─── Empleo: ofertas formales e informales con información legal por país (Oferta de trabajo, Búsqueda de personal, Solicitud de servicio) ───
+  ...jobPresets(),
   // ─── PREMIUM dinámicas (línea aparte; licencia por tarjeta) ───
   ...PREMIUM_PRESETS,
 ];
 export const FREE_PRESETS = PRESETS.filter((p) => !p.premium);
 
+/** Acomodo libre (foto, texto, redes, botones): SOLO plantillas premium. En plantillas gratuitas no existe ni se ve. */
+export const ARRANGE_DEFAULT = { avatar: "center", text: "center", social: "center", contact: "center" };
+export const premiumArrange = (d) => (d?.background?.type === "premium" && isPremiumPreset(d?.preset) ? { ...ARRANGE_DEFAULT, ...(isObj(d.arrange) ? d.arrange : {}) } : null);
+const JUSTIFY = { left: "justify-start", center: "justify-center", right: "justify-end" };
+const TEXT_ALIGN = { left: "text-left", center: "text-center", right: "text-right" };
+/** Clase de alineación para un bloque (redes/contacto); sin premium conserva la regla de siempre (layout.align). */
+export const justifyFor = (d, key) => { const a = premiumArrange(d); if (!a) return d?.layout?.align === "center" ? "justify-center" : ""; return JUSTIFY[a[key]] || JUSTIFY.center; };
+export const textAlignFor = (d) => { const a = premiumArrange(d); if (!a) return d?.layout?.align === "center" ? "text-center" : ""; return TEXT_ALIGN[a.text] || TEXT_ALIGN.center; };
 export const isShowcaseHeader = (design) => (design?.layout?.header || "classic") !== "classic";
 
 export const FONT_FAMILIES = {
@@ -59,8 +77,11 @@ export const FONT_FAMILIES = {
   corporate: "'IBM Plex Sans', 'Inter', sans-serif",
   creative: "'Outfit', 'Inter', sans-serif",
   display: "'Bebas Neue', 'Oswald', 'Impact', sans-serif",
+  script: "'Great Vibes', 'Playfair Display', cursive",
+  serif: "'Cormorant Garamond', 'Playfair Display', Georgia, serif",
+  rounded: "'Fredoka', 'Outfit', sans-serif",
 };
-export const FONT_LABELS = { modern: "Moderna", minimal: "Minimal", elegant: "Elegante", corporate: "Corporativa", creative: "Creativa", display: "Display" };
+export const FONT_LABELS = { modern: "Moderna", minimal: "Minimal", elegant: "Elegante", corporate: "Corporativa", creative: "Creativa", display: "Display", script: "Caligrafía", serif: "Serif fina", rounded: "Redondeada" };
 
 export const SAMPLE_DATA = {
   title: "Andrea Ruiz", subtitle: "Diseñadora de marca", description: "Creo identidades que se recuerdan. Hablemos de tu próximo proyecto.",
@@ -72,6 +93,15 @@ export const SAMPLE_DATA = {
   links: [{ title: "Ver portafolio", url: "#" }, { title: "Reservar sesión", url: "#" }, { title: "Contactar", url: "#" }],
   showcase: { specialty: "Model / Creator / Lifestyle", city: "Madrid", availability: "Disponible", featured_title: "Nuevo contenido", featured_url: "#", booking: "booking@andrea.co" },
 };
+
+// Muestra para las miniaturas de Empleo
+export const JOB_SAMPLE = { ...SAMPLE_DATA, card_type: "oferta_trabajo", title: "Diseñador/a UX", subtitle: "Nébula Labs", description: "Diseña experiencias móviles para miles de usuarios.", avatar_url: "https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=200&q=70", custom_fields: { job_details: { country: "CO", company_name: "Nébula Labs", position: "Diseñador/a UX", salary_min: "4500000", salary_max: "6000000", salary_currency: "COP", salary_period: "month", contract_type: "indefinite", remote_option: "hybrid", schedule: "full", city: "Medellín", vacancies: 2, requirements: ["2 años diseñando apps", "Portafolio"], benefits: ["Medicina prepagada", "Home office 3 días"], application_deadline: "2027-02-28", apply_method: "chat" } } };
+
+// Muestra para las miniaturas de Evento
+export const EVENT_SAMPLE = { ...SAMPLE_DATA, card_type: "evento", title: "Noche Norte Fest", subtitle: "Música en vivo · 3 escenarios", description: "La gran noche de la ciudad.", banner_url: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=700&q=60", avatar_url: "https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=300&q=60", custom_fields: { eventDate: "2027-03-14", eventTime: "20:00", venue: "Parque Central", venueAddress: "Av. Principal 100", eventCategory: "concierto", ticketPrice: "Desde $20", lineup: ["DJ Nova", "La Banda del Sur", "Mar Azul"], host: "Norte Live" } };
+
+// Muestra para las miniaturas de Invitación
+export const INVITE_SAMPLE = { ...SAMPLE_DATA, card_type: "invitacion", title: "Ana & Carlos", subtitle: "Nuestra boda · 6 de junio", description: "Nos casamos y queremos celebrarlo contigo.", avatar_url: "https://images.unsplash.com/photo-1519741497674-611481863552?w=400&q=60", banner_url: "https://images.unsplash.com/photo-1519741497674-611481863552?w=700&q=60", custom_fields: { eventDate: "2027-06-06", eventTime: "17:30", venue: "Finca La Esperanza", venueAddress: "Camino Real 3", dressCode: "Formal", rsvpDeadline: "2027-05-15" } };
 
 // Sample used for showcase thumbnails: the cover photo is the person, not a landscape.
 export const SHOWCASE_SAMPLE = { ...SAMPLE_DATA, subtitle: "@andrea.ruiz", banner_url: "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=900&q=60", description: "Modelo y creadora. Sesiones, campañas y colaboraciones." };
@@ -123,7 +153,7 @@ export const sanitizeDesign = (d) => {
   return {
     ...d,
     background: { ...bg, color: safeHex(bg.color), color2: safeHex(bg.color2, safeHex(bg.color)) },
-    colors: { ...colors, text: safeHex(colors.text, "#2B2B2B"), accent: safeHex(colors.accent, "#474747") },
+    colors: { ...colors, text: safeHex(colors.text, "#2B2B2B"), accent: safeHex(colors.accent, "#333333") },
   };
 };
 export const resolveDesign = (card) => sanitizeDesign(deepMerge(DEFAULT_DESIGN, card?.card_design?.version ? card.card_design : designFromLegacy(card)));
@@ -131,7 +161,7 @@ export const resolveDesign = (card) => sanitizeDesign(deepMerge(DEFAULT_DESIGN, 
 // ─── colour helpers ───────────────────────────────────────────────────
 export const rgba = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return rgba(SAFE_BG, a); const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 export const luminance = (hex) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return 1; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; };
-export const contrastText = (hex) => (luminance(hex) > 0.6 ? "#474747" : "#FFFFFF");
+export const contrastText = (hex) => (luminance(hex) > 0.6 ? "#333333" : "#FFFFFF");
 
 const SHADOWS = { flat: "none", soft: "0 8px 24px -12px rgba(0,0,0,0.25)", deep: "0 18px 40px -14px rgba(0,0,0,0.45)", floating: "0 24px 60px -18px rgba(0,0,0,0.5), 0 2px 6px rgba(0,0,0,0.08)" };
 export const depthShadow = (design) => SHADOWS[design.effects?.depth] || SHADOWS.soft;
@@ -179,7 +209,7 @@ export const buttonSizeClass = (design) => ({ sm: "h-9 px-3 text-xs gap-1.5", md
 export const coverFocus = (design) => { const h = design.hero || DEFAULT_DESIGN.hero; const z = Math.max(100, h.zoom || 100) / 100; return { objectPosition: `${h.focusX}% ${h.focusY}%`, transform: z > 1 ? `scale(${z})` : undefined, transformOrigin: `${h.focusX}% ${h.focusY}%` }; };
 export const coverImage = (data, design) => design.background?.imageUrl || data.banner_url || data.avatar_url || null;
 
-export const cardTypeLabel = (type) => ({ personal: "Personal", empresarial: "Empresarial", negocio: "Negocio", servicios: "Servicios", lugares: "Lugar", guardian: "Guardian", curriculum: "CV", mascotas: "Mascota", evento: "Evento", invitacion: "Invitación", antesala: "Antesala", oferta_trabajo: "Oferta de trabajo", busqueda_personal: "Búsqueda de personal", solicitud_servicio: "Solicitud de servicio" }[type] || type || "");
+export const cardTypeLabel = (type) => __t(({ personal: "Personal", empresarial: "Empresarial", negocio: "Negocio", servicios: "Servicios", lugares: "Lugar", guardian: "Guardian", curriculum: "CV", mascotas: "Mascota", evento: "Evento", invitacion: "Invitación", antesala: "Antesala", oferta_trabajo: "Oferta de trabajo", busqueda_personal: "Búsqueda de personal", solicitud_servicio: "Solicitud de servicio" }[type] || type || ""));
 
 export const CARD_TYPES = [
   { value: "personal", label: "Personal" }, { value: "empresarial", label: "Empresarial" }, { value: "negocio", label: "Negocio" }, { value: "servicios", label: "Servicios" },

@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import axios from "axios";
 import { useAuth } from "@/contexts/AuthContext";
-import { useLanguage, setLanguagePref, getLanguagePref, reloadForLanguage, LANGUAGE_PREFS } from "@/contexts/LanguageContext";
+import { getGeoCountry, useLanguage, setLanguagePref, getLanguagePref, reloadForLanguage, LANGUAGE_PREFS } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -27,7 +27,7 @@ export default function LanguageProfileSync() {
         const userSet = !!r.data?.language_set_at; // solo una elección hecha por el usuario manda sobre el dispositivo
         if (LANGUAGE_PREFS.includes(p) && userSet) { serverPref.current = p; setLanguagePref(p); }
         else { serverPref.current = "unset"; if (getLanguagePref() !== "auto") axios.put(`${API}/settings/preferences`, { language: getLanguagePref(), language_resolved: language }, auth).catch(() => {}); }
-        if (r.data?.language_resolved !== language) axios.put(`${API}/settings/preferences`, { language_resolved: language }, auth).catch(() => {});
+        if (r.data?.language_resolved !== language) axios.put(`${API}/settings/preferences`, { language_resolved: language, country_resolved: getGeoCountry() || undefined }, auth).catch(() => {});
       })
       .catch(() => { if (!cancelled) serverPref.current = "unset"; });
     return () => { cancelled = true; };
@@ -39,7 +39,7 @@ export default function LanguageProfileSync() {
     const needsSave = token && serverPref.current !== pref;
     if (!needsSave) { reloadForLanguage(); return; }
     serverPref.current = pref;
-    axios.put(`${API}/settings/preferences`, { language: pref, language_resolved: language }, { headers: { Authorization: `Bearer ${token}` }, timeout: 8000 })
+    axios.put(`${API}/settings/preferences`, { language: pref, language_resolved: language, country_resolved: getGeoCountry() || undefined }, { headers: { Authorization: `Bearer ${token}` }, timeout: 8000 })
       .catch(() => {})
       .finally(reloadForLanguage);
   }, [language, pref, token]);

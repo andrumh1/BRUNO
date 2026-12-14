@@ -23,6 +23,7 @@ from pymongo.errors import DuplicateKeyError, BulkWriteError
 from utils.database import db
 from services.financial import wallet_of, now_iso
 from services import ledger as L
+from services import octo_goals as _G
 
 logger = logging.getLogger(__name__)
 PLATFORM = L.PLATFORM
@@ -72,10 +73,18 @@ OCTO_DEFAULTS = {
     "views_to_money_enabled": False,      # desde la Fase 1 las views nuevas acreditan Bronce, no dinero
     "referral_claim_days": 7,             # ventana para vincular al referidor tras crear la cuenta
     "day_reset": DAY_RESET,
+    # Premios en Octo por subir de rango en Puntos (una sola vez por rango). Oro (A) en 0 = «Próximamente»: se activa poco a poco desde /admin/octo.
+    "points_rewards": {"enabled": True, "levels": {
+        "2": {"currency": "C", "amount": 50}, "3": {"currency": "C", "amount": 150},
+        "4": {"currency": "B", "amount": 50}, "5": {"currency": "B", "amount": 150}, "6": {"currency": "A", "amount": 0}}},
+    # Activación: comprar, recibir y ganar Octo exige cuenta bancaria confirmada (ver services/octo_goals.py)
+    "activation": dict(_G.ACTIVATION_DEFAULTS),
+    # Metas diarias con premio y bono creciente por días seguidos completando todas
+    "daily_goals": dict(_G.GOALS_DEFAULTS),
 }
 KIND_LABEL = {"earn": "Ganancia", "gift_sent": "Regalo enviado", "gift_received": "Regalo recibido", "gift_fee": "Corte de plataforma (regalo)", "transfer_out": "Transferencia enviada", "transfer_in": "Transferencia recibida",
               "template": "Plantilla premium", "marketplace_discount_hold": "Descuento Marketplace (reservado)", "marketplace_discount_burn": "Descuento Marketplace (quemado)", "marketplace_discount_release": "Descuento Marketplace (devuelto)",
-              "purchase": "Compra de Octo Oro", "migration": "Migración a Octo Oro", "marketplace_pay": "Compra en el MALL", "marketplace_refund": "Reembolso de compra en el MALL", "premium_template": "Plantilla premium de tarjeta"}
+              "purchase": "Compra de Octo Oro", "daily_goal": "Meta diaria", "migration": "Migración a Octo Oro", "marketplace_pay": "Compra en el MALL", "marketplace_refund": "Reembolso de compra en el MALL", "points_level": "Premio por rango (Puntos)", "competition_prize": "Premio de competencia", "premium_template": "Plantilla premium de tarjeta"}
 
 
 def _deep_merge(base: dict, over: dict) -> dict:
@@ -123,6 +132,7 @@ async def ensure_indexes():
     await db.octo_streaks.create_index([("user_id", ASCENDING)], unique=True, name="octo_streak_user")
     await db.creator_gifts.create_index([("creator_id", ASCENDING), ("active", ASCENDING)], name="creator_gifts_owner")
     await db.octo_config_log.create_index([("created_at", DESCENDING)], name="octo_config_log_time")
+    await _G.ensure_indexes()
 
 
 def _day() -> str:
@@ -218,12 +228,16 @@ async def touch_streak(user_id: str) -> Optional[dict]:
     elif not r:
         return await db.octo_streaks.find_one({"user_id": user_id}, {"_id": 0})  # otra petición ya marcó hoy
     cfg = await get_config()
-    bonus = streak_bonus(days, cfg)
+    bonus = streak_bonus(days, cfg) if await _G.is_active(user_id, cfg) else 0
     if bonus > 0:
         rule = cfg["earn"].get("streak") or {}
         mv = await _record(idem=f"streak:{user_id}:{today}", user_id=user_id, currency=rule.get("currency", "B"), amount=bonus, kind="earn", event="streak", ref={"days": days}, note=f"Racha de {days} días seguidos · bono +{bonus}")
         if mv:
             await _inc(user_id, rule.get("currency", "B"), bonus)
+    try:
+        await _G.evaluate(user_id, cfg)  # meta «entra y mantén tu racha»
+    except Exception:  # noqa: BLE001
+        logger.exception("daily goals")
     return await db.octo_streaks.find_one({"user_id": user_id}, {"_id": 0})
 
 
@@ -265,11 +279,20 @@ async def earn(user_id: str, event: str, idem: str, ref: Optional[dict] = None, 
     if cap is not None and await events_today(user_id, event) >= int(cap):
         await _record(idem=idem, user_id=user_id, currency=cur, amount=0, kind="earn", event=event, ref=ref, note=f"{rule.get('label') or event} · tope diario alcanzado ({int(cap)}/día)")
         return {"credited": 0, "currency": cur, "amount": 0, "reason": "daily_cap"}
+    if not await _G.is_active(user_id, cfg):
+        # Octo sin activar: la acción cuenta para las metas del día, pero no se acredita hasta confirmar la cuenta bancaria
+        await _record(idem=idem, user_id=user_id, currency=cur, amount=0, kind="earn", event=event, ref=ref, note=f"{rule.get('label') or event} · activa tus Octo para cobrarlo")
+        return {"credited": 0, "currency": cur, "amount": 0, "reason": "inactive"}
     mv = await _record(idem=idem, user_id=user_id, currency=cur, amount=amount, kind="earn", event=event, ref=ref, note=note or rule.get("label") or event)
     if not mv:
         return {"credited": 0, "currency": cur, "amount": 0, "reason": "duplicate"}
     await _inc(user_id, cur, amount)
-    return {"credited": amount, "currency": cur, "amount": amount, "reason": "ok", "movement_id": mv["id"]}
+    try:
+        goals = await _G.evaluate(user_id, cfg)
+    except Exception:  # noqa: BLE001 — las metas nunca rompen la ganancia principal
+        logger.exception("daily goals")
+        goals = []
+    return {"credited": amount, "currency": cur, "amount": amount, "reason": "ok", "movement_id": mv["id"], **({"goals": goals} if goals else {})}
 
 
 async def credit(user_id: str, currency: str, amount: int, idem: str, kind: str, ref: Optional[dict] = None, note: str = "", event: Optional[str] = None) -> bool:
@@ -462,6 +485,8 @@ async def transfer(sender: dict, to_username: str, currency: str, amount, note: 
         raise ValueError("No existe ningún usuario con ese @")
     if to["id"] == sender["id"]:
         raise ValueError("No puedes transferirte a ti mismo")
+    if not await _G.is_active(to["id"], cfg):
+        raise ValueError("Esta persona aún no activó sus Octo (falta confirmar su cuenta bancaria)")
     cap = int(cfg["transfer"]["daily_caps"][currency])
     used = await transferred_today(sender["id"], currency)
     if used + amount > cap:

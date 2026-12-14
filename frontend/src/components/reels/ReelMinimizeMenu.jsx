@@ -21,7 +21,7 @@ export default function ReelMinimizeMenu({ open, onClose, onPick, nativeSupporte
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[10500] flex items-end sm:items-center justify-center bg-[#474747]/40 backdrop-blur-[3px]" onClick={onClose} data-testid="reel-minimize-menu" onTouchEnd={(e) => e.stopPropagation()}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[10500] flex items-end sm:items-center justify-center bg-[#333333]/40 backdrop-blur-[3px]" onClick={onClose} data-testid="reel-minimize-menu" onTouchEnd={(e) => e.stopPropagation()}>
           <motion.div initial={{ y: 40, opacity: 0, scale: 0.96 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 30 }}
             className={`w-full max-w-sm mx-3 mb-[calc(var(--safe-bottom)+16px)] sm:mb-0 rounded-[28px] p-3 ${glass} reel-chrome`} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-2 pt-1 pb-2">

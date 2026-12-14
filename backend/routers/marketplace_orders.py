@@ -5,6 +5,7 @@ Several sellers → charge on BRUNO + one stripe.Transfer per seller (source_tra
 Ledger: one parent entry (kind=marketplace_order, is_parent) + one child entry per seller (kind=marketplace) so earnings,
 refunds and reports stay per seller. PIUP (OVC) never goes through here: it is a platform sale (routers/piup.py).
 """
+from utils.locale import stripe_locale  # noqa: E402
 import asyncio
 import time
 import uuid
@@ -140,18 +141,22 @@ async def _cart_groups(user_id: str):
         if cur != currency:
             problems.append({"product_id": p["id"], "issue": "currency", "message": "Todos los productos deben estar en la misma moneda"})
         sid = p["seller_id"]
-        key = f"{sid}:{store['id']}" if is_rest else sid
-        g = groups.setdefault(key, {"key": key, "seller_id": sid, "type": "restaurant" if is_rest else "shop", "store_id": store["id"] if is_rest else None, "items": [], "subtotal": 0.0, "shipping": 0.0,
-                                    "can_ship": not is_rest, "can_chat": not is_rest, "currency": cur})
+        is_digital = (p.get("product_kind") or "physical") == "digital" and not is_rest
+        # B-Mall: lo digital va en su propio grupo (se entrega por descarga/acceso, sin envío ni dirección)
+        key = f"{sid}:{store['id']}" if is_rest else (f"{sid}:digital" if is_digital else sid)
+        g = groups.setdefault(key, {"key": key, "seller_id": sid, "type": "restaurant" if is_rest else ("digital" if is_digital else "shop"), "store_id": store["id"] if is_rest else None, "items": [], "subtotal": 0.0, "shipping": 0.0,
+                                    "can_ship": not is_rest and not is_digital, "can_chat": not is_rest and not is_digital, "currency": cur})
         pct = mall_fee_pct(fees, (store or {}).get("kind"), p.get("listing_type") or "product")
         line = {"product_id": p["id"], "title": p["title"], "image": (p.get("images") or [None])[0], "price": unit_price, "quantity": it["quantity"], "subtotal": round(unit_price * it["quantity"], 2),
                 "stock": stock, "shipping_available": bool(p.get("shipping_available")) and not is_rest, "shipping_cost": float(p.get("shipping_cost") or 0), "chat_delivery": p.get("chat_delivery", True) and not is_rest,
                 "variant_id": it.get("variant_id"), "variant": {"id": variant["id"], "name": variant.get("name"), "color": variant.get("color"), "size": variant.get("size")} if variant else None,
                 "variant_label": (variant or {}).get("name"), "fulfillment": {"mode": p.get("delivery_mode") or "immediate", "preparation_days": p.get("preparation_days") if (p.get("delivery_mode") == "prepared") else None},
-                "listing_type": p.get("listing_type") or "product", "store_id": (store or {}).get("id"), "store_name": (store or {}).get("name"), "store_kind": (store or {}).get("kind"), "fee_pct": pct}
+                "listing_type": p.get("listing_type") or "product", "product_kind": "digital" if is_digital else "physical",
+                "digital_format": p.get("digital_format") if is_digital else None, "digital_access": p.get("digital_access") if is_digital else None, "digital_includes": p.get("digital_includes") if is_digital else None,
+                "store_id": (store or {}).get("id"), "store_name": (store or {}).get("name"), "store_kind": (store or {}).get("kind"), "fee_pct": pct}
         g["items"].append(line)
         g["subtotal"] = round(g["subtotal"] + line["subtotal"], 2)
-        if not is_rest:
+        if not is_rest and not is_digital:
             g["can_ship"] = g["can_ship"] and line["shipping_available"]
             g["can_chat"] = g["can_chat"] and bool(line["chat_delivery"])
             g["shipping"] = round(g["shipping"] + (line["shipping_cost"] if line["shipping_available"] else 0), 2)
@@ -249,6 +254,8 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
         zone = None
         if g["type"] == "restaurant":
             mode, zone, ship_minor = _restaurant_mode(g, requested, body)
+        elif g["type"] == "digital":
+            mode, ship_minor = "digital", 0  # acceso digital: sin envío ni dirección
         else:
             mode = requested or ("ship" if g["can_ship"] else "chat")
             if mode == "ship" and not g["can_ship"]:
@@ -298,7 +305,7 @@ async def marketplace_checkout(body: CheckoutBody, current_user: User = Depends(
                       payment_intent_data={"metadata": {"ledger_id": order_id, "kind": "marketplace_order"}, "transfer_group": order_id})
         # El cobro entra a BRUNO y cada vendedor recibe su neto en el libro (retirable): nunca cargo con destino directo, para no pagar dos veces.
         try:
-            session = stripe.checkout.Session.create(locale=current_lang(), **kwargs, idempotency_key=f"mkt-{order_id}")
+            session = stripe.checkout.Session.create(locale=stripe_locale(), **kwargs, idempotency_key=f"mkt-{order_id}")
         except stripe.error.StripeError as e:
             raise money._stripe_unavailable(e)
     if ob["b"] > 0:  # Plata: con tarjeta se reserva (se quema al pagar o se devuelve si expira); con Oro se quema ya
@@ -712,3 +719,27 @@ async def assign_courier(order_id: str, body: CourierBody, current_user: User = 
     msg = f"Pedido {code} · lo lleva {courier['name']}" + (f" · {courier['phone']}" if courier.get("phone") else "") + (f" · {labels['shipped']}" if upd.get("status") == "shipped" else "")
     await _notify_buyer(o, msg, current_user.id)
     return (await _with_people([await db.marketplace_orders.find_one({"id": order_id}, {"_id": 0})]))[0]
+
+
+# Compatibilidad: versiones ya publicadas de la app llaman /api/orders/{id}/… para la entrega verificada.
+legacy_orders_router = APIRouter(prefix="/orders", tags=["marketplace-orders"])
+
+
+@legacy_orders_router.post("/{order_id}/evidence")
+async def vd_evidence_legacy(order_id: str, body: EvidenceBody, current_user: User = Depends(get_current_user)):
+    return await vd_evidence(order_id, body, current_user)
+
+
+@legacy_orders_router.post("/{order_id}/shipment")
+async def vd_shipment_legacy(order_id: str, body: ShipmentBody, current_user: User = Depends(get_current_user)):
+    return await vd_shipment(order_id, body, current_user)
+
+
+@legacy_orders_router.post("/{order_id}/confirm")
+async def vd_confirm_legacy(order_id: str, body: ConfirmBody, current_user: User = Depends(get_current_user)):
+    return await vd_confirm(order_id, body, current_user)
+
+
+@legacy_orders_router.post("/{order_id}/cancel-no-evidence")
+async def vd_cancel_no_evidence_legacy(order_id: str, current_user: User = Depends(get_current_user)):
+    return await vd_cancel_no_evidence(order_id, current_user)

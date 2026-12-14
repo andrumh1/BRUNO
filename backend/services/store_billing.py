@@ -41,13 +41,32 @@ async def catalog() -> list:
     import os
     from routers.card_activation import get_pricing
     pricing = await get_pricing()
+    from routers.card_activation import PAID_TYPES as CA_PAID, price_for  # noqa: PLC0415
+    TYPE_PRICED = ("invitacion", "evento")
+    inv_p = price_for(pricing, "invitacion")
+    evt_p = price_for(pricing, "evento")
     return [
         {"product": "premium_template", "sku": ENT.PRODUCTS["premium_template"]["sku"], "ios_product_id": os.environ.get("APPLE_IAP_PRODUCT_PREMIUM") or "bruno.template.premium",
          "android_product_id": os.environ.get("GOOGLE_PLAY_PRODUCT_PREMIUM") or "bruno.template.premium", "price_usd_minor": PT.PRICE_USD_MINOR, "octo_a": PT.PRICE_OCTO_A, "consumable": True,
-         "title": {"es": "Plantilla premium (una tarjeta)", "en": "Premium template (one card)"}, "claim": {"card_id": "id | store:<id> | gift:<id>", "option": "template_id"}},
+         "title": {"es": "Plantilla premium (una tarjeta)", "en": "Premium template (one card)"}, "claim": {"card_id": "id | store:<id> | gift:<id>", "option": "template_id"}, "tier": "premium"},
+        {"product": "premium_template", "sku": "bruno.template.premium3d", "ios_product_id": os.environ.get("APPLE_IAP_PRODUCT_PREMIUM_3D") or "bruno.template.premium3d",
+         "android_product_id": os.environ.get("GOOGLE_PLAY_PRODUCT_PREMIUM_3D") or "bruno.template.premium3d", "price_usd_minor": PT.TIER_PRICES["3d"]["usd_minor"], "octo_a": PT.TIER_PRICES["3d"]["octo_a"], "consumable": True,
+         "title": {"es": "Plantilla 3D (una tarjeta)", "en": "3D template (one card)"}, "claim": {"card_id": "id | store:<id> | gift:<id>", "option": "template_id"}, "tier": "3d"},
         {"product": "card_activation", "sku": ENT.PRODUCTS["card_activation"]["sku"], "ios_product_id": os.environ.get("APPLE_IAP_PRODUCT_ACTIVATION") or "bruno.activation.cardtype",
          "android_product_id": os.environ.get("GOOGLE_PLAY_PRODUCT_ACTIVATION") or "bruno.activation.cardtype", "price_usd_minor": int(pricing["usd_minor"]), "octo_a": int(pricing["octo_a"]), "consumable": True,
-         "title": {"es": "Activación de tarjeta (una tarjeta)", "en": "Card activation (one card)"}, "claim": {"card_id": "id", "option": None}},
+         "title": {"es": "Activación de tarjeta (una tarjeta)", "en": "Card activation (one card)"}, "claim": {"card_id": "id", "option": None},
+         "card_types": [t for t in CA_PAID if t not in TYPE_PRICED]},
+        # Invitación: tarifa propia (envíos ilimitados + plantillas de invitación exclusivas)
+        {"product": "card_activation", "sku": "bruno.activation.invitation", "ios_product_id": os.environ.get("APPLE_IAP_PRODUCT_INVITATION") or "bruno.activation.invitation",
+         "android_product_id": os.environ.get("GOOGLE_PLAY_PRODUCT_INVITATION") or "bruno.activation.invitation", "price_usd_minor": inv_p["usd_minor"], "octo_a": inv_p["octo_a"], "consumable": True,
+         "title": {"es": "Invitación BRUNO (envíos ilimitados)", "en": "BRUNO invitation (unlimited sends)"}, "claim": {"card_id": "id", "option": None}, "card_types": ["invitacion"]},
+        {"product": "card_activation", "sku": "bruno.activation.event", "ios_product_id": os.environ.get("APPLE_IAP_PRODUCT_EVENT") or "bruno.activation.event",
+         "android_product_id": os.environ.get("GOOGLE_PLAY_PRODUCT_EVENT") or "bruno.activation.event", "price_usd_minor": evt_p["usd_minor"], "octo_a": evt_p["octo_a"], "consumable": True,
+         "title": {"es": "Evento BRUNO (plantillas de evento y publicación)", "en": "BRUNO event (event templates and publishing)"}, "claim": {"card_id": "id", "option": None}, "card_types": ["evento"]},
+        # Cuerpo premium del avatar del B-Mall 3D: consumible de US$3; cada compra desbloquea UN cuerpo para siempre en la cuenta
+        {"product": "avatar_body", "sku": ENT.PRODUCTS["avatar_body"]["sku"], "ios_product_id": os.environ.get("APPLE_IAP_PRODUCT_AVATAR_BODY") or "bruno.avatar.body",
+         "android_product_id": os.environ.get("GOOGLE_PLAY_PRODUCT_AVATAR_BODY") or "bruno.avatar.body", "price_usd_minor": ENT.PRODUCTS["avatar_body"]["price_usd_minor"], "consumable": True,
+         "title": {"es": "Cuerpo premium de avatar (uno)", "en": "Premium avatar body (one)"}, "claim": {"card_id": "me", "option": "body"}},
     ]
 
 
@@ -107,6 +126,8 @@ async def grant_store_purchase(*, user: User, platform: str, tx: dict, claim: di
     try:
         if prod["product"] == "premium_template":
             out = await _grant_premium(user, platform, channel, tx, card_id, option, prod)
+        elif prod["product"] == "avatar_body":
+            out = await _grant_avatar_body(user, platform, channel, tx, option, prod)
         else:
             out = await _grant_activation(user, platform, channel, tx, card_id, prod)
     except HTTPException as e:  # la tienda cobró pero el reclamo es inválido: queda «rejected» y el cliente puede reintentar con datos correctos
@@ -133,6 +154,8 @@ async def _grant_premium(user: User, platform: str, channel: str, tx: dict, card
     from routers import premium_templates as PTR
     if not option or not PT.is_premium(option):
         raise HTTPException(status_code=400, detail={"code": "bad_claim", "message": "Plantilla premium no válida"})
+    if prod.get("tier", "premium") != PT.tier_of(option):  # el producto pagado en la tienda debe ser de la misma línea (US$3 o US$5)
+        raise HTTPException(status_code=400, detail={"code": "bad_claim", "message": "Esta compra no corresponde a la línea de la plantilla elegida"})
     target = await PTR.owns_card_ref(card_id, user)
     if await PTR.has_license(card_id, option):
         return {"status": "already_entitled", "entitlement_id": None, "ledger_id": None}
@@ -150,6 +173,8 @@ async def _grant_activation(user: User, platform: str, channel: str, tx: dict, c
     card = await CA._own_card(card_id, user)
     if card["card_type"] not in CA.PAID_TYPES:
         raise HTTPException(status_code=400, detail={"code": "bad_claim", "message": "Este tipo de tarjeta no requiere activación"})
+    if prod.get("card_types") and card["card_type"] not in prod["card_types"]:
+        raise HTTPException(status_code=400, detail={"code": "bad_claim", "message": "Este producto no corresponde a este tipo de tarjeta"})
     if await CA.entitlement_of(card_id):
         return {"status": "already_entitled", "entitlement_id": None, "ledger_id": None}
     tname = next((t["name"]["es"] for t in CA.TYPE_CATALOG if t["id"] == card["card_type"]), card["card_type"])
@@ -158,6 +183,19 @@ async def _grant_activation(user: User, platform: str, channel: str, tx: dict, c
     ent = await CA.grant_entitlement(user_id=user.id, card_id=card_id, card_type=card["card_type"], paid_via=channel, ledger_id=led["id"], amount_minor=prod["price_usd_minor"], currency="usd", channel_tx_id=tx["tx_id"])
     await db.ledger_entries.insert_one(dict(led))  # historial solo tras conceder el derecho
     return {"status": "granted", "entitlement_id": ent.get("unified_id") or ent.get("id"), "ledger_id": led["id"], "entitlement": ent}
+
+
+async def _grant_avatar_body(user: User, platform: str, channel: str, tx: dict, option: Optional[str], prod: dict) -> dict:
+    from services import avatar_bodies as AB
+    if not AB.is_premium(option):
+        raise HTTPException(status_code=400, detail={"code": "bad_claim", "message": "Cuerpo de avatar no válido"})
+    if await AB.owns(user.id, option):
+        return {"status": "already_entitled", "entitlement_id": None, "ledger_id": None}
+    led = _ledger("avatar_body", platform=platform, channel=channel, tx=tx, user_id=user.id, ref_id=user.id, total_minor=prod["price_usd_minor"],
+                  name=f"Avatar BRUNO · cuerpo {AB.NAMES.get(option, option)}", meta={"body": option, "owner_id": user.id})
+    g = await AB.grant(user_id=user.id, body=option, channel=channel, channel_tx_id=tx["tx_id"], ledger_id=led["id"], amount_minor=prod["price_usd_minor"])
+    await db.ledger_entries.insert_one(dict(led))  # historial solo tras conceder el derecho
+    return {"status": "granted", "entitlement_id": (g.get("entitlement") or {}).get("id"), "ledger_id": led["id"]}
 
 
 # ───────────────────────── revocación / restauración por la tienda ─────────────────────────

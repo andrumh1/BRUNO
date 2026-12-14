@@ -25,6 +25,11 @@ DEFAULT_GIFTS = [
 async def ensure_gift_catalog():
     if await db.gift_catalog.count_documents({}) == 0:
         await db.gift_catalog.insert_many([{"id": g[0], "name": g[1], "emoji": g[2], "image_url": None, "animation": "float", "price_minor": g[3], "currency": "usd", "active": True, "sort": i, "created_at": now_iso()} for i, g in enumerate(DEFAULT_GIFTS)])
+    try:  # regalos v2 por categorías (solo agrega los que falten)
+        from routers.live_plus import ensure_gifts_v2
+        await ensure_gifts_v2()
+    except Exception as e:
+        logger.warning(f"gifts v2: {e}")
 
 
 async def _gift_fee_pct() -> float:
@@ -47,7 +52,7 @@ async def packs():
 async def gifts(live_id: Optional[str] = None):
     """Catálogo global + regalos personalizados del anfitrión del live (si se indica live_id)."""
     await ensure_gift_catalog()
-    docs = await db.gift_catalog.find({"active": True}, {"_id": 0}).sort("sort", 1).to_list(100)
+    docs = await db.gift_catalog.find({"active": True}, {"_id": 0}).sort([("price_minor", 1), ("sort", 1)]).to_list(200)
     cfg = await get_money_config()
     from services import octo as O
     ocfg = await O.get_config()
@@ -58,7 +63,18 @@ async def gifts(live_id: Optional[str] = None):
             host = await db.users.find_one({"id": live["host_id"]}, {"_id": 0, "id": 1, "username": 1, "name": 1})
             for g in await db.creator_gifts.find({"creator_id": live["host_id"], "active": True}, {"_id": 0}).sort([("featured", -1), ("sort", 1), ("created_at", 1)]).to_list(50):
                 custom.append({**g, "custom": True, "featured": bool(g.get("featured")), "prices": {k: (v if k in g.get("accepted", []) else None) for k, v in O.prices_for_minor(g["price_minor"], ocfg).items()}})
-    return {"gifts": [{**d, "coins": await _coins(d["price_minor"]), "prices": O.prices_for_minor(d["price_minor"], ocfg), "accepted": list(O.CURRENCIES)} for d in docs], "custom": custom, "host": host,
+    from routers.live_plus import tier_for, CATEGORIES
+    recipients = []
+    if live_id:
+        lv = await db.lives.find_one({"id": live_id}, {"_id": 0})
+        if lv:
+            from routers.live_plus import gift_recipients
+            recipients = list((await gift_recipients(lv)).values())
+            from services import octo_goals as OG  # noqa: PLC0415
+            for r in recipients:
+                r["octo_active"] = await OG.is_active(r["id"])
+    return {"gifts": [{**d, "tier": d.get("tier") or tier_for(d["price_minor"]), "category": d.get("category") or "bruno", "coins": await _coins(d["price_minor"]), "prices": O.prices_for_minor(d["price_minor"], ocfg), "accepted": list(O.CURRENCIES)} for d in docs], "custom": custom, "host": host,
+            "categories": CATEGORIES, "recipients": recipients,
             "bruno_fee_pct": await _gift_fee_pct(), "creator_pct": 100 - await _gift_fee_pct(), "currency": "usd", "coins_per_usd": int(cfg["coins_per_usd"]), "octo_names": ocfg["names"], "octo_short": ocfg["short"], "octo_unit": ocfg["unit"], "octo_rates": ocfg["rates"]}
 
 
@@ -78,6 +94,7 @@ class GiftBody(BaseModel):
     live_id: str
     gift_id: str
     quantity: int = Field(1, ge=1, le=50)
+    to_user_id: Optional[str] = None  # invitado o rival de batalla; por defecto el anfitrión
     currency: str = "A"  # A=Octo Oro | B=Octo Plata | C=Octo Bronce — el creador recibe la MISMA moneda menos el corte de plataforma
 
 
@@ -90,13 +107,23 @@ async def send_gift(body: GiftBody, current_user: User = Depends(get_current_use
     cur = (body.currency or "A").upper()
     if cur not in O.CURRENCIES:
         raise HTTPException(status_code=400, detail="Moneda no válida (Octo Oro, Plata o Bronce)")
-    live = await db.lives.find_one({"id": body.live_id, "status": "live"}, {"_id": 0, "id": 1, "host_id": 1, "allow_gifts": 1, "banned_user_ids": 1, "is_private": 1})
+    live = await db.lives.find_one({"id": body.live_id, "status": "live"}, {"_id": 0, "id": 1, "host_id": 1, "host_name": 1, "allow_gifts": 1, "banned_user_ids": 1, "is_private": 1, "guests": 1})
     if not live:
         raise HTTPException(status_code=404, detail="El live no está activo")
     if live.get("allow_gifts") is False:
         raise HTTPException(status_code=403, detail="El anfitrión desactivó los regalos")
-    if live["host_id"] == current_user.id:
+    from routers import live_plus as LP
+    receiver_id = live["host_id"]
+    if body.to_user_id and body.to_user_id != live["host_id"]:
+        rec = await LP.gift_recipients(live)
+        if body.to_user_id not in rec:
+            raise HTTPException(status_code=400, detail="Esa persona no puede recibir regalos en este live")
+        receiver_id = body.to_user_id
+    if receiver_id == current_user.id:
         raise HTTPException(status_code=400, detail="No puedes regalarte a ti mismo")
+    from services import octo_goals as OG  # noqa: PLC0415
+    if not await OG.is_active(receiver_id):
+        raise HTTPException(status_code=403, detail=OG.inactive_detail(OG.OctoInactive(receiver_id, "recipient")))
     if current_user.id in (live.get("banned_user_ids") or []):
         raise HTTPException(status_code=403, detail="No puedes interactuar en este live")
     if live.get("is_private") and not await db.live_access.find_one({"live_id": live["id"], "user_id": current_user.id, "revoked": {"$ne": True}}, {"_id": 0, "id": 1}):
@@ -122,42 +149,60 @@ async def send_gift(body: GiftBody, current_user: User = Depends(get_current_use
     gift_doc_id = str(uuid.uuid4())
     name = f"{g['emoji']} {g['name']} ×{body.quantity}"
     try:
-        sp = await O.spend(current_user.id, cur, total, idem=f"gift:{gift_doc_id}:spend", kind="gift_sent", ref={"gift_id": gift_doc_id, "live_id": live["id"], "to_user_id": live["host_id"]}, note=f"Regalo {name}")
+        sp = await O.spend(current_user.id, cur, total, idem=f"gift:{gift_doc_id}:spend", kind="gift_sent", ref={"gift_id": gift_doc_id, "live_id": live["id"], "to_user_id": receiver_id}, note=f"Regalo {name}")
     except O.InsufficientFunds as e:
         raise HTTPException(status_code=402, detail={"code": "credits_required", "message": f"Saldo insuficiente en {O.short(cur, ocfg)}: tienes {O.fmt(e.balance, cur, ocfg)} y necesitas {O.fmt(e.needed, cur, ocfg)}", "currency": cur, "balance": e.balance, "needed": e.needed,
                                                      "balance_minor": e.balance if cur == "A" else None, "needed_minor": e.needed if cur == "A" else None})
     ts = now_iso()
     ledger_id = None
     if cur == "A":
-        ledger = {"id": str(uuid.uuid4()), "kind": "gift", "ref_id": live["id"], "buyer_id": current_user.id, "seller_id": live["host_id"], "seller_account": None, "currency": "usd", "subtotal_minor": total, "discount_minor": 0, "discount_code": None,
+        ledger = {"id": str(uuid.uuid4()), "kind": "gift", "ref_id": live["id"], "buyer_id": current_user.id, "seller_id": receiver_id, "seller_account": None, "currency": "usd", "subtotal_minor": total, "discount_minor": 0, "discount_code": None,
                   "shipping_minor": 0, "total_minor": total, "fee_pct": pct, "fee_minor": fee, "seller_net_minor": total - fee, "platform_revenue_minor": fee, "refunded_minor": 0, "disputed": False, "status": "paid", "paid_via": "octo_a",
                   "session_id": None, "payment_intent": f"credits:{uuid.uuid4().hex[:12]}", "meta": {"live_id": live["id"], "gift_id": g["id"], "quantity": body.quantity, "gift_price_minor": g["price_minor"], "octo_currency": "A"}, "name": name,
                   "quantity": body.quantity, "created_at": ts, "paid_at": ts, "updated_at": ts}
         await db.ledger_entries.insert_one(dict(ledger))
         ledger_id = ledger["id"]
-    gift_doc = {"id": gift_doc_id, "live_id": live["id"], "from_user_id": current_user.id, "sender_name": current_user.name, "receiver_id": live["host_id"], "gift_id": g["id"], "gift_type": g["id"], "emoji": g["emoji"], "name": g["name"],
+    gift_doc = {"id": gift_doc_id, "live_id": live["id"], "from_user_id": current_user.id, "sender_name": current_user.name, "receiver_id": receiver_id, "gift_id": g["id"], "gift_type": g["id"], "emoji": g["emoji"], "name": g["name"],
                 "quantity": body.quantity, "amount_minor": total_minor if cur == "A" else 0, "amount": total, "octo_currency": cur, "fee_pct": pct, "fee_minor": fee, "creator_net_minor": total - fee, "currency": "usd" if cur == "A" else f"octo_{cur.lower()}",
                 "paid": True, "paid_via": f"octo_{cur.lower()}", "ledger_id": ledger_id, "custom": is_custom, "image_url": g.get("image_url"), "animation": g.get("animation", "float"), "created_at": ts}
     await db.live_gifts.insert_one(dict(gift_doc))
     if cur == "A":
         # Libro contable (dinero): el creador recibe su % y la plataforma el fee (la tarifa Stripe ya se absorbió al vender Octo A). Idempotente por regalo.
         try:
-            await L.post_entry(idem_key=f"gift:{gift_doc_id}:creator", user_id=live["host_id"], source="gift", gross_minor=total, stripe_fee_minor=0, bruno_fee_minor=fee, net_minor=total - fee, fee_pct=pct,
+            await L.post_entry(idem_key=f"gift:{gift_doc_id}:creator", user_id=receiver_id, source="gift", gross_minor=total, stripe_fee_minor=0, bruno_fee_minor=fee, net_minor=total - fee, fee_pct=pct,
                                ref={"gift_id": gift_doc_id, "live_id": live["id"], "buyer_id": current_user.id, "ledger_entry_id": ledger_id, "payment_intent": ledger["payment_intent"]}, name=name, meta={"octo": "A"})
             await L.post_entry(idem_key=f"gift:{gift_doc_id}:platform", user_id=L.PLATFORM, source="gift", gross_minor=total, stripe_fee_minor=0, bruno_fee_minor=fee, net_minor=-(total - fee), fee_pct=pct,
-                               ref={"gift_id": gift_doc_id, "live_id": live["id"], "buyer_id": current_user.id, "seller_id": live["host_id"], "payment_intent": ledger["payment_intent"]}, name=f"Reparto regalo · {name}", release_days=0)
-            await L.check_withdraw_ready(live["host_id"])
+                               ref={"gift_id": gift_doc_id, "live_id": live["id"], "buyer_id": current_user.id, "seller_id": receiver_id, "payment_intent": ledger["payment_intent"]}, name=f"Reparto regalo · {name}", release_days=0)
+            await L.check_withdraw_ready(receiver_id)
         except Exception as e:
             logger.error(f"gift ledger failed {gift_doc_id}: {e}")
-        await db.lives.update_one({"id": live["id"]}, {"$inc": {"total_gifts": body.quantity, "paid_gift_revenue_minor": total, "gift_creator_net_minor": total - fee}})
+        await db.lives.update_one({"id": live["id"]}, {"$inc": ({"total_gifts": body.quantity, "paid_gift_revenue_minor": total, "gift_creator_net_minor": total - fee} if receiver_id == live["host_id"] else {"total_gifts": body.quantity, "guest_gift_revenue_minor": total})})
     else:
         # B/C: el creador recibe la misma moneda menos el corte; el corte queda registrado a nombre de la plataforma (fuera de circulación de usuarios).
-        await O.credit(live["host_id"], cur, total - fee, idem=f"gift:{gift_doc_id}:creator", kind="gift_received", ref={"gift_id": gift_doc_id, "live_id": live["id"], "from_user_id": current_user.id, "gross": total, "fee": fee, "fee_pct": pct}, note=f"Regalo {name} de {current_user.name or 'alguien'}")
+        await O.credit(receiver_id, cur, total - fee, idem=f"gift:{gift_doc_id}:creator", kind="gift_received", ref={"gift_id": gift_doc_id, "live_id": live["id"], "from_user_id": current_user.id, "gross": total, "fee": fee, "fee_pct": pct}, note=f"Regalo {name} de {current_user.name or 'alguien'}")
         if fee:
-            await O.credit(O.PLATFORM, cur, fee, idem=f"gift:{gift_doc_id}:platform", kind="gift_fee", ref={"gift_id": gift_doc_id, "live_id": live["id"], "from_user_id": current_user.id, "to_user_id": live["host_id"]}, note=f"Corte {pct:g} % · {name}")
-        await db.lives.update_one({"id": live["id"]}, {"$inc": {"total_gifts": body.quantity, f"octo_{cur.lower()}_gift_total": total, f"octo_{cur.lower()}_gift_creator_net": total - fee}})
-    await _broadcast(live["id"], {"type": "new_gift", "gift": {"id": gift_doc_id, "gift_type": g["id"], "emoji": g["emoji"], "name": g["name"], "image_url": g.get("image_url"), "amount": body.quantity, "value": total / 100 if cur == "A" else total, "paid": True,
-                                                              "currency": "usd" if cur == "A" else f"octo_{cur.lower()}", "octo_currency": cur, "sender_name": current_user.name or "Alguien", "animation": g.get("animation", "float"), "custom": is_custom}})
+            await O.credit(O.PLATFORM, cur, fee, idem=f"gift:{gift_doc_id}:platform", kind="gift_fee", ref={"gift_id": gift_doc_id, "live_id": live["id"], "from_user_id": current_user.id, "to_user_id": receiver_id}, note=f"Corte {pct:g} % · {name}")
+        await db.lives.update_one({"id": live["id"]}, {"$inc": ({"total_gifts": body.quantity, f"octo_{cur.lower()}_gift_total": total, f"octo_{cur.lower()}_gift_creator_net": total - fee} if receiver_id == live["host_id"] else {"total_gifts": body.quantity, f"octo_{cur.lower()}_guest_gift_total": total})})
+    sender = {"id": current_user.id, "name": current_user.name, "avatar_url": getattr(current_user, "avatar_url", None)}
+    extra = {}
+    try:
+        extra = await LP.on_gift(live, receiver_id, sender, g, body.quantity)
+    except Exception as e:
+        logger.error(f"on_gift {gift_doc_id}: {e}")
+    rec_name = None
+    if receiver_id != live["host_id"]:
+        ru = await db.users.find_one({"id": receiver_id}, {"_id": 0, "name": 1})
+        rec_name = (ru or {}).get("name")
+    payload = {"type": "new_gift", "gift": {"id": gift_doc_id, "gift_type": g["id"], "emoji": g["emoji"], "name": g["name"], "image_url": g.get("image_url"), "amount": body.quantity, "value": total / 100 if cur == "A" else total, "paid": True,
+               "currency": "usd" if cur == "A" else f"octo_{cur.lower()}", "octo_currency": cur, "sender_name": current_user.name or "Alguien", "sender_id": current_user.id, "sender_avatar": sender["avatar_url"],
+               "animation": g.get("animation", "float"), "custom": is_custom, "price_minor": int(g["price_minor"]), "tier": g.get("tier") or LP.tier_for(g["price_minor"]), "category": g.get("category"),
+               "receiver_id": receiver_id, "receiver_name": rec_name, "points": extra.get("points")}}
+    await _broadcast(live["id"], payload)
+    b = await LP.active_battle_for(live["id"])
+    if b and b.get("kind") == "lives":
+        for lid in b["live_ids"]:
+            if lid != live["id"]:
+                await _broadcast(lid, payload)
     bal = await O.balances(current_user.id)
     return {"sent": True, "gift": {"id": g["id"], "name": g["name"], "emoji": g["emoji"]}, "quantity": body.quantity, "currency": cur, "total": total, "total_minor": total_minor if cur == "A" else None,
             "coins_spent": total if cur == "A" else None, "balance_minor": bal["A"]["amount"], "coins": bal["A"]["amount"], "balances": {k: bal[k]["amount"] for k in ("A", "B", "C")}, "creator_received": total - fee}

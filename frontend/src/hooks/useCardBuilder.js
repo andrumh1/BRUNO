@@ -26,7 +26,7 @@ export const hasUserContent = (c) => {
 export const newCard = (type = "personal") => ({
   card_type: type, title: "", subtitle: "", description: "", avatar_url: "", banner_url: "", gallery_photos: [], gallery_videos: [], social_links: [], links: [], showcase: {},
   contact_info: {}, location: null, locations: [], custom_fields: EMPTY_CUSTOM_FIELDS, is_public: true, show_in_feed: true, is_animated: true, is_draft: true,
-  card_design: applyPreset(DEFAULT_DESIGN, "modern"),
+  card_design: applyPreset(DEFAULT_DESIGN, type === "invitacion" ? "inv_dorada" : type === "evento" ? "evt_neon" : ["oferta_trabajo", "busqueda_personal"].includes(type) ? "job_corporativo" : type === "solicitud_servicio" ? "job_oficios" : "modern"), // la Invitación nace con formato de invitación
 });
 
 const toPayload = (card) => {
@@ -60,6 +60,8 @@ const fromSelection = () => {
   try { localStorage.removeItem("bruno_pending_template"); } catch { /* ignore */ }
   const c = newCard(type || "personal");
   if (template) c.card_design = applyPreset(c.card_design, template);
+  const qTitle = (q.get("title") || "").trim().slice(0, 80); // BRUNO IA puede abrir el editor con el nombre ya escrito
+  if (qTitle && !c.title) c.title = qTitle;
   const anteTpl = q.get("antesala");
   if (type === "antesala" && anteTpl) {
     const at = ANTESALA_TEMPLATES.find((x) => x.id === anteTpl);
@@ -98,6 +100,7 @@ export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
   const hist = useRef({ past: [], future: [], lastPush: 0 });
   const dirty = useRef(newRestored);
   const saving = useRef(false);
+  const inflight = useRef(null); const lastId = useRef(null);
   const failures = useRef(0);
   const latest = useRef(card);
   latest.current = card;
@@ -166,7 +169,9 @@ export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
 
   /** Guarda el borrador (servidor). Nunca publica: la publicación es un paso explícito (publish). */
   const save = useCallback(async (extra = {}) => {
-    const c = latest.current; if (!c || saving.current) return id;
+    const c = latest.current; if (!c) return id;
+    if (saving.current) { const r = await inflight.current; return r || id; } // espera el guardado en curso y devuelve el id real
+    let done; inflight.current = new Promise((r) => { done = r; });
     saving.current = true; dirty.current = false; setStatus("saving");
     const pos = getPos?.();
     try {
@@ -180,6 +185,7 @@ export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
       applyServer(res.data); failures.current = 0;
       if (!dirty.current) clearBackup(res.data.id);
       setStatus(dirty.current ? "dirty" : "saved");
+      lastId.current = res.data.id;
       return res.data.id;
     } catch (e) {
       const d = e.response?.data?.detail;
@@ -188,7 +194,7 @@ export const useCardBuilder = ({ cardId, token, onCreated, getPos }) => {
       failures.current += 1; setStatus("error"); setError((typeof d === "string" ? d : d?.message) || "Error al guardar");
       if (d?.code === "premium_required") window.dispatchEvent(new CustomEvent("bruno:premium-required", { detail: d }));
       return null;
-    } finally { saving.current = false; }
+    } finally { saving.current = false; done?.(lastId.current); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, token]);
 

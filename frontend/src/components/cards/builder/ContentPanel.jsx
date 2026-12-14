@@ -38,7 +38,7 @@ const ContentPanel = ({ card, update, design, token }) => {
     <div className="space-y-3" data-testid="panel-content">
       <Section title={__t("Tipo de tarjeta")} testId="section-card-type">
         <Field hint={__t("Define la función, no el diseño")}>
-          <BubbleSelect value={card.card_type} onChange={(v) => update({ card_type: v })} options={CARD_TYPES.filter((o) => o.value !== "antesala" || features.antesala || card.card_type === "antesala")} placeholder={__t("Tipo de tarjeta")} />
+          <BubbleSelect value={card.card_type} onChange={(v) => update({ card_type: v })} options={CARD_TYPES.filter((o) => o.value !== "antesala" || features.antesala || card.card_type === "antesala").map((o) => ({ ...o, label: __t(o.label) }))} placeholder={__t("Tipo de tarjeta")} />
         </Field>
       </Section>
       {BUSINESS_TYPES.includes(card.card_type) && <StoreLinkSection card={card} update={update} token={token} />}

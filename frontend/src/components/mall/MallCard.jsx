@@ -86,8 +86,8 @@ export const MallCard = ({ product, saved: savedProp, onToggleSave, size = "grid
               <button onClick={save} className="p-1.5 rounded-full bg-white/85 hover:bg-white shadow" title={__t("Guardar")} data-testid={`mall-card-save-${product.id}`}><Heart className={`w-3.5 h-3.5 ${saved ? "fill-red-500 text-red-500" : "text-gray-700"}`} /></button>
               <button onClick={share} className="p-1.5 rounded-full bg-white/85 hover:bg-white shadow" title={__t("Compartir")} data-testid={`mall-card-share-${product.id}`}><Share2 className="w-3.5 h-3.5 text-gray-700" /></button>
             </div>
-            {type === "dish" && product.prep_minutes && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 text-[10px] font-semibold px-2 py-1 inline-flex items-center gap-1"><Clock className="w-3 h-3" />{product.prep_minutes} min</span>}
-            <button onClick={(e) => { stop(e); setFlipped(true); }} className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/90 text-[10px] font-semibold px-2 py-1 shadow hover:bg-white" data-testid={`mall-card-flip-${product.id}`}><RefreshCw className="w-3 h-3" />{__t("Voltear")}</button>
+            {type === "dish" && product.prep_minutes && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 text-black text-[10px] font-semibold px-2 py-1 inline-flex items-center gap-1"><Clock className="w-3 h-3" />{product.prep_minutes} min</span>}
+            <button onClick={(e) => { stop(e); setFlipped(true); }} className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/90 text-black text-[10px] font-semibold px-2 py-1 shadow hover:bg-white" data-testid={`mall-card-flip-${product.id}`}><RefreshCw className="w-3 h-3" />{__t("Voltear")}</button>
           </div>
           <div className="p-3 h-[38%] flex flex-col">
             <p className="font-bold text-primary text-base leading-tight" data-testid={`mall-card-price-${product.id}`}>{priceLine(product)}</p>
@@ -102,7 +102,7 @@ export const MallCard = ({ product, saved: savedProp, onToggleSave, size = "grid
           </div>
         </div>
         {/* Reverso */}
-        <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-3xl overflow-hidden text-white p-3 flex flex-col" style={{ background: "linear-gradient(160deg, #1c1c1c, #3a1d05 70%, #FF6A00)" }}>
+        <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] rounded-3xl overflow-hidden text-white p-3 flex flex-col" style={{ background: "linear-gradient(160deg, #1c1c1c, #3a1d05 70%, #FF7000)" }}>
           <div className="flex items-start justify-between gap-2">
             <h3 className="font-bold text-sm leading-snug line-clamp-2">{product.title}</h3>
             <button onClick={(e) => { stop(e); setFlipped(false); }} className="p-1.5 rounded-full bg-white/15 hover:bg-white/25 shrink-0" title={__t("Volver")} data-testid={`mall-card-unflip-${product.id}`}><RefreshCw className="w-3.5 h-3.5" /></button>

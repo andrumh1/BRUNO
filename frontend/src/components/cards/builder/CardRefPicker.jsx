@@ -33,7 +33,7 @@ export default function CardRefPicker({ value, onChange, token, excludeId, multi
       <div className="grid gap-1.5 max-h-56 overflow-y-auto pr-0.5">
         {mine.map((c) => { const on = selected.includes(c.id); return (
           <button key={c.id} type="button" onClick={() => toggle(c.id)} className={`flex items-center gap-2.5 rounded-xl border p-2 text-left transition-colors ${on ? "border-primary bg-primary/5" : "border-border/70 hover:border-primary/40"}`} data-testid={`${testId}-card-${c.id}`} aria-pressed={on}>
-            <span className="w-9 h-9 rounded-lg overflow-hidden grid place-items-center text-white font-bold text-sm shrink-0" style={{ background: c.background_color || "#FF6A00" }}>{c.avatar_url ? <img src={c.avatar_url} alt="" className="w-full h-full object-cover" /> : (c.title || "?").charAt(0)}</span>
+            <span className="w-9 h-9 rounded-lg overflow-hidden grid place-items-center text-white font-bold text-sm shrink-0" style={{ background: c.background_color || "#FF7000" }}>{c.avatar_url ? <img src={c.avatar_url} alt="" className="w-full h-full object-cover" /> : (c.title || "?").charAt(0)}</span>
             <span className="min-w-0 flex-1"><span className="block text-sm font-semibold truncate">{c.title || __t("Sin título")}</span><span className="block text-[11px] text-muted-foreground truncate">{__t(cardTypeLabel(c.card_type))}{c.subtitle ? ` · ${c.subtitle}` : ""}</span></span>
             <span className={`w-5 h-5 rounded-full grid place-items-center shrink-0 ${on ? "bg-primary text-primary-foreground" : "border border-border"}`}>{on && <Check className="w-3 h-3" />}</span>
           </button>

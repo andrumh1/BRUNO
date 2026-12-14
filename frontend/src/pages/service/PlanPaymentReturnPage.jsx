@@ -7,8 +7,8 @@ import { CheckCircle2, Clock, XCircle, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { API, t, glass, errText } from "./serviceApi";
 
-const PLAN_NAME = { A: ["B-Card BRUNO $30", "BRUNO B-Card $30"], B: ["Tienda B-MALL $30", "B-MALL Store $30"], C: ["BRUNO Total $50", "BRUNO Total $50"] };
-const LANDING = { A: "/servicios/tarjeta-bruno/", B: "/servicios/tienda-mall/", C: "/servicios/bruno-total/" };
+const PLAN_NAME = { A: ["B-Card BRUNO $30", "BRUNO B-Card $30"], B: ["Tienda B-MALL $30", "B-MALL Store $30"], D: ["B-Mall 3D $50", "B-Mall 3D $50"], C: ["BRUNO Total $80", "BRUNO Total $80"] };
+const LANDING = { A: "/servicios/tarjeta-bruno/", B: "/servicios/tienda-mall/", D: "/servicios/tienda-mall-3d/", C: "/servicios/bruno-total/" };
 
 export default function PlanPaymentReturnPage() {
   const navigate = useNavigate();
@@ -54,7 +54,7 @@ export default function PlanPaymentReturnPage() {
           {paid ? t("Pago confirmado", "Payment confirmed") : error ? t("No pudimos confirmar el pago", "We could not confirm the payment") : t("Estamos verificando tu pago", "We are verifying your payment")}
         </h1>
         <p className="text-sm text-gray-600 mb-5" data-testid="plan-return-text">
-          {paid ? t("Gracias. Tu orden quedó registrada como PAGADA. El siguiente paso es completar el formulario con la información para crear tu " + (res.plan === "B" ? "tienda." : res.plan === "C" ? "perfil, tus B-Cards, tu tienda y tus imprimibles." : __t("tarjeta.")), "Thank you. Your order is registered as PAID. Next, complete the form with the information to create your " + (res.plan === "B" ? "store." : res.plan === "C" ? "profile, B-Cards, store and printables." : "card."))
+          {paid ? t("Gracias. Tu orden quedó registrada como PAGADA. El siguiente paso es completar el formulario con la información para crear tu " + (res.plan === "B" ? "tienda." : res.plan === "D" ? "tienda y su versión 3D." : res.plan === "C" ? "perfil, tus B-Cards, tu tienda y tus imprimibles." : __t("tarjeta.")), "Thank you. Your order is registered as PAID. Next, complete the form with the information to create your " + (res.plan === "B" ? "store." : res.plan === "D" ? "store and its 3D version." : res.plan === "C" ? "profile, B-Cards, store and printables." : "card."))
             : error ? error
             : t("Esperamos la confirmación del proveedor. El formulario se abre solo cuando el pago esté confirmado.", "Waiting for the provider's confirmation. The form opens only once the payment is confirmed.")}
         </p>

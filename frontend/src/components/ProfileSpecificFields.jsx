@@ -268,7 +268,7 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
                   onChange={(e) => updateField("priceRange", e.target.value)}
                 >
                   <option value="">{__t("Seleccionar...")}</option>
-                  <option value="$">$ - Económico</option>
+                  <option value="$">{__t("$ - Económico")}</option>
                   <option value="$$">$$ - Moderado</option>
                   <option value="$$$">$$$ - Premium</option>
                   <option value="$$$$">$$$$ - Lujo</option>
@@ -1105,7 +1105,10 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
       ["host", inv ? __t("Anfitrión / anfitriones") : __t("Organiza"), "text", inv ? __t("Ana y Carlos") : __t("Empresa o persona")],
       ["dressCode", __t("Código de vestimenta"), "text", __t("Formal, casual, temático…")],
       ["rsvpDeadline", __t("Confirmar antes de"), "date"], ["capacity", __t("Aforo / cupos"), "number", "100"],
+      // Evento: datos para publicitar (cartelera, plantillas de evento, Feed, B-Map y B-Mall)
+      ...(inv ? [] : [["endDate", __t("Termina el"), "date"], ["ticketPrice", __t("Precio de entrada"), "text", __t("Gratis, desde $20, $15–$40…")], ["ticketUrl", __t("Enlace de entradas (externo, opcional)"), "url", "https://"]]),
     ];
+    const CATS = [["concierto", "Concierto"], ["festival", "Festival"], ["conferencia", "Conferencia"], ["taller", "Taller"], ["deportivo", "Deportivo"], ["feria", "Feria"], ["fiesta", "Fiesta"], ["cultural", "Cultural"], ["gastronomico", "Gastronómico"], ["religioso", "Religioso"], ["infantil", "Infantil"], ["networking", "Networking"], ["otro", "Otro"]];
     return (
       <Card className="glass-card" data-testid={`type-fields-${cardType}`}>
         <CardHeader>
@@ -1123,6 +1126,20 @@ const ProfileSpecificFields = ({ cardType, customFields, onChange }) => {
               </div>
             ))}
           </div>
+          {!inv && (
+            <>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">{__t("Tipo de evento")}</label>
+                <div className="flex flex-wrap gap-1.5" data-testid="field-eventCategory">
+                  {CATS.map(([id, l]) => <button key={id} type="button" onClick={() => updateField("eventCategory", id)} className={`h-8 px-3 rounded-full text-xs font-semibold ${customFields.eventCategory === id ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{__t(l)}</button>)}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">{__t("Cartel / artistas / ponentes (uno por línea)")}</label>
+                <textarea rows={3} className="w-full rounded-md border bg-background p-2 text-sm" placeholder={__t("DJ Nova\nLa Banda del Sur\nCharla: Diseño con IA")} value={Array.isArray(customFields.lineup) ? customFields.lineup.join("\n") : customFields.lineup || ""} onChange={(e) => updateField("lineup", e.target.value.split("\n").map((x) => x.trimStart()).slice(0, 12))} data-testid="field-lineup" />
+              </div>
+            </>
+          )}
           <p className="text-[11px] text-muted-foreground">{__t("Entradas QR, confirmación de asistencia, agenda, menú/mesa y álbum colaborativo se activan en la pestaña Subtarjetas.")}</p>
         </CardContent>
       </Card>

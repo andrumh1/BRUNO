@@ -65,6 +65,13 @@ const webpackConfig = {
       // [\\/] cubre Windows (node_modules\@aparajita\...) y Unix; sin esto el build fallaba en Windows con "Can't resolve './native'".
       webpackConfig.module.rules.push({ test: /\.m?js$/, include: /node_modules[\\/](@aparajita|@exxili|@capacitor|@capacitor-community)[\\/]/, resolve: { fullySpecified: false } });
       webpackConfig.resolve.fallback = { ...(webpackConfig.resolve.fallback || {}), fs: false };
+      // El modo demo (datos de ejemplo) solo entra en el build si REACT_APP_DEMO=1: se fija como constante para que
+      // el código del demo se elimine del build de producción (CRA deja sin definir las variables que no existen).
+      const { DefinePlugin } = require("webpack");
+      webpackConfig.plugins.push(new DefinePlugin({
+        "process.env.REACT_APP_DEMO": JSON.stringify(process.env.REACT_APP_DEMO || ""),
+        "process.env.REACT_APP_DEMO_LIVE": JSON.stringify(process.env.REACT_APP_DEMO_LIVE || ""),
+      }));
       webpackConfig.ignoreWarnings = [...(webpackConfig.ignoreWarnings || []), /Failed to parse source map/, { module: /face-api\.js/ }];
 
       // Add health check plugin to webpack if enabled

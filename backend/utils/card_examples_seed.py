@@ -2,7 +2,7 @@
 
 Separadas de las tarjetas reales (colección `card_examples`). Textos en es/en; nombres propios se mantienen.
 """
-from utils.card_design import PRESETS
+from utils.card_design import PRESETS, INVITE_IDS, INVITE_KEEP_CLASSIC, INVITE_STYLES, EVENT_IDS, EVENT_KEEP_CLASSIC, EVENT_STYLES, JOB_IDS, JOB_KEEP_CLASSIC, JOB_STYLES
 
 IMG = "/examples"
 ALL_PRESETS = ["classic", "minimal", "modern", "glass", "formal", "photo", "animated", "glamour", "noir", "editorial", "spotlight"]
@@ -14,11 +14,28 @@ SHOWCASE_TYPES = ["personal", "curriculum", "servicios", "mascotas", "guardian"]
 EXAMPLE_USER_ID = "bruno-examples"
 
 
+INVITE_TYPES = ["invitacion"]
+EVENT_TYPES = ["evento"]
+JOB_TYPES = ["oferta_trabajo", "busqueda_personal", "solicitud_servicio"]
+
+
 def presets_for(card_type: str) -> list:
+    if card_type in INVITE_TYPES:  # plantillas exclusivas de invitación + pocas de las de siempre
+        return list(INVITE_IDS) + list(INVITE_KEEP_CLASSIC)
+    if card_type in EVENT_TYPES:  # carteles dinámicos de evento + pocas de las de siempre
+        return list(EVENT_IDS) + list(EVENT_KEEP_CLASSIC)
+    if card_type in JOB_TYPES:  # ofertas de empleo formales e informales + pocas de las de siempre
+        return list(JOB_IDS) + list(JOB_KEEP_CLASSIC)
     return list(ALL_PRESETS if card_type in SHOWCASE_TYPES else NO_SHOWCASE)
 
 
 def compat_for(preset: str):
+    if preset in INVITE_IDS:
+        return list(INVITE_TYPES)
+    if preset in EVENT_IDS:
+        return list(EVENT_TYPES)
+    if preset in JOB_IDS:
+        return list(JOB_TYPES)
     return list(SHOWCASE_TYPES) if preset in SHOWCASE_PRESETS else "all"
 
 
@@ -126,9 +143,9 @@ EXAMPLES = [
     {"type": "evento", "presets": presets_for("evento"), "title": "Festival Norte · Diseño & Tecnología", "avatar": f"{IMG}/evento-avatar.jpg", "banner": f"{IMG}/evento-banner.jpg", "gallery": [],
      "cover_desc": {"es": "Fecha, lugar, organizador y aforo; entradas QR, agenda y álbum como subtarjetas.", "en": "Date, venue, organizer and capacity; QR tickets, schedule and album as subcards."},
      "i18n": {"es": {"subtitle": "Evento · 14 de marzo · Teatro Demo", "description": "Dos días de charlas, talleres y showcase de producto. Entradas QR, agenda por salas y álbum colaborativo para asistentes.",
-                     "custom_fields": {"eventDate": "2027-03-14", "eventTime": "09:00", "venue": "Teatro Demo", "venueAddress": "Avenida de Ejemplo 20, Ciudad Demo", "host": "Nébula Labs", "dressCode": "Casual", "rsvpDeadline": "2027-03-07", "capacity": "600"}},
+                     "custom_fields": {"eventDate": "2027-03-14", "eventTime": "09:00", "venue": "Teatro Demo", "venueAddress": "Avenida de Ejemplo 20, Ciudad Demo", "host": "Nébula Labs", "dressCode": "Casual", "rsvpDeadline": "2027-03-07", "capacity": "600", "eventCategory": "festival", "ticketPrice": "Desde $20", "endDate": "2027-03-15", "lineup": ["Keynote: Diseño con IA", "Taller de producto", "Showcase Nébula", "DJ de cierre"]}},
               "en": {"subtitle": "Event · March 14 · Demo Theater", "description": "Two days of talks, workshops and product showcase. QR tickets, room schedule and a collaborative album for attendees.",
-                     "custom_fields": {"eventDate": "2027-03-14", "eventTime": "09:00", "venue": "Demo Theater", "venueAddress": "20 Sample Avenue, Demo City", "host": "Nébula Labs", "dressCode": "Casual", "rsvpDeadline": "2027-03-07", "capacity": "600"}}},
+                     "custom_fields": {"eventDate": "2027-03-14", "eventTime": "09:00", "venue": "Demo Theater", "venueAddress": "20 Sample Avenue, Demo City", "host": "Nébula Labs", "dressCode": "Casual", "rsvpDeadline": "2027-03-07", "capacity": "600", "eventCategory": "festival", "ticketPrice": "From $20", "endDate": "2027-03-15", "lineup": ["Keynote: Design with AI", "Product workshop", "Nébula showcase", "Closing DJ"]}}},
      "links": [{"type": "link", "label": {"es": "Programa completo", "en": "Full programme"}, "url": "https://example.com/programa-demo"}]},
     {"type": "invitacion", "presets": presets_for("invitacion"), "title": "Ana & Carlos", "avatar": f"{IMG}/invitacion-avatar.jpg", "banner": f"{IMG}/invitacion-banner.jpg", "gallery": [],
      "cover_desc": {"es": "Ocasión, anfitriones, lugar y confirmación; pase QR, menú y mesa como subtarjetas.", "en": "Occasion, hosts, venue and RSVP; QR pass, menu and seating as subcards."},
@@ -143,5 +160,26 @@ EXAMPLES = [
 TYPE_NAMES = {"personal": {"es": "Personal", "en": "Personal"}, "empresarial": {"es": "Empresa", "en": "Company"}, "negocio": {"es": "Negocio", "en": "Business"}, "servicios": {"es": "Servicios", "en": "Services"}, "lugares": {"es": "Lugares", "en": "Places"}, "guardian": {"es": "Guardián", "en": "Guardian"}, "curriculum": {"es": "Currículum", "en": "Résumé"}, "mascotas": {"es": "Mascotas", "en": "Pets"}, "evento": {"es": "Evento", "en": "Event"}, "invitacion": {"es": "Invitación", "en": "Invitation"}, "oferta_trabajo": {"es": "Oferta laboral", "en": "Job offer"}, "busqueda_personal": {"es": "Búsqueda de personal", "en": "Hiring call"}, "solicitud_servicio": {"es": "Solicitud de servicio", "en": "Service request"}}
 PRESET_NAMES = {"classic": {"es": "Clásico", "en": "Classic"}, "minimal": {"es": "Minimalista", "en": "Minimal"}, "modern": {"es": "Moderno", "en": "Modern"}, "glass": {"es": "Cristal", "en": "Glass"}, "formal": {"es": "Formal", "en": "Formal"}, "photo": {"es": "Foto", "en": "Photo"}, "animated": {"es": "Animado", "en": "Animated"}, "glamour": {"es": "Glamour", "en": "Glamour"}, "noir": {"es": "Noir", "en": "Noir"}, "editorial": {"es": "Editorial", "en": "Editorial"}, "spotlight": {"es": "Spotlight", "en": "Spotlight"}}
 from utils.premium_templates import PREMIUM_TEMPLATES, PREMIUM_IDS  # noqa: E402
-PREMIUM_NAMES = {k: {"es": v["name"], "en": {"aurora": "Aurora", "neon": "Neon", "ocean": "Ocean", "gold": "Gold dust", "cinematic": "Cinematic", "forest": "Forest of light", "snow": "Snow", "galaxy": "Galaxy"}[k]} for k, v in PREMIUM_TEMPLATES.items()}
-assert set(PRESET_NAMES) == set(ALL_PRESETS) == set(PRESETS.keys()) - set(PREMIUM_IDS), "Cada preset gratuito real necesita nombre y cobertura en la galería"
+PREMIUM_NAMES = {k: {"es": v["name"], "en": {"aurora": "Aurora", "neon": "Neon", "ocean": "Ocean", "gold": "Gold dust", "cinematic": "Cinematic", "forest": "Forest of light", "snow": "Snow", "galaxy": "Galaxy", "prism": "3D Prism", "warp": "Hyperspace", "synthwave": "Synthwave", "orbit": "Orbit", "hologram": "Hologram", "lava": "Liquid lava", "cubes": "Cubes", "silk": "Silk"}.get(k, v["name"])} for k, v in PREMIUM_TEMPLATES.items()}
+PRESET_NAMES.update({k: {"es": v[0], "en": v[1]} for k, v in INVITE_STYLES.items()})
+PRESET_NAMES.update({k: {"es": v[0], "en": v[1]} for k, v in EVENT_STYLES.items()})
+PRESET_NAMES.update({k: {"es": v[0], "en": v[1]} for k, v in JOB_STYLES.items()})
+
+# Ejemplos de empleo con el cuestionario por país (país, empleador, puesto, contrato legal, periodo de pago, cómo postular)
+_JOB_EXTRA = {
+    "oferta_trabajo": {"country": "ES", "company_name": "Nébula Labs", "position": {"es": "Diseñador/a de producto", "en": "Product designer"}, "contract_type": "indefinite", "remote_option": "remote", "schedule": "full", "salary_period": "year", "salary_type": "range", "city": "Madrid", "apply_method": "chat"},
+    "busqueda_personal": {"country": "ES", "company_name": "Café Luma", "position": {"es": "Barista", "en": "Barista"}, "contract_type": "fixed", "remote_option": "on-site", "schedule": "part", "salary_period": "month", "city": "Valencia", "apply_method": "chat"},
+    "solicitud_servicio": {"country": "ES", "contract_type": "project", "remote_option": "on-site", "salary_period": "project", "apply_method": "chat"},
+}
+for _ex in EXAMPLES:
+    _extra = _JOB_EXTRA.get(_ex.get("type"))
+    if not _extra:
+        continue
+    for _lg, _blk in (_ex.get("i18n") or {}).items():
+        _jd = (_blk.setdefault("custom_fields", {})).setdefault("job_details", {})
+        for _k, _v in _extra.items():
+            _val = _v.get(_lg, _v.get("es")) if isinstance(_v, dict) else _v
+            if _k in ("contract_type", "remote_option") or not _jd.get(_k):
+                _jd[_k] = _val
+
+assert set(PRESET_NAMES) == set(ALL_PRESETS) | set(INVITE_IDS) | set(EVENT_IDS) | set(JOB_IDS) == set(PRESETS.keys()) - set(PREMIUM_IDS), "Cada preset gratuito real necesita nombre y cobertura en la galería"

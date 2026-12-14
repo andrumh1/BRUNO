@@ -70,6 +70,7 @@ export default function NativeBootstrap() {
         Keyboard.setScroll({ isDisabled: true }).catch(() => {});
       }
       try { await SplashScreen.hide({ fadeOutDuration: 250 }); } catch (_) { /* ignore */ }
+      import('@/lib/sounds').then((m) => m.playSignature()).catch(() => {}); // firma sonora al aparecer la app
     })();
     const kbShow = Keyboard.addListener('keyboardWillShow', (info) => {
       document.documentElement.dataset.keyboard = 'open';

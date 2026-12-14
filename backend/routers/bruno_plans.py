@@ -1,6 +1,7 @@
-"""Planes de servicio (pago único) · Plan A «B-Card $30» · Plan B «B-Mall $30» · Plan C «BRUNO Total $50» (perfil + 3 B-Cards + tienda + imprimibles).
+"""Planes de servicio (pago único) · Plan A «B-Card $30» · Plan B «B-Mall $30» · Plan D «B-Mall 3D $50» (Plan B + tienda 3D en la torre) · Plan C «BRUNO Total $80» (perfil + 3 B-Cards + tienda 3D + imprimibles).
 Orden obligatorio: página del plan → PAGO (Stripe Payment Link / Checkout · Wompi en Colombia) → solo con pago confirmado se abre el formulario.
 Cada pago confirmado crea una «orden de servicio $30» en service_requests (flow=plan) visible en /admin/pedidos: PAGADO → EN CREACIÓN → ENTREGADO."""
+from utils.locale import stripe_locale  # noqa: E402
 import asyncio
 import hashlib
 import logging
@@ -32,9 +33,12 @@ PLANS = {
     "B": {"id": "B", "slug": "tienda-mall", "landing": "/servicios/tienda-mall/", "name": {"es": "Tienda B-MALL $30", "en": "B-MALL Store $30"},
           "desc": {"es": "Perfil + tienda en el B-MALL con hasta 20 productos cargados (plantilla básica).", "en": "Profile + B-MALL store with up to 20 products loaded (basic template)."},
           "stripe_name": "BRUNO · Plan B · Tienda B-MALL (perfil + tienda + hasta 20 productos)", "card_name": "Tienda B-MALL · Plan B", "type": "Plan B · Tienda B-MALL", "max_products": 20},
-    "C": {"id": "C", "slug": "bruno-total", "landing": "/servicios/bruno-total/", "name": {"es": "BRUNO Total $50", "en": "BRUNO Total $50"},
-          "desc": {"es": "Perfil completo + hasta 3 B-Cards + 1 tienda en el B-MALL + imprimibles en alta resolución.", "en": "Complete profile + up to 3 B-Cards + 1 B-MALL store + high-resolution printables."},
-          "stripe_name": "BRUNO · Plan C · BRUNO Total (perfil + 3 B-Cards + tienda B-MALL + imprimibles)", "card_name": "BRUNO Total · Plan C", "type": "Plan C · BRUNO Total", "max_products": 20, "price_usd": 50, "price_cop": None},
+    "D": {"id": "D", "slug": "tienda-mall-3d", "landing": "/servicios/tienda-mall-3d/", "name": {"es": "B-Mall 3D $50", "en": "B-Mall 3D $50"},
+          "desc": {"es": "Todo lo del Plan B (perfil + tienda con hasta 20 productos) + tu tienda en 3D dentro de la torre B-Mall.", "en": "Everything in Plan B (profile + store with up to 20 products) + your 3D store inside the B-Mall tower."},
+          "stripe_name": "BRUNO · Plan D · B-Mall 3D (perfil + tienda + hasta 20 productos + tienda 3D)", "card_name": "B-Mall 3D · Plan D", "type": "Plan D · B-Mall 3D", "max_products": 20, "store_3d": True, "price_usd": 50, "price_cop": None},
+    "C": {"id": "C", "slug": "bruno-total", "landing": "/servicios/bruno-total/", "name": {"es": "BRUNO Total $80", "en": "BRUNO Total $80"},
+          "desc": {"es": "Perfil completo + hasta 3 B-Cards + 1 tienda 3D en el B-MALL + imprimibles en alta resolución.", "en": "Complete profile + up to 3 B-Cards + 1 3D store in the B-MALL + high-resolution printables."},
+          "stripe_name": "BRUNO · Plan C · BRUNO Total (perfil + 3 B-Cards + tienda 3D B-MALL + imprimibles)", "card_name": "BRUNO Total · Plan C", "type": "Plan C · BRUNO Total", "max_products": 20, "store_3d": True, "price_usd": 80, "price_cop": None},
 }
 for _pid in ("A", "B"):  # los planes de $30 conservan su oferta (US$30 · COP $30.000 con Wompi)
     PLANS[_pid].update({"price_usd": OFFERS["US"]["amount"], "price_cop": OFFERS["CO"]["amount"]})
@@ -99,7 +103,7 @@ def _public_plan(pid: str, cfg: dict) -> dict:
     p = PLANS[pid]
     co = plan_offer(pid, "CO")
     return {"id": pid, "slug": p["slug"], "landing": p["landing"], "name": p["name"], "desc": p["desc"], "price_usd": p["price_usd"], "price_label_us": plan_offer(pid, "US")["label"], "price_label_co": co["label"] if co else None,
-            "wompi": bool(co), "payment_link_url": cfg.get("payment_link_url") or None, "payment_link_mode": cfg.get("mode"), "max_products": p.get("max_products"), "printables": list(PRINTABLES) if pid == "C" else []}
+            "wompi": bool(co), "payment_link_url": cfg.get("payment_link_url") or None, "payment_link_mode": cfg.get("mode"), "max_products": p.get("max_products"), "store_3d": bool(p.get("store_3d")), "printables": list(PRINTABLES) if pid == "C" else []}
 
 
 # ---------- configuración (público: enlaces; admin: editar / generar) ----------
@@ -122,6 +126,7 @@ class PlanLinkBody(BaseModel):
     A: Optional[str] = None
     B: Optional[str] = None
     C: Optional[str] = None
+    D: Optional[str] = None
 
 
 @router.put("/admin")
@@ -210,7 +215,8 @@ async def on_plan_paid(o: dict, by: Optional[str] = None) -> str:
     url = form_url(o["id"], token)
     en = lang == "en"
     what = {"A": ("BRUNO card.", "tarjeta BRUNO."), "B": ("profile and MALL store (up to 20 products).", "perfil y tu tienda en el MALL (hasta 20 productos)."),
-            "C": ("complete profile, your B-Cards, your B-MALL store and your printables.", "perfil completo, tus B-Cards, tu tienda en el B-MALL y tus imprimibles.")}[o["plan"]]
+            "D": ("profile and 3D store in the B-MALL tower (up to 20 products).", "perfil y tu tienda 3D en la torre B-MALL (hasta 20 productos)."),
+            "C": ("complete profile, your B-Cards, your 3D B-MALL store and your printables.", "perfil completo, tus B-Cards, tu tienda 3D en el B-MALL y tus imprimibles.")}[o["plan"]]
     await _email_client(o, f"BRUNO · {'Payment confirmed' if en else 'Pago confirmado'} · {p['name']['en' if en else 'es']} · {o['id'][:8]}",
                         "Payment confirmed · next step: your form" if en else "Pago confirmado · siguiente paso: tu formulario",
                         ("Thank you. Your payment was confirmed. Now complete the form with the information we need to create your " + what[0]) if en else
@@ -293,7 +299,7 @@ async def plan_checkout(plan_id: str, body: CheckoutBody, request: Request):
         raise _err("El pago requiere una URL pública segura.", "Payment requires a secure public URL.", 503)
     p = PLANS[plan_id]
     email = _clean(body.email, 120).lower() or None
-    session = await asyncio.to_thread(stripe.checkout.Session.create, locale=current_lang(), mode="payment",
+    session = await asyncio.to_thread(stripe.checkout.Session.create, locale=stripe_locale(), mode="payment",
                                       line_items=[{"quantity": 1, "price_data": {"currency": "usd", "unit_amount": plan_price_cents(plan_id), "product_data": {"name": p["stripe_name"], "description": "Pago único · Octopus Vision Company"}}}],
                                       metadata={"kind": "bruno_plan", "plan": plan_id, "language": "en" if body.language == "en" else "es"}, payment_intent_data={"metadata": {"kind": "bruno_plan", "plan": plan_id}},
                                       success_url=_redirect_url(plan_id), cancel_url=f"{_frontend()}{p['landing']}?cancel=1", expires_at=int(_now().timestamp()) + 3600, **({"customer_email": email} if email else {}))
@@ -573,7 +579,7 @@ async def _email_form_to_team(o: dict, f: dict) -> str:
     """Formulario completo a bruno@brunocard.com (con enlaces privados firmados a los archivos). Reintenta solo si el proveedor falla temporalmente."""
     from services.bruno_common import _signed_url as _signed_url_safe
     p = PLANS[o["plan"]]
-    rows = [("Referencia", o["id"]), ("Plan", p["name"]["es"]), ("Pago", f"{o.get('payment_provider')} · {o.get('payment_transaction_id')} · {amount_label(o)}"), ("Correo del pagador", o["email"]), ("Enviado", o.get("form_submitted_at") or _now().isoformat())] + _form_rows(o, f)
+    rows = [("Referencia", o["id"]), ("Plan", p["name"]["es"]), ("Pago", f"{o.get('payment_provider')} · {o.get('payment_transaction_id')} · {amount_label(o)}"), ("Correo del pagador", o["email"]), ("Enviado", o.get("form_submitted_at") or _now().isoformat())] + ([("Tienda 3D", "Sí · ubicar y armar la tienda en 3D dentro de la torre B-Mall")] if p.get("store_3d") else []) + _form_rows(o, f)
     body = "".join(f'<tr><td style="padding:6px 10px 6px 0;color:#6c6d64;font-size:13px;vertical-align:top">{escape(k)}</td><td style="padding:6px 0;font-size:14px;white-space:pre-wrap">{escape(str(v))}</td></tr>' for k, v in rows)
     files = "".join(f"<li>{escape(x['field'])}: <a href='{_signed_url_safe(x, 86400)}'>{escape(x['name'])}</a> ({x['size'] // 1024} KB)</li>" for x in (o.get("files") or []))
     admin = f"{_frontend()}/admin/pedidos/{o['id']}"
@@ -681,7 +687,7 @@ async def plan_form_submit(order_id: str, body: FormBody, request: Request, t: O
         raise _err("Este formulario ya fue enviado. Si necesitas cambiar algo, escribe a bruno@brunocard.com con tu referencia.", "This form was already submitted. To change something, email bruno@brunocard.com with your reference.", 409)
     if not body.consent:
         raise _err("Debes autorizar el uso de tus datos y materiales para continuar.", "You must authorize the use of your data and materials to continue.")
-    f = {"A": _validate_form_a, "B": _validate_form_b, "C": _validate_form_c}[o["plan"]](body.form)
+    f = {"A": _validate_form_a, "B": _validate_form_b, "D": _validate_form_b, "C": _validate_form_c}[o["plan"]](body.form)
     known = {x["public_id"] for x in (o.get("files") or [])}
     store = f["store"] if o["plan"] == "C" else f
     for holder, key in ((f, "photo"), (store, "logo")):
@@ -692,10 +698,10 @@ async def plan_form_submit(order_id: str, body: FormBody, request: Request, t: O
             p["photo"] = ""
     ts = _now().isoformat()
     name = f.get("full_name") or (f.get("owner") or {}).get("name") or o.get("name")
-    kind = {"A": f.get("card_type"), "B": f.get("store_type"), "C": f"{f.get('card_type')} + {store.get('store_type')}"}[o["plan"]]
+    kind = {"A": f.get("card_type"), "B": f.get("store_type"), "D": f"{f.get('store_type')} · 3D", "C": f"{f.get('card_type')} + {store.get('store_type')}"}[o["plan"]]
     r = await db.service_requests.find_one_and_update({"id": order_id, "form_status": {"$ne": "submitted"}},
                                                       {"$set": {"form": f, "form_status": "submitted", "form_submitted_at": ts, "form_consent_at": ts, "name": name, "phone": f.get("phone") or (f.get("owner") or {}).get("phone") or "",
-                                                                "card_name": f.get("store_name") if o["plan"] == "B" else f.get("full_name"), "type": f"Plan {o['plan']} · {kind}",
+                                                                "card_name": f.get("store_name") if o["plan"] in ("B", "D") else f.get("full_name"), "type": f"Plan {o['plan']} · {kind}",
                                                                 "language": f["language"], "template": f["template"], "notes": f["notes"], "updated_at": ts}}, projection={"_id": 0})
     if not r:
         raise _err("Este formulario ya fue enviado.", "This form was already submitted.", 409)
@@ -706,8 +712,8 @@ async def plan_form_submit(order_id: str, body: FormBody, request: Request, t: O
     en = f["language"] == "en"
     p = PLANS[o["plan"]]
     await _email_client(o2, f"BRUNO · {'Form received' if en else 'Formulario recibido'} · {order_id[:8]}", "We received your form" if en else "Recibimos tu formulario",
-                        ("Thank you. Our team now has everything to create your " + {"A": "card.", "B": "profile and store.", "C": "profile, B-Cards, store and printables."}[o["plan"]] + " We will email you when it is delivered.") if en else
-                        ("Gracias. Nuestro equipo ya tiene todo para crear tu " + {"A": "tarjeta.", "B": "perfil y tu tienda.", "C": "perfil, tus B-Cards, tu tienda y tus imprimibles."}[o["plan"]] + " Te avisaremos por correo cuando esté entregada."),
+                        ("Thank you. Our team now has everything to create your " + {"A": "card.", "B": "profile and store.", "D": "profile and 3D store.", "C": "profile, B-Cards, 3D store and printables."}[o["plan"]] + " We will email you when it is delivered.") if en else
+                        ("Gracias. Nuestro equipo ya tiene todo para crear tu " + {"A": "tarjeta.", "B": "perfil y tu tienda.", "D": "perfil y tu tienda 3D.", "C": "perfil, tus B-Cards, tu tienda 3D y tus imprimibles."}[o["plan"]] + " Te avisaremos por correo cuando esté entregada."),
                         [("Reference" if en else "Referencia", order_id), ("Plan", p["name"]["en" if en else "es"]), ("Status" if en else "Estado", "PAID · form received" if en else "PAGADO · formulario recibido")], None,
                         "You do not need to do anything else for now." if en else "Por ahora no necesitas hacer nada más.", "plan_form_received")
     return {"ok": True, "form_status": "submitted", "email_status": status, "products": len(store.get("products", []))}

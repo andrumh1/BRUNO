@@ -32,4 +32,4 @@ export const storeCardPath = (s) => `/mall/card/store/${s.id}`;
 export const storeShareLink = (s) => `${process.env.REACT_APP_BACKEND_URL}/api/share/s/${s.id}`;
 export const STORE_KIND_LABELS = { products: "Tienda de productos", services: "Oficina de servicios", rentals: "Arriendos y alquileres", mixed: "Tienda mixta", restaurant: "Restaurante" };
 export const PAYMENT_LABELS = { bruno: "Pago seguro en BRUNO (Stripe)", cash: "Efectivo", transfer: "Transferencia bancaria", card_on_delivery: "Datáfono / tarjeta al recibir", nequi_daviplata: "Nequi / Daviplata", paypal: "PayPal" };
-export const ACCENT_SWATCHES = ["#FF6A00", "#474747", "#B8860B", "#E9C2A6", "#7C3AED", "#2563EB", "#059669", "#DC2626", "#DB2777", "#0F172A"];
+export const ACCENT_SWATCHES = ["#FF7000", "#333333", "#B8860B", "#E9C2A6", "#7C3AED", "#2563EB", "#059669", "#DC2626", "#DB2777", "#0F172A"];

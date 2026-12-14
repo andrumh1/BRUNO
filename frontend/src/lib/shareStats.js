@@ -17,7 +17,8 @@ export function useShareHit(target) {
   }, [target]);
 }
 
-export const newShareRef = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+// Ref corto (7 caracteres) para que el enlace compartido no se alargue; casi imposible que se repita.
+export const newShareRef = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789"; let r = ""; const b = (window.crypto?.getRandomValues?.(new Uint8Array(7))) || Array.from({ length: 7 }, () => Math.floor(Math.random() * 256)); for (let i = 0; i < 7; i++) r += a[b[i] % a.length]; return r; };
 export const withRef = (url, ref) => `${url}${url.includes("?") ? "&" : "?"}ref=${ref}`;
 
 export const NETWORK_LABELS = { instagram: "Instagram", facebook: "Facebook", whatsapp: "WhatsApp", telegram: "Telegram", x: "X", linkedin: "LinkedIn", tiktok: "TikTok", snapchat: "Snapchat", bruno: "BRUNO", qr: "Cámara / QR", web: "Web" };

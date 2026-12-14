@@ -8,7 +8,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
-const EMPTY = { name: "", type: "platform", url_hint: "", color: "#FF6A00", country: "", phone: "" };
+const EMPTY = { name: "", type: "platform", url_hint: "", color: "#FF7000", country: "", phone: "" };
 
 export const DeliveryPartnersAdmin = ({ headers }) => {
   const [list, setList] = useState(null);

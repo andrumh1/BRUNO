@@ -23,6 +23,8 @@ logger = logging.getLogger(__name__)
 PRODUCTS = {
     "premium_template": {"sku": "bruno.template.premium", "price_usd_minor": 300, "legacy_collection": "premium_licenses"},
     "card_activation": {"sku": "bruno.activation.cardtype", "price_usd_minor": 500, "legacy_collection": "card_entitlements"},
+    # cuerpo premium del avatar del B-Mall 3D (oso, dino…): US$3 cada uno, para siempre en la cuenta (objetivo = el usuario, opción = el cuerpo)
+    "avatar_body": {"sku": "bruno.avatar.body", "price_usd_minor": 300, "legacy_collection": "avatar_body_licenses"},
 }
 CHANNELS = ("stripe_web", "apple_iap", "google_play", "octo", "legacy")
 # paid_via histórico ↔ canal unificado
@@ -58,7 +60,7 @@ async def _log(action: str, ent: dict, *, idem: str, reason: Optional[str] = Non
 
 def _target_query(product: str, target_kind: str, target_id: str, option: Optional[str]) -> dict:
     q = {"product": product, "target_kind": target_kind, "target_id": target_id, "status": "active"}
-    if product == "premium_template":  # una licencia por plantilla; la activación es una sola por tarjeta
+    if product in ("premium_template", "avatar_body"):  # una licencia por plantilla / por cuerpo; la activación es una sola por tarjeta
         q["option"] = option
     return q
 
@@ -73,7 +75,9 @@ def _legacy_doc(ent: dict, extra: dict) -> dict:
     paid_via = extra.get("legacy_paid_via") or CHANNEL_TO_PAID_VIA.get(ent["channel"], ent["channel"])
     base = {"id": ent["id"], "user_id": ent["user_id"], "status": ent["status"], "paid_via": paid_via, "ledger_id": ent.get("ledger_id"), "amount_minor": ent.get("amount_minor", 0),
             "created_at": ts, "unified_id": ent["id"], "channel": ent["channel"], "channel_tx_id": ent.get("channel_tx_id")}
-    if ent["product"] == "premium_template":
+    if ent["product"] == "avatar_body":
+        base.update({"target_kind": ent["target_kind"], "target_id": ent["target_id"], "body": ent["option"], "currency": ent.get("currency") or "usd"})
+    elif ent["product"] == "premium_template":
         base.update({"target_kind": ent["target_kind"], "target_id": ent["target_id"], "card_id": extra.get("card_id") or ent["target_id"], "template_id": ent["option"],
                      "template_name": extra.get("template_name") or ent["option"], "currency": "octo_a" if ent["channel"] == "octo" else "usd", "gifted_by": extra.get("gifted_by")})
     else:

@@ -130,7 +130,7 @@ export const StoreReviews = ({ store, onSummary }) => {
   const [elig, setElig] = useState(null);
   const [photo, setPhoto] = useState(null);
   const load = useCallback(async () => {
-    try { const r = await axios.get(`${API}/mall/stores/${store.id}/reviews`, H); setData(r.data); onSummary?.(r.data.summary); } catch { setData({ reviews: [], summary: {}, is_owner: false, my_review_ids: [] }); }
+    try { const r = await axios.get(`${API}/mall/stores/${store.id}/reviews`, H); const d = r.data || {}; setData({ reviews: [], summary: {}, is_owner: false, my_review_ids: [], ...d, reviews: Array.isArray(d.reviews) ? d.reviews : [], summary: d.summary || {} }); if (d.summary) onSummary?.(d.summary); } catch { setData({ reviews: [], summary: {}, is_owner: false, my_review_ids: [] }); }
     if (token && !store.is_owner) { try { const e = await axios.get(`${API}/mall/stores/${store.id}/reviews/eligibility`, H); setElig(e.data); } catch { setElig(null); } }
     // eslint-disable-next-line
   }, [store.id, token]);

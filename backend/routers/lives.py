@@ -327,7 +327,7 @@ async def create_live(request: CreateLiveRequest, current_user: dict = Depends(g
     exp = int(time.time()) + 6 * 3600
     room = await _daily("POST", "/rooms", {"name": room_name, "privacy": "private", "properties": {
         "exp": exp, "max_participants": LIVE_MAX_PARTICIPANTS, "eject_at_room_exp": True, "enable_chat": False,
-        "enable_knocking": False, "enable_screenshare": False, "start_video_off": False, "start_audio_off": False, "enable_recording": "cloud"}})
+        "enable_knocking": False, "enable_screenshare": request.category == "gamers", "start_video_off": False, "start_audio_off": False, "enable_recording": "cloud"}})
     host_token = await _daily_token(room_name, current_user, True, exp)
     live_doc = {
         "id": live_id,
@@ -744,6 +744,11 @@ async def post_comment(live_id: str, comment: LiveComment, current_user: dict = 
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     comment_doc["mentions"], comment_doc["mentions_map"] = await build_mentions(comment_doc["text"], comment.mentions, exclude_ids={current_user["id"]}, picked_map=comment.mentions_map)
+    try:
+        from routers.live_plus import fan_badge
+        comment_doc["fan"] = await fan_badge(live["host_id"], live_id, current_user["id"])
+    except Exception:
+        comment_doc["fan"] = None
     await db.live_comments.insert_one(dict(comment_doc))
     await db.lives.update_one({"id": live_id}, {"$inc": {"comments_count": 1}})
     await _broadcast(live_id, {"type": "new_comment", "comment": comment_doc})
@@ -830,41 +835,15 @@ async def send_heart(live_id: str, count: int = 1, current_user: dict = Depends(
 
 
 @router.post("/api/lives/{live_id}/gift")
-async def send_gift(live_id: str, gift: LiveGift, current_user: dict = Depends(get_current_user_from_token)):
-    if db is None:
-        raise HTTPException(status_code=500, detail="Database not configured")
-    live = await db.lives.find_one({"id": live_id, "status": "live"})
-    if not live:
-        raise HTTPException(status_code=404, detail="Live not found or ended")
-    if not live["allow_gifts"]:
-        raise HTTPException(status_code=403, detail="Gifts disabled")
+async def send_gift(live_id: str, gift: LiveGift, currency: str = "B", current_user: dict = Depends(get_current_user_from_token)):
+    """Compatibilidad: el regalo de live usa el MISMO sistema Octo que la app (/credits/gift): débito real en Octo
+    (Plata por defecto), corte de plataforma y abono al creador. Antes descontaba un saldo de «puntos» que no existía en la billetera."""
+    from types import SimpleNamespace  # noqa: PLC0415
+    from routers.credits import send_gift as octo_send_gift, GiftBody  # noqa: PLC0415
     if gift.gift_type not in GIFT_VALUES:
         raise HTTPException(status_code=400, detail="Invalid gift type")
-
-    gift_value = GIFT_VALUES[gift.gift_type] * gift.amount
-    user = await db.users.find_one({"id": current_user["id"]})
-    if user.get("points", 0) < gift_value:
-        raise HTTPException(status_code=400, detail="Insufficient points")
-
-    await db.users.update_one({"id": current_user["id"]}, {"$inc": {"points": -gift_value}})
-    await db.users.update_one({"id": live["host_id"]}, {"$inc": {"points": int(gift_value * 0.7)}})
-
-    gift_doc = {
-        "id": str(uuid.uuid4()),
-        "live_id": live_id,
-        "sender_id": current_user["id"],
-        "sender_name": current_user.get("name", "Usuario"),
-        "sender_avatar": current_user.get("avatar_url"),
-        "receiver_id": live["host_id"],
-        "gift_type": gift.gift_type,
-        "amount": gift.amount,
-        "value": gift_value,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    }
-    await db.live_gifts.insert_one(dict(gift_doc))
-    await db.lives.update_one({"id": live_id}, {"$inc": {"total_gifts": gift.amount, "total_gift_value": gift_value}})
-    await _broadcast(live_id, {"type": "new_gift", "gift": gift_doc})
-    return gift_doc
+    who = SimpleNamespace(id=current_user["id"], name=current_user.get("name") or "Usuario")
+    return await octo_send_gift(GiftBody(live_id=live_id, gift_id=gift.gift_type, quantity=max(1, min(int(gift.amount or 1), 50)), currency=currency), who)
 
 
 @router.get("/api/lives/{live_id}/comments")
@@ -972,6 +951,10 @@ class UserRef(BaseModel):
     user_id: str
 
 
+class GuestRequestBody(BaseModel):
+    mode: Optional[str] = "video"  # video | audio (comentarista, solo voz)
+
+
 class PollCreate(BaseModel):
     question: str
     options: list[str]
@@ -1012,7 +995,7 @@ def _mini(u: dict) -> dict:
 
 # ─── Invitados (co-streaming) ────────────────────────────────────────────
 @router.post("/api/lives/{live_id}/guest/request")
-async def guest_request(live_id: str, current_user: dict = Depends(get_current_user_from_token)):
+async def guest_request(live_id: str, body: Optional[GuestRequestBody] = None, current_user: dict = Depends(get_current_user_from_token)):
     live = await _live_or_404(live_id)
     if current_user["id"] == live["host_id"]:
         raise HTTPException(status_code=400, detail="Eres el anfitrión")
@@ -1020,7 +1003,14 @@ async def guest_request(live_id: str, current_user: dict = Depends(get_current_u
         raise HTTPException(status_code=403, detail="Fuiste expulsado de este live")
     if not live.get("allow_guests", True):
         raise HTTPException(status_code=403, detail="El anfitrión no acepta invitados")
-    req = {**_mini(current_user), "at": datetime.now(timezone.utc).isoformat()}
+    mode = "audio" if (body and body.mode == "audio") else "video"
+    req = {**_mini(current_user), "mode": mode, "at": datetime.now(timezone.utc).isoformat()}
+    invite = next((i for i in live.get("guest_invites") or [] if i["id"] == current_user["id"]), None)
+    if invite:  # el anfitrión ya lo invitó: entra directo
+        req["mode"] = invite.get("mode", mode)
+        await db.lives.update_one({"id": live_id}, {"$pull": {"guest_invites": {"id": current_user["id"]}}})
+        await _accept_guest(live, req)
+        return {"requested": True, "accepted": True}
     await db.lives.update_one({"id": live_id}, {"$pull": {"guest_requests": {"id": current_user["id"]}}})
     await db.lives.update_one({"id": live_id}, {"$push": {"guest_requests": req}})
     await _send_to(live_id, live["host_id"], {"type": "guest_request", "user": req})
@@ -1041,20 +1031,30 @@ async def guest_accept(live_id: str, body: UserRef, current_user: dict = Depends
     live = await _live_or_404(live_id)
     if current_user["id"] != live["host_id"]:
         raise HTTPException(status_code=403, detail="Solo el anfitrión acepta invitados")
-    if len(live.get("guests") or []) >= 3:
-        raise HTTPException(status_code=400, detail="Máximo 3 invitados a la vez")
     guest = next((g for g in live.get("guest_requests") or [] if g["id"] == body.user_id), None)
     if not guest:
         raise HTTPException(status_code=404, detail="Solicitud no encontrada")
-    await db.lives.update_one({"id": live_id}, {"$pull": {"guest_requests": {"id": body.user_id}}, "$addToSet": {"guests": guest, "guest_history": body.user_id}})
-    token = await _daily_token(live["room_name"], {"id": guest["id"], "name": guest["name"]}, False, live.get("room_exp") or int(time.time()) + 3600) if _daily_ready() else None
-    if token:
-        # token de invitado: puede publicar audio/video pero no administrar
-        res = await _daily("POST", "/meeting-tokens", {"properties": {"room_name": live["room_name"], "exp": min(live.get("room_exp") or int(time.time()) + 3600, int(time.time()) + 4 * 3600), "is_owner": False, "user_name": guest["name"], "user_id": guest["id"], "permissions": {"hasPresence": True, "canSend": True, "canAdmin": False}}})
-        token = res["token"]
-    await _send_to(live_id, body.user_id, {"type": "guest_accepted", "rtc": {"url": live.get("room_url"), "token": token}})
-    await _broadcast(live_id, {"type": "guest_added", "user": guest})
+    await _accept_guest(live, guest)
     return {"accepted": True}
+
+
+async def _accept_guest(live: dict, guest: dict):
+    """Acepta a un invitado (con cámara o comentarista de solo voz). Hasta 8 a la vez (configurable por el anfitrión)."""
+    live_id = live["id"]
+    limit = int(live.get("max_guests") or 8)
+    if len([g for g in live.get("guests") or [] if g["id"] != guest["id"]]) >= limit:
+        raise HTTPException(status_code=400, detail=f"Máximo {limit} invitados a la vez")
+    mode = guest.get("mode", "video")
+    await db.lives.update_one({"id": live_id}, {"$pull": {"guest_requests": {"id": guest["id"]}, "guests": {"id": guest["id"]}}})
+    await db.lives.update_one({"id": live_id}, {"$push": {"guests": guest}, "$addToSet": {"guest_history": guest["id"]}})
+    token = None
+    if _daily_ready() and live.get("room_name"):
+        # invitado: publica audio/video (comentarista: solo audio) pero no administra
+        res = await _daily("POST", "/meeting-tokens", {"properties": {"room_name": live["room_name"], "exp": min(live.get("room_exp") or int(time.time()) + 3600, int(time.time()) + 4 * 3600), "is_owner": False, "user_name": guest["name"], "user_id": guest["id"],
+                                                                    "permissions": {"hasPresence": True, "canSend": ["audio"] if mode == "audio" else True, "canAdmin": False}}})
+        token = res["token"]
+    await _send_to(live_id, guest["id"], {"type": "guest_accepted", "mode": mode, "rtc": {"url": live.get("room_url"), "token": token}})
+    await _broadcast(live_id, {"type": "guest_added", "user": guest})
 
 
 @router.post("/api/lives/{live_id}/guest/reject")
@@ -1259,7 +1259,7 @@ async def go_live_from_schedule(live_id: str, background: BackgroundTasks, curre
         raise HTTPException(status_code=400, detail="Ya tienes un live activo")
     room_name = f"bruno-live-{live_id[:13]}"
     exp = int(time.time()) + 6 * 3600
-    room = await _daily("POST", "/rooms", {"name": room_name, "privacy": "private", "properties": {"exp": exp, "max_participants": LIVE_MAX_PARTICIPANTS, "eject_at_room_exp": True, "enable_chat": False, "enable_knocking": False, "enable_screenshare": False, "enable_recording": "cloud"}})
+    room = await _daily("POST", "/rooms", {"name": room_name, "privacy": "private", "properties": {"exp": exp, "max_participants": LIVE_MAX_PARTICIPANTS, "eject_at_room_exp": True, "enable_chat": False, "enable_knocking": False, "enable_screenshare": live.get("category") == "gamers", "enable_recording": "cloud"}})
     host_token = await _daily_token(room_name, current_user, True, exp)
     now = datetime.now(timezone.utc)
     await db.lives.update_one({"id": live_id}, {"$set": {"status": "preparing", "created_at": now.isoformat(), "last_host_seen_at": now.isoformat(), "room_name": room_name, "room_url": room.get("url"), "room_exp": exp}})

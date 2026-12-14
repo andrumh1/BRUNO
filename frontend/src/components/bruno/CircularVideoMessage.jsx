@@ -123,7 +123,7 @@ export default function CircularVideoMessage({
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke="#FF6A00"
+          stroke="#FF7000"
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"

@@ -30,7 +30,7 @@ import CardTypeCatalog from "@/components/cards/CardTypeCatalog";
 import { ActivationSheet } from "@/components/cards/ActivationSheet";
 import SubcardsPanel from "@/components/cards/builder/SubcardsPanel";
 import { useFeatures } from "@/hooks/useFeatures";
-import { CARD_TYPES } from "@/lib/cardDesign";
+import { CARD_TYPES, applyPreset } from "@/lib/cardDesign";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const TAB_IDS = ["content", "media", "social", "design", "components", "effects", "type", "subcards"];
@@ -100,6 +100,68 @@ const SaveStatus = ({ status, savedAt, draft, onRetry }) => {
   );
 };
 
+/**
+ * Editor en hoja deslizable (teléfono y tablet): la tarjeta en vivo queda de fondo y el editor se sube o se baja con el dedo
+ * (mínimo · medio · máximo). Todos los botones de crear/editar tarjeta de BRUNO abren este mismo editor.
+ */
+const SNAPS = [0.16, 0.5, 0.88];
+function EditorSheet({ header, children, onHeight }) {
+  const vh = () => (window.visualViewport?.height || window.innerHeight);
+  const [snap, setSnap] = useState(() => { try { const v = Number(localStorage.getItem("bruno_editor_snap")); return SNAPS.includes(v) ? v : 0.5; } catch { return 0.5; } });
+  const [h, setH] = useState(() => vh() * snap);
+  const drag = React.useRef(null);
+  useEffect(() => { const on = () => setH(vh() * snap); window.addEventListener("resize", on); return () => window.removeEventListener("resize", on); }, [snap]);
+  useEffect(() => { onHeight?.(h); }, [h]); // eslint-disable-line react-hooks/exhaustive-deps
+  const go = (s2) => { setSnap(s2); setH(vh() * s2); try { localStorage.setItem("bruno_editor_snap", String(s2)); } catch { /* ignore */ } };
+  // toda la barra superior (incluidas pestañas y deshacer) sirve para arrastrar arriba/abajo; un toque fuera de un botón cambia de altura
+  const handlers = React.useRef({});
+  const dragged = React.useRef(false); // tras arrastrar, el toque final no activa la pestaña
+  const down = (e) => {
+    if (e.target.closest("input,select,textarea")) return;
+    dragged.current = false;
+    drag.current = { y: e.clientY, x: e.clientX, h0: h, t: performance.now(), id: e.pointerId, on: false, btn: Boolean(e.target.closest("button,a")) };
+    // el gesto sigue aunque el dedo salga de la barra (sin capturar el puntero, así los botones conservan su toque)
+    const mv = (ev) => handlers.current.move?.(ev);
+    const end = (ev) => { if (ev.pointerId !== e.pointerId) return; window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); handlers.current.up?.(ev); };
+    window.addEventListener("pointermove", mv);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  };
+  const move = (e) => {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+    if (!d.on) {
+      const dy = Math.abs(e.clientY - d.y); const dx = Math.abs(e.clientX - d.x);
+      if (dx > 8 && dx > dy) { drag.current = null; return; } // gesto horizontal: desplaza las pestañas
+      if (dy < 6) return;
+      d.on = true; dragged.current = true;
+    }
+    setH(Math.max(vh() * 0.12, Math.min(vh() * 0.92, d.h0 + (d.y - e.clientY))));
+  };
+  const up = (e) => {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return; drag.current = null;
+    const v = (d.y - e.clientY) / Math.max(1, performance.now() - d.t); // px/ms hacia arriba
+    const frac = h / vh();
+    if (!d.on) { if (!d.btn) go(snap === SNAPS[0] ? SNAPS[1] : snap === SNAPS[1] ? SNAPS[2] : SNAPS[0]); return; } // toque: mínimo → medio → máximo → mínimo
+    if (v > 0.6) go(SNAPS.find((x) => x > frac + 0.02) ?? SNAPS[2]);
+    else if (v < -0.6) go([...SNAPS].reverse().find((x) => x < frac - 0.02) ?? SNAPS[0]);
+    else go(SNAPS.reduce((a, b) => (Math.abs(b - frac) < Math.abs(a - frac) ? b : a)));
+  };
+  handlers.current = { move, up };
+  return (
+    <section className="fixed inset-x-0 z-40 flex flex-col bg-background/95 backdrop-blur-2xl border-t border-border/60 shadow-[0_-12px_40px_-12px_rgba(0,0,0,.45)]"
+      style={{ bottom: 0, height: h, borderTopLeftRadius: 26, borderTopRightRadius: 26, transition: drag.current ? "none" : "height .28s cubic-bezier(.2,.8,.2,1)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      data-no-swipe="" data-testid="editor-sheet" data-snap={snap}>
+      <div className="shrink-0 select-none cursor-grab active:cursor-grabbing" style={{ touchAction: "pan-x" }} onPointerDown={down} onClickCapture={(e) => { if (dragged.current) { e.preventDefault(); e.stopPropagation(); dragged.current = false; } }} data-testid="editor-sheet-handle">
+        <div className="flex items-center justify-center pt-2 pb-1 gap-2">
+          <span className="w-10 h-1.5 rounded-full bg-foreground/25" aria-hidden="true" />
+        </div>
+        {header}
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain" data-testid="editor-sheet-body">{children}</div>
+    </section>
+  );
+}
+
 const Preview = ({ card, device, setDevice, isNew, showDevices = true }) => (
   <div className="flex flex-col items-center gap-4 w-full" data-testid="live-preview">
     {showDevices && <div className="inline-flex rounded-full border border-border bg-background/70 p-1" data-testid="device-toggle">
@@ -124,7 +186,12 @@ export default function CardBuilderPage() {
   const [tab, setTab] = useState(() => (TAB_IDS.includes(q0.get("tab")) ? q0.get("tab") : localPos?.tab && TAB_IDS.includes(localPos.tab) ? localPos.tab : "content"));
   const newRestored = !cardId && hasUserContent(readBackup(null)?.card); // tarjeta nueva recuperada tras un corte: vuelve al mismo paso, no al inicio
   const [typeStep, setTypeStep] = useState(() => (cardId || newRestored ? localPos?.step === "type" : !q0.get("type") && !orderId && !packageId && !localStorage.getItem("bruno_pending_template")));
-  const [styleStep, setStyleStep] = useState(() => (cardId || newRestored ? localPos?.step === "style" : true));
+  // si la plantilla ya se eligió en «Inspírate con ejemplos», el editor no vuelve a preguntar el estilo
+  const [styleStep, setStyleStep] = useState(() => {
+    if (cardId || newRestored) return localPos?.step === "style";
+    let pending = null; try { pending = JSON.parse(localStorage.getItem("bruno_pending_template") || "null"); } catch { /* ignore */ }
+    return !(q0.get("template") || q0.get("antesala") || pending?.template);
+  });
   const posRef = useRef({ tab, step: "edit" });
   posRef.current = { tab, step: typeStep ? "type" : styleStep ? "style" : "edit" };
   const getPos = useCallback(() => posRef.current, []);
@@ -156,6 +223,7 @@ export default function CardBuilderPage() {
   useEffect(() => { const h = () => setActivate(true); window.addEventListener("bruno:activation-required", h); return () => window.removeEventListener("bruno:activation-required", h); }, []);
   const [device, setDevice] = useState("mobile");
   const [mobilePreview, setMobilePreview] = useState(false);
+  const [sheetH, setSheetH] = useState(320);
   const [licenses, setLicenses] = useState([]);
   const [buy, setBuy] = useState(null); // template id en compra
   const loadLicenses = useCallback((id) => { if (!id || !token) return; axios.get(`${API}/premium-templates/licenses`, { params: { card_id: id }, headers: { Authorization: `Bearer ${token}` } }).then((r) => setLicenses(r.data.licenses || [])).catch(() => {}); }, [token]);
@@ -166,8 +234,8 @@ export default function CardBuilderPage() {
   }, [b.id, loadLicenses]);
   const presetRef = useRef(null); presetRef.current = b.card?.card_design?.preset || null;
   useEffect(() => { const h = () => setBuy(presetRef.current); window.addEventListener("bruno:premium-required", h); return () => window.removeEventListener("bruno:premium-required", h); }, []);
-  const openBuy = async () => {
-    const tpl = b.card?.card_design?.preset;
+  const openBuy = async (forTpl) => {
+    const tpl = typeof forTpl === "string" ? forTpl : b.card?.card_design?.preset;
     let id = b.id;
     if (!id) { id = await b.save(); if (!id) { brunoToast.error(__t("Guarda la tarjeta antes de comprar la plantilla")); return; } }
     setBuy(tpl);
@@ -177,6 +245,11 @@ export default function CardBuilderPage() {
   const { card } = b;
   const canPublish = !!card.title?.trim();
   const preset = card.card_design?.preset;
+  // la plantilla premium se usa libre durante la edición; el pago se pide al final (Publicar) y la licencia queda solo para ESTA tarjeta
+  const pickPreset = (p) => {
+    window.__brunoLastAction = `pick_preset:${p}`;
+    b.setPreset(p);
+  };
   const premiumActive = isPremiumPreset(preset);
   const premiumLicensed = premiumActive && licenses.some((l) => l.template_id === preset);
   const premiumCtx = { active: premiumActive, licensed: premiumLicensed, licenses, onBuy: openBuy };
@@ -205,7 +278,7 @@ export default function CardBuilderPage() {
   const publish = async () => {
     window.__brunoLastAction = "publish";
     if (!canPublish) { brunoToast.error(__t("Escribe un nombre o título antes de publicar")); setTab("content"); return; }
-    if (premiumActive && !premiumLicensed) { brunoToast.error(__t("Esta plantilla premium se publica al comprarla para esta tarjeta")); await openBuy(); return; }
+    if (premiumActive && !premiumLicensed) { await openBuy(); return; /* al final de la edición: la compra se pide aquí y queda solo para esta tarjeta */ }
     if (paidType && entitlement && entitlement.required && !entitlement.entitled) { if (!b.id) await b.save(); setActivate(true); return; }
     const id = await b.publish();
     if (id) { brunoToast.success(card.is_draft ? __t("¡Tarjeta publicada!") : __t("Cambios publicados")); navigate(`/c/${id}`); }
@@ -227,7 +300,7 @@ export default function CardBuilderPage() {
 
   const panel = {
     content: <ContentPanel card={card} update={b.update} design={card.card_design} token={token} />, media: <MediaPanel card={card} update={b.update} token={token} design={card.card_design} updateDesign={b.updateDesign} premium={premiumCtx} />, social: <SocialPanel card={card} update={b.update} />,
-    design: <DesignPanel card={card} design={card.card_design} setPreset={b.setPreset} updateDesign={b.updateDesign} resetDesign={b.resetDesign} premium={premiumCtx} />,
+    design: <DesignPanel card={card} design={card.card_design} setPreset={pickPreset} updateDesign={b.updateDesign} resetDesign={b.resetDesign} premium={premiumCtx} />,
     components: <ComponentsPanel design={card.card_design} updateDesign={b.updateDesign} />, effects: <EffectsPanel design={card.card_design} updateDesign={b.updateDesign} />,
     type: <TypeFieldsPanel card={card} update={b.update} />,
     subcards: <SubcardsPanel cardId={b.id} cardType={card.card_type} token={token} onChange={setSubcardsPreview} saveCard={b.save} />,
@@ -249,13 +322,13 @@ export default function CardBuilderPage() {
             <Button variant="ghost" size="icon" onClick={b.undo} disabled={!b.canUndo} title={__t("Deshacer")} data-testid="undo-btn"><Undo2 className="w-4 h-4" /></Button>
             <Button variant="ghost" size="icon" onClick={b.redo} disabled={!b.canRedo} title={__t("Rehacer")} data-testid="redo-btn"><Redo2 className="w-4 h-4" /></Button>
           </div>
-          <Button variant="outline" className="rounded-full h-9 px-3" onClick={saveDraft} disabled={b.status === "saving"} title={__t("Guardar borrador")} data-testid="save-draft-btn"><Save className="w-4 h-4 sm:mr-1.5" /><span className="hidden sm:inline">{__t("Guardar borrador")}</span></Button>
+          <Button variant="outline" className="rounded-full h-9 px-3 shrink-0" onClick={saveDraft} disabled={b.status === "saving"} title={__t("Guardar borrador")} data-testid="save-draft-btn"><Save className="w-4 h-4 sm:mr-1.5" /><span className="hidden sm:inline">{__t("Guardar borrador")}</span></Button>
           {packageId ? (
             <Button onClick={saveToPackage} className="rounded-full" disabled={b.status === "saving"} data-testid="save-package-btn"><Rocket className="w-4 h-4 mr-1.5" />{__t("Guardar y volver")}</Button>
           ) : orderId ? (
             <Button onClick={sendForApproval} className="rounded-full" disabled={b.status === "saving"} data-testid="send-approval-btn"><Rocket className="w-4 h-4 mr-1.5" />{__t("Enviar para aprobación")}</Button>
           ) : (
-            <Button onClick={publish} className="rounded-full" disabled={b.status === "saving"} data-testid="publish-btn"><Rocket className="w-4 h-4 mr-1.5" />{publishLabel}</Button>
+            <Button onClick={publish} className="rounded-full px-3 min-[420px]:px-4" disabled={b.status === "saving"} title={publishLabel} aria-label={publishLabel} data-testid="publish-btn"><Rocket className="w-4 h-4 min-[420px]:mr-1.5" /><span className="hidden min-[420px]:inline">{publishLabel}</span></Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" data-testid="builder-menu-btn"><MoreVertical className="w-5 h-5" /></Button></DropdownMenuTrigger>
@@ -293,12 +366,12 @@ export default function CardBuilderPage() {
       {typeStep ? (
         <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10" data-testid="type-step">
           <EditorErrorBoundary scope="type-step" getContext={errCtx}>
-            <CardTypeCatalog onPick={(type) => { window.__brunoLastAction = `pick_type:${type}`; b.update({ card_type: type }); setTypeStep(false); }} />
+            <CardTypeCatalog onPick={(type) => { window.__brunoLastAction = `pick_type:${type}`; b.update((p) => ({ ...p, card_type: type, ...(type === "invitacion" || type === "evento" ? { card_design: applyPreset(p.card_design, type === "invitacion" ? "inv_dorada" : "evt_neon") } : {}) })); setTypeStep(false); }} />
           </EditorErrorBoundary>
         </div>
       ) : styleStep ? (
-        <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10 grid lg:grid-cols-[1fr_380px] gap-8 items-start" data-testid="style-step">
-          <div>
+        <div className="max-w-5xl mx-auto px-4 py-6 lg:py-10 grid lg:grid-cols-[minmax(0,1fr)_380px] gap-8 items-start" data-testid="style-step">
+          <div className="min-w-0">
             <EditorErrorBoundary scope="style-step" getContext={errCtx}>
               {card.card_type === "antesala" && (
                 <div className="mb-8" data-testid="style-step-antesala">
@@ -308,15 +381,36 @@ export default function CardBuilderPage() {
                   <p className="text-xs font-semibold text-muted-foreground mt-8 mb-2">{__t("Más estilos")}</p>
                 </div>
               )}
-              <PresetPicker value={card.card_design.preset} onPick={(p) => { window.__brunoLastAction = `pick_preset:${p}`; b.setPreset(p); }} data={card} licenses={licenses.map((l) => l.template_id)} />
+              <PresetPicker value={card.card_design.preset} onPick={pickPreset} data={card} licenses={licenses.map((l) => l.template_id)} />
             </EditorErrorBoundary>
-            <div className="mt-6 flex items-center gap-3">
-              <Button size="lg" className="rounded-full" onClick={() => setStyleStep(false)} data-testid="use-style-btn"><Check className="w-4 h-4 mr-1.5" />{__t("Usar este estilo")}</Button>
-              <span className="text-xs text-muted-foreground">{__t("Podrás cambiarlo todo después.")}</span>
+            {/* Barra flotante: el botón queda siempre visible mientras se recorren las plantillas */}
+            <div className="sticky z-30 mt-6 flex items-center gap-3 rounded-full border border-border/60 bg-background/85 backdrop-blur-xl shadow-lg p-1.5 sm:pr-4 w-fit max-w-full" style={{ bottom: "var(--content-bottom, 84px)" }} data-testid="use-style-bar">
+              <Button size="lg" className="rounded-full shrink-0" onClick={() => setStyleStep(false)} data-testid="use-style-btn"><Check className="w-4 h-4 mr-1.5" />{__t("Usar este estilo")}</Button>
+              <span className="hidden sm:inline text-xs text-muted-foreground min-w-0 truncate">{__t("Podrás cambiarlo todo después.")}</span>
             </div>
           </div>
           {isLg && <div className="hidden lg:block lg:sticky lg:top-20"><EditorErrorBoundary scope="style-preview" getContext={errCtx}><CardRenderer data={card} design={card.card_design} /></EditorErrorBoundary></div>}
         </div>
+      ) : !isLg ? (
+        <>
+          {/* fondo: la tarjeta en vivo (se ve el cambio al instante mientras editas abajo) */}
+          <div className="px-3 pt-3 flex justify-center bg-[radial-gradient(ellipse_at_top,rgba(255,112,0,0.08),transparent_60%)]" style={{ paddingBottom: sheetH + 16 }} data-testid="editor-live-bg">
+            <div className="w-full max-w-md"><EditorErrorBoundary scope="preview" getContext={errCtx}><CardRenderer data={previewCard} design={previewCard.card_design} cardId={b.isNew ? null : card.id} onChat={() => {}} /></EditorErrorBoundary></div>
+          </div>
+          <EditorSheet onHeight={setSheetH} header={
+            <div className="flex items-center gap-1 px-2 pb-2">
+              <button type="button" onClick={b.undo} disabled={!b.canUndo} className="w-9 h-9 shrink-0 rounded-full grid place-items-center disabled:opacity-30" aria-label={__t("Deshacer")} data-testid="undo-btn-mobile"><Undo2 className="w-4 h-4" /></button>
+              <button type="button" onClick={b.redo} disabled={!b.canRedo} className="w-9 h-9 shrink-0 rounded-full grid place-items-center disabled:opacity-30" aria-label={__t("Rehacer")} data-testid="redo-btn-mobile"><Redo2 className="w-4 h-4" /></button>
+              <div className="flex gap-1 overflow-x-auto no-scrollbar min-w-0" data-testid="builder-tabs">
+                {tabs.map(({ id, label, Icon }) => (
+                  <button key={id} type="button" onClick={() => setTab(id)} className={`shrink-0 inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-xs font-semibold transition-colors ${tab === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted"}`} data-testid={`tab-${id}`}><Icon className="w-3.5 h-3.5" />{label}</button>
+                ))}
+              </div>
+            </div>
+          }>
+            <div className="p-3 sm:p-4 pb-8"><EditorErrorBoundary scope={`panel-${tab}`} getContext={errCtx}><DebugThrow tab={tab} />{panel}</EditorErrorBoundary></div>
+          </EditorSheet>
+        </>
       ) : (
         <div className="lg:grid lg:grid-cols-[minmax(380px,460px)_1fr] lg:h-[calc(100vh-56px)]">
           {/* Editor */}
@@ -332,7 +426,7 @@ export default function CardBuilderPage() {
           </div>
           {/* Live preview (solo escritorio: en móvil se abre bajo demanda para no duplicar la tarjeta en memoria) */}
           {isLg && (
-            <div className="hidden lg:flex lg:overflow-y-auto p-8 justify-center bg-[radial-gradient(ellipse_at_top,rgba(255,106,0,0.08),transparent_60%)]">
+            <div className="hidden lg:flex lg:overflow-y-auto p-8 justify-center bg-[radial-gradient(ellipse_at_top,rgba(255,112,0,0.08),transparent_60%)]">
               <EditorErrorBoundary scope="preview" getContext={errCtx} className="self-start w-full max-w-md"><Preview card={previewCard} device={device} setDevice={setDevice} isNew={b.isNew} /></EditorErrorBoundary>
             </div>
           )}
@@ -340,7 +434,7 @@ export default function CardBuilderPage() {
       )}
 
       {/* Mobile: floating preview + undo/redo */}
-      {!styleStep && !typeStep && (
+      {false && (
         <div className="lg:hidden fixed bottom-20 inset-x-3 z-40 flex items-center justify-between gap-2 rounded-full border border-border bg-background/90 backdrop-blur p-1.5 shadow-lg" data-testid="builder-mobile-bar">
           <div className="flex gap-1">
             <button type="button" onClick={b.undo} disabled={!b.canUndo} className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-30" data-testid="undo-btn-mobile"><Undo2 className="w-4 h-4" /></button>

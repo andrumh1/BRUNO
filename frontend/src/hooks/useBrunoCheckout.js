@@ -53,6 +53,7 @@ export function useBrunoCheckout() {
     try {
       const r = await axios.post(`${API}/money/checkout`, { ...full, origin_url: window.location.origin }, { headers });
       sessionStorage.setItem("bruno_last_checkout", JSON.stringify({ session_id: r.data.session_id, kind: body.kind, ref_id: body.ref_id }));
+      if (!r.data.checkout_url) { const m = process.env.REACT_APP_DEMO === "1" ? "Demo: aquí se abre el pago seguro con tarjeta (Stripe). En la demo no se cobran pagos reales." : "No se pudo abrir el pago seguro. Intenta de nuevo."; setError(m); brunoToast.info(m); setBusy(false); return; }
       openCheckout(r.data.checkout_url);
     } catch (e) { const m = detailMsg(e) || "No se pudo iniciar el pago"; setError(m); brunoToast.error(m); setBusy(false); }
   };

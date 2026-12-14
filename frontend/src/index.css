@@ -4,7 +4,7 @@
 
 /* ============================================
    BRUNO - Global Styles
-   Paleta corporativa: #FFFFFF, #F9F1EA, #FF6A00, #474747
+   Paleta corporativa: #FFFFFF, #F9F1EA, #FF7000, #333333
    ============================================ */
 
 :root {
@@ -190,59 +190,61 @@ code {
 @layer base {
   :root {
     /* Paleta corporativa BRUNO — modo claro
-       #ffffff fondo · #f9f1ea superficies · #ff6a00 acción · #474747 texto */
-    --background: 0 0% 100%; /* #ffffff */
-    --foreground: 0 0% 28%; /* #474747 */
-    --card: 28 56% 95%; /* #f9f1ea */
-    --card-foreground: 0 0% 28%;
+       #FFFFFF fondo · #F5E8D5 crema cálido (superficies) · #FF7000 naranja (acción) · #333333 grafito (texto)
+       Texto secundario #6B5E50: ≥ 4.5:1 sobre blanco y sobre crema (WCAG AA). */
+    --background: 0 0% 100%; /* #FFFFFF */
+    --foreground: 0 0% 20%; /* #333333 */
+    --card: 35 64% 95%; /* crema #F5E8D5 aclarado: superficies sin encandilar */
+    --card-foreground: 0 0% 20%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 28%;
-    --primary: 25 100% 50%; /* #ff6a00 */
+    --popover-foreground: 0 0% 20%;
+    --primary: 26 100% 50%; /* #FF7000 */
     --primary-foreground: 0 0% 100%;
-    --secondary: 28 45% 90%;
-    --secondary-foreground: 0 0% 28%;
-    --muted: 28 40% 93%;
-    --muted-foreground: 0 0% 46%;
-    --accent: 25 100% 94%;
-    --accent-foreground: 25 100% 32%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 28 30% 86%;
-    --input: 28 30% 86%;
-    --ring: 25 100% 50%;
-    --chart-1: 25 100% 50%;
-    --chart-2: 0 0% 28%;
-    --chart-3: 25 100% 70%;
+    --secondary: 35 64% 90%; /* #F5E8D5 */
+    --secondary-foreground: 0 0% 20%;
+    --muted: 35 50% 93%;
+    --muted-foreground: 31 15% 37%; /* #6B5E50 */
+    --accent: 26 100% 94%;
+    --accent-foreground: 22 100% 35%; /* #B34700: naranja legible en texto pequeño */
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 35 35% 85%;
+    --input: 35 35% 85%;
+    --ring: 26 100% 50%;
+    --chart-1: 26 100% 50%;
+    --chart-2: 0 0% 20%;
+    --chart-3: 26 100% 70%;
     --chart-4: 0 0% 60%;
-    --chart-5: 28 56% 85%;
+    --chart-5: 35 64% 85%;
     --radius: 0.75rem;
     --reels-bg: 0 0% 4%;
   }
 
   .dark {
-    /* Paleta corporativa BRUNO — modo oscuro (gris #474747, nunca negro) */
-    --background: 0 0% 20%;
-    --foreground: 28 56% 95%; /* #f9f1ea */
-    --card: 0 0% 28%; /* #474747 */
-    --card-foreground: 28 56% 95%;
-    --popover: 0 0% 26%;
-    --popover-foreground: 28 56% 95%;
-    --primary: 25 100% 50%;
+    /* Paleta corporativa BRUNO — modo oscuro: grafito (#333333 y tonos vecinos), nunca negro puro.
+       Un paso menos de brillo que antes para descansar la vista; el naranja queda como único acento fuerte. */
+    --background: 0 0% 15%; /* #262626 */
+    --foreground: 35 64% 93%; /* crema claro */
+    --card: 0 0% 20%; /* #333333 grafito BRUNO */
+    --card-foreground: 35 64% 93%;
+    --popover: 0 0% 21%;
+    --popover-foreground: 35 64% 93%;
+    --primary: 26 100% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 34%;
-    --secondary-foreground: 28 56% 95%;
-    --muted: 0 0% 33%;
-    --muted-foreground: 28 20% 74%;
-    --accent: 25 70% 30%;
-    --accent-foreground: 28 56% 95%;
-    --destructive: 0 70% 50%;
-    --destructive-foreground: 0 0% 96%;
-    --border: 0 0% 38%;
-    --input: 0 0% 38%;
-    --ring: 25 100% 50%;
-    --chart-1: 25 100% 50%;
-    --chart-2: 28 56% 95%;
-    --chart-3: 25 100% 70%;
+    --secondary: 0 0% 25%;
+    --secondary-foreground: 35 64% 93%;
+    --muted: 0 0% 24%;
+    --muted-foreground: 33 18% 74%;
+    --accent: 26 60% 24%;
+    --accent-foreground: 35 64% 93%;
+    --destructive: 0 70% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 30%;
+    --input: 0 0% 30%;
+    --ring: 26 100% 50%;
+    --chart-1: 26 100% 50%;
+    --chart-2: 35 64% 90%;
+    --chart-3: 26 100% 70%;
     --chart-4: 0 0% 60%;
     --chart-5: 0 0% 40%;
     --reels-bg: 0 0% 4%;
@@ -257,7 +259,7 @@ code {
     @apply bg-background text-foreground;
   }
   html, #root { background-color: #FAF8F3; min-height: 100%; }
-  html.dark, html.dark body, html.dark #root { background-color: #333333; }
+  html.dark, html.dark body, html.dark #root { background-color: #262626; }
 }
 
 /* ============================================
@@ -298,13 +300,13 @@ code {
 @keyframes border-glow {
   0%,
   100% {
-    box-shadow: 0 0 15px rgba(255, 106, 0, 0.3),
-      0 0 30px rgba(255, 106, 0, 0.1),
+    box-shadow: 0 0 15px rgba(255, 112, 0, 0.3),
+      0 0 30px rgba(255, 112, 0, 0.1),
       inset 0 1px 1px rgba(255, 255, 255, 0.2);
   }
   50% {
-    box-shadow: 0 0 25px rgba(255, 106, 0, 0.5),
-      0 0 50px rgba(255, 106, 0, 0.2),
+    box-shadow: 0 0 25px rgba(255, 112, 0, 0.5),
+      0 0 50px rgba(255, 112, 0, 0.2),
       inset 0 1px 1px rgba(255, 255, 255, 0.3);
   }
 }
@@ -334,7 +336,7 @@ code {
     ),
     radial-gradient(
       ellipse at 80% 80%,
-      rgba(255, 106, 0, 0.15) 0%,
+      rgba(255, 112, 0, 0.15) 0%,
       transparent 50%
     );
   pointer-events: none;
@@ -350,7 +352,7 @@ code {
   background: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.5) 0%,
-    rgba(255, 106, 0, 0.3) 50%,
+    rgba(255, 112, 0, 0.3) 50%,
     rgba(255, 255, 255, 0.2) 100%
   );
   z-index: -1;
@@ -421,7 +423,7 @@ code {
 
 .glass-button:hover {
   background: rgba(255, 255, 255, 0.3);
-  box-shadow: 0 4px 15px rgba(255, 106, 0, 0.2);
+  box-shadow: 0 4px 15px rgba(255, 112, 0, 0.2);
 }
 
 /* ============================================
@@ -437,7 +439,7 @@ code {
   border: 1px solid rgba(255, 255, 255, 0.4) !important;
   border-radius: 1rem !important;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15),
-    0 0 20px rgba(255, 106, 0, 0.1),
+    0 0 20px rgba(255, 112, 0, 0.1),
     inset 0 1px 1px rgba(255, 255, 255, 0.6) !important;
   overflow: hidden;
 }
@@ -448,7 +450,7 @@ code {
   background: rgba(71, 71, 71, 0.85) !important;
   border: 1px solid rgba(255, 255, 255, 0.15) !important;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4),
-    0 0 20px rgba(255, 106, 0, 0.15),
+    0 0 20px rgba(255, 112, 0, 0.15),
     inset 0 1px 1px rgba(255, 255, 255, 0.1) !important;
 }
 
@@ -465,7 +467,7 @@ code {
 [role="option"]:hover,
 [role="menuitem"]:hover,
 [data-highlighted] {
-  background: rgba(255, 106, 0, 0.1) !important;
+  background: rgba(255, 112, 0, 0.1) !important;
 }
 
 /* ============================================
@@ -480,7 +482,7 @@ code {
   border: 1px solid rgba(255, 255, 255, 0.4) !important;
   border-radius: 1.5rem !important;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15),
-    0 0 30px rgba(255, 106, 0, 0.1) !important;
+    0 0 30px rgba(255, 112, 0, 0.1) !important;
 }
 
 .dark [role="dialog"]:not(.bruno-dialog) > div:first-child,
@@ -488,7 +490,7 @@ code {
   background: rgba(71, 71, 71, 0.9) !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4),
-    0 0 30px rgba(255, 106, 0, 0.15) !important;
+    0 0 30px rgba(255, 112, 0, 0.15) !important;
 }
 
 /* ============================================
@@ -516,7 +518,7 @@ code {
 .card-hover-lift:hover {
   transform: translateY(-8px) scale(1.02);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15),
-    0 0 20px rgba(255, 106, 0, 0.1);
+    0 0 20px rgba(255, 112, 0, 0.1);
 }
 
 /* ============================================
@@ -564,12 +566,12 @@ code {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 106, 0, 0.3);
+  background: rgba(255, 112, 0, 0.3);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 106, 0, 0.5);
+  background: rgba(255, 112, 0, 0.5);
 }
 
 /* ============================================
@@ -579,8 +581,8 @@ code {
 input:focus,
 textarea:focus,
 select:focus {
-  box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.2),
-    0 0 15px rgba(255, 106, 0, 0.1);
+  box-shadow: 0 0 0 3px rgba(255, 112, 0, 0.2),
+    0 0 15px rgba(255, 112, 0, 0.1);
 }
 
 /* ============================================
@@ -588,8 +590,8 @@ select:focus {
    ============================================ */
 
 button[class*="bg-primary"]:hover {
-  box-shadow: 0 4px 20px rgba(255, 106, 0, 0.4),
-    0 0 30px rgba(255, 106, 0, 0.2);
+  box-shadow: 0 4px 20px rgba(255, 112, 0, 0.4),
+    0 0 30px rgba(255, 112, 0, 0.2);
 }
 
 /* ============================================
@@ -650,7 +652,7 @@ button[class*="bg-primary"]:hover {
   border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 2rem;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.2),
-    0 0 40px rgba(255, 106, 0, 0.1),
+    0 0 40px rgba(255, 112, 0, 0.1),
     inset 0 2px 2px rgba(255, 255, 255, 0.8);
   max-width: 600px;
   max-height: 80vh;
@@ -662,7 +664,7 @@ button[class*="bg-primary"]:hover {
   background: rgba(71, 71, 71, 0.95);
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4),
-    0 0 40px rgba(255, 106, 0, 0.15),
+    0 0 40px rgba(255, 112, 0, 0.15),
     inset 0 2px 2px rgba(255, 255, 255, 0.1);
 }
 
@@ -694,7 +696,7 @@ button[class*="bg-primary"]:hover {
 .view-toggle button.active {
   background: hsl(var(--primary));
   color: white;
-  box-shadow: 0 2px 10px rgba(255, 106, 0, 0.3);
+  box-shadow: 0 2px 10px rgba(255, 112, 0, 0.3);
 }
 
 .view-toggle button:not(.active) {
@@ -702,7 +704,7 @@ button[class*="bg-primary"]:hover {
 }
 
 .view-toggle button:not(.active):hover {
-  background: rgba(255, 106, 0, 0.1);
+  background: rgba(255, 112, 0, 0.1);
 }
 
 .dark .view-toggle {
@@ -737,7 +739,7 @@ form [class*="CardContent"] {
   border-radius: 1rem;
   box-shadow: 
     0 4px 20px rgba(0, 0, 0, 0.08),
-    0 0 15px rgba(255, 106, 0, 0.05),
+    0 0 15px rgba(255, 112, 0, 0.05),
     inset 0 1px 2px rgba(255, 255, 255, 0.8);
   color: hsl(var(--foreground));
   font-weight: 500;
@@ -745,28 +747,28 @@ form [class*="CardContent"] {
 
 .bubble-select-trigger:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.85);
-  border-color: rgba(255, 106, 0, 0.3);
+  border-color: rgba(255, 112, 0, 0.3);
   box-shadow: 
     0 6px 25px rgba(0, 0, 0, 0.1),
-    0 0 20px rgba(255, 106, 0, 0.1),
+    0 0 20px rgba(255, 112, 0, 0.1),
     inset 0 1px 2px rgba(255, 255, 255, 0.9);
 }
 
 .bubble-select-trigger:focus {
   outline: none;
-  border-color: rgba(255, 106, 0, 0.5);
+  border-color: rgba(255, 112, 0, 0.5);
   box-shadow: 
-    0 0 0 4px rgba(255, 106, 0, 0.15),
+    0 0 0 4px rgba(255, 112, 0, 0.15),
     0 6px 25px rgba(0, 0, 0, 0.1),
-    0 0 20px rgba(255, 106, 0, 0.15),
+    0 0 20px rgba(255, 112, 0, 0.15),
     inset 0 1px 2px rgba(255, 255, 255, 0.9);
 }
 
 .bubble-select-trigger-open {
-  border-color: rgba(255, 106, 0, 0.4);
+  border-color: rgba(255, 112, 0, 0.4);
   box-shadow: 
     0 8px 30px rgba(0, 0, 0, 0.12),
-    0 0 25px rgba(255, 106, 0, 0.12),
+    0 0 25px rgba(255, 112, 0, 0.12),
     inset 0 1px 2px rgba(255, 255, 255, 0.9);
 }
 
@@ -775,13 +777,13 @@ form [class*="CardContent"] {
   border-color: rgba(255, 255, 255, 0.15);
   box-shadow: 
     0 4px 20px rgba(0, 0, 0, 0.2),
-    0 0 15px rgba(255, 106, 0, 0.08),
+    0 0 15px rgba(255, 112, 0, 0.08),
     inset 0 1px 2px rgba(255, 255, 255, 0.1);
 }
 
 .dark .bubble-select-trigger:hover:not(:disabled) {
   background: rgba(71, 71, 71, 0.85);
-  border-color: rgba(255, 106, 0, 0.4);
+  border-color: rgba(255, 112, 0, 0.4);
 }
 
 /* Options Container */
@@ -831,7 +833,7 @@ form [class*="CardContent"] {
   border-radius: 1.25rem;
   box-shadow: 
     0 15px 50px rgba(0, 0, 0, 0.15),
-    0 0 30px rgba(255, 106, 0, 0.08),
+    0 0 30px rgba(255, 112, 0, 0.08),
     inset 0 1px 2px rgba(255, 255, 255, 0.9);
   padding: 8px;
   max-height: 320px;
@@ -845,7 +847,7 @@ form [class*="CardContent"] {
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 
     0 15px 50px rgba(0, 0, 0, 0.4),
-    0 0 30px rgba(255, 106, 0, 0.12),
+    0 0 30px rgba(255, 112, 0, 0.12),
     inset 0 1px 2px rgba(255, 255, 255, 0.08);
 }
 
@@ -861,22 +863,22 @@ form [class*="CardContent"] {
 
 .bubble-select-option:hover,
 .bubble-select-option:focus {
-  background: rgba(255, 106, 0, 0.08);
+  background: rgba(255, 112, 0, 0.08);
   outline: none;
 }
 
 .bubble-select-option:active {
-  background: rgba(255, 106, 0, 0.15);
+  background: rgba(255, 112, 0, 0.15);
   transform: scale(0.98);
 }
 
 .bubble-select-option-selected {
-  background: rgba(255, 106, 0, 0.1);
+  background: rgba(255, 112, 0, 0.1);
   font-weight: 600;
 }
 
 .bubble-select-option-selected:hover {
-  background: rgba(255, 106, 0, 0.15);
+  background: rgba(255, 112, 0, 0.15);
 }
 
 /* Mobile Optimizations */
@@ -910,12 +912,12 @@ form [class*="CardContent"] {
 }
 
 .bubble-select-options-inner::-webkit-scrollbar-thumb {
-  background: rgba(255, 106, 0, 0.25);
+  background: rgba(255, 112, 0, 0.25);
   border-radius: 3px;
 }
 
 .bubble-select-options-inner::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 106, 0, 0.4);
+  background: rgba(255, 112, 0, 0.4);
 }
 
 /* ============================================
@@ -938,7 +940,7 @@ select.bubble-native-select {
   cursor: pointer;
   box-shadow: 
     0 4px 20px rgba(0, 0, 0, 0.08),
-    0 0 15px rgba(255, 106, 0, 0.05),
+    0 0 15px rgba(255, 112, 0, 0.05),
     inset 0 1px 2px rgba(255, 255, 255, 0.8);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -949,14 +951,14 @@ select.bubble-native-select {
 
 select.bubble-native-select:hover {
   background-color: rgba(255, 255, 255, 0.85);
-  border-color: rgba(255, 106, 0, 0.3);
+  border-color: rgba(255, 112, 0, 0.3);
 }
 
 select.bubble-native-select:focus {
   outline: none;
-  border-color: rgba(255, 106, 0, 0.5);
+  border-color: rgba(255, 112, 0, 0.5);
   box-shadow: 
-    0 0 0 4px rgba(255, 106, 0, 0.15),
+    0 0 0 4px rgba(255, 112, 0, 0.15),
     0 6px 25px rgba(0, 0, 0, 0.1);
 }
 
@@ -1208,8 +1210,8 @@ select.bubble-native-select:focus {
 .nav-bubble-active {
   background: radial-gradient(
     ellipse at center,
-    rgba(255, 106, 0, 0.2) 0%,
-    rgba(255, 106, 0, 0.1) 40%,
+    rgba(255, 112, 0, 0.2) 0%,
+    rgba(255, 112, 0, 0.1) 40%,
     transparent 70%
   );
   animation: bubbleFloat 3s ease-in-out infinite;
@@ -1224,7 +1226,7 @@ select.bubble-native-select:focus {
 }
 
 .light-orb-1 {
-  background: radial-gradient(circle, rgba(255, 106, 0, 0.6) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(255, 112, 0, 0.6) 0%, transparent 70%);
   animation-delay: 0s;
 }
 
@@ -1247,7 +1249,7 @@ select.bubble-native-select:focus {
   content: '';
   position: absolute;
   inset: -4px;
-  background: linear-gradient(135deg, #FF6A00, #FF8A3D, #F9F1EA, #FF6A00);
+  background: linear-gradient(135deg, #FF7000, #FF8A3D, #F9F1EA, #FF7000);
   background-size: 300% 300%;
   border-radius: 50%;
   filter: blur(10px);
@@ -1288,7 +1290,7 @@ select.bubble-native-select:focus {
   position: absolute;
   width: 20px;
   height: 20px;
-  background: rgba(255, 106, 0, 0.3);
+  background: rgba(255, 112, 0, 0.3);
   border-radius: 50%;
   animation: touchRipple 0.6s ease-out forwards;
   pointer-events: none;
@@ -1315,7 +1317,7 @@ select.bubble-native-select:focus {
 .beacons-card[data-card-type="oferta_trabajo"],
 .beacons-card[data-card-type="busqueda_personal"],
 .beacons-card[data-card-type="solicitud_servicio"] {
-  background: linear-gradient(135deg, #474747 0%, #2e2e2e 100%);
+  background: linear-gradient(135deg, #333333 0%, #2e2e2e 100%);
 }
 
 /* Compact variant */
@@ -1552,7 +1554,7 @@ html.chat-open, html.chat-open body { overflow: hidden !important; height: 100%;
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: max(16px, 1em) !important; }
 }
 /* Reply quote → flash the original bubble */
-@keyframes bubble-flash { 0%,100% { box-shadow: 0 0 0 0 rgba(255,106,0,0); } 30% { box-shadow: 0 0 0 4px rgba(255,106,0,.55); } }
+@keyframes bubble-flash { 0%,100% { box-shadow: 0 0 0 0 rgba(255,112,0,0); } 30% { box-shadow: 0 0 0 4px rgba(255,112,0,.55); } }
 .bubble-flash { animation: bubble-flash 1.5s ease-out; }
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -1594,7 +1596,7 @@ html.chat-open, html.chat-open body { overflow: hidden !important; height: 100%;
 }
 
 /* Selección de texto y foco con el naranja corporativo */
-::selection { background: rgba(255, 106, 0, 0.25); color: inherit; }
+::selection { background: rgba(255, 112, 0, 0.25); color: inherit; }
 :focus-visible { outline: 2px solid hsl(var(--primary) / 0.7); outline-offset: 2px; }
 
 /* Cabeceras: hairline naranja para reforzar la marca */
@@ -1629,7 +1631,10 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
 .bruno-service-promo{display:inline-flex;gap:10px;align-items:center;border:1px solid #ffffffb3;border-radius:999px;background:linear-gradient(135deg,#ffffff66,#ffb36c33);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:12px 18px;color:inherit;text-decoration:none;box-shadow:inset 0 1px 0 #fff;font-weight:600;transition:transform .2s,box-shadow .2s}
 .bruno-service-promo:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 8px 20px #ec702429}
 .bruno-service-promo:focus-visible{outline:3px solid #fa632e;outline-offset:3px}
-.bruno-service-promo--icon{padding:6px 12px;font-size:12px;height:32px}
+.bruno-service-promo--icon{padding:6px 12px;font-size:12px;height:32px;min-width:32px;max-width:100%;overflow:hidden;white-space:nowrap}
+.bruno-service-promo--icon .bruno-service-promo__text{min-width:0;overflow:hidden;white-space:nowrap}
+.bruno-service-promo--icon.is-compact{width:32px;flex:0 0 32px;justify-content:center;padding:0}
+.bruno-service-promo--icon.is-compact .bruno-service-promo__text{display:none}
 .dark .bruno-service-promo{background:linear-gradient(135deg,#ffffff1f,#ffb36c2e);border-color:#ffffff40;box-shadow:inset 0 1px 0 #ffffff33}
 @media (max-width:420px){.bruno-service-promo--icon .bruno-service-promo__text{display:none}.bruno-service-promo--icon{width:32px;justify-content:center;padding:0}}
 
@@ -1643,7 +1648,7 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
   --b3d-sh1: 0 1px 2px rgba(0, 0, 0, 0.14);
   --b3d-sh2: 0 6px 14px -4px rgba(0, 0, 0, 0.22);
   --b3d-sh3: 0 14px 28px -10px rgba(0, 0, 0, 0.30);
-  --b3d-glow: 0 10px 24px -8px hsl(25 100% 50% / 0.55);
+  --b3d-glow: 0 10px 24px -8px hsl(26 100% 50% / 0.55);
   --b3d-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .dark {
@@ -1661,7 +1666,7 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
 :where(button, [role="button"], [role="tab"], a[data-testid$="-btn"]):where([class*=" bg-"], [class^="bg-"]):where(:not([class*="bg-transparent"]):not(.b3d-off):not([role="switch"])) {
   box-shadow: inset 0 1px 0 var(--b3d-hi), inset 0 -1px 0 var(--b3d-lo), var(--b3d-sh1), var(--b3d-sh2);
 }
-:where(button, [role="button"], a[data-testid$="-btn"]):where([class*="bg-primary"], [class*="bg-[#FF6A00]"], [class*="bg-orange-5"]):where(:not(.b3d-off)) {
+:where(button, [role="button"], a[data-testid$="-btn"]):where([class*="bg-primary"], [class*="bg-[#FF7000]"], [class*="bg-orange-5"]):where(:not(.b3d-off)) {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.18), var(--b3d-sh1), var(--b3d-glow);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1671,8 +1676,8 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
   :where(button, [role="button"], [role="tab"], a[data-testid$="-btn"]):where([class*=" bg-"], [class^="bg-"]):where(:not([class*="bg-transparent"]):not(:disabled):not(.b3d-off):not([role="switch"])):hover {
     box-shadow: inset 0 1px 0 var(--b3d-hi), inset 0 -1px 0 var(--b3d-lo), var(--b3d-sh1), var(--b3d-sh3);
   }
-  :where(button, [role="button"], a[data-testid$="-btn"]):where([class*="bg-primary"], [class*="bg-[#FF6A00]"], [class*="bg-orange-5"]):where(:not(:disabled):not(.b3d-off)):hover {
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(0, 0, 0, 0.18), var(--b3d-sh1), 0 16px 32px -10px hsl(25 100% 50% / 0.7);
+  :where(button, [role="button"], a[data-testid$="-btn"]):where([class*="bg-primary"], [class*="bg-[#FF7000]"], [class*="bg-orange-5"]):where(:not(:disabled):not(.b3d-off)):hover {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -2px 0 rgba(0, 0, 0, 0.18), var(--b3d-sh1), 0 16px 32px -10px hsl(26 100% 50% / 0.7);
   }
 }
 :where(button, [role="button"], [role="tab"], a[data-testid$="-btn"]):where(:not(:disabled):not(.b3d-off):not([role="switch"])):active {
@@ -1812,3 +1817,192 @@ button, a, [role="button"], input, select, textarea, label { touch-action: manip
     radial-gradient(58% 42% at 32% 18%, rgba(255,255,255,.55) 0%, rgba(255,255,255,.18) 45%, rgba(255,255,255,0) 72%),
     radial-gradient(70% 40% at 60% 100%, rgba(255,255,255,.10) 0%, rgba(255,255,255,0) 70%);
 }
+
+/* ============================================================
+   BRUNO BUBBLE — lenguaje de burbujas unificado (app, B-Map y B-Mall)
+   Vidrio con reflejo superior, borde de luz y sombra interior: el mismo
+   recurso del rail de Reels, «Continuar viendo» y los pines del mapa.
+   Claro: brillo suave sobre blanco/crema. Oscuro: brillo atenuado sobre grafito.
+   ============================================================ */
+:root {
+  /* Vidrio contenido (referencia de lanzamiento): reflejo superior suave, borde de luz fino y profundidad discreta.
+     Mismo lenguaje en botones, filtros, tarjetas y paneles; legible sobre contenido claro, oscuro y en movimiento. */
+  --bubble-sheen:
+    radial-gradient(46% 30% at 30% 14%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(175deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.55) 55%, rgba(245, 232, 213, 0.55) 100%);
+  --bubble-rim: rgba(255, 255, 255, 0.9);
+  --bubble-depth: 0 6px 16px -8px rgba(60, 40, 15, 0.35), 0 0 0 1px rgba(60, 40, 15, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -6px 10px rgba(60, 40, 15, 0.06);
+  --bubble-depth-press: inset 0 2px 6px rgba(60, 40, 15, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+  --bubble-solid-gloss: radial-gradient(50% 36% at 30% 14%, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 100%);
+}
+.dark {
+  --bubble-sheen:
+    radial-gradient(46% 30% at 30% 12%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(175deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(0, 0, 0, 0.12) 100%);
+  --bubble-rim: rgba(255, 255, 255, 0.16);
+  --bubble-depth: 0 8px 20px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -8px 14px rgba(0, 0, 0, 0.28);
+  --bubble-depth-press: inset 0 3px 8px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --bubble-solid-gloss: radial-gradient(50% 36% at 30% 14%, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 100%);
+}
+
+/* Botones de superficie (outline / secondary) y botones de icono */
+.bruno-pill:not(.bruno-pill--solid),
+.bruno-bubble:not(.bruno-pill--solid) {
+  background-image: var(--bubble-sheen);
+  border-color: var(--bubble-rim);
+  box-shadow: var(--bubble-depth);
+}
+.bruno-bubble.bruno-pill:not(.bruno-pill--solid),
+.bruno-bubble:not([class*="bg-"]) { -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
+/* Botones de color (naranja / destructivo): reflejo de gota y halo del acento */
+.bruno-pill--solid {
+  background-image: var(--bubble-solid-gloss);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -4px 8px rgba(0, 0, 0, 0.14), 0 8px 20px -8px rgb(var(--ac-500) / 0.6);
+}
+.bruno-pill:active:not(:disabled),
+.bruno-bubble:active:not(:disabled) { box-shadow: var(--bubble-depth-press); scale: 0.95; transition-duration: 0.07s; }
+.bruno-pill, .bruno-bubble { transition: scale 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .bruno-pill:hover:not(:disabled), .bruno-bubble:hover:not(:disabled) { translate: 0 -1px; }
+}
+
+/* Utilidad para cualquier elemento redondo que quiera el mismo efecto */
+.bubble-glass {
+  background-image: var(--bubble-sheen);
+  border: 1px solid var(--bubble-rim);
+  box-shadow: var(--bubble-depth);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+/* Pestañas segmentadas (Radix Tabs): la activa es una burbuja */
+[role="tablist"] > [role="tab"][data-state="active"] { background-image: var(--bubble-sheen); box-shadow: var(--bubble-depth); }
+
+/* Campos: borde de luz y foco con el acento (sin cambiar tamaños) */
+input[class*="border-input"], textarea[class*="border-input"] { box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06); }
+.dark input[class*="border-input"], .dark textarea[class*="border-input"] { box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35); }
+
+/* Barra inferior: halo del acento en el borde de la pastilla (como en el feed) */
+[data-testid="mobile-bottom-nav"] [class*="backdrop-blur-2xl"][class*="rounded-2xl"] {
+  border-color: var(--bubble-rim) !important;
+  box-shadow: inset 0 1px 0 var(--bubble-rim), 0 12px 32px -12px rgba(0, 0, 0, 0.55), 0 6px 20px -14px rgb(var(--ac-500) / 0.35) !important;
+}
+
+/* Barra inferior: UNA sola burbuja, la de la sección activa. Es la misma pieza animada (framer-motion layoutId)
+   que se desliza de un ícono a otro cuando el usuario cambia de sección. */
+[data-testid="mobile-bottom-nav"] [data-testid="nav-active-bubble"] {
+  inset: auto !important; left: calc(50% - 21px) !important; top: calc(50% - 21px) !important; width: 42px; height: 42px;
+  border-radius: 50% !important; background-color: transparent !important;
+  background-image: var(--bubble-sheen) !important; border: 1px solid var(--bubble-rim) !important;
+  box-shadow: var(--bubble-depth) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(150%); backdrop-filter: blur(10px) saturate(150%);
+}
+[data-testid="mobile-bottom-nav"] [data-testid="nav-active-bubble"] > span { border-radius: 50% !important; }
+@media (max-width: 360px) {
+  [data-testid="mobile-bottom-nav"] [data-testid="nav-active-bubble"] { left: calc(50% - 19px) !important; top: calc(50% - 19px) !important; width: 38px; height: 38px; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bruno-bubble, .bubble-glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bruno-pill, .bruno-bubble { transition: none; }
+  .bruno-pill:active, .bruno-bubble:active { scale: 1; }
+}
+
+/* B-Map y B-Mall 3D ocupan la pantalla: las burbujas flotantes (IA, HIVE, chats) no tapan su ficha inferior */
+html[data-world="1"] .bruno-floating { display: none !important; }
+
+/* ============================================================
+   BRUNO DESIGN TOKENS (ver DESIGN_SYSTEM.md)
+   Espaciado base 4 · radios · elevación · movimiento
+   ============================================================ */
+:root {
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 32px; --space-7: 48px;
+  --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px; --radius-xl: 28px; --radius-full: 9999px;
+  --elev-1: 0 1px 2px rgba(51, 37, 20, 0.06), 0 4px 14px -6px rgba(51, 37, 20, 0.12);
+  --elev-2: 0 2px 6px rgba(51, 37, 20, 0.08), 0 12px 28px -10px rgba(51, 37, 20, 0.22);
+  --elev-3: 0 8px 24px rgba(51, 37, 20, 0.12), 0 30px 60px -20px rgba(51, 37, 20, 0.35);
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 320ms; --dur-4: 480ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --skeleton-base: rgba(51, 51, 51, 0.07);
+  --skeleton-shine: rgba(255, 255, 255, 0.75);
+}
+.dark {
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  --elev-2: 0 2px 6px rgba(0, 0, 0, 0.4), 0 14px 30px -10px rgba(0, 0, 0, 0.7);
+  --elev-3: 0 10px 28px rgba(0, 0, 0, 0.5), 0 34px 70px -20px rgba(0, 0, 0, 0.8);
+  --skeleton-base: rgba(255, 255, 255, 0.06);
+  --skeleton-shine: rgba(255, 255, 255, 0.10);
+}
+
+/* Esqueleto de carga: brillo que recorre la forma (en lugar de parpadeo) */
+.bruno-skeleton {
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(100deg, transparent 20%, var(--skeleton-shine) 50%, transparent 80%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: brunoShimmer 1.4s var(--ease-standard) infinite;
+}
+@keyframes brunoShimmer { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+
+/* Foco visible accesible y consistente (teclado / lectores), sin anillos al tocar */
+:where(a, button, [role="button"], [role="tab"], input, select, textarea, summary):focus-visible {
+  outline: 2px solid rgb(var(--ac-500)); outline-offset: 2px;
+}
+/* Respuesta táctil inmediata en móviles: sin resaltado azul del sistema, sin retraso de 300 ms */
+html { -webkit-tap-highlight-color: transparent; }
+:where(button, a, [role="button"]) { touch-action: manipulation; }
+
+/* Números que no saltan (contadores, precios, tiempos) */
+.tabular, [data-numeric] { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bruno-skeleton { animation: none; }
+}
+
+/* Perfiles en pantallas grandes: columna centrada (como Instagram / Threads), no texto de borde a borde */
+@media (min-width: 1024px) {
+  .profile-shell > *:not(.fixed) { max-width: 960px; margin-left: auto; margin-right: auto; }
+}
+
+/* Vidrio sobre contenido (Reels, historias, fotos): siempre tono oscuro, sin importar el tema, para leerse sobre video claro u oscuro */
+.bubble-glass--media {
+  --bubble-sheen: radial-gradient(46% 30% at 30% 12%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 100%), linear-gradient(175deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.1));
+  --bubble-rim: rgba(255, 255, 255, 0.24);
+  --bubble-depth: 0 6px 16px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -6px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Perfil · fila de acciones de B-Cards: una sola línea que nunca se sale.
+   Ancho: textos completos → (menos de 640 px) acciones secundarias solo con ícono → (menos de 330 px) «Nueva» corto. */
+.cards-actions{container-type:inline-size;display:flex;flex-wrap:nowrap;align-items:center;gap:6px;min-width:0}
+.cards-actions>*{flex-shrink:0}
+.cards-actions .ca-main,.cards-actions .ca-btn{gap:4px}
+.cards-actions .ca-label-short{display:none}
+.cards-actions .ca-promo{height:32px}
+@container (max-width: 639px){
+  .cards-actions .ca-label{display:none}
+  .cards-actions .ca-btn{width:32px;height:32px;padding:0;justify-content:center}
+  .cards-actions .ca-promo{width:32px;flex:0 0 32px;justify-content:center;padding:0}
+  .cards-actions .ca-promo .bruno-service-promo__text{display:none}
+}
+@container (max-width: 329px){
+  .cards-actions .ca-label-main{display:none}
+  .cards-actions .ca-label-short{display:inline}
+}
+
+/* Premium: brillo que recorre la tarjeta (sensación de material 3D) */
+.premium-sheen { background: linear-gradient(115deg, transparent 35%, var(--sheen) 48%, rgba(255,255,255,.10) 50%, transparent 62%); background-size: 260% 100%; animation: premiumSheen 7s ease-in-out infinite; mix-blend-mode: screen; }
+@keyframes premiumSheen { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -40% 0; } }
+@media (prefers-reduced-motion: reduce) { .premium-sheen { animation: none; opacity: 0; } }
+
+/* Campos dentro de filas flexibles: nunca empujan la fila fuera de la pantalla */
+.flex > input.flex-1, .flex > textarea.flex-1, .flex > select.flex-1 { min-width: 0; }
+
+/* Organizar apps del menú BRUNO: leve vaivén indica que se pueden arrastrar */
+@keyframes bruno-wiggle { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.2deg); } }
+.bruno-wiggle > button { animation: bruno-wiggle .32s ease-in-out infinite; }
+.bruno-wiggle:nth-child(2n) > button { animation-delay: -.16s; }
+@media (prefers-reduced-motion: reduce) { .bruno-wiggle > button { animation: none; } }

@@ -4,6 +4,7 @@ import { MapPin, Clock, Phone, Mail, Globe, MessageCircle, CreditCard, Bike, Ext
 import { t as __t, dateLocale } from "@/contexts/LanguageContext";
 import { DAY_LABELS } from "./RestaurantFields";
 import { PAYMENT_LABELS } from "./mallCatalog";
+import { StoreBMapMini } from "./StoreBMapMini";
 
 const Row = ({ icon: Icon, label, children, testid }) => (
   <div className="flex items-start gap-3 py-3 border-b border-border/50 last:border-0" data-testid={testid}>
@@ -25,7 +26,11 @@ export const StoreInfo = ({ store }) => {
   return (
     <div className="rounded-3xl border bg-card/70 backdrop-blur-md px-4" data-testid="store-info">
       {store.description && <Row icon={Users} label={__t("Sobre la tienda")}><p className="whitespace-pre-line">{store.description}</p>{store.owner?.name && <p className="text-xs text-muted-foreground mt-1">{__t("Responsable")}: {store.owner.name}{store.owner.username ? ` · @${store.owner.username}` : ""}</p>}</Row>}
-      {(store.address || store.location) && <Row icon={MapPin} label={__t("Dirección")} testid="store-info-address">{[store.address, store.location].filter(Boolean).join(" · ")}</Row>}
+      {(store.geo || store.address || store.location) && (
+        <Row icon={MapPin} label={__t("Ubicación")} testid="store-info-address">
+          <div className="mt-1.5"><StoreBMapMini store={store} height={170} compact /></div>
+        </Row>
+      )}
       {(store.hours || upcoming.length > 0) && (
         <Row icon={Clock} label={__t("Horario")} testid="store-info-hours">
           {sp && <p className="text-xs font-semibold text-amber-700 flex items-center gap-1 mb-1" data-testid="store-special-today"><CalendarX className="w-3.5 h-3.5" />{sp.closed ? __t("Hoy cerrado") : `${__t("Hoy horario especial")}: ${sp.ranges.map((r) => `${r.open}–${r.close}`).join(", ")}`}{sp.note ? ` · ${sp.note}` : ""}</p>}

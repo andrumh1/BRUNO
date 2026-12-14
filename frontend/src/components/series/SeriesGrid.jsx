@@ -8,8 +8,11 @@ import axios from "axios";
 import { ListVideo, Plus, Loader2, Lock, Play, BellRing, Search } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 import { CategoryPills } from "@/components/live/CategoryKit";
+import { useDiscoverShelves, DiscoverProvider, ShelfSlot } from "@/components/discover/FeedShelves";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+// La API devuelve una lista; si llega otra forma (p. ej. {series: [...]}) no se rompe la pantalla
+const asList = (d) => (Array.isArray(d) ? d : Array.isArray(d?.series) ? d.series : Array.isArray(d?.items) ? d.items : []);
 const fmt = (s) => (!s ? "" : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.max(1, Math.round(s / 60))} min`);
 
 function SeriesCard({ s, onOpen }) {
@@ -33,7 +36,12 @@ function SeriesCard({ s, onOpen }) {
   );
 }
 
-export default function SeriesGrid({ token }) {
+export default function SeriesGrid(props) {
+  const discover = useDiscoverShelves("series");
+  return <DiscoverProvider value={discover}><SeriesGridInner {...props} /></DiscoverProvider>;
+}
+
+function SeriesGridInner({ token }) {
   const navigate = useNavigate();
   const [pub, setPub] = useState(null);
   const [mine, setMine] = useState([]);
@@ -45,14 +53,14 @@ export default function SeriesGrid({ token }) {
   useEffect(() => {
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
     if (token) {
-      axios.get(`${API}/series/mine`, { headers }).then((r) => setMine(r.data || [])).catch(() => {});
-      axios.get(`${API}/series/following`, { headers }).then((r) => setFollowing(r.data || [])).catch(() => {});
+      axios.get(`${API}/series/mine`, { headers }).then((r) => setMine(asList(r.data))).catch(() => {});
+      axios.get(`${API}/series/following`, { headers }).then((r) => setFollowing(asList(r.data))).catch(() => {});
     }
   }, [token]);
   useEffect(() => {
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
     setPub(null); setError(false);
-    const t = setTimeout(() => axios.get(`${API}/series/public`, { headers, params: { category: category || undefined, q: q || undefined } }).then((r) => setPub(r.data || [])).catch(() => { setPub([]); setError(true); }), q ? 300 : 0);
+    const t = setTimeout(() => axios.get(`${API}/series/public`, { headers, params: { category: category || undefined, q: q || undefined } }).then((r) => setPub(asList(r.data))).catch(() => { setPub([]); setError(true); }), q ? 300 : 0);
     return () => clearTimeout(t);
   }, [token, category, q]);
 
@@ -66,7 +74,7 @@ export default function SeriesGrid({ token }) {
       <CategoryPills value={category} onChange={setCategory} testid="series-category-filter" className="mb-3" />
       {token && followingShown.length > 0 && (
         <section className="mb-5" data-testid="series-following-section">
-          <h2 className="text-base font-bold mb-2 flex items-center gap-1.5"><BellRing className="w-4 h-4 text-primary" />{__t("Series que sigo")}</h2>
+          <h2 className="text-base font-bold mb-2 flex items-center gap-1.5"><BellRing className="w-4 h-4 text-primary" />{__t("B-Series que sigo")}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{followingShown.map((s) => <SeriesCard key={s.id} s={s} onOpen={open} />)}</div>
         </section>
       )}
@@ -88,13 +96,15 @@ export default function SeriesGrid({ token }) {
           )}
         </section>
       )}
+      <ShelfSlot slot={0} className="mb-5" />
       <section data-testid="series-public">
-        <h2 className="text-base font-bold mb-2">{__t("Series publicadas")}</h2>
+        <h2 className="text-base font-bold mb-2">{__t("B-Series publicadas")}</h2>
         {pub === null ? <div className="grid place-items-center py-16" data-testid="series-loading"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
           : error ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="series-error">{__t("No pudimos cargar las series. Inténtalo de nuevo.")}</p>
           : pub.length === 0 ? <p className="text-sm text-muted-foreground text-center py-10" data-testid="series-empty">{category || q ? __t("No hay series con ese filtro.") : <>{__t("Aún no hay series publicadas.")} {token ? __t("¡Crea la primera!") : __t("Inicia sesión para crear la tuya.")}</>}</p>
           : <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">{pub.map((s) => <SeriesCard key={s.id} s={s} onOpen={open} />)}</div>}
       </section>
+      <ShelfSlot slot={1} count={2} className="mt-5" />
     </div>
   );
 }

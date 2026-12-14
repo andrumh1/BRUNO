@@ -42,7 +42,7 @@ const CookiePolicyPage = () => {
         <p>{__t("Podemos actualizar esta politica periodicamente. Le notificaremos sobre cambios significativos.")}</p>
 
         <h2>{__t("6. Contacto")}</h2>
-        <p>Para preguntas sobre nuestra politica de cookies, contactenos en: cookies@bruno.social</p>
+        <p>{__t("Para preguntas sobre nuestra politica de cookies, contactenos en: cookies@bruno.social")}</p>
       </main>
     </div>
   );

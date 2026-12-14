@@ -239,7 +239,7 @@ const CardAnalyticsPage = () => {
                   {overview.cards.length === 0 ? (
                     <div className="text-center py-8">
                       <p className="text-muted-foreground text-sm mb-3">{__t("No tienes tarjetas aun")}</p>
-                      <Link to="/create-card">
+                      <Link to="/cards/new">
                         <Button size="sm">{__t("Crear tarjeta")}</Button>
                       </Link>
                     </div>

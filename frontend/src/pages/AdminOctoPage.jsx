@@ -10,6 +10,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { detailMsg } from "@/hooks/useBrunoCheckout";
 import { OCTO_UNIT, OCTO_BRAND } from "@/components/octo/octoFormat";
 import { WelcomeMediaPicker } from "@/components/octo/WelcomeMediaPicker";
+import OctoNewsAdmin from "@/components/octo/bank/OctoNewsAdmin";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 const num = (v) => (v === "" || v === null || v === undefined ? null : Number(v));
@@ -80,6 +81,8 @@ export default function AdminOctoPage() {
       <div className="max-w-4xl mx-auto px-4 py-5 space-y-6">
         {invalid && <p className="text-xs text-destructive" data-testid="admin-octo-invalid">{__t("Hay campos vacíos: complétalos para poder guardar.")}</p>}
         <p className="text-xs text-muted-foreground">Los cambios se aplican al instante (sin publicar código). 100 Oro = 1 USD no se puede cambiar; las ganancias solo pueden ser en Plata o Bronce. Los topes diarios se reinician a las {cfg.day_reset}.</p>
+
+        <OctoNewsAdmin token={token} />
 
         <section className="rounded-2xl border p-4 space-y-3" data-testid="admin-octo-earn">
           <p className="font-semibold text-sm">{__t("Tabla de ganancias (importe por evento · tope de eventos por día)")}</p>
@@ -154,7 +157,7 @@ export default function AdminOctoPage() {
             <div className="grid grid-cols-2 gap-2">
               {[0, 1].map((i) => <Field key={i} label={i === 0 ? "Primer aviso (hora UTC)" : __t("Última llamada (hora UTC)")} value={cfg.streak_reminders.hours_utc[i]} onChange={(v) => setPath(`streak_reminders.hours_utc.${i}`, v)} testId={`admin-reminders-hour-${i + 1}`} min={0} allowEmpty={i === 1} />)}
             </div>
-            <p className="text-[11px] text-muted-foreground">Solo a quien tiene racha activa y aún no interactuó ese día; un aviso por hora configurada. El día se reinicia a las 00:00 UTC (22 UTC = 5 pm Bogotá · 4 pm CDMX).</p>
+            <p className="text-[11px] text-muted-foreground">{__t("Solo a quien tiene racha activa y aún no interactuó ese día; un aviso por hora configurada. El día se reinicia a las 00:00 UTC (22 UTC = 5 pm Bogotá · 4 pm CDMX).")}</p>
           </section>
         </div>
 

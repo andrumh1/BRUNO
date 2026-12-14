@@ -22,7 +22,11 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/card-activation", tags=["card-activation"])
 
 PAID_TYPES = ("evento", "invitacion", "empresarial", "oferta_trabajo", "busqueda_personal", "solicitud_servicio", "antesala")
-DEFAULT_PRICING = {"usd_minor": 500, "octo_a": 500, "local": {"CO": {"currency": "COP", **{t: 20000 for t in PAID_TYPES}}}}
+DEFAULT_PRICING = {"usd_minor": 500, "octo_a": 500, "local": {"CO": {"currency": "COP", **{t: 20000 for t in PAID_TYPES}, "invitacion": 120000, "evento": 80000}},
+                   # Tarifa propia por tipo (sobre la base). Invitación: US$30 con envíos ilimitados a invitados y plantillas de invitación exclusivas.
+                   "types": {"invitacion": {"usd_minor": 3000, "octo_a": 3000},
+                             # Evento: US$20 con plantillas dinámicas propias de eventos, acomodo libre y publicación en Feed, B-Map y B-Mall
+                             "evento": {"usd_minor": 2000, "octo_a": 2000}}}
 LEGACY_EVENT_PRICES = ({"US": 9.99, "CO": 39900}, {"US": 3.99, "CO": 15900})
 
 # Catálogo «Crear tarjeta»: qué incluye cada tipo (plantilla base + subtarjetas incluidas), su precio y a dónde lleva
@@ -57,6 +61,8 @@ async def get_pricing() -> dict:
     if not doc:
         doc = {**DEFAULT_PRICING, "updated_at": _now().isoformat(), "history": []}
         await db.commerce_settings.update_one({"_id": "card_pricing"}, {"$setOnInsert": doc}, upsert=True)
+    for t, v in DEFAULT_PRICING["types"].items():  # tarifas por tipo que aún no estén guardadas
+        doc.setdefault("types", {}).setdefault(t, dict(v))
     for mk, defaults in DEFAULT_PRICING["local"].items():  # tipos sin tarifa local configurada heredan la tarifa base (admin puede ajustarla)
         doc.setdefault("local", {}).setdefault(mk, {"currency": defaults["currency"]})
         for k, v in defaults.items():
@@ -69,8 +75,10 @@ def price_for(pricing: dict, card_type: str, market: str = "US") -> dict:
     paid = card_type in PAID_TYPES
     local = (pricing.get("local") or {}).get(market) or {}
     loc_amount = local.get(card_type) if paid else None
-    return {"paid": paid, "usd_minor": int(pricing["usd_minor"]) if paid else 0, "usd_label": _price_label(pricing["usd_minor"] / 100, "USD") if paid else None,
-            "octo_a": int(pricing["octo_a"]) if paid else 0,
+    own = (pricing.get("types") or {}).get(card_type) or {}
+    usd, octo = int(own.get("usd_minor") or pricing["usd_minor"]), int(own.get("octo_a") or pricing["octo_a"])
+    return {"paid": paid, "usd_minor": usd if paid else 0, "usd_label": _price_label(usd / 100, "USD") if paid else None,
+            "octo_a": octo if paid else 0,
             "local": {"currency": local.get("currency"), "amount": loc_amount, "label": _price_label(loc_amount, local.get("currency"))} if loc_amount else None}
 
 
@@ -196,7 +204,7 @@ async def quote(card: dict, user: User, market: str, with_template: bool) -> dic
     tn = next((t["name"] for t in TYPE_CATALOG if t["id"] == card["card_type"]), {"es": card["card_type"], "en": card["card_type"]})
     lines = [{"id": "activation", "label": {"es": f"Tarjeta {tn['es']} · activación única", "en": f"{tn['en']} card · one-time activation"}, "usd_minor": p["usd_minor"], "octo_a": p["octo_a"]}]
     if premium_pending and with_template:
-        lines.append({"id": "premium_template", "label": {"es": f"Plantilla premium · {PT.PREMIUM_TEMPLATES[preset]['name']}", "en": f"Premium template · {PT.PREMIUM_TEMPLATES[preset]['name']}"}, "usd_minor": PT.PRICE_USD_MINOR, "octo_a": PT.PRICE_OCTO_A, "optional": True})
+        lines.append({"id": "premium_template", "label": {"es": f"Plantilla premium · {PT.PREMIUM_TEMPLATES[preset]['name']}", "en": f"Premium template · {PT.PREMIUM_TEMPLATES[preset]['name']}"}, "usd_minor": PT.usd_minor_of(preset), "octo_a": PT.octo_a_of(preset), "optional": True})
     bal = await O.balances(user.id)
     total_usd = sum(l["usd_minor"] for l in lines)
     total_octo = sum(l["octo_a"] for l in lines)
@@ -253,7 +261,7 @@ async def purchase_octo(card_id: str, body: OctoBody, user: User = Depends(get_c
         if q["with_template"]:
             from routers.premium_templates import grant_license
             from utils import premium_templates as PT
-            await grant_license(user_id=user.id, card_id=card_id, template_id=q["preset"], paid_via="octo_a", ledger_id=ledger_id, amount_minor=PT.PRICE_USD_MINOR, channel_tx_id=idem)
+            await grant_license(user_id=user.id, card_id=card_id, template_id=q["preset"], paid_via="octo_a", ledger_id=ledger_id, amount_minor=PT.usd_minor_of(q["preset"]), channel_tx_id=idem)
     except Exception as e:  # noqa: BLE001
         await O.credit(user.id, "A", total_octo, idem=f"{idem}:refund", kind="card_activation_refund", ref={"card_id": card_id}, note="Reverso: activación no registrada")
         await db.octo_movements.update_one({"idem": idem}, {"$set": {"status": "reversed"}})
@@ -274,6 +282,7 @@ class PricingBody(BaseModel):
     usd_minor: Optional[int] = None
     octo_a: Optional[int] = None
     local: Optional[dict] = None
+    types: Optional[dict] = None  # {"invitacion": {"usd_minor": 3000, "octo_a": 3000}}
 
 
 @router.get("/admin/pricing")
@@ -305,6 +314,11 @@ async def admin_set_pricing(body: PricingBody, user: User = Depends(get_current_
                 if k != "currency" and v is not None and (k not in PAID_TYPES or float(v) <= 0):
                     raise HTTPException(status_code=400, detail=f"Tarifa local inválida para «{k}»")
         upd["local"] = body.local
+    if body.types is not None:
+        for k, v in body.types.items():
+            if k not in PAID_TYPES or not isinstance(v, dict) or int(v.get("usd_minor") or 0) < 50 or int(v.get("octo_a") or 0) < 1:
+                raise HTTPException(status_code=400, detail=f"Tarifa por tipo inválida para «{k}»")
+        upd["types"] = {k: {"usd_minor": int(v["usd_minor"]), "octo_a": int(v["octo_a"])} for k, v in body.types.items()}
     if not upd:
         return cur
     ts = _now().isoformat()

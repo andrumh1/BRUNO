@@ -9,12 +9,15 @@ import { SubcardsBlock } from "./modules/SubcardsBlock";
 import { AntesalaBlock } from "./modules/AntesalaBlock";
 import { LinksBlock, FeaturedBlock, ProBlock, PurposeContactsBlock } from "./modules/ShowcaseBlocks";
 import { SectionTitle } from "./modules/Surface";
-import { bodyFont, spacingPx, depthShadow, rgba } from "@/lib/cardDesign";
+import { InviteDecor, InviteEnvelope, INVITE_CSS } from "./modules/InvitationHeader";
+import { EventFx, EVENT_CSS } from "./modules/EventHeader";
+import { JobFx, JOB_CSS } from "./modules/JobHeader";
+import { bodyFont, spacingPx, depthShadow, rgba, textAlignFor } from "@/lib/cardDesign";
 import { CardLangContext, detectCardLang, translateCardLabel } from "@/lib/cardLabels";
 import { t as __t } from "@/contexts/LanguageContext";
 
 // ONE CARD ENGINE: every card (public, preview, builder, thumbnails) renders through this component.
-const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, className = "", style, lang, thumb = false }) => {
+const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, className = "", style, lang, thumb = false, intro = false }) => {
   ensureCardFonts();
   const ref = useRef(null);
   const cardLang = lang || (data?.is_example && data.example_lang) || detectCardLang();
@@ -25,10 +28,12 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
   const center = design.layout.align === "center";
   const on = (k) => design.components[k] !== false;
   const socialInHero = design.layout.header === "hero" && design.hero?.social;
+  const invite = design.layout.header === "invite";
+  const [sealed, setSealed] = useState(() => invite && intro && !thumb && design.invite?.envelope !== false);
 
   const modules = {
     bio: () => data.description && on("bio") && (
-      <p key="bio" className={`text-sm sm:text-base leading-relaxed opacity-85 whitespace-pre-line ${center ? "text-center" : ""}`} data-testid="card-bio">{data.description}</p>
+      <p key="bio" className={`text-sm sm:text-base leading-relaxed opacity-85 whitespace-pre-line ${textAlignFor(design)}`} data-testid="card-bio">{data.description}</p>
     ),
     contact: () => on("contact") && <ContactBlock key="contact" data={data} design={design} />,
     social: () => on("social") && !socialInHero && (data.social_links || []).length > 0 && (
@@ -91,6 +96,10 @@ const CardRenderer = ({ data = {}, design, cardId, onChat, seal = true, classNam
       }}
     >
       <CardBackground design={design} data={data} />
+      {invite && <><style>{INVITE_CSS}</style><InviteDecor design={design} /></>}
+      {design.layout.header === "event" && <><style>{EVENT_CSS}</style><EventFx design={design} /></>}
+      {design.layout.header === "job" && <><style>{JOB_CSS}</style><JobFx design={design} /></>}
+      {sealed && <InviteEnvelope data={data} design={design} onOpen={() => setSealed(false)} />}
       {data?.is_example && <span className="absolute top-3 left-3 z-20 rounded-full bg-black/55 text-white text-[10px] font-semibold px-2 py-0.5 backdrop-blur" data-testid="card-example-badge">{translateCardLabel("Ejemplo ficticio", cardLang)}</span>}
       {premium && (data?.premium_locked || data?.is_example) && <span className="absolute top-3 right-3 z-20 rounded-full bg-black/55 text-white text-[10px] font-semibold px-2 py-0.5 backdrop-blur inline-flex items-center gap-1" data-testid="card-premium-badge">{__t("✦ Premium")}</span>}
       <div className="relative">

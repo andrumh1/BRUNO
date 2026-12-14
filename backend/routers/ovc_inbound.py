@@ -225,8 +225,21 @@ def _chat_sync_enabled() -> bool:
 
 
 @router.get("/hive/link")
-async def hive_link(chat_id: Optional[str] = None, user=Depends(get_current_user)):
-    """URL para abrir HIVE desde un chat: la conversación exacta cuando la sincronía está activa, si no la bandeja con el @usuario como pista."""
+async def hive_link(chat_id: Optional[str] = None, action: Optional[str] = None, user=Depends(get_current_user)):
+    """URL para abrir HIVE desde un chat: la conversación exacta cuando la sincronía está activa, si no la bandeja con el @usuario como pista.
+    `action` (video|call|voice|stickers|mail|octo|bcard|attach) pide a HIVE abrir esa función en el hilo (contrato open_action)."""
+    out = await _hive_link(chat_id, user)
+    act = action if action in ("video", "call", "voice", "stickers", "mail", "octo", "bcard", "attach") else None
+    if act:
+        sep = "&" if "?" in out["url"] else "?"
+        out["url"] = f"{out['url']}{sep}action={act}"
+    out["action"] = act
+    out["return_to"] = out["url"].replace(hive_relay.web_url(), "") or "/"
+    out["synced"] = out["mode"] == "conversation"
+    return out
+
+
+async def _hive_link(chat_id: Optional[str], user) -> dict:
     base = hive_relay.web_url()
     handle = None
     if chat_id:

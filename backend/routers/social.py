@@ -88,6 +88,11 @@ async def toggle_follow(user_id: str, current_user: dict = Depends(_get_user)):
         await db.follows.insert_one(follow_doc)
         await db.user_profiles.update_one({"user_id": current_user["id"]}, {"$inc": {"following_count": 1}}, upsert=True)
         await db.user_profiles.update_one({"user_id": user_id}, {"$inc": {"followers_count": 1}}, upsert=True)
+        try:  # Puntos (una vez por seguidor, con tope diario)
+            from routers.points import award_points  # noqa: PLC0415
+            await award_points(user_id, "receive_follow", ref=f"follow:{current_user['id']}:{user_id}")
+        except Exception:  # noqa: BLE001
+            pass
 
         notification = {
             "id": str(uuid.uuid4()),

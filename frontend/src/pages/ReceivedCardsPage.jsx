@@ -8,7 +8,7 @@ import { brunoToast } from "@/components/bruno/BrunoToast";
 import { downloadVCard } from "@/pages/TransferReceivePage";
 import { ArrowLeft, Contact, Loader2, Nfc, Send, Trash2, Wallet, ShoppingBag, Store, Bookmark, Tag } from "lucide-react";
 import ShareCardToChatSheet from "@/components/chat/ShareCardToChatSheet";
-import { t as __t, getLanguage } from "@/contexts/LanguageContext";
+import { t as __t, getLanguage, dateLocale } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -31,7 +31,7 @@ const MallWallet = ({ data, navigate }) => {
   return (
     <div className="space-y-3" data-testid="wallet-mall">
       {data.items.map((it, i) => {
-        const l = it.listing; const accent = l.store?.design?.accent || "#FF6A00";
+        const l = it.listing; const accent = l.store?.design?.accent || "#FF7000";
         return (
           <motion.div key={it.product_id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 8) * 0.04 }} className="rounded-2xl border bg-card overflow-hidden flex" data-testid={`wallet-listing-${it.product_id}`}>
             <div className="w-2" style={{ background: accent }} />
@@ -49,7 +49,7 @@ const MallWallet = ({ data, navigate }) => {
       {data.stores.length > 0 && <p className="text-[11px] uppercase tracking-wide text-muted-foreground px-1 pt-2">{__t("Tiendas que sigues")}</p>}
       {data.stores.map((s) => (
         <button key={s.store.id} className="w-full rounded-2xl border bg-card p-3 flex items-center gap-3 text-left" onClick={() => navigate(s.store.url)} data-testid={`wallet-store-${s.store.id}`}>
-          <div className="w-12 h-12 rounded-xl overflow-hidden grid place-items-center shrink-0" style={{ background: `${s.store.design?.accent || "#FF6A00"}22` }}>{s.store.logo_url ? <img src={s.store.logo_url} alt="" className="w-full h-full object-cover" /> : <Store className="w-5 h-5 text-primary" />}</div>
+          <div className="w-12 h-12 rounded-xl overflow-hidden grid place-items-center shrink-0" style={{ background: `${s.store.design?.accent || "#FF7000"}22` }}>{s.store.logo_url ? <img src={s.store.logo_url} alt="" className="w-full h-full object-cover" /> : <Store className="w-5 h-5 text-primary" />}</div>
           <div className="min-w-0 flex-1"><p className="font-semibold text-sm truncate">{s.store.name}</p><p className="text-xs text-muted-foreground truncate">@{s.store.handle} · {__t(s.store.kind_label)}</p></div>
           <span className="text-xs font-semibold text-primary shrink-0">{__t("Ver tarjeta")}</span>
         </button>
@@ -68,7 +68,7 @@ export default function ReceivedCardsPage() {
   const [tab, setTab] = useState(() => (new URLSearchParams(window.location.search).get("tab") === "mall" ? "mall" : "received"));
 
   useEffect(() => {
-    axios.get(`${API}/transfer/received/mine`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setCards(r.data)).catch(() => setCards([]));
+    axios.get(`${API}/transfer/received/mine`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setCards(Array.isArray(r.data) ? r.data : Array.isArray(r.data?.cards) ? r.data.cards : [])).catch(() => setCards([]));
     axios.get(`${API}/mall/wallet`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => setMall(r.data)).catch(() => setMall({ items: [], stores: [], counts: {} }));
   }, [token]);
 
@@ -81,6 +81,7 @@ export default function ReceivedCardsPage() {
       <div className="sticky top-0 z-20 flex items-center gap-2 px-3 h-14 bg-background/80 backdrop-blur border-b">
         <Button variant="ghost" size="icon" className="rounded-full" onClick={() => navigate(-1)} data-testid="wallet-back-btn"><ArrowLeft className="w-5 h-5" /></Button>
         <h1 className="font-bold flex items-center gap-2"><Wallet className="w-4 h-4 text-primary" /> {__t("Billetera de tarjetas")}</h1>
+        <Button size="sm" className="ml-auto rounded-full h-8 text-xs" onClick={() => navigate("/recibir")} data-testid="wallet-receive-btn"><Nfc className="w-3.5 h-3.5 mr-1" /> {__t("Recibir")}</Button>
       </div>
       <div className="max-w-md mx-auto px-4 pt-3">
         <div className="flex gap-1 rounded-full bg-muted p-1" role="tablist" data-testid="wallet-tabs">
@@ -98,7 +99,7 @@ export default function ReceivedCardsPage() {
               <p className="text-sm text-muted-foreground mt-1">{__t("Cuando alguien acerque su teléfono al tuyo o escanees su QR, la tarjeta aparecerá aquí.")}</p>
             </div>
           ) : cards.map((c, i) => {
-            const color = c.background_color || "#FF6A00";
+            const color = c.background_color || "#FF7000";
             return (
               <motion.div key={c.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }} className="rounded-2xl border bg-card overflow-hidden flex" data-testid={`received-card-${c.id}`}>
                 <div className="w-2" style={{ background: color }} />
@@ -107,7 +108,7 @@ export default function ReceivedCardsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-sm truncate">{c.title}</p>
                     <p className="text-xs text-muted-foreground truncate">{c.subtitle || c.card_type}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{__t("De")} {c.sender?.name} · {new Date(c.received_at).toLocaleDateString(getLanguage() === "en" ? "en-US" : "es-ES", { day: "2-digit", month: "short" })}{c.via?.startsWith("nfc") ? " · NFC" : ""}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{__t("De")} {c.sender?.name} · {new Date(c.received_at).toLocaleDateString(dateLocale(), { day: "2-digit", month: "short" })}{c.via?.startsWith("nfc") ? " · NFC" : ""}</p>
                   </div>
                 </button>
                 <div className="flex flex-col justify-center pr-2 gap-0.5">

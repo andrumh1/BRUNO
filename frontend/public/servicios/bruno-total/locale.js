@@ -1,10 +1,10 @@
 (()=>{
-const entries=`BRUNO × OVC — BRUNO Total $50: perfil, tienda, 3 B-Cards e imprimibles|BRUNO × OVC — BRUNO Total $50: profile, store, 3 B-Cards and printables
+const entries=`BRUNO × OVC — BRUNO Total $80: perfil, tienda, 3 B-Cards e imprimibles|BRUNO × OVC — BRUNO Total $80: profile, store, 3 B-Cards and printables
 Qué incluye|What's included
 Cómo funciona|How it works
 Preguntas|FAQ
-Ver los 3 planes →|See all 3 plans →
-Ver los 3 planes ↗|See all 3 plans ↗
+Ver los 4 planes →|See all 4 plans →
+Ver los 4 planes ↗|See all 4 plans ↗
 Quiero BRUNO Total|I want BRUNO Total
 Quiero BRUNO Total ↗|I want BRUNO Total ↗
 Perfil + tienda + 3 tarjetas + imprimibles.|Profile + store + 3 cards + printables.
@@ -21,7 +21,7 @@ tienda en el B-MALL|B-MALL store
 y tus tarjetas y QR en|and your cards and QR codes in
 archivos de alta resolución|high-resolution files
 . Pagas una vez, nosotros lo armamos todo.|. You pay once; we build it all.
-Lo quiero por US$50|I want it for US$50
+Lo quiero por US$80|I want it for US$80
 Ver ejemplos de B-Cards|See B-Card examples
 Pago único · Perfil + 3 B-Cards + tienda + imprimibles · Una ronda de revisiones|One-time payment · Profile + 3 B-Cards + store + printables · One round of revisions
 Ejemplo de B-Card y tienda BRUNO|Example of a BRUNO B-Card and store
@@ -34,11 +34,12 @@ EJEMPLO BRUNO · DATOS FICTICIOS|BRUNO EXAMPLE · FICTIONAL DATA
 EL PAQUETE COMPLETO|THE COMPLETE PACKAGE
 3 B-Cards con enlace y QR|3 B-Cards with link and QR
 Tienda en el B-MALL|Store in the B-MALL
+Tu tienda también en 3D dentro de la torre B-MALL|Your store also in 3D inside the B-MALL tower
 Imprimibles en alta resolución|High-resolution printables
 Armado por nosotros|Built by us
-Lo del Plan A, lo del Plan B|Everything in Plan A, everything in Plan B
+Lo del Plan A, lo del Plan 50 B-Mall|Everything in Plan A, everything in Plan 50 B-Mall
 y además, tus imprimibles.|plus your printables.
-BRUNO Total reúne los dos servicios de $30 en una sola entrega y suma lo que faltaba para salir a la calle: tus tarjetas y tus códigos QR listos para imprimir.|BRUNO Total brings both $30 services together in a single delivery and adds what you need to hit the street: your cards and QR codes ready to print.
+BRUNO Total reúne el Plan B-Card $30 y el Plan 50 B-Mall (con tienda 3D) en una sola entrega y suma lo que faltaba para salir a la calle: tus tarjetas y tus códigos QR listos para imprimir.|BRUNO Total brings the B-Card $30 plan and the Plan 50 B-Mall (with 3D store) together in a single delivery and adds what you need to hit the street: your cards and QR codes ready to print.
 Perfil completo|Complete profile
 Tu perfil BRUNO armado por nosotros: foto o logo, descripción, contactos, WhatsApp y redes.|Your BRUNO profile built by us: photo or logo, description, contacts, WhatsApp and social links.
 Hasta 3 B-Cards|Up to 3 B-Cards
@@ -53,7 +54,7 @@ Tres pasos.|Three steps.
 Una sola entrega.|One delivery.
 01 / ME CUENTAS|01 / YOU TELL ME
 Pagas y me envías tus materiales.|You pay and send me your materials.
-Pagas US$50 con Stripe (un solo pago). Con el pago confirmado se abre tu formulario personal: datos de tus tarjetas, de tu tienda, fotos, logo y productos. Sin pago confirmado no se realiza trabajo.|You pay US$50 with Stripe (one payment). Once confirmed, your personal form opens: card details, store details, photos, logo and products. No work starts without a confirmed payment.
+Pagas US$80 con Stripe (un solo pago). Con el pago confirmado se abre tu formulario personal: datos de tus tarjetas, de tu tienda, fotos, logo y productos. Sin pago confirmado no se realiza trabajo.|You pay US$80 with Stripe (one payment). Once confirmed, your personal form opens: card details, store details, photos, logo and products. No work starts without a confirmed payment.
 02 / ARMAMOS TODO|02 / WE BUILD IT ALL
 Revisas el borrador.|You review the draft.
 Creamos tu perfil, tus B-Cards y tu tienda en el B-MALL, y preparamos tus imprimibles. Te enviamos el borrador y haces tu ronda de revisiones.|We create your profile, your B-Cards and your B-MALL store, and prepare your printables. We send you the draft and you do your round of revisions.
@@ -82,13 +83,13 @@ Una ronda de revisiones|One round of revisions
 Materiales proporcionados por el cliente. Hasta 20 productos en la tienda.|Materials provided by the client. Up to 20 products in the store.
 Fecha de entrega acordada antes del pago.|Delivery date agreed before payment.
 Pago|Payment
-Un solo pago · US$50 con Stripe|One payment · US$50 with Stripe
+Un solo pago · US$80 con Stripe|One payment · US$80 with Stripe
 Pagar y abrir mi formulario ↗|Pay and open my form ↗
 Todo claro, desde el inicio|Everything clear from the start
 Buenas preguntas.|Good questions.
 Respuestas simples.|Simple answers.
 ¿Es un pago mensual?|Is it a monthly payment?
-No. BRUNO Total es un pago único de US$50 por el servicio descrito. No incluye membresía, suscripción ni mantenimiento mensual. BRUNO en sí es gratis.|No. BRUNO Total is a one-time payment of US$50 for the service described. It does not include membership, subscription or monthly maintenance. BRUNO itself is free.
+No. BRUNO Total es un pago único de US$80 por el servicio descrito. No incluye membresía, suscripción ni mantenimiento mensual. BRUNO en sí es gratis.|No. BRUNO Total is a one-time payment of US$80 for the service described. It does not include membership, subscription or monthly maintenance. BRUNO itself is free.
 ¿Qué necesito para empezar?|What do I need to get started?
 Tu foto o logo, una descripción corta, tus contactos y redes, los datos de tu tienda (tipo, nombre, dirección si aplica, métodos de pago) y tus productos con nombre, precio, descripción y foto. Nunca necesitas compartir contraseñas por correo.|Your photo or logo, a short description, your contacts and social links, your store details (type, name, address if applicable, payment methods) and your products with name, price, description and photo. You never need to share passwords by email.
 ¿Cuándo recibo todo?|When do I receive everything?
@@ -102,14 +103,14 @@ Tu próxima conexión|Your next connection
 empieza aquí.|starts here.
 Cuéntanos quién eres y qué vendes. Nosotros armamos tu perfil, tus B-Cards, tu tienda y tus imprimibles.|Tell us who you are and what you sell. We build your profile, B-Cards, store and printables.
 Pagar y empezar|Pay and start
-Primero el pago seguro · después tu formulario · US$50|Secure payment first · then your form · US$50
+Primero el pago seguro · después tu formulario · US$80|Secure payment first · then your form · US$80
 Primero el pago. Después, tu formulario.|Payment first. Then your form.
 Así nadie trabaja sin confirmación y tu orden queda registrada desde el primer minuto. El formulario se abre solo con el pago confirmado.|That way no one works without confirmation and your order is registered from the first minute. The form opens only once payment is confirmed.
 Personaje de BRUNO|BRUNO character
 Pago único · sin suscripción|One-time payment · no subscription
 Paga de forma segura|Pay securely
 Stripe (tarjeta). Confirmamos el pago con el proveedor, nunca con una captura.|Stripe (card). We confirm the payment with the provider, never with a screenshot.
-Pagar US$50 con Stripe ↗|Pay US$50 with Stripe ↗
+Pagar US$80 con Stripe ↗|Pay US$80 with Stripe ↗
 Completa tu formulario|Complete your form
 Al confirmarse el pago, la misma página y tu correo te llevan a un formulario personal con todo lo que necesitamos: tus tarjetas, tu tienda, tus productos y qué imprimibles quieres.|Once payment is confirmed, this page and your email take you to a personal form with everything we need: your cards, your store, your products and which printables you want.
 Armamos todo y te entregamos|We build everything and deliver
@@ -134,13 +135,13 @@ while(node=walker.nextNode()){if(node.parentElement.closest('script,style,[data-
 const attrs=[];document.querySelectorAll('[aria-label],[placeholder],[alt]').forEach(el=>{for(const attr of ['aria-label','placeholder','alt']){const key=el.getAttribute(attr);if(dict[key])attrs.push({el,attr,key});}});
 const tr=(es,en)=>lang==='es'?es:en;
 function render(){
- document.documentElement.lang=lang;document.title=lang==='en'?dict['BRUNO × OVC — BRUNO Total $50: perfil, tienda, 3 B-Cards e imprimibles']:'BRUNO × OVC — BRUNO Total $50: perfil, tienda, 3 B-Cards e imprimibles';
+ document.documentElement.lang=lang;document.title=lang==='en'?dict['BRUNO × OVC — BRUNO Total $80: perfil, tienda, 3 B-Cards e imprimibles']:'BRUNO × OVC — BRUNO Total $80: perfil, tienda, 3 B-Cards e imprimibles';
  for(const item of nodes)item.node.textContent=item.prefix+(lang==='en'?(dict[item.key]||item.key):item.key)+item.suffix;
  for(const a of attrs)a.el.setAttribute(a.attr,lang==='en'?dict[a.key]:a.key);
  document.getElementById('languageToggle').textContent=lang==='es'?'English':'Español';
  document.getElementById('paymentInfo').textContent=tr('Pago seguro con Stripe (tarjeta) para cualquier país, en dólares. Con el pago confirmado se abre tu formulario.','Secure Stripe (card) payment for any country, in US dollars. Once payment is confirmed, your form opens.');
- document.getElementById('regionHint').textContent=tr('Un solo pago de US$50. No es una suscripción. Puedes cambiar el idioma arriba.','A single US$50 payment. Not a subscription. You can change the language above.');
- window.BRUNO_LOCALE={market:'US',lang,price:'US$50',t:tr};window.dispatchEvent(new Event('bruno:locale'));
+ document.getElementById('regionHint').textContent=tr('Un solo pago de US$80. No es una suscripción. Puedes cambiar el idioma arriba.','A single US$80 payment. Not a subscription. You can change the language above.');
+ window.BRUNO_LOCALE={market:'US',lang,price:'US$80',t:tr};window.dispatchEvent(new Event('bruno:locale'));
 }
 document.getElementById('languageToggle').addEventListener('click',()=>{lang=lang==='es'?'en':'es';save('bruno-service-language',lang);render()});
 render();

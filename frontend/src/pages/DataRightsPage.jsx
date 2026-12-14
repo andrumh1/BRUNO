@@ -68,7 +68,7 @@ const DataRightsPage = () => {
         <p>{__t("Tus datos pueden ser procesados en servidores ubicados fuera de tu pais. Garantizamos que todas las transferencias cumplen con las regulaciones aplicables.")}</p>
 
         <h2>{__t("7. Contacto del DPO")}</h2>
-        <p>Delegado de Proteccion de Datos: dpo@bruno.social</p>
+        <p>{__t("Delegado de Proteccion de Datos: dpo@bruno.social")}</p>
       </main>
     </div>
   );

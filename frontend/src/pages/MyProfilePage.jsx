@@ -1,4 +1,5 @@
 import { ServicePromoBubble } from "@/components/bruno/ServicePromoBubble";
+import { ProfileSkeleton } from "@/components/bruno/Skeletons";
 import { OfficialBadge } from "@/components/OfficialBadge";
 import { RankingBadge } from "@/components/octo/RankingBadge";
 import { RankingBadgeShare } from "@/components/octo/RankingBadgeShare";
@@ -8,9 +9,8 @@ import { EmailVerifyBanner } from "@/components/bruno/EmailVerifyBanner";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import ShareImageSheet from "@/components/bruno/ShareImageSheet";
 import ScheduledStories from "@/components/bruno/ScheduledStories";
-import BrunoLoader from "@/components/bruno/BrunoLoader";
 import { BrunoHeaderMark } from "@/components/bruno/BrunoLogo";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { SeriesList } from "@/components/series/SeriesList";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -28,13 +28,17 @@ import { CommunityManageSheet } from "@/components/community/CommunityManageShee
 import { TopFansStrip } from "@/components/community/TopFansStrip";
 import { HiveQuickCard } from "@/components/hive/HiveQuickCard";
 import { Users as UsersIcon } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
+import { ChevronDown, Coins } from "lucide-react";
 import BrunoAvatar from "@/components/bruno/BrunoAvatar";
 import HighlightsSection from "@/components/bruno/HighlightsSection";
-import BrunoStoryViewer from "@/components/bruno/BrunoStoryViewer";
+import AvatarSourceSheet from "@/components/profile/AvatarSourceSheet";
+import { useBrunoCamera } from "@/contexts/BrunoCameraContext";
+import BrunoStoryViewer from "@/components/bruno/LazyBrunoStoryViewer";
 import LikesModal from "@/components/bruno/LikesModal";
 import MyLikedPostsModal from "@/components/bruno/MyLikedPostsModal";
 import useActiveStories from "@/hooks/useActiveStories";
-import { useLanguage } from "@/contexts/LanguageContext";
+import { useLanguage, dateLocale } from "@/contexts/LanguageContext";
 import { useTour } from "@/components/WelcomeTour";
 import DndSettings from "@/components/DndSettings";
 import ContinueWatchingRow from "@/components/reels/ContinueWatchingRow";
@@ -105,10 +109,22 @@ const MyProfilePage = () => {
   
   const [profile, setProfile] = useState(null);
   const [posts, setPosts] = useState([]);
+  const [avatarSheet, setAvatarSheet] = useState(false);
+  const { open: openCamera } = useBrunoCamera();
+  // la foto elegida (galería, tus fotos o cámara) va al editor de foto de perfil (recorte y zoom) y se guarda allí
+  const toAvatarEditor = (file) => { setAvatarSheet(false); if (file) navigate("/edit-profile", { state: { avatarFile: file } }); };
+  const pickAvatarUrl = async (u) => {
+    try { const b = await (await fetch(u)).blob(); toAvatarEditor(new File([b], "avatar.jpg", { type: b.type || "image/jpeg" })); }
+    catch { setAvatarSheet(false); navigate("/edit-profile"); }
+  };
+  const avatarCamera = () => { setAvatarSheet(false); openCamera({ mode: "photo", surface: "bcard", onCapture: (file) => toAvatarEditor(file) }); };
   const [cards, setCards] = useState([]);
   const [savedPosts, setSavedPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("tab") || "reels");
+  const routeLoc = useLocation();
+  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(routeLoc.search || window.location.search).get("tab") || "reels");
+  // El botón B-Card del menú abre directo la sección de tarjetas (?tab=cards), también si el perfil ya estaba abierto
+  useEffect(() => { const t = new URLSearchParams(routeLoc.search).get("tab"); if (t) setActiveTab(t); }, [routeLoc.search]);
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({});
   const [saving, setSaving] = useState(false);
@@ -278,7 +294,7 @@ const MyProfilePage = () => {
     const link = withRef ? withRef(base) : base;
     const blob = await renderCardImage({
         title: p.name || p.display_name || user.name, subtitle: p.username ? `@${p.username}` : "Perfil BRUNO", description: p.bio || "",
-        avatar_url: p.avatar_url, banner_url: p.banner_url || p.cover_url, background_color: "#FF6A00", text_color: "#FFFFFF", footer_text: "Sígueme en BRUNO · brunocard.com",
+        avatar_url: p.avatar_url, banner_url: p.banner_url || p.cover_url, background_color: "#FF7000", text_color: "#FFFFFF", footer_text: "Sígueme en BRUNO · brunocard.com",
     }, { url: link, format, bgColor, phrase });
     return { blob, name: `bruno-${(p.name || user.name || "perfil").replace(/[^\w-]+/g, "_")}-${format}.png`, text: `Mi perfil en BRUNO`, link, label: p.name || user.name, targetId: user.id };
   };
@@ -367,15 +383,13 @@ const MyProfilePage = () => {
   }
 
   if (loading && !profile) {
-    return (
-      <BrunoLoader />
-    );
+    return <ProfileSkeleton />;
   }
 
   const reels = posts.filter(p => p.video_url || p.media_type === 'video' || p.post_type === 'video');
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background profile-shell">
       {/* Header */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b">
         <div className="flex items-center justify-between px-4 py-3">
@@ -449,7 +463,7 @@ const MyProfilePage = () => {
                 </button>
               </Link>
               
-              <Link to="/nfc-manager" onClick={() => setShowSettings(false)}>
+              <Link to="/nfc/manage" onClick={() => setShowSettings(false)}>
                 <button className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted transition-colors">
                   <CreditCard className="w-5 h-5 text-indigo-500" />
                   <span className="flex-1 text-left">{__t("NFC Manager")}</span>
@@ -513,10 +527,11 @@ const MyProfilePage = () => {
               size={96}
               thickness={3}
               testId="my-profile-story-ring"
+              tapMenu
             />
             <button
               type="button"
-              onClick={() => navigate("/edit-profile")}
+              onClick={() => setAvatarSheet(true)}
               className="absolute bottom-0 right-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center border-2 border-background z-10"
               data-testid="my-profile-avatar-edit-btn"
               aria-label={__t("Editar avatar")}
@@ -527,22 +542,22 @@ const MyProfilePage = () => {
 
           {/* Stats */}
           <div className="flex-1">
-            <div className="grid grid-cols-4 gap-1 mb-4">
+            <div className="grid grid-cols-4 gap-0 mb-4">
               <div className="text-center min-w-0">
                 <p className="text-xl font-bold">{posts.length}</p>
-                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{__t("Posts")}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate tracking-tight">{__t("Posts")}</p>
               </div>
               <button className="text-center min-w-0 hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("followers")} data-testid="my-followers-count">
                 <p className="text-xl font-bold">{profile?.followers_count || 0}</p>
-                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{__t("Seguidores")}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate tracking-tight">{__t("Seguidores")}</p>
               </button>
               <button className="text-center min-w-0 hover:opacity-70 transition-opacity" onClick={() => loadFollowersList("following")} data-testid="my-following-count">
                 <p className="text-xl font-bold">{profile?.following_count || 0}</p>
-                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{__t("Siguiendo")}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate tracking-tight">{__t("Siguiendo")}</p>
               </button>
               <button className="text-center min-w-0 hover:opacity-70 transition-opacity" onClick={() => setShowLikes(true)} data-testid="my-likes-count">
                 <p className="text-xl font-bold text-orange-500">{likesCount}</p>
-                <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{__t("Likes")}</p>
+                <p className="text-[11px] sm:text-xs text-muted-foreground truncate tracking-tight">{__t("Likes")}</p>
               </button>
             </div>
           </div>
@@ -604,7 +619,7 @@ const MyProfilePage = () => {
               )}
               <span className="flex items-center gap-1">
                 <Calendar className="w-4 h-4" />
-                {__t("Se unió en")} {new Date(user.created_at).toLocaleDateString(getLanguage() === "en" ? "en-US" : "es-ES", { month: 'long', year: 'numeric' })}
+                {__t("Se unió en")} {new Date(user.created_at).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })}
               </span>
             </div>
           </div>
@@ -612,15 +627,17 @@ const MyProfilePage = () => {
 
         {/* Action Buttons */}
         {!isEditing && (
-          <div className="flex gap-2 mt-4">
+          <div className="flex flex-wrap items-center gap-2 mt-4" data-testid="profile-actions">
+            {/* Fila 1 (móvil): Editar perfil + Grupos · Fila 2: acciones rápidas en burbujas. En pantallas anchas todo cabe en una línea. */}
             <Button 
               variant="outline" 
-              className="flex-1"
+              className="flex-1 min-w-[150px] order-1"
               onClick={() => setIsEditing(true)}
             >
               <Edit3 className="w-4 h-4 mr-2" />
               {__t("Editar perfil")}
             </Button>
+            <div className="order-3 sm:order-2 w-full sm:w-auto flex flex-wrap items-center justify-center min-[420px]:justify-between sm:justify-start gap-2">
             <Button 
               variant="outline" 
               size="icon"
@@ -633,31 +650,31 @@ const MyProfilePage = () => {
             <Button variant="outline" size="icon" onClick={handleShareProfile} title={__t("Compartir perfil")} data-testid="profile-share-btn">
               <Share2 className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="icon" onClick={() => navigate("/octo")} title={__t("Billetera Octo")} data-testid="profile-purchases-btn">
-              <Receipt className="w-4 h-4" />
+            <Button variant="outline" size="icon" onClick={() => navigate("/octo")} title={__t("Octo Coins · tu billetera BRUNO")} aria-label={__t("Octo Coins · tu billetera BRUNO")} data-testid="profile-purchases-btn" className="border-[#D4A017]/50 text-[#D4A017]">
+              <Coins className="w-4 h-4" />
             </Button>
             <Button variant="outline" size="icon" onClick={() => setProfileShareSheet(true)} title={__t("Imagen para redes")} data-testid="profile-share-image-btn" className="border-primary/40 text-primary">
               <ImageDown className="w-4 h-4" />
             </Button>
-            <ShareImageSheet open={profileShareSheet} onClose={() => setProfileShareSheet(false)} title={__t("Imagen de tu perfil")} defaultColor="#FF6A00" defaultPhrase={(profile || user)?.bio || ""} render={renderProfileImage} kind="profile" />
+            <ShareImageSheet open={profileShareSheet} onClose={() => setProfileShareSheet(false)} title={__t("Imagen de tu perfil")} defaultColor="#FF7000" defaultPhrase={(profile || user)?.bio || ""} render={renderProfileImage} kind="profile" />
             <QuickStoryButton variant="icon" testId="profile-quick-story" />
+            <PointsWidget variant="icon" />
+            <HiveQuickCard variant="icon" />
             <Button variant="outline" size="icon" onClick={() => setCommunityOpen(true)} title={__t("Mi comunidad: amigos cercanos y bloqueados")} data-testid="profile-community-btn">
               <UsersIcon className="w-4 h-4" />
             </Button>
-            <Button variant="outline" size="sm" className="rounded-full" onClick={() => navigate("/grupos")} data-testid="profile-groups-btn">
+            </div>
+            <Button variant="outline" size="default" className="rounded-full order-2 sm:order-3" onClick={() => navigate("/grupos")} data-testid="profile-groups-btn">
               <UsersIcon className="w-4 h-4 mr-1" /> {__t("Grupos")}
+            </Button>
+            <Button variant="outline" size="default" className="rounded-full order-2 sm:order-3" onClick={() => navigate("/mall/mine")} data-testid="profile-my-bmall-btn">
+              <ShoppingBag className="w-4 h-4 mr-1" /> {__t("Mi B-Mall")}
             </Button>
             <CommunityManageSheet open={communityOpen} onClose={() => setCommunityOpen(false)} />
           </div>
         )}
 
-        {/* Points Widget */}
-        <div className="mt-4">
-          <PointsWidget />
-        </div>
-
-        {/* Acceso directo a HIVE (misma sesión vía SSO de BRUNO) */}
-        <HiveQuickCard className="mt-3" />
+        {/* Puntos y HIVE ahora viven como botones redondos en la fila de iconos (ahorra espacio) */}
       </div>
 
       <div className="px-4 pt-3 empty:hidden"><EmailVerifyBanner /></div>
@@ -670,6 +687,7 @@ const MyProfilePage = () => {
         avatarUrl={profile?.avatar_url || ""}
       />
 
+      {avatarSheet && <AvatarSourceSheet posts={posts} onPickFile={toAvatarEditor} onPickUrl={pickAvatarUrl} onCamera={avatarCamera} onClose={() => setAvatarSheet(false)} />}
       <ScheduledStories />
       <SeriesHighlights userId={user?.id} token={token} />
 
@@ -680,7 +698,7 @@ const MyProfilePage = () => {
         { id: "cards", icon: CreditCard, label: __t("Tarjetas") },
         { id: "saved", icon: Bookmark, label: __t("Guardados") },
         { id: "albums", icon: FolderOpen, label: __t("Álbumes") },
-        { id: "series", icon: ListVideo, label: __t("Series") },
+        { id: "series", icon: ListVideo, label: __t("B-Series") },
       ]} />
 
       {/* Tab Content */}
@@ -789,47 +807,41 @@ const MyProfilePage = () => {
 
             {/* Actions Bar */}
             <MyServiceOrders />
-            <div className="flex items-center gap-2">
-              <Button size="sm" onClick={() => navigate("/cards/new")} className="rounded-full" data-testid="create-card-btn">
-                <Plus className="w-3.5 h-3.5 mr-1" />
-                {__t("Nueva Tarjeta")}
+            {/* Una sola línea: la acción principal con texto; las demás muestran su nombre solo si cabe (si no, quedan como ícono). */}
+            <div className="cards-actions" data-testid="cards-actions">
+              <Button size="sm" onClick={() => navigate("/cards/new")} className="rounded-full ca-main" data-testid="create-card-btn">
+                <Plus className="w-3.5 h-3.5" />
+                <span className="ca-label-main">{__t("Nueva Tarjeta")}</span>
+                <span className="ca-label-short">{__t("Nueva")}</span>
               </Button>
               {features.antesala && (
-                <Button size="sm" variant="outline" onClick={() => { const a = cards.find((c) => c.card_type === "antesala"); navigate(a ? `/cards/${a.id}/edit` : "/cards/new?type=antesala"); }} className="rounded-full" title={__t("Varias tarjetas en un solo enlace y QR")} data-testid="antesala-entry-btn">
-                  <Layers className="w-3.5 h-3.5 mr-1" />
-                  {cards.some((c) => c.card_type === "antesala") ? __t("Mi Antesala") : __t("Antesala")}
+                <Button size="sm" variant="outline" onClick={() => { const a = cards.find((c) => c.card_type === "antesala"); navigate(a ? `/cards/${a.id}/edit` : "/cards/new?type=antesala"); }} className="rounded-full ca-btn" title={__t("Varias tarjetas en un solo enlace y QR")} aria-label={cards.some((c) => c.card_type === "antesala") ? __t("Mi Antesala") : __t("Antesala")} data-testid="antesala-entry-btn">
+                  <Layers className="w-3.5 h-3.5" />
+                  <span className="ca-label">{cards.some((c) => c.card_type === "antesala") ? __t("Mi Antesala") : __t("Antesala")}</span>
                 </Button>
               )}
-              <ServicePromoBubble variant="icon" from="/my-profile?tab=cards" />
-              <Button size="sm" variant="outline" onClick={() => navigate("/nfc/manage")} className="rounded-full">
-                <Nfc className="w-3.5 h-3.5 mr-1" />
-                NFC
+              <ServicePromoBubble variant="icon" from="/my-profile?tab=cards" className="ca-promo" />
+              <Button size="sm" variant="outline" onClick={() => navigate("/nfc/manage")} className="rounded-full ca-btn" title="NFC" aria-label="NFC">
+                <Nfc className="w-3.5 h-3.5" />
+                <span className="ca-label">NFC</span>
               </Button>
-              <Button size="sm" variant="outline" onClick={() => navigate("/wallet")} className="rounded-full" data-testid="received-cards-btn">
-                <Wallet className="w-3.5 h-3.5 mr-1" />
-                {__t("Recibidas")}
+              <Button size="sm" variant="outline" onClick={() => navigate("/wallet")} className="rounded-full ca-btn" title={__t("Recibidas")} aria-label={__t("Recibidas")} data-testid="received-cards-btn">
+                <Wallet className="w-3.5 h-3.5" />
+                <span className="ca-label">{__t("Recibidas")}</span>
               </Button>
-              <Button 
-                size="sm" 
-                variant={reorderMode ? "default" : "outline"} 
+              <Button
+                size="sm"
+                variant={reorderMode ? "default" : "outline"}
                 onClick={() => { setReorderMode(!reorderMode); if (!reorderMode) setCardViewMode("list"); }}
-                className="rounded-full"
+                className="rounded-full ca-btn"
+                title={reorderMode ? __t("Listo") : __t("Ordenar")}
+                aria-label={reorderMode ? __t("Listo") : __t("Ordenar")}
                 data-testid="reorder-cards-btn"
               >
-                {reorderSaving ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <ArrowUpDown className="w-3.5 h-3.5 mr-1" />}
-                {reorderMode ? __t("Listo") : __t("Ordenar")}
+                {reorderSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUpDown className="w-3.5 h-3.5" />}
+                <span className="ca-label">{reorderMode ? __t("Listo") : __t("Ordenar")}</span>
               </Button>
-              <div className="ml-auto flex gap-1">
-                <button onClick={() => setCardViewMode("compact")} className={`p-1.5 rounded-lg ${cardViewMode === "compact" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`} data-testid="profile-view-compact">
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-                <button onClick={() => setCardViewMode("grid")} className={`p-1.5 rounded-lg ${cardViewMode === "grid" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}>
-                  <Grid3X3 className="w-4 h-4" />
-                </button>
-                <button onClick={() => setCardViewMode("list")} className={`p-1.5 rounded-lg ${cardViewMode === "list" ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}>
-                  <ListIcon className="w-4 h-4" />
-                </button>
-              </div>
+              <CardViewMenu mode={cardViewMode} onChange={setCardViewMode} />
             </div>
 
             {/* Inspírate con ejemplos (separado de las tarjetas propias) */}
@@ -1138,3 +1150,52 @@ const MyProfilePage = () => {
 };
 
 export default MyProfilePage;
+
+/** Botón «Vista» que abre un mini menú para elegir cómo se ven tus B-Cards (no se sale de la pantalla). */
+function CardViewMenu({ mode, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
+  const ref = useRef(null);
+  const toggle = () => {
+    const r = ref.current?.getBoundingClientRect();
+    // abre hacia arriba si abajo no cabe (la barra inferior tapa ~90 px)
+    if (r) setUp(r.bottom + 220 > window.innerHeight - 90 && r.top > 240);
+    setOpen((v) => !v);
+  };
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const opts = [
+    { id: "compact", Icon: LayoutGrid, label: __t("Compacta"), hint: __t("3 por fila, más pequeñas") },
+    { id: "grid", Icon: Grid3X3, label: __t("Cuadrícula"), hint: __t("2 por fila") },
+    { id: "list", Icon: ListIcon, label: __t("Lista"), hint: __t("Una debajo de otra, con detalles") },
+  ];
+  const cur = opts.find((o) => o.id === mode) || opts[1];
+  return (
+    <div className="relative ml-auto shrink-0" ref={ref}>
+      <Button size="sm" variant="outline" className="rounded-full ca-btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={__t("Cómo ver tus B-Cards")} title={__t("Cómo ver tus B-Cards")} data-testid="cards-view-menu-btn">
+        <cur.Icon className="w-3.5 h-3.5" />
+        <span className="ca-label">{__t("Vista")}</span>
+        <ChevronDown className={`ca-label w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+      </Button>
+      {open && (
+        <div role="menu" className={`absolute right-0 ${up ? "bottom-full mb-2" : "top-full mt-2"} z-[60] w-60 max-w-[calc(100vw-2rem)] rounded-2xl border border-border/60 bg-card/95 backdrop-blur-xl shadow-xl p-1.5`} data-testid="cards-view-menu">
+          <p className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold text-muted-foreground">{__t("Cómo ver tus B-Cards")}</p>
+          {opts.map(({ id, Icon, label, hint }) => (
+            <button key={id} type="button" role="menuitemradio" aria-checked={mode === id} onClick={() => { onChange(id); setOpen(false); }}
+              className={`w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${mode === id ? "bg-primary/10 text-primary" : "hover:bg-muted"}`} data-testid={`profile-view-${id}`}>
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{label}</span><span className="block text-[11px] text-muted-foreground truncate">{hint}</span></span>
+              {mode === id && <Check className="w-4 h-4 shrink-0" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

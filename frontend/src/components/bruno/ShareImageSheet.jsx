@@ -7,7 +7,9 @@ import { Loader2, ImageDown, Sparkles, Trash2, Share2, Eye, RefreshCw, AlertTria
 import BrunoLogo from "@/components/bruno/BrunoLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { shareBlob, downloadBlob, SHARE_FORMATS } from "@/lib/cardShareImage";
+import { SHARE_FORMATS } from "@/lib/shareFormats";
+// El generador de imágenes (QR, rasterizado de tarjetas) se descarga solo al compartir: no pesa en el arranque de la app
+const shareLib = () => import("@/lib/cardShareImage");
 import { listHistory, saveToHistory, removeFromHistory } from "@/lib/shareHistory";
 import { newShareRef, withRef, NETWORK_LABELS } from "@/lib/shareStats";
 import MusicPicker from "@/components/bruno/MusicPicker";
@@ -15,7 +17,7 @@ import { Music2, CalendarClock, BarChart3 } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-const PRESETS = [["#FF6A00", "Naranja"], ["#F9F1EA", "Crema"], ["#474747", "Gris"], ["#FFFFFF", "Blanco"], ["#1F1F1F", "Noche"], ["#0EA5E9", "Cielo"], ["#16A34A", "Bosque"], ["#DB2777", "Fresa"]];
+const PRESETS = [["#FF7000", "Naranja"], ["#F9F1EA", "Crema"], ["#333333", "Gris"], ["#FFFFFF", "Blanco"], ["#1F1F1F", "Noche"], ["#0EA5E9", "Cielo"], ["#16A34A", "Bosque"], ["#DB2777", "Fresa"]];
 
 /** Sube la imagen y la publica como historia BRUNO. */
 async function publishStory(blob, { token, caption, link, music, scheduledAt }) {
@@ -40,7 +42,7 @@ const FORMAT_SHORT = { story: "9:16", square: "1:1", portrait: "4:5", profile: "
 const previewBox = (f) => ({ story: "w-11 h-[76px]", square: "w-14 h-14", portrait: "w-12 h-[60px]", profile: "w-14 h-14 rounded-full", landscape: "w-20 h-[45px]" }[f] || "w-14 h-14");
 const previewImg = (f) => ({ story: "w-[76px] h-[135px]", square: "w-28 h-28", portrait: "w-24 h-[120px]", profile: "w-28 h-28 rounded-full", landscape: "w-40 h-[90px]" }[f] || "w-28 h-28");
 
-export default function ShareImageSheet({ open, onClose, title = "Imagen para redes", defaultColor = "#FF6A00", defaultPhrase = "", formats = ["story", "square"], render, kind = "card" }) {
+export default function ShareImageSheet({ open, onClose, title = "Imagen para redes", defaultColor = "#FF7000", defaultPhrase = "", formats = ["story", "square"], render, kind = "card" }) {
   const { token } = useAuth();
   const [format, setFormat] = useState(formats[0]);
   const [bgColor, setBgColor] = useState(defaultColor);
@@ -77,7 +79,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
   };
   const describeError = (e) => e?.code === "timeout" || /timeout/i.test(e?.message || "") ? __t("La generación tardó demasiado. Revisa tu conexión e inténtalo de nuevo.") : (e?.response?.data?.detail || e?.message || __t("Error desconocido"));
   const doShare = async (out) => {
-    const res = await shareBlob(out.blob, out.name, out.text);
+    const res = await (await shareLib()).shareBlob(out.blob, out.name, out.text);
     if (res === "downloaded") brunoToast.success(__t("Imagen lista"), { description: __t("Guardada para Instagram, WhatsApp o LinkedIn.") });
     else if (res === "shared") brunoToast.publish("Imagen compartida");
   };
@@ -90,7 +92,7 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
     else brunoToast.publish("¡Historia publicada en BRUNO!", { description: music ? `Con “${music.track.title}” de fondo.` : __t("Ya la pueden ver tus seguidores.") });
   };
   const doDownload = async (out) => {
-    await downloadBlob(out.blob, out.name, { title: out.label || out.text, text: out.link || out.text });
+    await (await shareLib()).downloadBlob(out.blob, out.name, { title: out.label || out.text, text: out.link || out.text });
     brunoToast.success(__t("Imagen descargada"), { description: __t("Con QR, enlace corto y tu @usuario.") });
   };
   const run = async (mode) => {
@@ -199,12 +201,12 @@ export default function ShareImageSheet({ open, onClose, title = "Imagen para re
                   <span className="w-8 h-8 rounded-full bg-primary/10 text-primary grid place-items-center"><CalendarClock className="w-4 h-4" /></span>
                   <span>{__t("Programar publicación")}</span>
                 </label>
-                <input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="w-5 h-5 accent-[#ff6a00]" data-testid="story-schedule-toggle" />
+                <input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} className="w-5 h-5 accent-[#ff7000]" data-testid="story-schedule-toggle" />
               </div>
               {schedule && <Input type="datetime-local" value={when} min={localMin()} onChange={(e) => setWhen(e.target.value)} data-testid="story-schedule-input" />}
             </div>
           )}
-          {stats && stats.totals.scans > 0 && (
+          {stats?.totals?.scans > 0 && (
             <div className="rounded-2xl border border-border/60 p-3" data-testid="share-stats">
               <div className="flex items-center gap-2 text-sm font-medium mb-2"><BarChart3 className="w-4 h-4 text-primary" /> {stats.totals.scans} escaneo{stats.totals.scans === 1 ? "" : "s"} {__t("de tus imágenes")}</div>
               <div className="flex flex-wrap gap-1.5">

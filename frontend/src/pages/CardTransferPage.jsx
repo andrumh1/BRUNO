@@ -5,8 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { brunoToast } from "@/components/bruno/BrunoToast";
-import { nfcCapabilities, writeUrlToTag, startHceEmulation, stopHceEmulation, checkHceSupport, checkNativeNfc } from "@/native/nfcShare";
-import { ArrowLeft, Check, Copy, Loader2, Nfc, QrCode, RefreshCw, Share2, Smartphone, Wallet, Wifi } from "lucide-react";
+import { nfcCapabilities, writeUrlToTag, readTagUrl, parseBrunoLink, startHceEmulation, stopHceEmulation, checkHceSupport, checkNativeNfc } from "@/native/nfcShare";
+import { ArrowLeft, Check, Copy, Download, Loader2, Nfc, QrCode, RefreshCw, Share2, Smartphone, Wallet, Wifi } from "lucide-react";
 import { t as __t } from "@/contexts/LanguageContext";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -76,7 +76,9 @@ export default function CardTransferPage() {
   // Native Android: emulate a tag so iPhones/Androids read it with a tap
   useEffect(() => {
     if (!transfer?.url || !hce) return undefined;
-    startHceEmulation(transfer.url).then((ok) => { if (ok) setNfcState((s) => (s === "idle" ? "emitting" : s)); });
+    startHceEmulation(transfer.url)
+      .then((ok) => { if (ok) setNfcState((s) => (s === "idle" ? "emitting" : s)); })
+      .catch(() => { setNfcState("nfc_off"); });
     return () => { stopHceEmulation(); };
   }, [transfer?.url, hce]);
 
@@ -85,14 +87,48 @@ export default function CardTransferPage() {
     abortRef.current?.abort();
     const ctrl = new AbortController(); abortRef.current = ctrl;
     setNfcState("waiting");
+    if (hce) await stopHceEmulation(); // para grabar un tag el teléfono debe dejar de emitir y volver a «sondear»
+    const resume = () => { if (hce) startHceEmulation(transfer.url).catch(() => {}); };
+    ctrl.signal.addEventListener("abort", resume);
     try {
       await writeUrlToTag(transfer.url, { signal: ctrl.signal });
+      resume();
       setNfcState("written");
       brunoToast.success(__t("Tarjeta transferida por NFC"), { description: __t("El otro dispositivo ya puede abrirla.") });
       if (navigator.vibrate) navigator.vibrate(60);
     } catch (e) {
-      if (e?.name !== "AbortError") { setNfcState("error"); brunoToast.error(__t("No se completó el toque NFC"), { description: __t("Acerca bien los teléfonos o usa el QR.") }); }
+      if (e?.name !== "AbortError") { resume(); setNfcState("error"); brunoToast.error(__t("No se completó el toque NFC"), { description: __t("Acerca bien los teléfonos o usa el QR.") }); }
       else setNfcState("idle");
+    }
+  };
+
+  // iPhone (y cualquier teléfono que lea NFC): toca el teléfono que abrió «Recibir»; leemos su enlace y le enviamos la tarjeta.
+  const [sendState, setSendState] = useState("idle"); // idle | reading | sending | sent
+  const sendByTouch = async () => {
+    abortRef.current?.abort();
+    const ctrl = new AbortController(); abortRef.current = ctrl;
+    setSendState("reading");
+    try {
+      const url = await readTagUrl({ signal: ctrl.signal });
+      const link = parseBrunoLink(url);
+      if (link?.kind === "inbox") {
+        setSendState("sending");
+        const r = await axios.post(`${API}/transfer/inbox/${link.token}/push`, { card_id: cardId }, { headers });
+        setSendState("sent");
+        brunoToast.success(`${__t("Tarjeta enviada a")} ${r.data?.receiver?.name || __t("la otra persona")}`);
+        if (navigator.vibrate) navigator.vibrate(60);
+      } else if (link?.kind === "card") {
+        setSendState("idle");
+        navigate(link.path); // el otro teléfono también estaba enviando: abrimos su tarjeta
+      } else {
+        setSendState("idle");
+        brunoToast.error(__t("Ese teléfono no está en «Recibir»"), { description: __t("Pide a la otra persona que abra BRUNO → Recibir tarjeta, o muéstrale tu QR.") });
+      }
+    } catch (e) {
+      setSendState("idle");
+      if (e?.name === "AbortError") return;
+      if (String(e?.message).includes("NFC_DISABLED")) brunoToast.error(__t("Activa el NFC en los ajustes del teléfono"));
+      else brunoToast.error(e?.response?.data?.detail || __t("No se completó el toque NFC"), { description: __t("Acerca la parte de arriba de los teléfonos o usa el QR.") });
     }
   };
 
@@ -105,7 +141,7 @@ export default function CardTransferPage() {
   const copy = async () => { if (!transfer?.url) return; await navigator.clipboard.writeText(transfer.url); setCopied(true); setTimeout(() => setCopied(false), 1800); };
 
   const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
-  const color = card?.background_color || "#FF6A00";
+  const color = card?.background_color || "#FF7000";
 
   return (
     <div className="min-h-screen bg-background pb-28" data-testid="card-transfer-page">
@@ -130,13 +166,21 @@ export default function CardTransferPage() {
           <div className="relative text-center">
             <p className="font-bold text-lg leading-tight">{nfcState === "written" ? __t("¡Transferida!") : nfcState === "waiting" ? __t("Acerca los teléfonos…") : nfcState === "emitting" ? __t("Emitiendo por NFC · acerca el otro teléfono") : __t("Acerca tu teléfono al otro")}</p>
             <p className="text-xs text-white/85 mt-1">
-              {caps.hce ? __t("Tu teléfono está emitiendo la tarjeta por NFC. Cualquier Android o iPhone la recibe con un toque.") :
+              {nfcState === "nfc_off" ? __t("El NFC está apagado. Actívalo en los ajustes del teléfono y vuelve a esta pantalla.") :
+               caps.hce ? __t("Tu teléfono está emitiendo la tarjeta por NFC. Acerca la parte de arriba de los teléfonos: cualquier iPhone o Android la recibe.") :
+               caps.ios && caps.native ? __t("Toca «Enviar por toque» y acerca tu iPhone al teléfono que abrió «Recibir tarjeta» en BRUNO (Android o iPhone con QR).") :
                caps.webNfc ? __t("Pulsa Activar NFC y acerca el otro teléfono o un tag PIUP.") :
-               caps.ios ? __t("iPhone: comparte con AirDrop desde “Compartir” o muestra el QR. Para recibir, basta acercar el iPhone a un Android con BRUNO o a un tag PIUP.") :
+               caps.ios ? __t("iPhone: comparte con AirDrop desde “Compartir” o muestra el QR.") :
                __t("Este navegador no expone NFC: usa el QR o el enlace, funcionan en cualquier teléfono.")}
             </p>
             <div className="mt-4 flex justify-center gap-2">
-              {caps.webNfc && nfcState !== "written" && (
+              {caps.ios && caps.native && (
+                <Button className="rounded-full bg-white text-black hover:bg-white/90" onClick={sendByTouch} disabled={sendState === "reading" || sendState === "sending"} data-testid="transfer-touch-send-btn">
+                  {sendState === "reading" || sendState === "sending" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : sendState === "sent" ? <Check className="w-4 h-4 mr-2" /> : <Nfc className="w-4 h-4 mr-2" />}
+                  {sendState === "reading" ? __t("Acerca los teléfonos…") : sendState === "sending" ? __t("Enviando…") : sendState === "sent" ? __t("Enviar a otro") : __t("Enviar por toque")}
+                </Button>
+              )}
+              {caps.webNfc && !caps.hce && !(caps.ios && caps.native) && nfcState !== "written" && (
                 <Button className="rounded-full bg-white text-black hover:bg-white/90" onClick={startNfc} disabled={nfcState === "waiting"} data-testid="transfer-nfc-btn">
                   {nfcState === "waiting" ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Nfc className="w-4 h-4 mr-2" />} {nfcState === "waiting" ? __t("Esperando toque") : __t("Activar NFC")}
                 </Button>
@@ -146,6 +190,13 @@ export default function CardTransferPage() {
             </div>
           </div>
         </motion.div>
+
+        <div className="flex items-center justify-between gap-2 -mt-2 px-1">
+          <button type="button" onClick={() => navigate("/recibir")} className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary" data-testid="transfer-goto-receive"><Download className="w-3.5 h-3.5" /> {__t("¿Vas a recibir? Abre «Recibir tarjeta»")}</button>
+          {caps.hce && (
+            <button type="button" onClick={startNfc} disabled={nfcState === "waiting"} className="text-[11px] text-muted-foreground underline" data-testid="transfer-write-tag-btn">{nfcState === "waiting" ? __t("Acerca el tag PIUP…") : __t("Grabar en un tag PIUP")}</button>
+          )}
+        </div>
 
         {/* QR */}
         <div className="rounded-3xl border bg-card p-5 flex flex-col items-center gap-3" data-testid="transfer-qr-card">
@@ -176,7 +227,7 @@ export default function CardTransferPage() {
 
         <div className="rounded-2xl bg-muted/50 p-4 text-[11px] text-muted-foreground leading-relaxed flex gap-3">
           <Smartphone className="w-4 h-4 shrink-0 mt-0.5" />
-          <p><b>{__t("Cómo funciona:")}</b> Android → iPhone y Android → Android por NFC con un toque (app nativa) o escribiendo un tag PIUP (Chrome Android). iPhone → cualquier teléfono con AirDrop o QR. Quien recibe pulsa “Guardar” y la tarjeta queda en su BRUNO, sin importar el sistema.</p>
+          <p><b>{__t("Cómo funciona:")}</b> {__t("Android → iPhone o Android: tu teléfono emite la tarjeta y basta un toque. iPhone → Android: quien recibe abre «Recibir tarjeta» y tú tocas «Enviar por toque». iPhone → iPhone: Apple no deja que un iPhone emita NFC, así que se usa AirDrop o el QR. Quien recibe pulsa «Guardar» y la tarjeta queda en su BRUNO.")}</p>
         </div>
       </div>
     </div>

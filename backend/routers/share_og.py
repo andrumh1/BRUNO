@@ -244,3 +244,56 @@ async def share_mall_listing(listing_id: str, request: Request):
     state = {"sold": " · Vendido", "paused": " · Pausado"}.get(p.get("status") or "active", "")
     return HTMLResponse(_build_html(title=f"{p.get('title')} · {price}{state}", description=(p.get("description") or "Míralo en el B-MALL de BRUNO")[:240],
                                     image_url=(p.get("images") or [None])[0] or f"{origin}/bruno-mascot.png", redirect_url=f"{origin}/mall/card/{listing_id}"))
+
+
+
+# ───────────── Enlaces cortos para publicar (/api/x/<código>) ─────────────
+# Mismo destino y misma vista previa (Open Graph) que /api/share/<tipo>/<id>, pero con un código de 7 letras.
+# El enlace largo sigue funcionando: nada se pierde, solo se acorta lo que se comparte.
+import secrets as _secrets
+from pydantic import BaseModel as _BM
+from fastapi import Depends as _Dep, HTTPException as _HTTP
+
+short_router = APIRouter(tags=["share"])
+_ALPHA = "abcdefghjkmnpqrstuvwxyz23456789"  # sin 0/o/1/l/i para que se lea y se dicte sin errores
+_KINDS = {"c": share_card, "u": share_user, "p": share_post, "s": share_mall_store, "m": share_mall_listing}
+
+
+class _ShortIn(_BM):
+    kind: str
+    id: str
+
+
+async def short_code_for(kind: str, target_id: str) -> str:
+    if kind not in _KINDS:
+        raise _HTTP(status_code=400, detail="Tipo no válido")
+    row = await db.share_links.find_one({"kind": kind, "target_id": target_id}, {"_id": 0, "code": 1})
+    if row:
+        return row["code"]
+    for _ in range(10):
+        code = "".join(_secrets.choice(_ALPHA) for _ in range(7))
+        if await db.share_links.find_one({"code": code}, {"_id": 0, "code": 1}):
+            continue
+        await db.share_links.update_one({"kind": kind, "target_id": target_id}, {"$setOnInsert": {"code": code, "kind": kind, "target_id": target_id}}, upsert=True)
+        row = await db.share_links.find_one({"kind": kind, "target_id": target_id}, {"_id": 0, "code": 1})
+        return row["code"]
+    raise _HTTP(status_code=500, detail="No se pudo crear el enlace corto")
+
+
+@short_router.post("/share/short")
+async def create_short(body: _ShortIn, request: Request):
+    if not body.id or len(body.id) > 64:
+        raise _HTTP(status_code=400, detail="Enlace no válido")
+    code = await short_code_for(body.kind, body.id)
+    base = str(request.base_url).rstrip("/")
+    return {"code": code, "path": f"/api/x/{code}", "url": f"{base}/api/x/{code}"}
+
+
+@short_router.get("/x/{code}", response_class=HTMLResponse)
+async def open_short(code: str, request: Request):
+    row = await db.share_links.find_one({"code": code.lower()}, {"_id": 0})
+    if not row or row.get("kind") not in _KINDS:
+        origin = _frontend_origin(request)
+        return HTMLResponse(_build_html(title="Enlace no encontrado", description="Este enlace de BRUNO ya no está disponible.",
+                                        image_url=f"{origin}/bruno-mascot.png", redirect_url=f"{origin}/"), status_code=404)
+    return await _KINDS[row["kind"]](row["target_id"], request)

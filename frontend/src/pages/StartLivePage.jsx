@@ -5,10 +5,10 @@
  * access-code panel (copy / share / rotate) that only the host can see.
  */
 import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { motion } from "framer-motion";
-import { ArrowLeft, Radio, Lock, Globe, ShieldCheck, Copy, Share2, RefreshCw, FlipHorizontal, Mic, MicOff, Loader2, KeyRound, Disc3, Square } from "lucide-react";
+import { ArrowLeft, Radio, Lock, Globe, ShieldCheck, Copy, Share2, RefreshCw, FlipHorizontal, Mic, MicOff, Loader2, KeyRound, Disc3, Square, MonitorUp, MonitorX, Wand2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { brunoToast } from "@/components/bruno/BrunoToast";
 import { useLiveRTC } from "@/components/live/useLiveRTC";
@@ -20,19 +20,33 @@ import { LiveEvents, LiveInputRow, LiveTopBar } from "@/components/live/LiveOver
 import PrivacyShield from "@/components/live/PrivacyShield";
 import LiveSetupCard from "@/components/live/LiveSetupCard";
 import LiveHostStats from "@/components/live/LiveHostStats";
+import LiveFilterStrip from "@/components/live/LiveFilterStrip";
+import LivePlusLayer from "@/components/live/plus/LivePlusLayer";
 import { t as __t } from "@/contexts/LanguageContext";
+import BrunoCamera, { brunoCameraSupported } from "@/components/camera/BrunoCamera";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 export default function StartLivePage() {
   const navigate = useNavigate();
   const { token, user } = useAuth();
+  // B-Gamer: /lives/start?category=gamers&game=…&game_id=…&screen=1 → directo del área de juegos (también sale en el listado de B-Live)
+  const qs = new URLSearchParams(useLocation().search);
+  const gamerPreset = qs.get("category") === "gamers";
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState({ title: "", description: "", category: "general", is_private: false, ticket_mode: "free", ticket_price: "", ticket_currency: "usd", anti_capture: true, allow_comments: true, allow_gifts: true, allow_likes: true, allow_share: true, record: false, cover_url: null, card_id: null });
   const payload = () => ({ ...form, ticket_price: form.is_private && form.ticket_mode === "paid" ? Number(form.ticket_price) : null, category_meta: form.category_meta || {}, hashtags: (form.description || "").match(/#[\p{L}\p{N}_]+/gu) || [] });
+  useEffect(() => {
+    if (!gamerPreset) return;
+    setForm((f) => ({ ...f, category: "gamers", anti_capture: false, category_meta: { ...(f.category_meta || {}), ...(qs.get("game") ? { game: qs.get("game") } : {}), ...(qs.get("game_id") ? { game_id: qs.get("game_id") } : {}), area: "gamer" } }));
+  }, []);
   const [live, setLive] = useState(null);
   const [starting, setStarting] = useState(false);
   const [stream, setStream] = useState(null);
+  // Cámara BRUNO: estudio con filtros/efectos que entrega el video ya procesado. Respaldo: la cámara directa de antes.
+  const [v2, setV2] = useState(() => brunoCameraSupported());
+  const [studio, setStudio] = useState(() => brunoCameraSupported());
+  const camApi = useRef(null);
   const [facing, setFacing] = useState("user");
   const [muted, setMuted] = useState(false);
   const [camError, setCamError] = useState(null);
@@ -50,7 +64,7 @@ export default function StartLivePage() {
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo programar"); }
   };
   const goLive = async (id) => {
-    try { stream?.getTracks().forEach((t) => t.stop()); const r = await axios.post(`${API}/lives/${id}/go-live`, {}, { headers: { Authorization: `Bearer ${token}` } }); setLive(r.data); setUpcoming((p) => p.filter((l) => l.id !== id)); }
+    try { if (!v2) stream?.getTracks().forEach((t) => t.stop()); const r = await axios.post(`${API}/lives/${id}/go-live`, {}, { headers: { Authorization: `Bearer ${token}` } }); setLive(r.data); setUpcoming((p) => p.filter((l) => l.id !== id)); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo iniciar"); openCamera(); }
   };
   const [elapsed, setElapsed] = useState(0);
@@ -66,22 +80,33 @@ export default function StartLivePage() {
   }, [token]);
 
   const openCamera = async (face = facing) => {
+    if (v2) { if (!camApi.current?.isLive?.()) setStudio(true); return; }
     stream?.getTracks().forEach((t) => t.stop());
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
       setStream(s); setCamError(null);
     } catch (e) { setCamError(e?.name === "NotAllowedError" ? __t("Permite el acceso a cámara y micrófono para transmitir") : __t("No se pudo acceder a la cámara")); }
   };
-  useEffect(() => { openCamera(); return () => stream?.getTracks().forEach((t) => t.stop()); }, []);
+  useEffect(() => { if (!v2) openCamera(); return () => { if (!v2) stream?.getTracks().forEach((t) => t.stop()); }; }, [v2]);
   const rtc = useLiveRTC({ liveId: live?.id, token, role: "host", enabled: !!live });
-  const daily = useDailyLive({ url: live?.rtc?.url, token: live?.rtc?.token, role: "host", hostId: user?.id, enabled: !!live?.rtc });
+  const [filterOpen, setFilterOpen] = useState(false);
+  useEffect(() => { const on = () => setInteractOpen(true); window.addEventListener("bruno:live-open-interact", on); return () => window.removeEventListener("bruno:live-open-interact", on); }, []);
+  const [liveFilter, setLiveFilter] = useState("none");
+  const daily = useDailyLive({ url: live?.rtc?.url, token: live?.rtc?.token, role: "host", hostId: user?.id, enabled: !!live?.rtc, inputStream: v2 ? stream : null });
+  const liveRef = useRef(null); liveRef.current = live;
+  const studioLive = v2 ? {
+    onLiveStart: (s) => { setStream(s); setCamError(null); setStudio(false); if (liveRef.current) daily.setInputStream(s); },
+    // «Terminar» dentro del estudio: si ya estamos en directo, la cámara se rehace al instante para no cortar la transmisión.
+    onLiveEnd: () => { if (liveRef.current) camApi.current?.startLive?.(); else setStream(null); },
+    onCloseRequest: () => { if (camApi.current?.isLive?.()) setStudio(false); else if (!liveRef.current) navigate(-1); else setStudio(false); },
+  } : null;
 
   useEffect(() => {
     const v = videoRef.current; if (!v) return;
     const src = live ? daily.localStream : stream;
     if (v.srcObject !== src) { v.srcObject = src || null; v.play?.().catch(() => {}); }
-  }, [stream, live, daily.localStream]);
-  useEffect(() => { if (live) { stream?.getTracks().forEach((t) => t.stop()); } }, [live]);
+  }, [stream, live, daily.localStream, studio]);
+  useEffect(() => { if (live && !v2) { stream?.getTracks().forEach((t) => t.stop()); } }, [live]);
   useEffect(() => { if (live) daily.setMic(!muted); else stream?.getAudioTracks().forEach((t) => (t.enabled = !muted)); }, [muted, stream, live, daily.state]);
   useEffect(() => {
     if (!live?.started_at) return;
@@ -91,14 +116,14 @@ export default function StartLivePage() {
   }, [live?.started_at]);
   const fmtDur = (s) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-  const flip = () => { if (live) return daily.cycleCamera(); const f = facing === "user" ? "environment" : "user"; setFacing(f); openCamera(f); };
+  const flip = () => { if (v2) { setStudio(true); return; } if (live) { setLiveFilter("none"); return daily.cycleCamera(); } const f = facing === "user" ? "environment" : "user"; setFacing(f); openCamera(f); };
 
   // Crear → sala en estado "preparando" → Daily confirma que publicamos → /start → EN DIRECTO. Nunca se lista antes.
   const start = async () => {
     if (!form.title.trim()) return brunoToast.error(__t("Ponle un título a tu live"));
     if (!stream) return brunoToast.error(__t("Activa la cámara primero"));
     setStarting(true);
-    try { stream?.getTracks().forEach((t) => t.stop()); const r = await axios.post(`${API}/lives`, payload(), { headers }); setLive(r.data); if (r.data.is_private) setCodePanel(true); }
+    try { if (!v2) stream?.getTracks().forEach((t) => t.stop()); const r = await axios.post(`${API}/lives`, payload(), { headers }); setLive(r.data); if (r.data.is_private) setCodePanel(true); }
     catch (e) { brunoToast.error(e?.response?.data?.detail || "No se pudo preparar el live"); openCamera(); }
     setStarting(false);
   };
@@ -157,7 +182,8 @@ export default function StartLivePage() {
 
   const stage = (
     <div className="live-stage absolute inset-0 bg-black">
-      <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover" style={{ transform: facing === "user" ? "scaleX(-1)" : undefined }} data-testid="live-host-video" />
+      <video ref={videoRef} autoPlay playsInline muted className="absolute inset-0 w-full h-full object-cover" style={{ transform: facing === "user" && !v2 ? "scaleX(-1)" : undefined }} data-testid="live-host-video" />
+      {v2 && !stream && !live && !studio && <button type="button" onClick={() => setStudio(true)} className="absolute inset-0 grid place-items-center text-white text-sm font-semibold" data-testid="live-open-studio">{__t("Activa la cámara primero")}</button>}
       {camError && !live && <div className="absolute inset-0 grid place-items-center text-white text-sm text-center px-8">{camError}</div>}
       {live && daily.error && <div className="absolute inset-0 grid place-items-center text-white text-sm text-center px-8" data-testid="live-host-error">{daily.error}</div>}
     </div>
@@ -166,6 +192,8 @@ export default function StartLivePage() {
   /* ─── EN VIVO ─── */
   if (live) {
     return (
+      <>
+      {v2 && <BrunoCamera key="bruno-studio" mode="live" startWith="camera" apiRef={camApi} live={studioLive} hidden={!studio} onFail={() => { setV2(false); setStudio(false); }} onClose={() => navigate(-1)} />}
       <div className="fixed inset-0 bg-black overflow-hidden" data-testid="live-host-page">
         <PrivacyShield active={!!live.is_private && !!live.anti_capture} label={`BRUNO · ${user?.name || "host"} · anfitrión`}>
           {stage}
@@ -206,9 +234,17 @@ export default function StartLivePage() {
           </div>
         )}
 
+        <LiveFilterStrip open={filterOpen} onClose={() => setFilterOpen(false)} current={liveFilter} onPick={async (f) => { const ok = await daily.setFilter(f.filter); if (ok !== false) setLiveFilter(f.id); return ok; }} />
         {/* Host controls */}
         <div className="absolute right-3 z-30 flex flex-col gap-2" style={{ top: "calc(var(--safe-top) + 64px)" }}>
           <button onClick={flip} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-flip-btn"><FlipHorizontal className="w-5 h-5" /></button>
+          <button onClick={() => (v2 ? setStudio(true) : setFilterOpen((v) => !v))} className={`w-10 h-10 rounded-full grid place-items-center ${liveFilter !== "none" ? "bg-primary text-white" : "bg-black/45 text-white"}`} aria-label={__t("Filtros")} data-testid="live-filters-btn"><Wand2 className="w-5 h-5" /></button>
+          {typeof navigator !== "undefined" && navigator.mediaDevices?.getDisplayMedia && (
+            <button onClick={async () => { try { if (daily.screenOn) daily.stopScreen(); else await daily.startScreen(); } catch (e) { brunoToast.error(__t("No se pudo proyectar la pantalla"), { description: e?.message }); } }}
+              className={`w-10 h-10 rounded-full grid place-items-center ${daily.screenOn ? "bg-emerald-500 text-white" : "bg-black/45 text-white"}`} aria-label={daily.screenOn ? __t("Dejar de proyectar") : __t("Proyectar pantalla")} title={daily.screenOn ? __t("Dejar de proyectar") : __t("Proyectar pantalla")} data-testid="live-screen-btn">
+              {daily.screenOn ? <MonitorX className="w-5 h-5" /> : <MonitorUp className="w-5 h-5" />}
+            </button>
+          )}
           <button onClick={() => setMuted((m) => !m)} className={`w-10 h-10 rounded-full grid place-items-center ${muted ? "bg-red-500 text-white" : "bg-black/45 text-white"}`} data-testid="live-mute-btn">{muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}</button>
           <button onClick={toggleRecording} disabled={recBusy} className={`w-10 h-10 rounded-full grid place-items-center ${rtc.recording ? "bg-red-600 text-white" : "bg-black/45 text-white"}`} data-testid="live-record-btn" aria-label={rtc.recording ? __t("Detener grabación") : __t("Grabar live")} title={rtc.recording ? __t("Detener grabación") : __t("Grabar para publicar después")}>{recBusy ? <Loader2 className="w-5 h-5 animate-spin" /> : rtc.recording ? <Square className="w-4 h-4 fill-current" /> : <Disc3 className="w-5 h-5" />}</button>
           <button onClick={() => setModOpen(true)} className="w-10 h-10 rounded-full bg-black/45 text-white grid place-items-center" data-testid="live-moderation-btn" aria-label={__t("Moderación")}><Shield className="w-5 h-5" /></button>
@@ -221,7 +257,7 @@ export default function StartLivePage() {
         </div>
         {live.status === "live" && !codePanel && <LiveHostStats liveId={live.id} token={token} elapsed={fmtDur(elapsed)} connection={daily.state === "connected" ? "estable" : daily.state} />}
         {rtc.pinned && <div className="absolute left-3 right-16 z-30 rounded-2xl bg-primary/90 text-white px-3 py-2 text-xs flex items-start gap-2" style={{ top: "calc(var(--safe-top) + 140px)" }} data-testid="live-pinned-bar"><Pin className="w-3.5 h-3.5 mt-0.5 shrink-0" /><span className="truncate"><b>{rtc.pinned.user_name}</b>: {rtc.pinned.text}</span></div>}
-        <GuestTiles participants={daily.remoteParticipants} />
+        <LivePlusLayer live={live} token={token} user={user} rtc={rtc} daily={daily} isHost hostStream={daily.localStream || stream} />
         {rtc.poll?.id && <LivePollCard poll={rtc.poll} liveId={live.id} token={token} canModerate onClose={() => rtc.setPoll(null)} />}
         {interactOpen && <LiveInteractSheet live={live} token={token} rtc={rtc} canModerate isHost userId={user?.id} onClose={() => setInteractOpen(false)} initialTab={rtc.guestRequests.length ? "guests" : "poll"} />}
         {modOpen && <LiveModerationSheet live={live} events={rtc.events} pinned={rtc.pinned} mutedIds={rtc.mutedIds} isHost token={token} onClose={() => setModOpen(false)} onLiveChange={(patch) => setLive((l) => ({ ...l, ...patch }))} />}
@@ -242,11 +278,14 @@ export default function StartLivePage() {
         <LiveEvents events={rtc.events} hearts={rtc.hearts} />
         <LiveInputRow liveId={live.id} token={token} allowGifts={false} isHost onHeart={rtc.sendHeart} />
       </div>
+      </>
     );
   }
 
   /* ─── SETUP ─── */
   return (
+    <>
+      {v2 && <BrunoCamera key="bruno-studio" mode="live" startWith="camera" apiRef={camApi} live={studioLive} hidden={!studio} onFail={() => { setV2(false); setStudio(false); }} onClose={() => navigate(-1)} />}
     <div className="fixed inset-0 bg-black overflow-hidden" data-testid="live-setup-page">
       {stage}
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/80 pointer-events-none" />
@@ -258,5 +297,6 @@ export default function StartLivePage() {
 
       <LiveSetupCard form={form} setForm={setForm} categories={categories} videoRef={videoRef} onStart={start} starting={starting} camError={camError} upcoming={upcoming} onGoLive={goLive} scheduleAt={scheduleAt} setScheduleAt={setScheduleAt} onSchedule={schedule} />
     </div>
+    </>
   );
 }

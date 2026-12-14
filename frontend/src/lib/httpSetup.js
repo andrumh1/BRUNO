@@ -51,6 +51,16 @@ export function setupHttp() {
         return Promise.reject(error);
       }
 
+      // Octo sin activar (falta confirmar la cuenta bancaria) → aviso con acceso directo a confirmarla
+      const oc = error.response?.data?.detail?.code;
+      if (status === 403 && (oc === "octo_inactive" || oc === "octo_recipient_inactive") && !cfg.__silentOcto) {
+        import("@/components/bruno/BrunoToast").then(({ brunoToast }) => {
+          const msg = error.response.data.detail.message;
+          if (oc === "octo_inactive") brunoToast.info(msg, { description: "Desde que la confirmes empiezas a ganar Octo con tus metas diarias.", action: { label: "Confirmar", onClick: () => window.dispatchEvent(new CustomEvent("bruno:navigate", { detail: "/earnings?activate=octo" })) } });
+          else brunoToast.info(msg);
+        }).catch(() => {});
+      }
+
       // Access token caducado → renovar una sola vez (en vuelo compartido) y reintentar con el token nuevo. Solo un rechazo real del refresh cierra la sesión.
       if (status === 401 && !cfg.__authRetry && !cfg.__skipAuthRetry && !AUTH_ENDPOINT.test(cfg.url || "") && hasSession()) {
         cfg.__authRetry = true;

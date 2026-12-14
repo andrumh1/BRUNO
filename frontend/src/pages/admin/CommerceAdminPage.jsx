@@ -31,7 +31,7 @@ export default function CommerceAdminPage() {
     <div className="min-h-screen bg-background px-4" style={{ paddingTop: "calc(var(--safe-top, 0px) + 12px)", paddingBottom: "calc(var(--content-bottom, 96px) + 24px)" }} data-testid="commerce-admin-page">
       <div className="max-w-2xl mx-auto space-y-5">
         <div className="flex items-center gap-2"><Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label={__t("Volver")} data-testid="commerce-back-btn"><ArrowLeft className="w-5 h-5" /></Button><h1 className="text-xl font-black flex-1">{__t("Comercio · Tarjetas inteligentes")}</h1><Button onClick={save} disabled={saving} className="rounded-full" data-testid="commerce-save-btn">{saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />} {__t("Guardar")}</Button></div>
-        <p className="text-xs text-muted-foreground">Precios en USD (EE. UU., Stripe) y COP (Colombia, Wompi); no son conversiones. Ver tarjetas, conexiones e interacciones básicas siguen siendo gratis; las tarjetas gratuitas existentes no cambian.</p>
+        <p className="text-xs text-muted-foreground">{__t("Precios en USD (EE. UU., Stripe) y COP (Colombia, Wompi); no son conversiones. Ver tarjetas, conexiones e interacciones básicas siguen siendo gratis; las tarjetas gratuitas existentes no cambian.")}</p>
 
         <section className="rounded-2xl border border-border bg-card p-4 space-y-3" data-testid="admin-activation">
           <h2 className="font-bold text-sm">{__t("Activación única de tarjeta de evento")}</h2>

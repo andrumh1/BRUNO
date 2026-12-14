@@ -63,7 +63,7 @@ export default function TransferReceivePage() {
   if (!data) return <BrunoLoader />;
 
   const { card, sender, expired } = data;
-  const color = card.background_color || "#FF6A00";
+  const color = card.background_color || "#FF7000";
   const ci = card.contact_info || {};
 
   return (

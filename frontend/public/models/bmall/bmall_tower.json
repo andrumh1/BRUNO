@@ -1,0 +1,56 @@
+{
+ "units": "m",
+ "W": 46.0,
+ "D": 30.0,
+ "FH": 8.0,
+ "T": 1.25,
+ "elevator": [
+  25.1,
+  3.0
+ ],
+ "modules": {
+  "BM_Floor": {
+   "tris": 6648,
+   "lightmap": "BM_Floor_light.webp",
+   "lightmap_size": 1024,
+   "lightmap_scale": 2.1622533798217773,
+   "file": "BM_Floor.gltf.json"
+  },
+  "BM_Base": {
+   "tris": 7376,
+   "lightmap": "BM_Base_light.webp",
+   "lightmap_size": 1024,
+   "lightmap_scale": 8.0839262008667,
+   "file": "BM_Base.gltf.json"
+  },
+  "BM_Roof": {
+   "tris": 1796,
+   "lightmap": "BM_Roof_light.webp",
+   "lightmap_size": 512,
+   "lightmap_scale": 1.5464829206466675,
+   "file": "BM_Roof.gltf.json"
+  },
+  "BM_ElevSeg": {
+   "tris": 144,
+   "lightmap": "BM_ElevSeg_light.webp",
+   "lightmap_size": 256,
+   "lightmap_scale": 10.090034484863281,
+   "file": "BM_ElevSeg.gltf.json"
+  },
+  "BM_ElevCap": {
+   "tris": 72,
+   "lightmap": "BM_ElevCap_light.webp",
+   "lightmap_size": 256,
+   "lightmap_scale": 1.131313443183899,
+   "file": "BM_ElevCap.gltf.json"
+  }
+ },
+ "placement": {
+  "BM_Floor": "y = fi*FH",
+  "BM_Base": "y = 0",
+  "BM_Roof": "y = n*FH",
+  "BM_ElevSeg": "(X0, i*FH - T, Z0)",
+  "BM_ElevCap": "(X0, n*FH - T, Z0)"
+ },
+ "lightmapUV": "uv1 (Lightmap), linear, multiply by lightmap_scale"
+}

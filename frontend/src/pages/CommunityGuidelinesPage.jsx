@@ -58,7 +58,7 @@ const CommunityGuidelinesPage = () => {
         </ul>
 
         <h2>{__t("8. Contacto")}</h2>
-        <p>Para reportar problemas o apelar una sancion: community@bruno.social</p>
+        <p>{__t("Para reportar problemas o apelar una sancion: community@bruno.social")}</p>
       </main>
     </div>
   );

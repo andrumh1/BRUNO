@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import useDragToMinimize from "@/hooks/useDragToMinimize";
 import axios from "axios";
-import { t as __t } from "@/contexts/LanguageContext";
+import { t as __t, setLanguagePref } from "@/contexts/LanguageContext";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -24,7 +24,13 @@ const parseActions = (text) => {
     cards.push({ id, title, cardType, city: city || '' });
     return '';
   }).replace(/\[PUBLISH:([^\]]+)\]/g, (_, caption) => { publish = caption.trim(); return ''; });
-  return { text: finalText.trim(), actions, cards, publish };
+  // Modo agente: [DO:accion|{json}|Etiqueta] → tarjeta con «Confirmar» (nada se ejecuta sin el toque del usuario)
+  const doActions = [];
+  const agentText = finalText.replace(/\[DO:([a-z_]+)\|(\{.*?\})\|([^\]]+)\]/g, (_, action, json, label) => {
+    try { doActions.push({ action, args: JSON.parse(json), label: label.trim() }); } catch { /* json inválido: se ignora */ }
+    return '';
+  });
+  return { text: agentText.trim(), actions, cards, publish, doActions };
 };
 
 const ActionButton = ({ action, onClick }) => {
@@ -54,8 +60,59 @@ const CardPreview = ({ card, onClick }) => (
   </button>
 );
 
+/** Acción propuesta por BRUNO IA: el usuario la confirma o la descarta. */
+// consultas de BRUNO IA (solo lectura): se muestran solas, sin pedir confirmación
+const AGENT_READ = new Set(["search", "sales_report", "octo_report", "history"]);
+const AgentActionCard = ({ act, navigate }) => {
+  const { token } = useAuth();
+  const [state, setState] = useState("idle"); // idle | busy | done | dismissed | error
+  const [msg, setMsg] = useState("");
+  const [report, setReport] = useState(null);
+  const isRead = AGENT_READ.has(act.action);
+  const ran = React.useRef(false);
+  React.useEffect(() => { if (isRead && !ran.current) { ran.current = true; run(); } }); // eslint-disable-line react-hooks/exhaustive-deps
+  if (state === "dismissed") return null;
+  const run = async () => {
+    setState("busy");
+    try {
+      const r = await axios.post(`${API}/ai/agent/execute`, { action: act.action, args: act.args }, { headers: { Authorization: `Bearer ${token}` } });
+      setState("done"); setMsg(r.data?.message || __t("Listo")); if (r.data?.report) setReport(r.data.report);
+      if (r.data?.client?.language) setLanguagePref(r.data.client.language);
+      if (r.data?.client?.theme) { try { localStorage.setItem("bruno_theme", r.data.client.theme); document.documentElement.classList.toggle("dark", r.data.client.theme === "dark"); } catch { /* ignore */ } }
+      if (r.data?.route && !isRead) setTimeout(() => navigate(r.data.route), 500);
+    } catch (e) { const d = e?.response?.data?.detail; setState("error"); setMsg((typeof d === "string" ? d : d?.message) || __t("No se pudo completar")); }
+  };
+  return (
+    <div className="rounded-2xl border border-primary/30 bg-primary/[0.06] p-2.5 text-[11px]" data-testid={`ai-agent-action-${act.action}`}>
+      <p className="font-semibold">{act.label}</p>
+      {report ? (
+        <div className="mt-1.5 space-y-1" data-testid="ai-agent-report">
+          <p className="text-[10px] uppercase tracking-wide opacity-70 font-bold">{report.title}</p>
+          {(report.rows || []).length === 0 && <p className="opacity-70">{msg}</p>}
+          {(report.rows || []).map((r, i) => (
+            <button key={i} type="button" disabled={!r.route} onClick={() => r.route && navigate(r.route)} className={`w-full flex items-center gap-2 rounded-lg px-2 py-1 text-left ${r.route ? "hover:bg-primary/10" : ""}`}>
+              <span className="flex-1 min-w-0 truncate">{r.label}</span><span className="font-semibold shrink-0 max-w-[55%] truncate">{r.value}</span>{r.route && <ChevronRight className="w-3 h-3 opacity-50 shrink-0" />}
+            </button>
+          ))}
+        </div>
+      ) : isRead && state !== "error" ? (
+        <p className="mt-1 opacity-70 inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" />{__t("Consultando…")}</p>
+      ) : state === "done" || state === "error" ? (
+        <p className={`mt-1 ${state === "done" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>{state === "done" ? "✓ " : ""}{msg}</p>
+      ) : (
+        <div className="flex gap-1.5 mt-1.5">
+          <button type="button" onClick={run} disabled={state === "busy"} className="h-7 px-3 rounded-full bg-primary text-white font-semibold inline-flex items-center gap-1" data-testid="ai-agent-confirm">
+            {state === "busy" && <Loader2 className="w-3 h-3 animate-spin" />}{__t("Confirmar")}
+          </button>
+          <button type="button" onClick={() => setState("dismissed")} className="h-7 px-3 rounded-full bg-foreground/[0.06] font-semibold" data-testid="ai-agent-dismiss">{__t("Ahora no")}</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
 const MessageBubble = ({ msg, navigate, onPublish, onSpeak }) => {
-  const { text, actions, cards, publish } = parseActions(msg.content);
+  const { text, actions, cards, publish, doActions } = parseActions(msg.content);
   const isUser = msg.role === 'user';
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -95,6 +152,9 @@ const MessageBubble = ({ msg, navigate, onPublish, onSpeak }) => {
           <button onClick={() => onSpeak(text)} className="text-[10px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1" data-testid="ai-speak-msg-btn">
             <Volume2 className="w-3 h-3" /> {__t("Escuchar")}
           </button>
+        )}
+        {!isUser && !msg.streaming && doActions.length > 0 && (
+          <div className="space-y-1.5">{doActions.map((act, i) => <AgentActionCard key={`do-${i}`} act={act} navigate={navigate} />)}</div>
         )}
         {actions.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
@@ -160,10 +220,10 @@ const AIChatWindow = ({
       }}
     >
       {/* Header — drag handle */}
-      <div {...dragBind} className="relative flex items-center justify-between px-3 py-2 border-b bg-gradient-to-r from-[#FF6A00]/10 to-amber-400/10 cursor-grab active:cursor-grabbing select-none touch-none">
+      <div {...dragBind} className="relative flex items-center justify-between px-3 py-2 border-b bg-gradient-to-r from-[#FF7000]/10 to-amber-400/10 cursor-grab active:cursor-grabbing select-none touch-none">
         <span className="absolute top-1 left-1/2 -translate-x-1/2 h-1 w-10 rounded-full bg-foreground/15" />
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full overflow-hidden ring-1 ring-[#FF6A00]/30 shadow-sm">
+          <div className="w-8 h-8 rounded-full overflow-hidden ring-1 ring-[#FF7000]/30 shadow-sm">
             <img src="/bruno-bubble-512.png" alt="BRUNO IA" className="w-full h-full object-contain" draggable={false} data-testid="ai-chat-header-logo" />
           </div>
           <div className="relative">
@@ -215,6 +275,26 @@ const AIChatWindow = ({
             <MessageBubble msg={msg} navigate={(path) => { navigate(path); onClose(); }} onPublish={publishPhoto} onSpeak={speak} />
           </div>
         ))}
+        {!aiMessages.some((m) => m.role === "user") && !aiLoading && (
+          <div className="space-y-2" data-testid="ai-capabilities">
+            <p className="text-[11px] text-muted-foreground px-1">{__t("Puedo hacer cosas por ti dentro de BRUNO. Prueba:")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                ["📈", "Analiza mis ventas de este mes y dame recomendaciones"],
+                ["🧾", "Hazme un informe de mi Octo"],
+                ["🗓️", "Programa una publicación para mañana a las 7 pm"],
+                ["🪪", "Crea un borrador de B-Card para mi negocio"],
+                ["🛍️", "Crea un producto en mi tienda"],
+                ["📣", "Envía una promoción a los clientes que guardaron mi tienda"],
+                ["🔎", "Busca tiendas de café"],
+                ["🕘", "Muéstrame mis últimas compras"],
+                ["🐙", "¿Cómo gano y uso mis Octos?"],
+              ].map(([e, q]) => (
+                <button key={q} type="button" onClick={() => setAiInput(__t(q))} className="px-2.5 py-1.5 rounded-full text-[11px] bg-primary/10 hover:bg-primary/20 text-left" data-testid="ai-capability-chip">{e} {__t(q)}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {aiLoading && (
           <div className="flex justify-start">
             <div className="bg-muted/80 px-3 py-2 rounded-2xl rounded-bl-md flex items-center gap-2">
@@ -266,7 +346,7 @@ const AIChatWindow = ({
             className="flex-1 h-7 text-xs rounded-full bg-muted/50 border-0 px-3" disabled={aiLoading} data-testid="ai-chat-input" />
           <Button type="submit" size="sm"
             disabled={(!aiInput.trim() && !attachment) || aiLoading}
-            className="h-7 w-7 p-0 rounded-full bg-[#FF6A00] hover:bg-[#e65f00] shrink-0" data-testid="ai-send-btn">
+            className="h-7 w-7 p-0 rounded-full bg-[#FF7000] hover:bg-[#e65f00] shrink-0" data-testid="ai-send-btn">
             <Send className="w-3.5 h-3.5" />
           </Button>
         </div>
@@ -299,10 +379,10 @@ const FloatingBubbles = () => {
   const fileInputRef = useRef(null);
   const longPressTimer = useRef(null);
 
-  const hiddenPaths = ['/camera', '/login', '/register', '/landing', '/website', '/bruno', '/chat/', '/video/', '/sso/', '/choose-username', '/stories/', '/servicios/'];
+  const hiddenPaths = ['/cards/new', '/notifications', '/search', '/camera', '/login', '/register', '/landing', '/website', '/bruno', '/chat/', '/video/', '/sso/', '/choose-username', '/stories/', '/servicios/'];
   const [overlayOpen, setOverlayOpen] = useState(false);
   useEffect(() => { const sync = () => setOverlayOpen(document.body.hasAttribute("data-bruno-overlay")); sync(); const mo = new MutationObserver(sync); mo.observe(document.body, { attributes: true, attributeFilter: ["data-bruno-overlay"] }); return () => mo.disconnect(); }, []);
-  const shouldHide = hiddenPaths.some(p => location.pathname.startsWith(p)) || /^\/(marketplace|mall)\/.+/.test(location.pathname) || /^\/octo/.test(location.pathname) || /^\/cards\/(new|[^/]+\/edit)$/.test(location.pathname) || /^\/lives\/[^/]+$/.test(location.pathname) || location.pathname === '/lives/start' || /^\/call\//.test(location.pathname);
+  const shouldHide = hiddenPaths.some(p => location.pathname.startsWith(p)) || /^\/cards\/[^/]+\/edit/.test(location.pathname) || /^\/cards\/[^/]+\/edit/.test(location.pathname) || /^\/(marketplace|mall)\/.+/.test(location.pathname) || /^\/octo/.test(location.pathname) || /^\/cards\/(new|[^/]+\/edit)$/.test(location.pathname) || /^\/lives\/[^/]+$/.test(location.pathname) || location.pathname === '/lives/start' || /^\/call\//.test(location.pathname) || /^\/book\/.+/.test(location.pathname); // B-ook: lectura sin burbujas encima
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -481,6 +561,11 @@ const FloatingBubbles = () => {
         } catch {}
       }
       // Streaming (SSE) — tokens appear word by word
+      if (process.env.REACT_APP_DEMO) { // demo: respuesta simulada (sin servidor de IA)
+        const r = await axios.post(`${API}/ai/chat`, { message: userMessage });
+        setAiMessages(prev => [...prev, { role: "assistant", content: r.data?.response || "" }]);
+        return;
+      }
       const res = await fetch(`${API}/ai/chat/stream`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -547,7 +632,7 @@ const FloatingBubbles = () => {
           {/* Minimized items tray — universal: cards, profiles, posts, reels, lives */}
           {minimizedItems.length > 0 && (
             <div
-              className={`fixed z-[10000] overflow-x-auto scrollbar-hide flex justify-end transition-opacity duration-300 ${
+              className={`bruno-floating fixed z-[10000] overflow-x-auto scrollbar-hide flex justify-end transition-opacity duration-300 ${
                 idle ? 'opacity-40' : 'opacity-100'
               }`}
               style={{
@@ -623,7 +708,7 @@ const FloatingBubbles = () => {
 
           {/* AI pill — circular bubble aligned to LEFT of the nav pill.
               Gap of 12px between AI bubble edge and pill edge for breathing room. */}
-          <div className={`kb-hide fixed z-[10000] transition-opacity duration-300 ease-out ${
+          <div className={`bruno-floating kb-hide fixed z-[10000] transition-opacity duration-300 ease-out ${
             idle ? 'opacity-40' : 'opacity-100'
           }`}
             style={{
@@ -640,13 +725,13 @@ const FloatingBubbles = () => {
               aria-label={__t("Abrir BRUNO IA")}
             >
               <div className={`w-7 h-7 rounded-full bg-background/90 backdrop-blur-2xl border shadow-lg overflow-hidden grid place-items-center transition-all hover:scale-110 active:scale-90 ${
-                showAIChat ? 'border-[#FF6A00] ring-2 ring-[#FF6A00]/40' : 'border-border/50'
+                showAIChat ? 'border-[#FF7000] ring-2 ring-[#FF7000]/40' : 'border-border/50'
               }`}>
                 <img src="/bruno-bubble-512.png" alt="BRUNO IA" className="w-full h-full object-contain" draggable={false} data-testid="floating-ai-logo-compact" />
               </div>
               {/* Type badge identical to other minimized items */}
               <div
-                className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-[1.5px] border-background shadow-sm bg-[#FF6A00]"
+                className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-[1.5px] border-background shadow-sm bg-[#FF7000]"
                 data-testid="item-badge-ai"
               />
             </button>
@@ -656,18 +741,18 @@ const FloatingBubbles = () => {
 
       {/* === EXPANDED STATE: Colored circle above nav bar === */}
       {!minimized && (
-        <div className="kb-hide fixed z-[10000] left-3 transition-all duration-300 ease-out"
+        <div className="bruno-floating kb-hide fixed z-[10000] left-3 transition-all duration-300 ease-out"
           style={{ bottom: 'calc(var(--nav-reserve, 88px) + 10px)' }}>
           <button
             onClick={() => setShowAIChat(!showAIChat)}
             className="relative group transition-all duration-300"
             data-testid="floating-ai-btn"
           >
-            <div className={`absolute inset-[-3px] bg-gradient-to-r from-[#FF6A00]/35 to-amber-400/30 rounded-full blur-md transition-all duration-300 ${
+            <div className={`absolute inset-[-3px] bg-gradient-to-r from-[#FF7000]/35 to-amber-400/30 rounded-full blur-md transition-all duration-300 ${
               showAIChat ? 'opacity-90' : 'opacity-0 group-hover:opacity-60'
             }`} />
             <div className={`relative w-10 h-10 rounded-full flex items-center justify-center bg-background/85 backdrop-blur-2xl border border-border/40 shadow-xl shadow-black/10 transition-all duration-300 hover:scale-110 active:scale-90 ${
-              showAIChat ? 'ring-2 ring-[#FF6A00] ring-offset-1 ring-offset-background' : ''
+              showAIChat ? 'ring-2 ring-[#FF7000] ring-offset-1 ring-offset-background' : ''
             }`}>
               {/* Burbuja oficial de BRUNO (archivo del dueño «burbuja.png») */}
               <img src="/bruno-bubble-512.png" alt={__t("Bruno IA")} className="w-9 h-9 object-contain" draggable={false} data-testid="floating-ai-logo" />
@@ -687,7 +772,7 @@ const FloatingBubbles = () => {
           data-testid="ai-chat-minimized"
           title={__t("Abrir BRUNO IA")}
         >
-          <span className="absolute inset-[-3px] rounded-full bg-gradient-to-br from-[#FF6A00]/45 to-amber-400/40 blur-md opacity-80 group-hover:opacity-100" />
+          <span className="absolute inset-[-3px] rounded-full bg-gradient-to-br from-[#FF7000]/45 to-amber-400/40 blur-md opacity-80 group-hover:opacity-100" />
           <span className="relative block w-12 h-12 rounded-full ring-2 ring-background shadow-lg overflow-hidden">
             <img src="/bruno-bubble-512.png" alt="BRUNO IA" className="w-full h-full object-contain" draggable={false} data-testid="ai-chat-minimized-logo" />
           </span>

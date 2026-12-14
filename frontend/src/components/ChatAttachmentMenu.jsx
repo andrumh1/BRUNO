@@ -1,147 +1,106 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import {
-  Camera,
-  Image as ImageIcon,
-  FileText,
-  CreditCard,
-  Smile,
-  X,
-  Video, BarChart3, AudioLines } from "lucide-react";
+  Camera, Image as ImageIcon, FileText, Smile, Video, BarChart3, AudioLines, Music, Mic, Link2, MapPin, UserRound,
+  CalendarDays, Sparkles, Map as MapIcon, Newspaper, IdCard, ShoppingBag, Coins, Send,
+} from "lucide-react";
 import { useBrunoCamera } from "@/contexts/BrunoCameraContext";
 import { isVideoFile } from "@/lib/media";
+import { BottomSheet } from "@/components/reels/ReelSheets";
+import { HiveLogo } from "@/components/hive/HiveLogo";
+import { openHiveThread } from "@/lib/hive";
 import { t as __t } from "@/contexts/LanguageContext";
 
-const ATTACHMENT_OPTIONS = [
-  { id: "camera", icon: Camera, label: __t("Camara"), color: "bg-red-500", bruno: "photo" },
-  { id: "gallery", icon: ImageIcon, label: __t("Galeria"), color: "bg-blue-500", accept: "image/*,video/*" },
-  { id: "video", icon: Video, label: __t("Video"), color: "bg-pink-500", bruno: "video" },
-  { id: "document", icon: FileText, label: __t("Documento"), color: "bg-purple-500", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" },
-  { id: "card", icon: CreditCard, label: __t("Tarjeta"), color: "bg-green-500" },
-  { id: "sticker", icon: Smile, label: __t("Sticker"), color: "bg-orange-500" },
-  { id: "poll", icon: BarChart3, label: __t("Encuesta"), color: "bg-indigo-500" },
-  { id: "ai_voice", icon: AudioLines, label: __t("Voz IA"), color: "bg-teal-500" },
+const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+
+/* «Compartir en el chat» con las mismas opciones y el mismo diseño que HIVE (tiles redondeados, icono de color; lo propio de
+   BRUNO en miel). Lo que BRUNO resuelve aquí mismo se hace aquí; lo que vive completo en HIVE abre la MISMA conversación en HIVE
+   con esa función (marcado con el logo de HIVE). Se conservan las opciones de siempre (video, sticker, voz IA). */
+const OPTIONS = [
+  { id: "gallery", icon: ImageIcon, label: "Fotos y videos", fg: "#7cc4ff", accept: "image/*,video/*" },
+  { id: "camera", icon: Camera, label: "Cámara", fg: "currentColor", bruno: "photo" },
+  { id: "music", icon: Music, label: "Música", fg: "#f08bd0", accept: "audio/*" },
+  { id: "audio", icon: Mic, label: "Audio", fg: "#ff9f6b", hive: "voice" },
+  { id: "document", icon: FileText, label: "Documento", fg: "#5aa9ff", accept: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" },
+  { id: "link", icon: Link2, label: "Enlace", fg: "#9ad0c2" },
+  { id: "location", icon: MapPin, label: "Ubicación", fg: "#3ccf6e", hive: "attach" },
+  { id: "contact", icon: UserRound, label: "Contacto", fg: "#a3a3a3", hive: "bcard" },
+  { id: "poll", icon: BarChart3, label: "Encuesta", fg: "#ffc94d", hive: "attach" },
+  { id: "event", icon: CalendarDays, label: "Evento", fg: "#ff5c6c", hive: "attach" },
+  { id: "ai_image", icon: Sparkles, label: "Imagen con IA", fg: "#b9b4f0", hive: "attach" },
+  { id: "video", icon: Video, label: "Video", fg: "#ff6b9a", bruno: "video" },
+  { id: "sticker", icon: Smile, label: "Sticker", fg: "#ffb547", hive: "stickers" },
+  { id: "ai_voice", icon: AudioLines, label: "Voz IA", fg: "#5eead4" },
+  { id: "bmaps", icon: MapIcon, label: "B-Maps", honey: true, hive: "attach" },
+  { id: "post", icon: Newspaper, label: "Post de BRUNO", honey: true, hive: "attach" },
+  { id: "card", icon: IdCard, label: "B-Card", honey: true, hive: "bcard" },
+  { id: "bmall", icon: ShoppingBag, label: "B-Mall", honey: true, hive: "attach" },
+  { id: "octos", icon: Coins, label: "Octos", honey: true, hive: "octo" },
 ];
 
-export const ChatAttachmentMenu = ({ isOpen, onClose, onFileSelect, onCardPick, onStickerPick, onPollPick, onAiVoicePick, compact = false }) => {
+export const ChatAttachmentMenu = ({ isOpen, onClose, onFileSelect, onCardPick, onStickerPick, onPollPick, onAiVoicePick, onAudioPick, onLocationPick, onInsertText, onEventPick, chat, token }) => {
   const fileRefs = useRef({});
   const { open: openBrunoCamera } = useBrunoCamera();
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [link, setLink] = useState("");
+
+  // Qué resuelve BRUNO aquí mismo (si la pantalla pasó el manejador); lo demás va a HIVE con la misma conversación.
+  const local = { card: onCardPick, contact: onCardPick, sticker: onStickerPick, poll: onPollPick, ai_voice: onAiVoicePick, audio: onAudioPick, location: onLocationPick, bmaps: onLocationPick, event: onEventPick || onCardPick };
+  const viaHive = (o) => !!o.hive && !local[o.id] && !!chat?.id;
+  const visible = OPTIONS.filter((o) => o.accept || o.bruno || o.id === "link" || local[o.id] || viaHive(o));
 
   if (!isOpen) return null;
 
-  const handleOptionClick = (option) => {
-    if (option.id === "ai_voice") {
-      onAiVoicePick?.();
+  const click = (o) => {
+    if (o.id === "link") { setLinkOpen((v) => !v); return; }
+    if (local[o.id]) { local[o.id](); onClose(); return; }
+    if (o.bruno) {
       onClose();
+      openBrunoCamera({ mode: o.bruno === "video" ? "video" : "photo", surface: "chat", startWith: "camera", onCapture: async (file, meta) => onFileSelect?.(file, isVideoFile(file) ? "video" : "image", meta) });
       return;
     }
-    if (option.id === "card") {
-      onCardPick?.();
-      onClose();
-      return;
-    }
-    if (option.id === "sticker") {
-      onStickerPick?.();
-      onClose();
-      return;
-    }
-    if (option.id === "poll") {
-      onPollPick?.();
-      onClose();
-      return;
-    }
-    // Camera and Video options → open Bruno Pro Camera instead of file input
-    if (option.bruno) {
-      onClose();
-      openBrunoCamera({
-        mode: option.bruno === "video" ? "video" : (option.bruno === "photo" ? "photo" : "both"),
-        onCapture: async (file, meta) => {
-          const type = isVideoFile(file) ? "video" : "image";
-          onFileSelect?.(file, type, meta);
-        },
-      });
-      return;
-    }
-    // Other options (gallery/document) → file input
-    const input = fileRefs.current[option.id];
-    if (input) input.click();
+    if (o.accept) { fileRefs.current[o.id]?.click(); return; }
+    if (viaHive(o)) { openHiveThread({ chatId: chat.id, token, action: o.hive, api: API }); onClose(); }
   };
-
-  const handleFileChange = (e, option) => {
+  const onFile = (e, o) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    
-    const type = option.id === "document" ? "document" : 
-                 isVideoFile(file) ? "video" : "image";
-    onFileSelect?.(file, type);
+    onFileSelect?.(file, o.id === "document" || o.id === "music" ? "document" : isVideoFile(file) ? "video" : "image");
     onClose();
     e.target.value = "";
   };
-
-  const options = compact 
-    ? ATTACHMENT_OPTIONS.filter(o => ["camera", "gallery", "document"].includes(o.id))
-    : ATTACHMENT_OPTIONS;
+  const sendLink = () => {
+    const v = link.trim();
+    if (!v) return;
+    onInsertText?.(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+    setLink(""); setLinkOpen(false); onClose();
+  };
 
   return (
-    <>
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 z-[9998] bg-black/30 backdrop-blur-[2px]" 
-        onClick={onClose}
-        data-testid="attach-menu-backdrop"
-      />
-      
-      {/* Menu */}
-      <div 
-        className="fixed bottom-0 left-0 right-0 z-[9999] bg-card rounded-t-3xl shadow-2xl border-t border-border/50 p-4 pb-8 animate-in slide-in-from-bottom duration-200 safe-area-inset-bottom"
-        data-testid="attach-menu-drawer"
-      >
-        {/* Handle */}
-        <div className="flex justify-center mb-3">
-          <div className="w-10 h-1 bg-muted-foreground/30 rounded-full" />
-        </div>
-        
-        {/* Header */}
-        <div className="flex items-center justify-between mb-4 px-1">
-          <h3 className="text-sm font-semibold text-foreground">{__t("Compartir")}</h3>
-          <button 
-            onClick={onClose} 
-            className="p-1.5 rounded-full hover:bg-muted transition-colors"
-            data-testid="attach-menu-close"
-          >
-            <X className="w-4 h-4 text-muted-foreground" />
-          </button>
-        </div>
-        
-        {/* Options Grid */}
-        <div className={`grid ${compact ? 'grid-cols-3' : 'grid-cols-3 sm:grid-cols-6'} gap-3`}>
-          {options.map((option) => (
-            <button
-              key={option.id}
-              onClick={() => handleOptionClick(option)}
-              className="flex flex-col items-center gap-2 p-3 rounded-2xl hover:bg-muted/60 active:scale-95 transition-all touch-manipulation"
-              data-testid={`attach-option-${option.id}`}
-            >
-              <div className={`w-14 h-14 ${option.color} rounded-2xl flex items-center justify-center shadow-lg shadow-black/10`}>
-                <option.icon className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-[11px] font-medium text-muted-foreground">{option.label}</span>
+    <BottomSheet open onClose={onClose} title={__t("Compartir en el chat")} testid="attach-menu-drawer" height="auto">
+      <div className="px-4 pb-6 max-h-[70vh] overflow-y-auto overscroll-contain">
+        {linkOpen && (
+          <div className="mb-3 flex gap-2" data-testid="attach-link-row">
+            <input autoFocus value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === "Enter" && sendLink()} placeholder={__t("Pega un enlace")} className="flex-1 h-11 rounded-full bg-foreground/[0.07] px-4 text-sm outline-none" data-testid="attach-link-input" />
+            <button type="button" onClick={sendLink} className="w-11 h-11 rounded-full bg-[#F5B700] text-[#1a1a1a] grid place-items-center" aria-label={__t("Agregar enlace")} data-testid="attach-link-add"><Send className="w-4 h-4" /></button>
+          </div>
+        )}
+        <div className="grid grid-cols-4 gap-x-1.5 gap-y-3.5" data-testid="attach-grid">
+          {visible.map((o) => (
+            <button key={o.id} type="button" onClick={() => click(o)} className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform touch-manipulation" data-testid={`attach-option-${o.id}`}>
+              <span className={`relative w-14 h-14 rounded-[18px] grid place-items-center ${o.honey ? "bg-[#F5B700]/16" : "bg-foreground/[0.07]"}`} style={{ color: o.honey ? "#F5B700" : o.fg }}>
+                <o.icon className="w-6 h-6" strokeWidth={1.8} />
+                {viaHive(o) && <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-card grid place-items-center shadow" title={__t("Se abre en HIVE")}><HiveLogo className="w-3.5 h-3.5" /></span>}
+              </span>
+              <span className="text-[11.5px] leading-tight text-center">{__t(o.label)}</span>
             </button>
           ))}
         </div>
-
-        {/* Hidden file inputs (only for non-bruno options like gallery/document) */}
-        {options.filter(o => o.accept && !o.bruno).map((option) => (
-          <input
-            key={option.id}
-            ref={el => fileRefs.current[option.id] = el}
-            type="file"
-            accept={option.accept}
-            className="hidden"
-            onChange={(e) => handleFileChange(e, option)}
-          />
+        {visible.some(viaHive) && <p className="mt-4 text-[11px] text-muted-foreground text-center inline-flex w-full items-center justify-center gap-1"><HiveLogo className="w-3.5 h-3.5" />{__t("Las opciones con este logo se abren en HIVE, en esta misma conversación.")}</p>}
+        {visible.filter((o) => o.accept).map((o) => (
+          <input key={o.id} ref={(el) => { fileRefs.current[o.id] = el; }} type="file" accept={o.accept} className="hidden" onChange={(e) => onFile(e, o)} data-testid={`attach-input-${o.id}`} />
         ))}
       </div>
-    </>
+    </BottomSheet>
   );
 };
 
