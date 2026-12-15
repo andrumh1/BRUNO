@@ -884,7 +884,7 @@ const BrunoCameraPage = () => {
       {v2 && !capturedMedia && !draftsOpen && (
         <BrunoCamera
           mode={searchParams.get("story") === "1" ? "story" : "reel"}
-          startWith={searchParams.get("gallery") === "1" ? "gallery" : "camera"}
+          startWith={searchParams.get("gallery") === "1" ? "gallery" : searchParams.get("gallery") === "0" ? "camera" : undefined}
           onCapture={onV2Capture}
           onClose={() => (window.history.length > 1 ? navigate(-1) : navigate("/feed"))}
           onFail={() => setV2(false)}

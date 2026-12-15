@@ -13,7 +13,7 @@ import {
   InstancedBufferAttribute, InstancedMesh, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   NormalBlending, Object3D, PerspectiveCamera, Plane, PlaneGeometry, Points, PointsMaterial, Raycaster, RingGeometry,
   Scene, ShaderMaterial, Sphere, Shape, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector2, Vector3,
-  WebGLRenderer, ACESFilmicToneMapping, PCFSoftShadowMap, HemisphereLight,
+  WebGLRenderer, ACESFilmicToneMapping, PCFSoftShadowMap, PCFShadowMap, HemisphereLight,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { makeAvatar, PALETTE, Walker, cleanStyle } from './people';
@@ -258,9 +258,13 @@ export function createMallEngine(container, {
   let archBase = null;
   const dpr = window.devicePixelRatio || 1;
   // Calidad: antialias siempre y hasta 2× de densidad; si el teléfono no sostiene ~40 fps baja sola la densidad (y vuelve a subir).
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  const DPR_MAX = Math.min(dpr, 2);
-  const DPR_MIN = Math.min(dpr, 1.25);
+  // Teléfonos modestos (pocos núcleos / poca memoria / pantalla pequeña táctil): menos densidad y sombras más baratas.
+  const lite = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4
+    || (window.matchMedia?.('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) < 500);
+  const renderer = new WebGLRenderer({ antialias: !lite || dpr < 2, alpha: true, powerPreference: 'high-performance' });
+  const DPR_MAX = Math.min(dpr, lite ? 1.5 : 2);
+  const DPR_MIN = Math.min(dpr, lite ? 0.75 : 1.25);
+  let slowSince = 0; // si ni con la densidad mínima llega a ~30 fps, se apagan las sombras
   let dprNow = DPR_MAX;
   let perfT = 0;
   let perfN = 0;
@@ -271,7 +275,7 @@ export function createMallEngine(container, {
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = lite ? PCFShadowMap : PCFSoftShadowMap;
   renderer.domElement.className = 'bml-canvas';
   container.appendChild(renderer.domElement);
 
@@ -295,7 +299,7 @@ export function createMallEngine(container, {
   const sun = new DirectionalLight(0xffe4c4, 1.25);
   sun.position.set(40, 90, 60);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 260 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
@@ -1618,6 +1622,11 @@ export function createMallEngine(container, {
       const avg = perfSum / perfN;
       const next = avg > 25 ? Math.max(DPR_MIN, dprNow - 0.25) : avg < 18 ? Math.min(DPR_MAX, dprNow + 0.25) : dprNow;
       if (next !== dprNow) { dprNow = next; renderer.setPixelRatio(dprNow); }
+      if (avg > 33 && dprNow <= DPR_MIN) { if (!slowSince) slowSince = now; } else slowSince = 0;
+      if (slowSince && now - slowSince > 4000 && renderer.shadowMap.enabled) {
+        renderer.shadowMap.enabled = false;
+        scene.traverse((o) => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); });
+      }
       perfT = now; perfN = 0; perfSum = 0;
     }
     for (let i = tweens.length - 1; i >= 0; i--) {

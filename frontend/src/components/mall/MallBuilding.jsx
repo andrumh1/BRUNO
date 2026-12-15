@@ -135,9 +135,9 @@ export const MallLocationBadge = ({ store, className = "" }) => {
   const navigate = useNavigate();
   if (!store?.mall_location) return null;
   return (
-    <button type="button" onClick={(e) => { e.stopPropagation(); navigate(`/mall/floor/${store.floor}/${store.aisle}`); }} className={`inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-semibold hover:bg-primary/20 ${className}`} data-testid={`store-location-${store.id}`}>
+    <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); navigate(`/mall/floor/${store.floor}/${store.aisle}`); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); navigate(`/mall/floor/${store.floor}/${store.aisle}`); } }} className={`inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-semibold hover:bg-primary/20 ${className}`} data-testid={`store-location-${store.id}`}>
       <Building2 className="w-3 h-3" />{store.mall_location}
-    </button>
+    </span>
   );
 };
 

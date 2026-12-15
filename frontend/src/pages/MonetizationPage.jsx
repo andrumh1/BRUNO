@@ -76,9 +76,9 @@ const MonetizationPage = () => {
         axios.get(`${API}/cards`, {
           headers: { Authorization: `Bearer ${token}` }
         }).catch(() => ({ data: [] })),
-        axios.get(`${API}/posts/mine`, {
+        axios.get(`${API}/users/${user.id}/posts?limit=50`, {
           headers: { Authorization: `Bearer ${token}` }
-        }).catch(() => ({ data: [] }))
+        }).then((r) => ({ data: Array.isArray(r.data) ? r.data : (r.data?.posts || r.data?.items || []) })).catch(() => ({ data: [] }))
       ]);
       
       setPricing(pricingRes.data);

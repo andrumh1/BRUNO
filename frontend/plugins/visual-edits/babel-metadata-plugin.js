@@ -154,6 +154,9 @@ const buildDynamicExpressionWrapper = (child, t) =>
   );
 
 const wrapDynamicExpressionChildren = (jsxPath, t) => {
+  // Disabled: the <span style="display:contents"> wrapper breaks SVG children (<svg>{paths.map()}</svg> paints nothing),
+  // <select>/<table> children and any CSS direct-child selector (.carousel > *), so Preview no longer matched production.
+  if (!process.env.VISUAL_EDITS_WRAP_DYNAMIC) return;
   const children = jsxPath.node.children || [];
   let didChange = false;
 
